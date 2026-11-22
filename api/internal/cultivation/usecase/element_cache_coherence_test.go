@@ -131,7 +131,7 @@ func (cache *elementTrackingCache) SetWithTTL(_ context.Context, key string, val
 
 func (*elementTrackingCache) Close() {}
 func (cache *elementTrackingCache) Has(key string) bool {
-	_, ok := cache.Get(key)
+	_, ok := cache.Get(context.Background(), key)
 	return ok
 }
 

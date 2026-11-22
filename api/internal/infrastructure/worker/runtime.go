@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	"entgo.io/ent/dialect"
@@ -14,13 +13,13 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/lifecycle"
 
 	"github.com/huynhanx03/judgify/internal/infrastructure/bootstrap"
+	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	"github.com/huynhanx03/judgify/internal/platform/observability"
 	"github.com/huynhanx03/judgify/internal/platform/processhealth"
 	"github.com/huynhanx03/judgify/internal/platform/tracing"
 	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
 	submissionentity "github.com/huynhanx03/judgify/internal/submission/domain"
 	"github.com/huynhanx03/judgify/pkg/judging"
-	"github.com/huynhanx03/judgify/pkg/settings"
 	"go.uber.org/zap"
 )
 
@@ -33,7 +32,12 @@ func Build(ctx context.Context, process *bootstrap.Process) ([]lifecycle.Compone
 	if ctx == nil || process == nil {
 		return nil, ErrInvalidWorker
 	}
-	traceProvider, err := tracing.New(ctx, "judgify-worker", process.Config.Observability.Version, os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"))
+	traceProvider, err := tracing.NewWithConfig(ctx, tracing.Config{
+		ServiceName: "judgify-api", ServiceNamespace: "judgify",
+		ServiceVersion: process.Config.Observability.Version,
+		Environment:    string(process.Config.Server.Mode), ProcessRole: "worker",
+		Endpoint: process.Config.Observability.TraceEndpoint,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("compose worker tracing: %w", err)
 	}
@@ -72,7 +76,7 @@ func Build(ctx context.Context, process *bootstrap.Process) ([]lifecycle.Compone
 	runtime, err := newProductionRuntime(
 		process.Config.Judge,
 		database,
-		zap.New(process.Logger.Core()).Named("judge-worker"),
+		zap.New(process.Logger.Core()).Named("judge-worker").With(zap.String("component", "judge")),
 		metrics,
 	)
 	if err != nil {
@@ -85,7 +89,7 @@ func Build(ctx context.Context, process *bootstrap.Process) ([]lifecycle.Compone
 		process.Config.Forge,
 		process.Config.Outbox,
 		database,
-		zap.New(process.Logger.Core()).Named("solve-reward-delivery"),
+		zap.New(process.Logger.Core()).Named("solve-reward-delivery").With(zap.String("component", "cultivation")),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("compose solve reward delivery: %w", err)
@@ -157,7 +161,7 @@ func (server workerProbeServer) Shutdown(ctx context.Context) error {
 // The authoring API and database accept exactly these canonical maxima. A
 // smaller worker value would reject valid persisted problems; a larger value
 // would make enforcement depend on process-local configuration.
-func validateJudgeContentLimits(config settings.Judge) error {
+func validateJudgeContentLimits(config configuration.Judge) error {
 	if config.MaximumTestInputBytes != judging.MaximumTestInputBytes ||
 		config.MaximumOutputBytes != problemcontract.MaximumOutputLimitBytes {
 		return fmt.Errorf(
@@ -172,7 +176,7 @@ func validateJudgeContentLimits(config settings.Judge) error {
 	return nil
 }
 
-func normalizeJudgeConfig(config settings.Judge) settings.Judge {
+func normalizeJudgeConfig(config configuration.Judge) configuration.Judge {
 	// Contestant code never receives network access. An omitted value remains
 	// fail-closed instead of becoming SSRF or exfiltration capability.
 	config.NetworkDisabled = true

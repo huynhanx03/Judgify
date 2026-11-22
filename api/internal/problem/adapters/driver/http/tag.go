@@ -6,6 +6,7 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/http/handler"
 	d "github.com/huynhanx03/go-common/pkg/dto"
 
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -22,11 +23,16 @@ type TagHandler interface {
 type tagHandler struct {
 	handler.BaseHandler
 	tagService ports.TagService
+	translator localization.SeedTranslator
 }
 
 // NewTagHandler creates a new TagHandler instance.
-func NewTagHandler(tagService ports.TagService) TagHandler {
-	return &tagHandler{tagService: tagService}
+func NewTagHandler(tagService ports.TagService, translators ...localization.SeedTranslator) TagHandler {
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
+	}
+	return &tagHandler{tagService: tagService, translator: translator}
 }
 
 func (h *tagHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*TagResponse], error) {
@@ -35,6 +41,11 @@ func (h *tagHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Paginate
 		return nil, err
 	}
 	responses := d.MapPaginated(results, toTagResponse)
+	if responses != nil && responses.Records != nil {
+		for _, response := range *responses.Records {
+			localizeTag(ctx, h.translator, response)
+		}
+	}
 	if responses.Records == nil || *responses.Records == nil {
 		empty := []*TagResponse{}
 		responses.Records = &empty
@@ -50,6 +61,7 @@ func (h *tagHandler) FindAll(ctx context.Context) ([]*TagResponse, error) {
 	responses := make([]*TagResponse, len(results))
 	for index, result := range results {
 		responses[index] = toTagResponse(result)
+		localizeTag(ctx, h.translator, responses[index])
 	}
 	return responses, nil
 }
@@ -60,7 +72,9 @@ func (h *tagHandler) Get(ctx context.Context, req *tagIDRequest) (*TagResponse, 
 		return nil, err
 	}
 	result, err := h.tagService.Get(ctx, id)
-	return toTagResponse(result), err
+	response := toTagResponse(result)
+	localizeTag(ctx, h.translator, response)
+	return response, err
 }
 
 func (h *tagHandler) Create(ctx context.Context, req *CreateTagRequest) (*TagResponse, error) {
@@ -69,7 +83,9 @@ func (h *tagHandler) Create(ctx context.Context, req *CreateTagRequest) (*TagRes
 		return nil, err
 	}
 	result, err := h.tagService.Create(ctx, &command)
-	return toTagResponse(result), err
+	response := toTagResponse(result)
+	localizeTag(ctx, h.translator, response)
+	return response, err
 }
 
 func (h *tagHandler) Update(ctx context.Context, req *UpdateTagRequest) (*TagResponse, error) {
@@ -78,7 +94,9 @@ func (h *tagHandler) Update(ctx context.Context, req *UpdateTagRequest) (*TagRes
 		return nil, err
 	}
 	result, err := h.tagService.Update(ctx, id, &command)
-	return toTagResponse(result), err
+	response := toTagResponse(result)
+	localizeTag(ctx, h.translator, response)
+	return response, err
 }
 
 func (h *tagHandler) Delete(ctx context.Context, req *tagIDRequest) (*TagResponse, error) {

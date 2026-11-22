@@ -46,27 +46,44 @@ if grep -Eq '(^|[[:space:]])(contents|packages|actions|deployments|id-token):[[:
 fi
 
 for canonical_gate in \
-  'scripts/verify/go.sh' \
-  'scripts/verify/frontend.sh' \
+  'test: [unit, race]' \
+  'run: make test-${{ matrix.test }}' \
+  'run: make test-integration' \
+  'run: make test-frontend' \
+  'make verify-go-quality' \
+  'make verify-go-security' \
   'scripts/verify/frontend_e2e.sh' \
-  'scripts/verify/contracts.sh' \
-  'scripts/verify/supply_chain.sh --check' \
+  'make verify-contracts' \
+  'make verify-supply-chain' \
   'scripts/verify/migrations.sh --integration'; do
   require_literal "$ci" "$canonical_gate"
 done
-for track_gate in api-gate website-gate cross-stack-gate final-gate; do
-  require_literal "$ci" "${track_gate}:"
+for ci_job in backend-tests backend-integration frontend cross-stack-e2e cross-stack-platform test-overview quality security final-gate verify-release; do
+  require_literal "$ci" "${ci_job}:"
 done
-require_literal "$ci" 'needs: [api-source, api-unit, api-security, api-database]'
-require_literal "$ci" 'needs: [website-source, website-unit, website-security, website-build]'
-require_literal "$ci" 'needs: [cross-stack-contracts, cross-stack-e2e, cross-stack-packaging]'
-require_literal "$ci" 'needs: [api-gate, website-gate, cross-stack-gate]'
+require_literal "$ci" 'branches: [main, develop, release]'
+require_literal "$ci" 'needs: [backend-tests, backend-integration, frontend, cross-stack-e2e, cross-stack-platform]'
+require_literal "$ci" 'needs: [test-overview]'
+require_literal "$ci" 'needs: [quality]'
+require_literal "$ci" 'name: Test overview'
+require_literal "$ci" "github.base_ref == 'release'"
+require_literal "$ci" 'name: Verify release'
 require_literal "$ci" 'syft'
 require_literal "$ci" 'grype'
 require_literal "$ci" 'gitleaks'
 require_literal "$ci" 'cancel-in-progress: true'
-require_literal "$ci" 'GO_COMMON_REF'
 require_literal "$ci" '@sha256:'
+
+for file in "$ci" "$integration" "$release"; do
+  if grep -Eq '^[[:space:]]+repository:' "$file"; then
+    fail "$(basename "$file") checks out a secondary repository"
+  fi
+  require_literal "$file" 'sh scripts/prepare-dependencies.sh'
+done
+
+if grep -Fq 'test-common:' "$root/Makefile"; then
+  fail 'Makefile still exposes the removed test-common target'
+fi
 
 require_literal "$integration" 'workflow_dispatch:'
 require_literal "$integration" 'cancel-in-progress: false'
@@ -88,6 +105,7 @@ require_literal "$release" 'runs-on: [self-hosted, linux, x64, judgify-release]'
 require_literal "$release" 'GENERATE_UNSIGNED_RELEASE_EVIDENCE'
 require_literal "$release" 'JUDGIFY_RELEASE_IMAGES_FILE'
 require_literal "$release" 'make verify-release'
+require_literal "$release" 'make release-evidence'
 require_literal "$release" 'if-no-files-found: error'
 require_literal "$release" 'retention-days: 30'
 if grep -Eq '(^|[[:space:]])(cosign|gh[[:space:]]+release|docker[[:space:]]+push|scripts/deploy/)' "$release"; then

@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.uber.org/mock/gomock"
 
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
@@ -58,6 +61,36 @@ func TestGetRank_Success(t *testing.T) {
 	resp, err := svc.Get(context.Background(), testutil.ID(1))
 	assert.NoError(t, err)
 	assert.Equal(t, "Bronze", resp.Name)
+}
+
+func TestGetRankTraceNamesTheBusinessOperation(t *testing.T) {
+	exporter := tracetest.NewInMemoryExporter()
+	provider := sdktrace.NewTracerProvider(sdktrace.WithSyncer(exporter))
+	previousProvider := otel.GetTracerProvider()
+	otel.SetTracerProvider(provider)
+	t.Cleanup(func() {
+		_ = provider.Shutdown(context.Background())
+		otel.SetTracerProvider(previousProvider)
+	})
+
+	svc, repo := newRankTestEnv(t)
+	rankID := testutil.ID(1)
+	repo.EXPECT().Get(gomock.Any(), rankID).Return(&entity.Rank{ID: rankID, Name: "Bronze"}, nil)
+	if _, err := svc.Get(context.Background(), rankID); err != nil {
+		t.Fatalf("Get() error = %v", err)
+	}
+
+	for _, span := range exporter.GetSpans() {
+		if span.Name != "cultivation.rank.get" {
+			continue
+		}
+		for _, field := range span.Attributes {
+			if string(field.Key) == "judgify.rank.id" && field.Value.AsString() == rankID.String() {
+				return
+			}
+		}
+	}
+	t.Fatalf("trace did not identify the rank operation: %+v", exporter.GetSpans())
 }
 
 func TestGetRank_NotFound(t *testing.T) {
@@ -148,6 +181,30 @@ func TestFindAllRanks_Success(t *testing.T) {
 	resp, err := svc.FindAll(context.Background())
 	assert.NoError(t, err)
 	assert.Len(t, resp, 2)
+}
+
+func TestFindAllRankTraceNamesTheBusinessOperation(t *testing.T) {
+	exporter := tracetest.NewInMemoryExporter()
+	provider := sdktrace.NewTracerProvider(sdktrace.WithSyncer(exporter))
+	previousProvider := otel.GetTracerProvider()
+	otel.SetTracerProvider(provider)
+	t.Cleanup(func() {
+		_ = provider.Shutdown(context.Background())
+		otel.SetTracerProvider(previousProvider)
+	})
+
+	svc, repo := newRankTestEnv(t)
+	repo.EXPECT().FindAll(gomock.Any()).Return([]*entity.Rank{{ID: testutil.ID(1)}}, nil)
+	if _, err := svc.FindAll(context.Background()); err != nil {
+		t.Fatalf("FindAll() error = %v", err)
+	}
+
+	for _, span := range exporter.GetSpans() {
+		if span.Name == "cultivation.rank.find_all" {
+			return
+		}
+	}
+	t.Fatalf("trace did not identify the rank list operation: %+v", exporter.GetSpans())
 }
 
 func TestFindAllRanks_RepoError(t *testing.T) {

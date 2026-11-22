@@ -18,6 +18,7 @@ import (
 
 	"github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
+	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	"github.com/huynhanx03/judgify/internal/judge"
 	judgedb "github.com/huynhanx03/judgify/internal/judge/adapters/driven/db"
 	judgeassets "github.com/huynhanx03/judgify/internal/judge/assets"
@@ -30,7 +31,6 @@ import (
 	submissionservice "github.com/huynhanx03/judgify/internal/submission/usecase"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 	"github.com/huynhanx03/judgify/pkg/judging"
-	"github.com/huynhanx03/judgify/pkg/settings"
 )
 
 const (
@@ -46,7 +46,7 @@ var productionImageDigestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 // and leases; the sibling worker-owned reward-delivery component owns the
 // local Forge bridge without making Forge authoritative for judge work.
 type productionRuntime struct {
-	config   settings.Judge
+	config   configuration.Judge
 	database *ent.EntClient
 	logger   *zap.Logger
 
@@ -65,7 +65,7 @@ type productionRuntime struct {
 }
 
 func newProductionRuntime(
-	config settings.Judge,
+	config configuration.Judge,
 	database *ent.EntClient,
 	logger *zap.Logger,
 	metrics *observability.Metrics,
@@ -405,7 +405,7 @@ func (runtime *productionRuntime) shutdownOwned(ctx context.Context) error {
 	return errors.Join(failures...)
 }
 
-func newProductionWorkerInstance(config settings.Judge, now time.Time) (capability.WorkerInstance, error) {
+func newProductionWorkerInstance(config configuration.Judge, now time.Time) (capability.WorkerInstance, error) {
 	workerID, err := uuid.NewV7()
 	if err != nil {
 		return capability.WorkerInstance{}, err
@@ -443,7 +443,7 @@ func canonicalWorkerKey(prefix, hostname string, pid int) string {
 	return value
 }
 
-func validateProductionJudgeConfig(config settings.Judge) error {
+func validateProductionJudgeConfig(config configuration.Judge) error {
 	if err := validateJudgeContentLimits(config); err != nil {
 		return err
 	}

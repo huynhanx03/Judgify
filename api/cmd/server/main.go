@@ -4,15 +4,14 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/huynhanx03/judgify/internal/infrastructure"
-	"github.com/huynhanx03/judgify/internal/infrastructure/bootstrap"
-	judgifyruntime "github.com/huynhanx03/judgify/internal/runtime"
+	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
+	"github.com/huynhanx03/judgify/internal/infrastructure/server"
 )
 
 func main() {
@@ -29,14 +28,17 @@ func main() {
 	}
 }
 
-func run(ctx context.Context) (resultErr error) {
-	process, err := bootstrap.PrepareForRole(bootstrap.ProfileAPI)
+func run(ctx context.Context) error {
+	application, err := configuration.Load(
+		ctx,
+		configuration.ProfileAPI,
+		configuration.OSFileSecretSource{},
+	)
 	if err != nil {
 		return err
 	}
-	defer func() { resultErr = errors.Join(resultErr, process.Close(), process.Sync()) }()
-	config := judgifyruntime.NewConfig(string(process.Config.Server.Mode), judgifyruntime.Builders{
-		API: process.Builder(infrastructure.BuildAPI),
-	}, process.Logger)
-	return judgifyruntime.Run(ctx, judgifyruntime.RoleAPI, config)
+	config := infrastructure.NewConfig(application, infrastructure.Builders{
+		API: server.BuildAPI,
+	})
+	return infrastructure.Run(ctx, infrastructure.RoleAPI, config)
 }

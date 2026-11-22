@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/huynhanx03/judgify/internal/infrastructure/releasecatalog"
+	judgereleasemanifest "github.com/huynhanx03/judgify/internal/infrastructure/judge/releasemanifest"
 )
 
 func TestWriteSandboxMakefileEmitsEveryRuntimeFieldFromACodeOwnedDraft(t *testing.T) {
@@ -57,7 +57,7 @@ func TestAuthoredFileModeIsAcceptedByTheExclusiveWriterAndReadableByTheCatalog(t
 	if perm := info.Mode().Perm(); perm&0o007 != 0 || perm&0o022 != 0 {
 		t.Fatalf("published manifest mode = %#o", perm)
 	}
-	if err := releasecatalog.ValidateFilePath(path); err != nil {
+	if err := judgereleasemanifest.ValidateFilePath(path); err != nil {
 		t.Fatalf("ValidateFilePath() error = %v", err)
 	}
 }

@@ -36,7 +36,7 @@ docker run \
   --env "POSTGRES_PASSWORD=$database_admin_password" \
   --env "POSTGRES_DB=$database_name" \
   --publish "127.0.0.1::5432" \
-  postgres:16 >/dev/null
+  postgres:18-alpine >/dev/null
 
 ready=false
 for _ in {1..60}; do
@@ -85,7 +85,6 @@ docker exec \
 (
   cd "$api_dir"
   env \
-    GO_ENV=local \
     DATABASE_DRIVER=postgres \
     DATABASE_HOST=127.0.0.1 \
     DATABASE_PORT="$host_port" \

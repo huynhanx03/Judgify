@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/huynhanx03/judgify/internal/infrastructure/bootstrap"
 	"github.com/huynhanx03/judgify/internal/operator/bootstrapadmin"
 )
 
@@ -53,7 +52,7 @@ func runBootstrapAdminWith(
 }
 
 func bootstrapDatabase(ctx context.Context, input bootstrapadmin.Input) (administratorID uuid.UUID, resultErr error) {
-	process, err := bootstrap.PrepareForRole(bootstrap.ProfileOperator)
+	process, err := newOperatorProcess(ctx)
 	if err != nil {
 		return uuid.Nil, err
 	}

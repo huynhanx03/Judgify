@@ -18,7 +18,6 @@ import (
 
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
 	commonhandler "github.com/huynhanx03/go-common/pkg/common/http/handler"
-	"github.com/huynhanx03/go-common/pkg/common/http/middlewares"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
 	"github.com/huynhanx03/go-common/pkg/security/authorization"
 	"github.com/huynhanx03/judgify/internal/platform/correlation"

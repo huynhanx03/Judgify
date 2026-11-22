@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16.14-alpine3.23@sha256:42b8b8b29c8a4e933d88943e5b03001a78794905cf786e6e7634e9f2abd5a0d3
+    image: postgres:18.7-alpine3.24@sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73
     restart: unless-stopped
     environment:
       POSTGRES_USER: judgify_bootstrap
@@ -15,7 +15,7 @@ services:
     volumes:
       - type: volume
         source: postgres_data
-        target: /var/lib/postgresql/data
+        target: /var/lib/postgresql
       - type: bind
         source: ./postgres/init-roles.sh
         target: /docker-entrypoint-initdb.d/010-init-roles.sh

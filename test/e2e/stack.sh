@@ -360,9 +360,9 @@ cmd_up() {
   write_env "STACK_PROXY_PORT" "$proxy_port"
 
   # ------------------------------------------------------------------
-  # 2. Start a throwaway PostgreSQL 16 container.
+  # 2. Start a throwaway PostgreSQL 18 container.
   # ------------------------------------------------------------------
-  log "starting throwaway PostgreSQL 16 container: $container_name"
+  log "starting throwaway PostgreSQL 18 container: $container_name"
 
   # If a stale container from a previous run exists, remove it.
   docker rm -f "$container_name" >/dev/null 2>&1 || true
@@ -375,7 +375,7 @@ cmd_up() {
     --env "POSTGRES_PASSWORD=$db_admin_password" \
     --env "POSTGRES_DB=judgify" \
     --publish "127.0.0.1::5432" \
-    postgres:16 >/dev/null
+    postgres:18-alpine >/dev/null
 
   log "waiting for PostgreSQL to be ready"
   local ready=false
@@ -401,9 +401,7 @@ cmd_up() {
     fail "could not resolve PostgreSQL published port"
   fi
   write_env "STACK_DB_PORT" "$host_port"
-  # Write api_password to the env file so seed_fixtures can use it for the
-  # contest publish SQL fallback (the API publish call fails with PostgreSQL 16
-  # due to 42P08 type inference regression: text vs character varying).
+  # Write api_password so seed_fixtures can use the contest publish SQL fallback.
   write_env "STACK_API_PASSWORD" "$api_password"
   log "PostgreSQL listening on 127.0.0.1:$host_port"
 
@@ -449,7 +447,6 @@ cmd_up() {
   (
     cd "$api_dir"
     env \
-      GO_ENV=local \
       DATABASE_DRIVER=postgres \
       DATABASE_HOST=127.0.0.1 \
       DATABASE_PORT="$host_port" \
@@ -467,7 +464,7 @@ cmd_up() {
   #
   #    The API binary (cmd/server) resolves paths relative to its working
   #    directory (os.Getwd() at startup):
-  #      config/<GO_ENV>.yaml          <- loaded by Viper
+  #      config/local.yaml             <- default config file
   #      ./certs/private_key.pem       <- jwt.private_key_path
   #      ./certs/public_key.pem        <- jwt.public_key_path
   #      ./storages/logs/app.log       <- logger.file_log_name
@@ -569,7 +566,6 @@ cmd_up() {
   (
     cd "$api_dir"
     env \
-      GO_ENV=local \
       DATABASE_DRIVER=postgres \
       DATABASE_HOST=127.0.0.1 \
       DATABASE_PORT="$host_port" \
@@ -599,7 +595,6 @@ cmd_up() {
   (
     cd "$apiroot"
     env \
-      GO_ENV=local \
       PORT="$api_port" \
       SERVER_HOST=127.0.0.1 \
       DATABASE_DRIVER=postgres \
@@ -2163,7 +2158,6 @@ PYEOF
   (
     cd "$worker_apiroot"
     env \
-      GO_ENV=local \
       DATABASE_DRIVER=postgres \
       DATABASE_HOST=127.0.0.1 \
       DATABASE_PORT="$db_port" \

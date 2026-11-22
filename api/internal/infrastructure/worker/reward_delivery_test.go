@@ -13,8 +13,8 @@ import (
 
 	"github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
+	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
-	"github.com/huynhanx03/judgify/pkg/settings"
 )
 
 func TestRewardDeliveryRelayOwnsOnlySolveTransitionsInSourceOrder(t *testing.T) {
@@ -39,7 +39,7 @@ func TestRewardDeliveryRelayOwnsOnlySolveTransitionsInSourceOrder(t *testing.T) 
 
 func TestRewardDeliveryCompositionIsInertUntilRun(t *testing.T) {
 	root := t.TempDir()
-	forgeConfig := settings.Forge{
+	forgeConfig := configuration.Forge{
 		DataDir:           filepath.Join(root, "forge"),
 		Topic:             "solve-reward-transitions",
 		ConsumerGroup:     "solve-reward-projector",
@@ -78,8 +78,8 @@ func TestRewardDeliveryCompositionIsInertUntilRun(t *testing.T) {
 	}
 }
 
-func validRewardOutboxConfig() settings.Outbox {
-	return settings.Outbox{
+func validRewardOutboxConfig() configuration.Outbox {
+	return configuration.Outbox{
 		Name:                "integration-outbox",
 		OwnerPrefix:         "judgify-test",
 		Concurrency:         4,

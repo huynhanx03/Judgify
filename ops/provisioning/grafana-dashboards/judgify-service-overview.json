@@ -24,7 +24,7 @@
       "id": 1,
       "targets": [
         {
-          "expr": "sum(rate(judgify_http_requests_total[5m]))",
+          "expr": "sum(rate(judgify_http_request_duration_seconds_count[5m]))",
           "refId": "A"
         }
       ],
@@ -132,7 +132,7 @@
       "id": 5,
       "targets": [
         {
-          "expr": "up{job=~\"judgify-api|judgify-worker|judgify-envoy|judgify-website|judgify-alloy\"}",
+          "expr": "up{job=~\"judgify-api|judgify-worker|judgify-envoy|judgify-alloy\"}",
           "refId": "A"
         }
       ],
@@ -159,7 +159,7 @@
       "id": 6,
       "targets": [
         {
-          "expr": "absent(up{job=\"judgify-api\"}) or absent(up{job=\"judgify-worker\"}) or absent(up{job=\"judgify-envoy\"}) or absent(up{job=\"judgify-website\"}) or absent(up{job=\"judgify-alloy\"})",
+          "expr": "absent(up{job=\"judgify-api\"}) or absent(up{job=\"judgify-worker\"}) or absent(up{job=\"judgify-envoy\"}) or absent(up{job=\"judgify-alloy\"})",
           "refId": "A"
         }
       ],
@@ -254,33 +254,6 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "bytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 32
-      },
-      "id": 10,
-      "targets": [
-        {
-          "expr": "judgify_website_process_resident_memory_bytes",
-          "refId": "A"
-        }
-      ],
-      "title": "Website process memory",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
           "unit": "reqps"
         },
         "overrides": []
@@ -289,12 +262,12 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 40
+        "y": 32
       },
       "id": 11,
       "targets": [
         {
-          "expr": "sum by (status_class) (rate(judgify_http_requests_total{status_class=\"5xx\"}[5m]))",
+          "expr": "sum by (status_class) (rate(judgify_http_request_duration_seconds_count{status_class=\"5xx\"}[5m]))",
           "refId": "A"
         }
       ],
@@ -316,7 +289,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 40
+        "y": 32
       },
       "id": 12,
       "targets": [

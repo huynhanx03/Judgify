@@ -76,7 +76,6 @@ func TestSignalsFatalAndGoroutinesStayOutOfComposition(t *testing.T) {
 	root := moduleRoot(t)
 	paths := []string{
 		filepath.Join(root, "internal", "infrastructure"),
-		filepath.Join(root, "internal", "di"),
 	}
 
 	for _, directory := range paths {

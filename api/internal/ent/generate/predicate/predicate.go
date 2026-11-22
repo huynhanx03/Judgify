@@ -132,6 +132,9 @@ type ElementRevision func(*sql.Selector)
 // FederatedIdentity is the predicate function for federatedidentity builders.
 type FederatedIdentity func(*sql.Selector)
 
+// I18nTranslation is the predicate function for i18ntranslation builders.
+type I18nTranslation func(*sql.Selector)
+
 // JudgeAttempt is the predicate function for judgeattempt builders.
 type JudgeAttempt func(*sql.Selector)
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/huynhanx03/judgify/internal/authctx"
 	entity "github.com/huynhanx03/judgify/internal/cultivation/domain"
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -20,11 +21,16 @@ type RewardProfileHandler interface {
 }
 
 type rewardProfileHandler struct {
-	service ports.RewardProfileService
+	service    ports.RewardProfileService
+	translator localization.SeedTranslator
 }
 
-func NewRewardProfileHandler(service ports.RewardProfileService) RewardProfileHandler {
-	return &rewardProfileHandler{service: service}
+func NewRewardProfileHandler(service ports.RewardProfileService, translators ...localization.SeedTranslator) RewardProfileHandler {
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
+	}
+	return &rewardProfileHandler{service: service, translator: translator}
 }
 
 func (handler *rewardProfileHandler) CurrentSelf(
@@ -38,7 +44,9 @@ func (handler *rewardProfileHandler) CurrentSelf(
 	if err != nil {
 		return nil, err
 	}
-	return toRewardProfileResponse(profile, false), nil
+	response := toRewardProfileResponse(profile, false)
+	handler.localize(ctx, response.Traits)
+	return response, nil
 }
 
 func (handler *rewardProfileHandler) Current(
@@ -53,7 +61,9 @@ func (handler *rewardProfileHandler) Current(
 	if err != nil {
 		return nil, err
 	}
-	return toRewardProfileResponse(profile, false), nil
+	response := toRewardProfileResponse(profile, false)
+	handler.localize(ctx, response.Traits)
+	return response, nil
 }
 
 func (handler *rewardProfileHandler) PreviewAssignment(
@@ -76,13 +86,15 @@ func (handler *rewardProfileHandler) PreviewAssignment(
 	if err != nil {
 		return nil, err
 	}
-	return &rewardProfileAssignmentPreviewResponse{
+	response := &rewardProfileAssignmentPreviewResponse{
 		UserID:          preview.UserID.String(),
 		CurrentRevision: preview.CurrentRevision,
 		NextRevision:    preview.NextRevision,
 		Traits:          toRewardProfileTraitResponses(preview.Traits),
 		PreviewChecksum: hex.EncodeToString(preview.Checksum[:]),
-	}, nil
+	}
+	handler.localize(ctx, response.Traits)
+	return response, nil
 }
 
 func (handler *rewardProfileHandler) Assign(
@@ -113,7 +125,18 @@ func (handler *rewardProfileHandler) Assign(
 	if err != nil {
 		return nil, err
 	}
-	return toRewardProfileResponse(result.Profile, result.Replayed), nil
+	response := toRewardProfileResponse(result.Profile, result.Replayed)
+	handler.localize(ctx, response.Traits)
+	return response, nil
+}
+
+func (handler *rewardProfileHandler) localize(ctx context.Context, traits []rewardProfileTraitResponse) {
+	for index := range traits {
+		trait := &traits[index]
+		trait.TraitName = localization.LocalizeSeed(ctx, handler.translator, "trait", trait.TraitName)
+		trait.Description = localization.LocalizeSeed(ctx, handler.translator, "trait", trait.Description)
+		trait.RarityName = localization.LocalizeSeed(ctx, handler.translator, "rarity", trait.RarityName)
+	}
 }
 
 func toRewardProfileResponse(

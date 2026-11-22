@@ -17,6 +17,7 @@ import (
 	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -188,9 +189,9 @@ func (metrics *Metrics) Handler() http.Handler {
 	})
 }
 
-// ObserveDatabase implements the generic Ent statement observer using only
-// closed statement and outcome classes. Query text, error text, tables,
-// arguments, principals, and correlation identifiers are never metric labels.
+// ObserveDatabase keeps metric labels bounded and attaches safe SQL details to
+// sampled database spans. Error text, arguments, principals, and correlation
+// identifiers are never metric labels or span attributes.
 func (metrics *Metrics) ObserveDatabase(
 	ctx context.Context,
 	observation commonent.StatementObservation,
@@ -220,14 +221,24 @@ func (metrics *Metrics) ObserveDatabase(
 	}
 	if parent := trace.SpanContextFromContext(ctx); parent.IsValid() && parent.IsSampled() {
 		ended := time.Now()
+		attributes := []attribute.KeyValue{
+			attribute.String("db.query_class", queryClass),
+			attribute.String("db.outcome", outcome),
+		}
+		if observation.SQLTemplate != "" {
+			attributes = append(attributes, attribute.String("db.query.text", observation.SQLTemplate))
+		}
+		if observation.SQLState != "" {
+			attributes = append(attributes, attribute.String("db.sql_state", observation.SQLState))
+		}
 		_, span := otel.Tracer("judgify/database").Start(
 			ctx, "db.query",
 			trace.WithTimestamp(ended.Add(-duration)),
-			trace.WithAttributes(
-				attribute.String("db.query_class", queryClass),
-				attribute.String("db.outcome", outcome),
-			),
+			trace.WithAttributes(attributes...),
 		)
+		if observation.Err != nil && outcome != "cancelled" {
+			span.SetStatus(codes.Error, outcome)
+		}
 		span.End(trace.WithTimestamp(ended))
 	}
 	_ = metrics.Observe(ctx, MetricDatabaseQueryDuration, duration.Seconds(), commonmetrics.Labels{

@@ -58,6 +58,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/elementrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
+	"github.com/huynhanx03/judgify/internal/ent/generate/i18ntranslation"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgejob"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgement"
@@ -232,6 +233,8 @@ type Client struct {
 	ElementRevision *ElementRevisionClient
 	// FederatedIdentity is the client for interacting with the FederatedIdentity builders.
 	FederatedIdentity *FederatedIdentityClient
+	// I18nTranslation is the client for interacting with the I18nTranslation builders.
+	I18nTranslation *I18nTranslationClient
 	// JudgeAttempt is the client for interacting with the JudgeAttempt builders.
 	JudgeAttempt *JudgeAttemptClient
 	// JudgeJob is the client for interacting with the JudgeJob builders.
@@ -447,6 +450,7 @@ func (c *Client) init() {
 	c.Element = NewElementClient(c.config)
 	c.ElementRevision = NewElementRevisionClient(c.config)
 	c.FederatedIdentity = NewFederatedIdentityClient(c.config)
+	c.I18nTranslation = NewI18nTranslationClient(c.config)
 	c.JudgeAttempt = NewJudgeAttemptClient(c.config)
 	c.JudgeJob = NewJudgeJobClient(c.config)
 	c.JudgeSpec = NewJudgeSpecClient(c.config)
@@ -662,6 +666,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Element:                          NewElementClient(cfg),
 		ElementRevision:                  NewElementRevisionClient(cfg),
 		FederatedIdentity:                NewFederatedIdentityClient(cfg),
+		I18nTranslation:                  NewI18nTranslationClient(cfg),
 		JudgeAttempt:                     NewJudgeAttemptClient(cfg),
 		JudgeJob:                         NewJudgeJobClient(cfg),
 		JudgeSpec:                        NewJudgeSpecClient(cfg),
@@ -804,6 +809,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Element:                          NewElementClient(cfg),
 		ElementRevision:                  NewElementRevisionClient(cfg),
 		FederatedIdentity:                NewFederatedIdentityClient(cfg),
+		I18nTranslation:                  NewI18nTranslationClient(cfg),
 		JudgeAttempt:                     NewJudgeAttemptClient(cfg),
 		JudgeJob:                         NewJudgeJobClient(cfg),
 		JudgeSpec:                        NewJudgeSpecClient(cfg),
@@ -928,7 +934,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.CultivationCatalogRevision, c.CultivationRankingPrivacyChange,
 		c.CultivationRankingProjection, c.CultivationRankingState, c.Difficulty,
 		c.DifficultyRevision, c.Element, c.ElementRevision, c.FederatedIdentity,
-		c.JudgeAttempt, c.JudgeJob, c.JudgeSpec, c.JudgeTestResult,
+		c.I18nTranslation, c.JudgeAttempt, c.JudgeJob, c.JudgeSpec, c.JudgeTestResult,
 		c.JudgeWorkerCapability, c.JudgeWorkerInstance, c.Judgement, c.Level,
 		c.Material, c.MaterialCategory, c.MaterialRevision, c.MaterialRevisionTag,
 		c.MaterialSlug, c.MaterialViewDaily, c.Notification, c.NotificationCampaign,
@@ -974,7 +980,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.CultivationCatalogRevision, c.CultivationRankingPrivacyChange,
 		c.CultivationRankingProjection, c.CultivationRankingState, c.Difficulty,
 		c.DifficultyRevision, c.Element, c.ElementRevision, c.FederatedIdentity,
-		c.JudgeAttempt, c.JudgeJob, c.JudgeSpec, c.JudgeTestResult,
+		c.I18nTranslation, c.JudgeAttempt, c.JudgeJob, c.JudgeSpec, c.JudgeTestResult,
 		c.JudgeWorkerCapability, c.JudgeWorkerInstance, c.Judgement, c.Level,
 		c.Material, c.MaterialCategory, c.MaterialRevision, c.MaterialRevisionTag,
 		c.MaterialSlug, c.MaterialViewDaily, c.Notification, c.NotificationCampaign,
@@ -1089,6 +1095,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ElementRevision.mutate(ctx, m)
 	case *FederatedIdentityMutation:
 		return c.FederatedIdentity.mutate(ctx, m)
+	case *I18nTranslationMutation:
+		return c.I18nTranslation.mutate(ctx, m)
 	case *JudgeAttemptMutation:
 		return c.JudgeAttempt.mutate(ctx, m)
 	case *JudgeJobMutation:
@@ -8687,6 +8695,139 @@ func (c *FederatedIdentityClient) mutate(ctx context.Context, m *FederatedIdenti
 		return (&FederatedIdentityDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown FederatedIdentity mutation op: %q", m.Op())
+	}
+}
+
+// I18nTranslationClient is a client for the I18nTranslation schema.
+type I18nTranslationClient struct {
+	config
+}
+
+// NewI18nTranslationClient returns a client for the I18nTranslation from the given config.
+func NewI18nTranslationClient(c config) *I18nTranslationClient {
+	return &I18nTranslationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `i18ntranslation.Hooks(f(g(h())))`.
+func (c *I18nTranslationClient) Use(hooks ...Hook) {
+	c.hooks.I18nTranslation = append(c.hooks.I18nTranslation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `i18ntranslation.Intercept(f(g(h())))`.
+func (c *I18nTranslationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.I18nTranslation = append(c.inters.I18nTranslation, interceptors...)
+}
+
+// Create returns a builder for creating a I18nTranslation entity.
+func (c *I18nTranslationClient) Create() *I18nTranslationCreate {
+	mutation := newI18nTranslationMutation(c.config, OpCreate)
+	return &I18nTranslationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of I18nTranslation entities.
+func (c *I18nTranslationClient) CreateBulk(builders ...*I18nTranslationCreate) *I18nTranslationCreateBulk {
+	return &I18nTranslationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *I18nTranslationClient) MapCreateBulk(slice any, setFunc func(*I18nTranslationCreate, int)) *I18nTranslationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &I18nTranslationCreateBulk{err: fmt.Errorf("calling to I18nTranslationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*I18nTranslationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &I18nTranslationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for I18nTranslation.
+func (c *I18nTranslationClient) Update() *I18nTranslationUpdate {
+	mutation := newI18nTranslationMutation(c.config, OpUpdate)
+	return &I18nTranslationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *I18nTranslationClient) UpdateOne(_m *I18nTranslation) *I18nTranslationUpdateOne {
+	mutation := newI18nTranslationMutation(c.config, OpUpdateOne, withI18nTranslation(_m))
+	return &I18nTranslationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *I18nTranslationClient) UpdateOneID(id int) *I18nTranslationUpdateOne {
+	mutation := newI18nTranslationMutation(c.config, OpUpdateOne, withI18nTranslationID(id))
+	return &I18nTranslationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for I18nTranslation.
+func (c *I18nTranslationClient) Delete() *I18nTranslationDelete {
+	mutation := newI18nTranslationMutation(c.config, OpDelete)
+	return &I18nTranslationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *I18nTranslationClient) DeleteOne(_m *I18nTranslation) *I18nTranslationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *I18nTranslationClient) DeleteOneID(id int) *I18nTranslationDeleteOne {
+	builder := c.Delete().Where(i18ntranslation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &I18nTranslationDeleteOne{builder}
+}
+
+// Query returns a query builder for I18nTranslation.
+func (c *I18nTranslationClient) Query() *I18nTranslationQuery {
+	return &I18nTranslationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeI18nTranslation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a I18nTranslation entity by its id.
+func (c *I18nTranslationClient) Get(ctx context.Context, id int) (*I18nTranslation, error) {
+	return c.Query().Where(i18ntranslation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *I18nTranslationClient) GetX(ctx context.Context, id int) *I18nTranslation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *I18nTranslationClient) Hooks() []Hook {
+	return c.hooks.I18nTranslation
+}
+
+// Interceptors returns the client interceptors.
+func (c *I18nTranslationClient) Interceptors() []Interceptor {
+	return c.inters.I18nTranslation
+}
+
+func (c *I18nTranslationClient) mutate(ctx context.Context, m *I18nTranslationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&I18nTranslationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&I18nTranslationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&I18nTranslationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&I18nTranslationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generate: unknown I18nTranslation mutation op: %q", m.Op())
 	}
 }
 
@@ -23054,20 +23195,20 @@ type (
 		ContestScoringAttempt, ContestStanding, ContestTransition, ContestUserRating,
 		Credential, CultivationCatalogRevision, CultivationRankingPrivacyChange,
 		CultivationRankingProjection, CultivationRankingState, Difficulty,
-		DifficultyRevision, Element, ElementRevision, FederatedIdentity, JudgeAttempt,
-		JudgeJob, JudgeSpec, JudgeTestResult, JudgeWorkerCapability,
-		JudgeWorkerInstance, Judgement, Level, Material, MaterialCategory,
-		MaterialRevision, MaterialRevisionTag, MaterialSlug, MaterialViewDaily,
-		Notification, NotificationCampaign, NotificationCampaignConfirmation,
-		NotificationCampaignExplicitUser, NotificationCampaignRecipient,
-		NotificationCampaignRevision, NotificationInboxState, NotificationPreference,
-		OAuthCompletionTicket, OAuthFlow, OnboardingTraitOffer,
-		OnboardingTraitOfferTalent, Operation, OperationBatch, OperationControlReceipt,
-		OutboxEvent, PasswordResetToken, Problem, ProblemRevision, ProfileSchemaState,
-		ProgressionLedgerEntry, Rank, Rarity, RatingHistory,
-		RatingProjectionGeneration, RatingRunChain, RatingRunChainEntry,
-		RatingSequenceSlot, RatingState, RealtimeCursorState, RealtimeEvent,
-		RecoveryContactCommandReceipt, RecoveryContactVerificationToken,
+		DifficultyRevision, Element, ElementRevision, FederatedIdentity,
+		I18nTranslation, JudgeAttempt, JudgeJob, JudgeSpec, JudgeTestResult,
+		JudgeWorkerCapability, JudgeWorkerInstance, Judgement, Level, Material,
+		MaterialCategory, MaterialRevision, MaterialRevisionTag, MaterialSlug,
+		MaterialViewDaily, Notification, NotificationCampaign,
+		NotificationCampaignConfirmation, NotificationCampaignExplicitUser,
+		NotificationCampaignRecipient, NotificationCampaignRevision,
+		NotificationInboxState, NotificationPreference, OAuthCompletionTicket,
+		OAuthFlow, OnboardingTraitOffer, OnboardingTraitOfferTalent, Operation,
+		OperationBatch, OperationControlReceipt, OutboxEvent, PasswordResetToken,
+		Problem, ProblemRevision, ProfileSchemaState, ProgressionLedgerEntry, Rank,
+		Rarity, RatingHistory, RatingProjectionGeneration, RatingRunChain,
+		RatingRunChainEntry, RatingSequenceSlot, RatingState, RealtimeCursorState,
+		RealtimeEvent, RecoveryContactCommandReceipt, RecoveryContactVerificationToken,
 		RewardRuleRevision, Role, RuntimeProfile, SecurityEmailDelivery,
 		SolveRewardCursor, SolveRewardProcessedTransition, Submission, Tag,
 		TagRevision, TagRevisionElement, Tenant, TenantInvitation, TenantMembership,
@@ -23090,20 +23231,20 @@ type (
 		ContestScoringAttempt, ContestStanding, ContestTransition, ContestUserRating,
 		Credential, CultivationCatalogRevision, CultivationRankingPrivacyChange,
 		CultivationRankingProjection, CultivationRankingState, Difficulty,
-		DifficultyRevision, Element, ElementRevision, FederatedIdentity, JudgeAttempt,
-		JudgeJob, JudgeSpec, JudgeTestResult, JudgeWorkerCapability,
-		JudgeWorkerInstance, Judgement, Level, Material, MaterialCategory,
-		MaterialRevision, MaterialRevisionTag, MaterialSlug, MaterialViewDaily,
-		Notification, NotificationCampaign, NotificationCampaignConfirmation,
-		NotificationCampaignExplicitUser, NotificationCampaignRecipient,
-		NotificationCampaignRevision, NotificationInboxState, NotificationPreference,
-		OAuthCompletionTicket, OAuthFlow, OnboardingTraitOffer,
-		OnboardingTraitOfferTalent, Operation, OperationBatch, OperationControlReceipt,
-		OutboxEvent, PasswordResetToken, Problem, ProblemRevision, ProfileSchemaState,
-		ProgressionLedgerEntry, Rank, Rarity, RatingHistory,
-		RatingProjectionGeneration, RatingRunChain, RatingRunChainEntry,
-		RatingSequenceSlot, RatingState, RealtimeCursorState, RealtimeEvent,
-		RecoveryContactCommandReceipt, RecoveryContactVerificationToken,
+		DifficultyRevision, Element, ElementRevision, FederatedIdentity,
+		I18nTranslation, JudgeAttempt, JudgeJob, JudgeSpec, JudgeTestResult,
+		JudgeWorkerCapability, JudgeWorkerInstance, Judgement, Level, Material,
+		MaterialCategory, MaterialRevision, MaterialRevisionTag, MaterialSlug,
+		MaterialViewDaily, Notification, NotificationCampaign,
+		NotificationCampaignConfirmation, NotificationCampaignExplicitUser,
+		NotificationCampaignRecipient, NotificationCampaignRevision,
+		NotificationInboxState, NotificationPreference, OAuthCompletionTicket,
+		OAuthFlow, OnboardingTraitOffer, OnboardingTraitOfferTalent, Operation,
+		OperationBatch, OperationControlReceipt, OutboxEvent, PasswordResetToken,
+		Problem, ProblemRevision, ProfileSchemaState, ProgressionLedgerEntry, Rank,
+		Rarity, RatingHistory, RatingProjectionGeneration, RatingRunChain,
+		RatingRunChainEntry, RatingSequenceSlot, RatingState, RealtimeCursorState,
+		RealtimeEvent, RecoveryContactCommandReceipt, RecoveryContactVerificationToken,
 		RewardRuleRevision, Role, RuntimeProfile, SecurityEmailDelivery,
 		SolveRewardCursor, SolveRewardProcessedTransition, Submission, Tag,
 		TagRevision, TagRevisionElement, Tenant, TenantInvitation, TenantMembership,

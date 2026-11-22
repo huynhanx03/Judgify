@@ -53,24 +53,21 @@ pattern.
 
 ## Development checks
 
-Use narrow tests while implementing, then run the canonical gates before
-requesting review:
+Use one focused command while working, then run the full gate before review:
 
 ```sh
-make verify-go
-make verify-frontend
-make verify-contracts
-make verify-supply-chain
+make verify
 ```
 
-`make verify` combines the ordinary source gates. A pull request is displayed
-in four CI groups: `API / Gate`, `Website / Gate`, `Cross-stack / Gate`, and
-`PR / Final gate`. The final gate is the branch-protection check and fails when
-any required track fails. API checks cover Go static analysis, race tests,
-coverage, `govulncheck`, and migration replay. Website checks cover lint,
-type checks, unit coverage, `npm audit`, production build headers, and bundle
-rules. Cross-stack checks cover contracts, browser E2E, production image
-builds, SBOM generation, Grype vulnerability scans, and Gitleaks.
+The backend targets are `make test-unit`, `make test-race`, and
+`make test-integration`. Run `make test-frontend` for the complete frontend
+check. These are also the component commands called by CI.
+
+`make verify` combines the routine checks. CI runs backend unit, race, quality,
+and integration checks alongside one complete frontend verification command.
+Cross-stack contracts, browser E2E, production image builds, and security scans
+run as separate parallel checks. PRs into `release` also require the `Verify
+release` check, which only passes when every CI track passes.
 
 The scheduled/manual integration workflow covers encrypted backup/restore,
 load, chaos, and resilience evidence. The release workflow additionally

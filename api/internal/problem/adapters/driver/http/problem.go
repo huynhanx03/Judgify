@@ -9,6 +9,7 @@ import (
 	d "github.com/huynhanx03/go-common/pkg/dto"
 
 	"github.com/huynhanx03/judgify/internal/authctx"
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 	entity "github.com/huynhanx03/judgify/internal/problem/domain"
 )
@@ -34,11 +35,16 @@ type problemHandler struct {
 	authoringCatalog ports.AuthoringCatalogQuery
 	drafts           ports.DraftService
 	publication      ports.PublicationService
+	translator       localization.SeedTranslator
 }
 
 // NewProblemHandler creates a new ProblemHandler instance.
-func NewProblemHandler(problemService ports.ProblemService) ProblemHandler {
-	return &problemHandler{problemService: problemService}
+func NewProblemHandler(problemService ports.ProblemService, translators ...localization.SeedTranslator) ProblemHandler {
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
+	}
+	return &problemHandler{problemService: problemService, translator: translator}
 }
 
 func NewProblemHandlerWithAuthoring(
@@ -47,13 +53,19 @@ func NewProblemHandlerWithAuthoring(
 	authoringCatalog ports.AuthoringCatalogQuery,
 	drafts ports.DraftService,
 	publication ports.PublicationService,
+	translators ...localization.SeedTranslator,
 ) ProblemHandler {
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
+	}
 	return &problemHandler{
 		problemService:   problemService,
 		authoring:        authoring,
 		authoringCatalog: authoringCatalog,
 		drafts:           drafts,
 		publication:      publication,
+		translator:       translator,
 	}
 }
 
@@ -63,6 +75,11 @@ func (h *problemHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Pagi
 		return nil, err
 	}
 	responses := d.MapPaginated(results, toProblemResponse)
+	if responses != nil && responses.Records != nil {
+		for _, response := range *responses.Records {
+			h.localize(ctx, response)
+		}
+	}
 	if responses.Records == nil || *responses.Records == nil {
 		empty := []*ProblemResponse{}
 		responses.Records = &empty
@@ -76,7 +93,9 @@ func (h *problemHandler) Get(ctx context.Context, req *problemIDRequest) (*Probl
 		return nil, err
 	}
 	result, err := h.problemService.Get(ctx, id)
-	return toProblemResponse(result), err
+	response := toProblemResponse(result)
+	h.localize(ctx, response)
+	return response, err
 }
 
 func (h *problemHandler) FindForAdmin(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*ProblemResponse], error) {
@@ -85,6 +104,11 @@ func (h *problemHandler) FindForAdmin(ctx context.Context, req *d.QueryOptions) 
 		return nil, err
 	}
 	responses := d.MapPaginated(results, toProblemResponse)
+	if responses != nil && responses.Records != nil {
+		for _, response := range *responses.Records {
+			h.localize(ctx, response)
+		}
+	}
 	if responses.Records == nil || *responses.Records == nil {
 		empty := []*ProblemResponse{}
 		responses.Records = &empty
@@ -98,7 +122,9 @@ func (h *problemHandler) GetAdmin(ctx context.Context, req *problemIDRequest) (*
 		return nil, err
 	}
 	result, err := h.problemService.GetAdmin(ctx, id)
-	return toProblemResponse(result), err
+	response := toProblemResponse(result)
+	h.localize(ctx, response)
+	return response, err
 }
 
 func (h *problemHandler) Create(ctx context.Context, req *CreateProblemRequest) (*ProblemResponse, error) {
@@ -112,7 +138,19 @@ func (h *problemHandler) Create(ctx context.Context, req *CreateProblemRequest) 
 		return nil, err
 	}
 	result, err := h.problemService.Create(ctx, userID, &command)
-	return toProblemResponse(result), err
+	response := toProblemResponse(result)
+	h.localize(ctx, response)
+	return response, err
+}
+
+func (h *problemHandler) localize(ctx context.Context, response *ProblemResponse) {
+	if response == nil {
+		return
+	}
+	localizeDifficulty(ctx, h.translator, response.Difficulty)
+	for _, tag := range response.Tags {
+		localizeTag(ctx, h.translator, tag)
+	}
 }
 
 func (h *problemHandler) GetAuthoringCatalog(

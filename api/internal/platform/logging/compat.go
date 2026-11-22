@@ -32,7 +32,7 @@ func Wrap(base *zap.Logger) *Logger { return commonlogger.Wrap(base) }
 // Zap returns a Zap logger for dependencies that have not adopted the shared
 // logger interface yet.
 func Zap(base *Logger) *zap.Logger {
-	return zap.New(base.Core(), zap.AddCaller(), zap.AddCallerSkip(1))
+	return zap.New(base.Core())
 }
 
 // WithLogger binds the injected logger to a context at an application edge.
@@ -65,7 +65,7 @@ func FromContext(ctx context.Context) *ContextLogger {
 	if base == nil {
 		base = noOpLogger
 	}
-	return &ContextLogger{base: base, ctx: ctx}
+	return &ContextLogger{base: base.WithCallerSkip(1), ctx: ctx}
 }
 
 func (log *ContextLogger) Debug(message string, fields ...zap.Field) {
@@ -102,6 +102,10 @@ func Event(ctx context.Context, level zapcore.Level, message string, durationMS 
 
 func WithFields(ctx context.Context, fields ...Field) context.Context {
 	return commonlogger.WithFields(ctx, fields...)
+}
+
+func WithComponent(ctx context.Context, component string) context.Context {
+	return commonlogger.WithComponent(ctx, component)
 }
 
 func String(key, value string) Field { return commonlogger.String(key, value) }

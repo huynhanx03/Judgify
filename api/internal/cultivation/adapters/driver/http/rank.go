@@ -6,6 +6,7 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/http/handler"
 	d "github.com/huynhanx03/go-common/pkg/dto"
 
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -22,10 +23,15 @@ type RankHandler interface {
 type rankHandler struct {
 	handler.BaseHandler
 	rankService ports.RankService
+	translator  localization.SeedTranslator
 }
 
-func NewRankHandler(svc ports.RankService) RankHandler {
-	return &rankHandler{rankService: svc}
+func NewRankHandler(svc ports.RankService, translators ...localization.SeedTranslator) RankHandler {
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
+	}
+	return &rankHandler{rankService: svc, translator: translator}
 }
 
 func (h *rankHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*rankResponse], error) {
@@ -33,7 +39,13 @@ func (h *rankHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Paginat
 	if err != nil {
 		return nil, err
 	}
-	return toRankPage(result), nil
+	page := toRankPage(result)
+	if page != nil && page.Records != nil {
+		for _, response := range *page.Records {
+			h.localize(ctx, response)
+		}
+	}
+	return page, nil
 }
 
 func (h *rankHandler) FindAll(ctx context.Context) ([]*rankResponse, error) {
@@ -41,7 +53,11 @@ func (h *rankHandler) FindAll(ctx context.Context) ([]*rankResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	return toRankResponses(result), nil
+	responses := toRankResponses(result)
+	for _, response := range responses {
+		h.localize(ctx, response)
+	}
+	return responses, nil
 }
 
 func (h *rankHandler) Get(ctx context.Context, req *rankIDRequest) (*rankResponse, error) {
@@ -53,7 +69,9 @@ func (h *rankHandler) Get(ctx context.Context, req *rankIDRequest) (*rankRespons
 	if err != nil {
 		return nil, err
 	}
-	return toRankResponse(result), nil
+	response := toRankResponse(result)
+	h.localize(ctx, response)
+	return response, nil
 }
 
 func (h *rankHandler) Create(ctx context.Context, req *createRankRequest) (*rankResponse, error) {
@@ -61,7 +79,9 @@ func (h *rankHandler) Create(ctx context.Context, req *createRankRequest) (*rank
 	if err != nil {
 		return nil, err
 	}
-	return toRankResponse(result), nil
+	response := toRankResponse(result)
+	h.localize(ctx, response)
+	return response, nil
 }
 
 func (h *rankHandler) Update(ctx context.Context, req *updateRankRequest) (*rankResponse, error) {
@@ -73,7 +93,9 @@ func (h *rankHandler) Update(ctx context.Context, req *updateRankRequest) (*rank
 	if err != nil {
 		return nil, err
 	}
-	return toRankResponse(result), nil
+	response := toRankResponse(result)
+	h.localize(ctx, response)
+	return response, nil
 }
 
 func (h *rankHandler) Delete(ctx context.Context, req *rankIDRequest) (*rankResponse, error) {
@@ -82,4 +104,11 @@ func (h *rankHandler) Delete(ctx context.Context, req *rankIDRequest) (*rankResp
 		return nil, err
 	}
 	return nil, h.rankService.Delete(ctx, id)
+}
+
+func (h *rankHandler) localize(ctx context.Context, response *rankResponse) {
+	if response == nil {
+		return
+	}
+	response.Name, response.Description = localizeCatalog(ctx, h.translator, "rank", response.Name, response.Description)
 }

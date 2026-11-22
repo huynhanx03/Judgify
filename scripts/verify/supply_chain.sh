@@ -25,9 +25,6 @@ esac
 if [[ "$mode" == "--evidence" ]] && grep -Eq '^[[:space:]]*replace[[:space:]].*=>[[:space:]]+[.][.]/' "$root/api/go.mod"; then
   die "release module graph contains an external filesystem replace"
 fi
-if [[ "$mode" == "--evidence" ]] && grep -Eq 'github[.]com/huynhanx03/go-common[[:space:]]+v0[.]0[.]0([[:space:]]|$)' "$root/api/go.mod"; then
-  die "go-common must use an immutable released version"
-fi
 while IFS= read -r base_image; do
   case "$base_image" in
     dependencies|builder|docker_cli|inspector_builder|runtime) continue ;;

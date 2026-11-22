@@ -26,11 +26,9 @@ import (
 	_ "github.com/lib/pq"
 	"go.uber.org/zap"
 
+	commonsettings "github.com/huynhanx03/go-common/pkg/settings"
 	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	commonlogger "github.com/huynhanx03/judgify/internal/platform/logging"
-	commonsettings "github.com/huynhanx03/go-common/pkg/settings"
-
-	"github.com/huynhanx03/judgify/pkg/settings"
 )
 
 const (
@@ -57,7 +55,13 @@ type Runner struct {
 	operator       string
 }
 
-func New(logger *zap.Logger, config settings.Migration) (*Runner, error) {
+type Options struct {
+	ApplyTimeoutSeconds   int
+	LockTimeoutSeconds    int
+	ConnectTimeoutSeconds int
+}
+
+func New(logger *zap.Logger, config Options) (*Runner, error) {
 	if logger == nil {
 		logger = zap.NewNop()
 	}
@@ -100,14 +104,14 @@ func New(logger *zap.Logger, config settings.Migration) (*Runner, error) {
 	}, nil
 }
 
-func (runner *Runner) Apply(ctx context.Context, config settings.Config) (resultErr error) {
+func (runner *Runner) Apply(ctx context.Context, database commonsettings.Database) (resultErr error) {
 	if runner == nil || runner.logger == nil || ctx == nil {
 		return ErrInvalidConfiguration
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := validateDatabaseConfig(config.Database); err != nil {
+	if err := validateDatabaseConfig(database); err != nil {
 		return err
 	}
 
@@ -144,9 +148,9 @@ func (runner *Runner) Apply(ctx context.Context, config settings.Config) (result
 		)
 	}()
 	log.Info("checked-in migration run started",
-		zap.String("database_host", config.Database.Host),
-		zap.Int("database_port", config.Database.Port),
-		zap.String("database_name", config.Database.Database),
+		zap.String("database_host", database.Host),
+		zap.Int("database_port", database.Port),
+		zap.String("database_name", database.Database),
 		zap.Duration("apply_timeout", runner.applyTimeout),
 		zap.Duration("lock_timeout", runner.lockTimeout),
 	)
@@ -166,7 +170,7 @@ func (runner *Runner) Apply(ctx context.Context, config settings.Config) (result
 		zap.String("latest_version", latestVersion),
 	)
 
-	client, err := runner.openClient(ctx, config.Database)
+	client, err := runner.openClient(ctx, database)
 	if err != nil {
 		return err
 	}
@@ -520,5 +524,5 @@ func operatorVersion() string {
 }
 
 var _ interface {
-	Apply(context.Context, settings.Config) error
+	Apply(context.Context, commonsettings.Database) error
 } = (*Runner)(nil)

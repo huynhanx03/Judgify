@@ -98,6 +98,8 @@ type Tx struct {
 	ElementRevision *ElementRevisionClient
 	// FederatedIdentity is the client for interacting with the FederatedIdentity builders.
 	FederatedIdentity *FederatedIdentityClient
+	// I18nTranslation is the client for interacting with the I18nTranslation builders.
+	I18nTranslation *I18nTranslationClient
 	// JudgeAttempt is the client for interacting with the JudgeAttempt builders.
 	JudgeAttempt *JudgeAttemptClient
 	// JudgeJob is the client for interacting with the JudgeJob builders.
@@ -433,6 +435,7 @@ func (tx *Tx) init() {
 	tx.Element = NewElementClient(tx.config)
 	tx.ElementRevision = NewElementRevisionClient(tx.config)
 	tx.FederatedIdentity = NewFederatedIdentityClient(tx.config)
+	tx.I18nTranslation = NewI18nTranslationClient(tx.config)
 	tx.JudgeAttempt = NewJudgeAttemptClient(tx.config)
 	tx.JudgeJob = NewJudgeJobClient(tx.config)
 	tx.JudgeSpec = NewJudgeSpecClient(tx.config)

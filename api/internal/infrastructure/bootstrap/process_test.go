@@ -8,8 +8,6 @@ import (
 
 	"github.com/huynhanx03/go-common/pkg/common/lifecycle"
 	pkgEnt "github.com/huynhanx03/go-common/pkg/database/ent"
-
-	"github.com/huynhanx03/judgify/pkg/settings"
 )
 
 type inertComponent struct{}
@@ -17,47 +15,6 @@ type inertComponent struct{}
 func (inertComponent) Name() string                   { return "inert" }
 func (inertComponent) Run(context.Context) error      { return nil }
 func (inertComponent) Shutdown(context.Context) error { return nil }
-
-func TestMigrateFailsClosedWithoutCheckedInSQLRunner(t *testing.T) {
-	t.Parallel()
-
-	process := &Process{}
-	if err := process.Migrate(context.Background()); !errors.Is(err, ErrMigrationRunnerNotConfigured) {
-		t.Fatalf("Migrate() = %v, want ErrMigrationRunnerNotConfigured", err)
-	}
-}
-
-func TestMigrateInvokesFiniteInjectedRunner(t *testing.T) {
-	t.Parallel()
-
-	called := 0
-	process := &Process{}
-	if err := process.SetMigrationRunner(migrationRunnerFunc(func(context.Context, settings.Config) error {
-		called++
-		return nil
-	})); err != nil {
-		t.Fatalf("SetMigrationRunner: %v", err)
-	}
-	if err := process.Migrate(context.Background()); err != nil {
-		t.Fatalf("Migrate: %v", err)
-	}
-	if called != 1 {
-		t.Fatalf("migration runner calls = %d, want 1", called)
-	}
-}
-
-func TestMigrationRunnerInstallationIsSingleAssignment(t *testing.T) {
-	t.Parallel()
-
-	process := &Process{}
-	runner := migrationRunnerFunc(func(context.Context, settings.Config) error { return nil })
-	if err := process.SetMigrationRunner(runner); err != nil {
-		t.Fatalf("first SetMigrationRunner: %v", err)
-	}
-	if err := process.SetMigrationRunner(runner); !errors.Is(err, ErrMigrationRunnerAlreadyConfigured) {
-		t.Fatalf("second SetMigrationRunner = %v, want ErrMigrationRunnerAlreadyConfigured", err)
-	}
-}
 
 func TestBoundBuilderCopiesCompositionAndRejectsEmptyResult(t *testing.T) {
 	t.Parallel()
@@ -118,10 +75,4 @@ func TestDatabaseObserversCanJoinBeforeOrAfterDatabaseAcquisition(t *testing.T) 
 			t.Fatalf("observer calls = %v, want %v", called, want)
 		}
 	}
-}
-
-type migrationRunnerFunc func(context.Context, settings.Config) error
-
-func (run migrationRunnerFunc) Apply(ctx context.Context, config settings.Config) error {
-	return run(ctx, config)
 }

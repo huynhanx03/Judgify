@@ -11,11 +11,8 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 
 # Homebrew ships pg_dump, pg_restore, psql, and pg_isready at a path not on the
 # default macOS PATH. Prepend it so every ops_require_command call and every
-# direct invocation resolves the correct binary. The keg is pinned to the same
-# major version as the postgres:16 fixture this driver boots, because a client
-# from a newer major emits SET commands the older server cannot parse and the
-# backup scripts now refuse that combination outright.
-LIBPQ_BIN="/opt/homebrew/opt/postgresql@16/bin"
+# direct invocation resolves the client matching the PostgreSQL 18 fixture.
+LIBPQ_BIN="/opt/homebrew/opt/postgresql@18/bin"
 export PATH="$LIBPQ_BIN:$PATH"
 
 
@@ -87,7 +84,7 @@ cmd_prepare() {
         --env "POSTGRES_PASSWORD=$admin_pw" \
         --env "POSTGRES_DB=$src_db" \
         --publish "127.0.0.1::5432" \
-        postgres:16 >/dev/null
+        postgres:18-alpine >/dev/null
 
     # Wait for the init marker AND pg_isready to avoid the bootstrap-postmaster race.
     ready=false
@@ -147,7 +144,6 @@ cmd_prepare() {
     (
         cd "$ROOT/api"
         env \
-            GO_ENV=local \
             DATABASE_DRIVER=postgres \
             DATABASE_HOST=127.0.0.1 \
             DATABASE_PORT="$host_port" \
@@ -182,7 +178,6 @@ cmd_prepare() {
     (
         cd "$ROOT/api"
         env \
-            GO_ENV=local \
             DATABASE_DRIVER=postgres \
             DATABASE_HOST=127.0.0.1 \
             DATABASE_PORT="$host_port" \

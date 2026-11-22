@@ -6,6 +6,7 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/http/handler"
 	d "github.com/huynhanx03/go-common/pkg/dto"
 
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -22,10 +23,15 @@ type RarityHandler interface {
 type rarityHandler struct {
 	handler.BaseHandler
 	rarityService ports.RarityService
+	translator    localization.SeedTranslator
 }
 
-func NewRarityHandler(svc ports.RarityService) RarityHandler {
-	return &rarityHandler{rarityService: svc}
+func NewRarityHandler(svc ports.RarityService, translators ...localization.SeedTranslator) RarityHandler {
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
+	}
+	return &rarityHandler{rarityService: svc, translator: translator}
 }
 
 func (h *rarityHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*rarityResponse], error) {
@@ -33,7 +39,13 @@ func (h *rarityHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Pagin
 	if err != nil {
 		return nil, err
 	}
-	return toRarityPage(result), nil
+	page := toRarityPage(result)
+	if page != nil && page.Records != nil {
+		for _, response := range *page.Records {
+			h.localize(ctx, response)
+		}
+	}
+	return page, nil
 }
 
 func (h *rarityHandler) FindAll(ctx context.Context) ([]*rarityResponse, error) {
@@ -41,7 +53,11 @@ func (h *rarityHandler) FindAll(ctx context.Context) ([]*rarityResponse, error) 
 	if err != nil {
 		return nil, err
 	}
-	return toRarityResponses(result), nil
+	responses := toRarityResponses(result)
+	for _, response := range responses {
+		h.localize(ctx, response)
+	}
+	return responses, nil
 }
 
 func (h *rarityHandler) Get(ctx context.Context, req *rarityIDRequest) (*rarityResponse, error) {
@@ -53,7 +69,9 @@ func (h *rarityHandler) Get(ctx context.Context, req *rarityIDRequest) (*rarityR
 	if err != nil {
 		return nil, err
 	}
-	return toRarityResponse(result), nil
+	response := toRarityResponse(result)
+	h.localize(ctx, response)
+	return response, nil
 }
 
 func (h *rarityHandler) Create(ctx context.Context, req *createRarityRequest) (*rarityResponse, error) {
@@ -61,7 +79,9 @@ func (h *rarityHandler) Create(ctx context.Context, req *createRarityRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	return toRarityResponse(result), nil
+	response := toRarityResponse(result)
+	h.localize(ctx, response)
+	return response, nil
 }
 
 func (h *rarityHandler) Update(ctx context.Context, req *updateRarityRequest) (*rarityResponse, error) {
@@ -73,7 +93,9 @@ func (h *rarityHandler) Update(ctx context.Context, req *updateRarityRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	return toRarityResponse(result), nil
+	response := toRarityResponse(result)
+	h.localize(ctx, response)
+	return response, nil
 }
 
 func (h *rarityHandler) Delete(ctx context.Context, req *rarityIDRequest) (*rarityResponse, error) {
@@ -82,4 +104,11 @@ func (h *rarityHandler) Delete(ctx context.Context, req *rarityIDRequest) (*rari
 		return nil, err
 	}
 	return nil, h.rarityService.Delete(ctx, id)
+}
+
+func (h *rarityHandler) localize(ctx context.Context, response *rarityResponse) {
+	if response == nil {
+		return
+	}
+	response.Name, response.Description = localizeCatalog(ctx, h.translator, "rarity", response.Name, response.Description)
 }

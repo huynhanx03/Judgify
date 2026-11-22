@@ -53,11 +53,7 @@ During focused development, use the narrow command for the area being changed.
 Before release, the repository entry point is authoritative:
 
 ```sh
-npm run verify
-npm run build
-npm run check:bundle
-npm run test:e2e
-cd .. && make verify-frontend
+cd .. && make test-frontend
 ```
 
 `verify` covers architecture rules, API/role contracts, realtime contracts,

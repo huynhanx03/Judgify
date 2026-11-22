@@ -513,6 +513,18 @@ func (f FederatedIdentityFunc) Mutate(ctx context.Context, m generate.Mutation) 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.FederatedIdentityMutation", m)
 }
 
+// The I18nTranslationFunc type is an adapter to allow the use of ordinary
+// function as I18nTranslation mutator.
+type I18nTranslationFunc func(context.Context, *generate.I18nTranslationMutation) (generate.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f I18nTranslationFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.I18nTranslationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.I18nTranslationMutation", m)
+}
+
 // The JudgeAttemptFunc type is an adapter to allow the use of ordinary
 // function as JudgeAttempt mutator.
 type JudgeAttemptFunc func(context.Context, *generate.JudgeAttemptMutation) (generate.Value, error)

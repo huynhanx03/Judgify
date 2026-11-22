@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERIFY_POSTGRES_IMAGE: postgres:16.14-alpine3.23@sha256:42b8b8b29c8a4e933d88943e5b03001a78794905cf786e6e7634e9f2abd5a0d3
+  VERIFY_POSTGRES_IMAGE: postgres:18.7-alpine3.24@sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73
 
 jobs:
   evidence:
@@ -50,31 +50,14 @@ jobs:
           persist-credentials: false
           clean: true
 
-      - name: Require immutable go-common revision
-        env:
-          GO_COMMON_REF: ${{ vars.GO_COMMON_REF }}
-        run: |
-          if [[ ! "$GO_COMMON_REF" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::Set GO_COMMON_REF to the immutable revision used by this release."
-            exit 1
-          fi
-
-      - name: Checkout release go-common source
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: huynhanx03/go-common
-          ref: ${{ vars.GO_COMMON_REF }}
-          path: source/go-common
-          persist-credentials: false
-          clean: true
-
       - name: Setup Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version: '1.27.1'
-          cache-dependency-path: |
-            source/Judgify/api/go.sum
-            source/go-common/go.sum
+          go-version: '1.27.3'
+          cache-dependency-path: source/Judgify/api/go.sum
+
+      - name: Prepare Go dependencies
+        run: cd api && sh scripts/prepare-dependencies.sh
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -94,8 +77,11 @@ jobs:
           install -d -m 700 "$JUDGIFY_RELEASE_EVIDENCE_DIR"
           docker pull "$JUDGIFY_VERIFY_POSTGRES_IMAGE"
 
-      - name: Verify release and generate unsigned evidence
+      - name: Verify release
         run: make verify-release
+
+      - name: Generate unsigned release evidence
+        run: make release-evidence
 
       - name: Retain unsigned release evidence
         if: always()

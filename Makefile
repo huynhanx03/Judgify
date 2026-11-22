@@ -1,75 +1,107 @@
-API_DIR      := ./api
-REL_MIGRATE_DIR := migration
-DB_URL       ?=
-DEV_URL      ?= docker://postgres/16/dev?search_path=public
-WEBSITE_DIR := ./website
-DOCKER       ?= docker
-COMPOSE      := $(DOCKER) compose
-GO_COMMON_CONTEXT ?= ../go-common
-VERSION      ?= dev
-VCS_REF      ?= $(shell git rev-parse --short=12 HEAD 2>/dev/null || printf unknown)
+# Tools
+DOCKER  ?= docker
+COMPOSE := $(DOCKER) compose
+
+# Local development
+.PHONY: dev-bootstrap run-local run-api run-website website-install bootstrap-admin infra-up infra-down
+INFRA_COMPOSE := $(COMPOSE) --file docker/infrastructure/docker-compose.yml
+
+dev-bootstrap:
+	bash api/dev-bootstrap.sh
+	cd api && npm ci
+
+run-local:
+	$(COMPOSE) up --build
+
+run-api:
+	cd api && go run ./cmd/server
+
+run-website:
+	npm run dev
+
+bootstrap-admin:
+	@set -eu; \
+	values="$$($(COMPOSE) config --environment | awk -F= '$$1 == "JUDGIFY_BOOTSTRAP_ADMIN_USERNAME" || $$1 == "JUDGIFY_BOOTSTRAP_ADMIN_PASSWORD" { key = $$1; sub(/^[^=]*=/, "", $$0); print key "=" $$0 }')"; \
+	username="$$(printf '%s\n' "$$values" | sed -n 's/^JUDGIFY_BOOTSTRAP_ADMIN_USERNAME=//p')"; \
+	password="$$(printf '%s\n' "$$values" | sed -n 's/^JUDGIFY_BOOTSTRAP_ADMIN_PASSWORD=//p')"; \
+	test -n "$$username" && test -n "$$password" || { echo "Set JUDGIFY_BOOTSTRAP_ADMIN_USERNAME and JUDGIFY_BOOTSTRAP_ADMIN_PASSWORD in .env" >&2; exit 2; }; \
+	printf '%s\n' "$$password" | (cd api && go run ./cmd/judgify bootstrap-admin --username "$$username" --password-stdin)
+
+infra-up:
+	$(INFRA_COMPOSE) up --detach --wait
+
+infra-down:
+	$(INFRA_COMPOSE) down
+
+# Code generation
+.PHONY: generate generate-ent mocks
+generate: generate-ent mocks
+
+generate-ent:
+	cd api && go generate ./...
+
+mocks:
+	bash api/scripts/generate-mocks.sh
+
+# Database migrations
+.PHONY: migrate-diff migrate-clean migrate-apply migrate-status
+DB_URL ?=
+
+migrate-diff:
+	@name="$(name)"; \
+	if [ -z "$$name" ]; then name="change"; fi; \
+	cd api && atlas migrate diff "$$name" --env local
+
+migrate-clean:
+	rm -f api/migration/*.sql api/migration/atlas.sum
+
+migrate-apply:
+	cd api && go run ./cmd/migrate
+
+migrate-status:
+	@test -n "$(DB_URL)" || { echo "DB_URL is required for migrate-status" >&2; exit 2; }
+	cd api && atlas migrate status \
+		--dir "file://migration" \
+		--url "$(DB_URL)"
+
+# Container images and topology
+.PHONY: docker-build-api docker-build-worker docker-build-migrate docker-build-website docker-build-sandbox docker-build
+VERSION           ?= dev
+VCS_REF           ?= $(shell git rev-parse --short=12 HEAD 2>/dev/null || printf unknown)
 SOURCE_DATE_EPOCH ?= $(shell git log -1 --format=%ct 2>/dev/null || printf 0)
-BUILD_DATE   ?= $(shell git log -1 --format=%cI 2>/dev/null || printf 1970-01-01T00:00:00Z)
-GO_COMMON_VCS_REF ?= $(shell git -C $(GO_COMMON_CONTEXT) rev-parse HEAD 2>/dev/null || printf unknown)
-API_IMAGE      ?= judgify/api:$(VERSION)
-WORKER_IMAGE   ?= judgify/worker:$(VERSION)
-MIGRATE_IMAGE  ?= judgify/migrate:$(VERSION)
-WEBSITE_IMAGE  ?= judgify/website:$(VERSION)
-SANDBOX_IMAGE  ?= judgify/sandbox:$(VERSION)
+BUILD_DATE        ?= $(shell git log -1 --format=%cI 2>/dev/null || printf 1970-01-01T00:00:00Z)
 
 include docker/sandbox/build.mk
 
-OCI_BUILD_ARGS := \
+OCI_BUILD_ARGS = \
 	--build-arg VERSION=$(VERSION) \
 	--build-arg VCS_REF=$(VCS_REF) \
 	--build-arg SOURCE_DATE_EPOCH=$(SOURCE_DATE_EPOCH) \
 	--build-arg BUILD_DATE=$(BUILD_DATE)
 
-API_BUILD_ARGS := \
-	--file api/Dockerfile \
-	--build-context go_common=$(GO_COMMON_CONTEXT) \
-	--build-arg GO_COMMON_VCS_REF=$(GO_COMMON_VCS_REF)
-
-.PHONY: generate generate-ent
-generate: generate-ent mocks
-
-generate-ent:
-	cd $(API_DIR) && go generate ./...
-
-.PHONY: dev-bootstrap local-setup run-local
-dev-bootstrap:
-	bash api/dev-bootstrap.sh
-
-local-setup: dev-bootstrap
-	$(COMPOSE) up --detach --wait postgres
-	$(COMPOSE) --profile setup run --build --rm --no-deps migrate
-	$(COMPOSE) --profile setup run --build --rm --no-deps initialize
-
-run-local:
-	$(COMPOSE) up --build
-
-.PHONY: docker-build-api docker-build-worker docker-build-migrate docker-build-website docker-build-sandbox docker-build
+API_BUILD_ARGS = \
+	--file api/Dockerfile
 
 docker-build-api:
 	$(DOCKER) buildx build --load \
 		$(API_BUILD_ARGS) \
 		--target api \
 		$(OCI_BUILD_ARGS) \
-		--tag $(API_IMAGE) .
+		--tag judgify/api:$(VERSION) .
 
 docker-build-worker:
 	$(DOCKER) buildx build --load \
 		$(API_BUILD_ARGS) \
 		--target worker \
 		$(OCI_BUILD_ARGS) \
-		--tag $(WORKER_IMAGE) .
+		--tag judgify/worker:$(VERSION) .
 
 docker-build-migrate:
 	$(DOCKER) buildx build --load \
 		$(API_BUILD_ARGS) \
 		--target migrate \
 		$(OCI_BUILD_ARGS) \
-		--tag $(MIGRATE_IMAGE) .
+		--tag judgify/migrate:$(VERSION) .
 
 docker-build-website:
 	$(DOCKER) buildx build --load \
@@ -77,19 +109,18 @@ docker-build-website:
 		--target runtime \
 		--build-arg NEXT_PUBLIC_API_URL=/api \
 		$(OCI_BUILD_ARGS) \
-		--tag $(WEBSITE_IMAGE) .
+		--tag judgify/website:$(VERSION) .
 
 docker-build-sandbox:
 	$(DOCKER) buildx build --load \
 		--file docker/sandbox/Dockerfile \
 		$(SANDBOX_RUNTIME_BUILD_ARGS) \
 		$(OCI_BUILD_ARGS) \
-		--tag $(SANDBOX_IMAGE) .
+		--tag judgify/sandbox:$(VERSION) .
 
 docker-build: docker-build-api docker-build-worker docker-build-migrate docker-build-website docker-build-sandbox
 
 .PHONY: docker-config verify-topology verify-packaging
-
 docker-config:
 	$(COMPOSE) \
 		--env-file deploy/env.production.example \
@@ -101,69 +132,30 @@ verify-topology:
 
 verify-packaging: verify-topology docker-config
 
-# Migrations
-.PHONY: migrate-diff
-migrate-diff:
-	@name=$(name); \
-	if [ -z "$$name" ]; then name="change"; fi; \
-	cd $(API_DIR) && atlas migrate diff $$name \
-		--env local \
-		--var "dev_url=$(DEV_URL)"
-
-.PHONY: migrate-clean
-migrate-clean:
-	rm -f $(API_DIR)/$(REL_MIGRATE_DIR)/*.sql $(API_DIR)/$(REL_MIGRATE_DIR)/atlas.sum
-
-.PHONY: migrate-apply
-migrate-apply:
-	cd $(API_DIR) && go run ./cmd/migrate
-
-.PHONY: migrate-status
-migrate-status:
-	@test -n "$(DB_URL)" || { echo "DB_URL is required for migrate-status" >&2; exit 2; }
-	cd $(API_DIR) && atlas migrate status \
-		--dir "file://$(REL_MIGRATE_DIR)" \
-		--url "$(DB_URL)"
-
-.PHONY: mocks
-mocks:
-	bash $(API_DIR)/scripts/generate-mocks.sh
-
-# NOTE: tx.Manager (go-common) is not mocked. Tests use testutil.TxManager, an
-# inline pass-through Manager — see internal/testutil/tx.go.
-
-# ============================================================
-# Testing
-# ============================================================
-
-.PHONY: test-api test-common test-web test-integration test-integration-keep test-integration-down verify-generated verify-architecture verify-architecture-strict verify-database-baseline verify-migrations verify-integration verify-go verify-frontend verify-contracts verify-supply-chain verify verify-release
-
-test-api:
-	cd $(API_DIR) && go test ./...
-
+# Tests
+.PHONY: test-integration test-unit test-race test-frontend
 test-integration:
-	bash test/integration/run.sh
+	cd api && go run -tags=integration ./internal/testutil/integration
 
-test-integration-keep:
-	JUDGIFY_TEST_KEEP_DATABASE=1 bash test/integration/run.sh
+test-unit:
+	JUDGIFY_ARCH_STRICT=1 bash scripts/verify/go.sh unit
 
-test-integration-down:
-	$(COMPOSE) -f test/compose.integration.yml down --volumes
+test-race:
+	JUDGIFY_ARCH_STRICT=1 bash scripts/verify/go.sh race
 
-test-common:
-	cd ../go-common && go test ./...
+test-frontend:
+	bash scripts/verify/frontend.sh
 
-test-web:
-	cd $(WEBSITE_DIR) && npm run lint && npm run build
-
+# Verification and release
+.PHONY: verify-generated verify-architecture verify-architecture-strict verify-database-baseline verify-migrations verify-integration verify-go verify-contracts verify-supply-chain verify-backend verify verify-release release-evidence
 verify-generated:
 	bash scripts/verify/generated.sh
 
 verify-architecture:
-	cd $(API_DIR) && go test ./internal/architecture -count=1
+	cd api && go test ./internal/architecture -count=1
 
 verify-architecture-strict:
-	cd $(API_DIR) && JUDGIFY_ARCH_STRICT=1 go test ./internal/architecture -count=1
+	cd api && JUDGIFY_ARCH_STRICT=1 go test ./internal/architecture -count=1
 
 verify-database-baseline:
 	bash scripts/verify/database_baseline_test.sh
@@ -176,11 +168,14 @@ verify-integration: verify-database-baseline
 	@test -n "$(JUDGIFY_BACKUP_RESTORE_DRIVER)" || { echo "JUDGIFY_BACKUP_RESTORE_DRIVER is required for destructive backup/restore integration" >&2; exit 2; }
 	test/operations/backup_restore_test.sh
 
-verify-go:
-	scripts/verify/go.sh
+verify-go: verify-go-quality verify-go-security
 
-verify-frontend:
-	scripts/verify/frontend.sh
+.PHONY: verify-go-quality verify-go-security
+verify-go-quality:
+	bash scripts/verify/go.sh quality
+
+verify-go-security:
+	bash scripts/verify/go.sh security
 
 verify-contracts:
 	scripts/verify/contracts.sh
@@ -188,25 +183,14 @@ verify-contracts:
 verify-supply-chain:
 	scripts/verify/supply_chain.sh --check
 
-verify: verify-go verify-frontend verify-contracts
+verify-backend: test-integration test-unit test-race verify-go
+
+verify: verify-backend test-frontend verify-contracts verify-supply-chain
 
 verify-release:
-	JUDGIFY_VERIFY_MODE=release scripts/verify/go.sh
-	JUDGIFY_VERIFY_MODE=release scripts/verify/frontend.sh
-	scripts/verify/contracts.sh
+	JUDGIFY_VERIFY_MODE=release $(MAKE) verify
 	scripts/verify/migrations.sh --integration
-	scripts/verify/supply_chain.sh --check
+	$(MAKE) verify-packaging
+
+release-evidence:
 	scripts/verify/supply_chain.sh --evidence
-
-.PHONY: test
-test:
-	cd $(API_DIR) && go test ./internal/.../service/... -v -count=1
-
-.PHONY: test-all
-test-all:
-	cd $(API_DIR) && go test ./... -v -count=1
-
-.PHONY: test-coverage
-test-coverage:
-	cd $(API_DIR) && go test ./internal/.../service/... -cover -coverprofile=coverage.out
-	cd $(API_DIR) && go tool cover -func=coverage.out

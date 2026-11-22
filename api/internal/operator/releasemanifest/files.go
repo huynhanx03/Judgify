@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/huynhanx03/judgify/internal/infrastructure/releasecatalog"
+	judgereleasemanifest "github.com/huynhanx03/judgify/internal/infrastructure/judge/releasemanifest"
 	problemservice "github.com/huynhanx03/judgify/internal/problem/usecase"
 )
 
@@ -45,7 +45,7 @@ func ReadApproved(
 	path string,
 	releaseID string,
 ) (problemservice.ApprovedReleaseManifest, error) {
-	return releasecatalog.LoadManifest(ctx, path, releaseID)
+	return judgereleasemanifest.LoadManifest(ctx, path, releaseID)
 }
 
 // WriteJSONExclusive publishes one complete immutable document without ever
@@ -101,7 +101,7 @@ func WriteSandboxMakefile(path string, draft Draft) error {
 }
 
 func readBoundedFile(ctx context.Context, path string) ([]byte, error) {
-	if ctx == nil || ctx.Err() != nil || releasecatalog.ValidateFilePath(path) != nil {
+	if ctx == nil || ctx.Err() != nil || judgereleasemanifest.ValidateFilePath(path) != nil {
 		return nil, ErrUnsafeFile
 	}
 	file, err := os.Open(path)
@@ -110,11 +110,11 @@ func readBoundedFile(ctx context.Context, path string) ([]byte, error) {
 	}
 	defer func() { _ = file.Close() }()
 	info, err := file.Stat()
-	if err != nil || info.Size() < 1 || info.Size() > releasecatalog.MaximumManifestBytes {
+	if err != nil || info.Size() < 1 || info.Size() > judgereleasemanifest.MaximumManifestBytes {
 		return nil, errors.Join(ErrUnsafeFile, err)
 	}
-	contents, err := io.ReadAll(io.LimitReader(file, releasecatalog.MaximumManifestBytes+1))
-	if err != nil || len(contents) == 0 || len(contents) > releasecatalog.MaximumManifestBytes {
+	contents, err := io.ReadAll(io.LimitReader(file, judgereleasemanifest.MaximumManifestBytes+1))
+	if err != nil || len(contents) == 0 || len(contents) > judgereleasemanifest.MaximumManifestBytes {
 		return nil, errors.Join(ErrUnsafeFile, err)
 	}
 	return contents, nil
@@ -135,7 +135,7 @@ func decodeStrict(contents []byte, value any) error {
 func writeExclusive(path string, contents []byte, mode os.FileMode) (resultErr error) {
 	if !filepath.IsAbs(path) || filepath.Clean(path) != path ||
 		strings.ContainsAny(path, "\x00\r\n") ||
-		len(contents) == 0 || len(contents) > releasecatalog.MaximumManifestBytes ||
+		len(contents) == 0 || len(contents) > judgereleasemanifest.MaximumManifestBytes ||
 		mode.Perm()&0o007 != 0 {
 		return ErrUnsafeFile
 	}

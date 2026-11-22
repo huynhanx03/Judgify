@@ -48,6 +48,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/elementrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
+	"github.com/huynhanx03/judgify/internal/ent/generate/i18ntranslation"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgejob"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgement"
@@ -2698,6 +2699,97 @@ func init() {
 	federatedidentityDescID := federatedidentityMixinFields0[0].Descriptor()
 	// federatedidentity.DefaultID holds the default value on creation for the id field.
 	federatedidentity.DefaultID = federatedidentityDescID.Default.(func() uuid.UUID)
+	i18ntranslationMixin := schema.I18nTranslation{}.Mixin()
+	i18ntranslationMixinFields0 := i18ntranslationMixin[0].Fields()
+	_ = i18ntranslationMixinFields0
+	i18ntranslationFields := schema.I18nTranslation{}.Fields()
+	_ = i18ntranslationFields
+	// i18ntranslationDescDomain is the schema descriptor for domain field.
+	i18ntranslationDescDomain := i18ntranslationMixinFields0[0].Descriptor()
+	// i18ntranslation.DomainValidator is a validator for the "domain" field. It is called by the builders before save.
+	i18ntranslation.DomainValidator = func() func(string) error {
+		validators := i18ntranslationDescDomain.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(domain string) error {
+			for _, fn := range fns {
+				if err := fn(domain); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// i18ntranslationDescKey is the schema descriptor for key field.
+	i18ntranslationDescKey := i18ntranslationMixinFields0[1].Descriptor()
+	// i18ntranslation.KeyValidator is a validator for the "key" field. It is called by the builders before save.
+	i18ntranslation.KeyValidator = func() func(string) error {
+		validators := i18ntranslationDescKey.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(key string) error {
+			for _, fn := range fns {
+				if err := fn(key); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// i18ntranslationDescLocale is the schema descriptor for locale field.
+	i18ntranslationDescLocale := i18ntranslationMixinFields0[2].Descriptor()
+	// i18ntranslation.LocaleValidator is a validator for the "locale" field. It is called by the builders before save.
+	i18ntranslation.LocaleValidator = func() func(string) error {
+		validators := i18ntranslationDescLocale.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(locale string) error {
+			for _, fn := range fns {
+				if err := fn(locale); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// i18ntranslationDescForm is the schema descriptor for form field.
+	i18ntranslationDescForm := i18ntranslationMixinFields0[3].Descriptor()
+	// i18ntranslation.FormValidator is a validator for the "form" field. It is called by the builders before save.
+	i18ntranslation.FormValidator = func() func(string) error {
+		validators := i18ntranslationDescForm.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(form string) error {
+			for _, fn := range fns {
+				if err := fn(form); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// i18ntranslationDescValue is the schema descriptor for value field.
+	i18ntranslationDescValue := i18ntranslationMixinFields0[4].Descriptor()
+	// i18ntranslation.ValueValidator is a validator for the "value" field. It is called by the builders before save.
+	i18ntranslation.ValueValidator = i18ntranslationDescValue.Validators[0].(func(string) error)
+	// i18ntranslationDescCreatedAt is the schema descriptor for created_at field.
+	i18ntranslationDescCreatedAt := i18ntranslationMixinFields0[5].Descriptor()
+	// i18ntranslation.DefaultCreatedAt holds the default value on creation for the created_at field.
+	i18ntranslation.DefaultCreatedAt = i18ntranslationDescCreatedAt.Default.(func() time.Time)
+	// i18ntranslationDescUpdatedAt is the schema descriptor for updated_at field.
+	i18ntranslationDescUpdatedAt := i18ntranslationMixinFields0[6].Descriptor()
+	// i18ntranslation.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	i18ntranslation.DefaultUpdatedAt = i18ntranslationDescUpdatedAt.Default.(func() time.Time)
+	// i18ntranslation.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	i18ntranslation.UpdateDefaultUpdatedAt = i18ntranslationDescUpdatedAt.UpdateDefault.(func() time.Time)
 	judgeattemptMixin := schema.JudgeAttempt{}.Mixin()
 	judgeattemptMixinFields0 := judgeattemptMixin[0].Fields()
 	_ = judgeattemptMixinFields0

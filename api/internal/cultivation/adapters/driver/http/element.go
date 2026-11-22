@@ -5,7 +5,7 @@ import (
 
 	"github.com/huynhanx03/go-common/pkg/common/http/handler"
 	d "github.com/huynhanx03/go-common/pkg/dto"
-
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -22,20 +22,35 @@ type ElementHandler interface {
 type elementHandler struct {
 	handler.BaseHandler
 	elementService ports.ElementService
+	translator     localization.SeedTranslator
 }
 
-func NewElementHandler(svc ports.ElementService) ElementHandler {
-	return &elementHandler{elementService: svc}
+func NewElementHandler(svc ports.ElementService, translators ...localization.SeedTranslator) ElementHandler {
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
+	}
+	return &elementHandler{elementService: svc, translator: translator}
 }
 
 func (h *elementHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*elementResponse], error) {
 	result, err := h.elementService.Find(ctx, req)
-	return toElementPage(result), err
+	page := toElementPage(result)
+	if page != nil && page.Records != nil {
+		for _, response := range *page.Records {
+			h.localize(ctx, response)
+		}
+	}
+	return page, err
 }
 
 func (h *elementHandler) FindAll(ctx context.Context) ([]*elementResponse, error) {
 	result, err := h.elementService.FindAll(ctx)
-	return toElementResponses(result), err
+	responses := toElementResponses(result)
+	for _, response := range responses {
+		h.localize(ctx, response)
+	}
+	return responses, err
 }
 
 func (h *elementHandler) Get(ctx context.Context, req *elementIDRequest) (*elementResponse, error) {
@@ -44,12 +59,16 @@ func (h *elementHandler) Get(ctx context.Context, req *elementIDRequest) (*eleme
 		return nil, err
 	}
 	result, err := h.elementService.Get(ctx, id)
-	return toElementResponse(result), err
+	response := toElementResponse(result)
+	h.localize(ctx, response)
+	return response, err
 }
 
 func (h *elementHandler) Create(ctx context.Context, req *createElementRequest) (*elementResponse, error) {
 	result, err := h.elementService.Create(ctx, toCreateElementCommand(req))
-	return toElementResponse(result), err
+	response := toElementResponse(result)
+	h.localize(ctx, response)
+	return response, err
 }
 
 func (h *elementHandler) Update(ctx context.Context, req *updateElementRequest) (*elementResponse, error) {
@@ -58,7 +77,9 @@ func (h *elementHandler) Update(ctx context.Context, req *updateElementRequest) 
 		return nil, err
 	}
 	result, err := h.elementService.Update(ctx, id, command)
-	return toElementResponse(result), err
+	response := toElementResponse(result)
+	h.localize(ctx, response)
+	return response, err
 }
 
 func (h *elementHandler) Delete(ctx context.Context, req *elementIDRequest) (*elementResponse, error) {
@@ -67,4 +88,13 @@ func (h *elementHandler) Delete(ctx context.Context, req *elementIDRequest) (*el
 		return nil, err
 	}
 	return nil, h.elementService.Delete(ctx, id)
+}
+
+func (h *elementHandler) localize(ctx context.Context, response *elementResponse) {
+	if response == nil {
+		return
+	}
+	response.Name, response.Description = localizeCatalog(
+		ctx, h.translator, "element", response.Name, response.Description,
+	)
 }

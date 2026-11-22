@@ -50,6 +50,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/elementrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
+	"github.com/huynhanx03/judgify/internal/ent/generate/i18ntranslation"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgejob"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgement"
@@ -1322,6 +1323,33 @@ func (f TraverseFederatedIdentity) Traverse(ctx context.Context, q generate.Quer
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.FederatedIdentityQuery", q)
+}
+
+// The I18nTranslationFunc type is an adapter to allow the use of ordinary function as a Querier.
+type I18nTranslationFunc func(context.Context, *generate.I18nTranslationQuery) (generate.Value, error)
+
+// Query calls f(ctx, q).
+func (f I18nTranslationFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.I18nTranslationQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.I18nTranslationQuery", q)
+}
+
+// The TraverseI18nTranslation type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseI18nTranslation func(context.Context, *generate.I18nTranslationQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseI18nTranslation) Intercept(next generate.Querier) generate.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseI18nTranslation) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.I18nTranslationQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generate.I18nTranslationQuery", q)
 }
 
 // The JudgeAttemptFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -3598,6 +3626,8 @@ func NewQuery(q generate.Query) (Query, error) {
 		return &query[*generate.ElementRevisionQuery, predicate.ElementRevision, elementrevision.OrderOption]{typ: generate.TypeElementRevision, tq: q}, nil
 	case *generate.FederatedIdentityQuery:
 		return &query[*generate.FederatedIdentityQuery, predicate.FederatedIdentity, federatedidentity.OrderOption]{typ: generate.TypeFederatedIdentity, tq: q}, nil
+	case *generate.I18nTranslationQuery:
+		return &query[*generate.I18nTranslationQuery, predicate.I18nTranslation, i18ntranslation.OrderOption]{typ: generate.TypeI18nTranslation, tq: q}, nil
 	case *generate.JudgeAttemptQuery:
 		return &query[*generate.JudgeAttemptQuery, predicate.JudgeAttempt, judgeattempt.OrderOption]{typ: generate.TypeJudgeAttempt, tq: q}, nil
 	case *generate.JudgeJobQuery:

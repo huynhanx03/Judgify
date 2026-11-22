@@ -52,7 +52,7 @@ polling.
 
 ## Technology
 
-- Go 1.27.1, Gin, Ent, Casbin with the Ent adapter, PostgreSQL 16
+- Go 1.27.1, Gin, Ent, Casbin with the Ent adapter, PostgreSQL 18
 - Next.js 16, React 19, TypeScript, Tailwind CSS 4
 - `go-common` lifecycle, health, security, observability, WebSocket, outbox, and
   Forge packages
@@ -97,24 +97,28 @@ the API, website, and Envoy; it does not rerun migrations. Stop the
 stack with `docker compose down`; add `--volumes` to reset the database. After
 resetting volumes, run `make local-setup` again. Local settings
 live in `api/config/local.yaml`; the local admin is `admin` / `judgify-local-admin`.
+The API reads `config/<GO_ENV>.yaml`; if `GO_ENV` is unset, it uses
+`config/local.yaml`. `server.mode` controls development or production behavior.
 Production uses the templates under `deploy/`.
 
 ## Verification and release
 
-Focused checks are available through the component Make targets. The canonical
-full gates are:
+Focused checks are available through the component Make targets:
 
 ```sh
+make test-unit
+make test-race
+make test-integration
+make test-frontend
 make verify
-make verify-integration
 make verify-release
 ```
 
-Integration and release commands intentionally fail unless their isolated
-drivers, acknowledgements, immutable image inventory, coverage floor, and
-external evidence directories are supplied. CI, destructive integration, and
-unsigned release-evidence workflows use separate permission and runner trust
-boundaries.
+`make verify` runs the regular backend, integration, frontend, contract, and
+dependency checks. `make verify-release` adds release coverage, migration, and
+packaging checks. `make release-evidence` is a separate manual step that needs
+the approved image inventory and evidence settings; it does not publish or
+deploy anything.
 
 Production is not started with the local Compose file. Follow
 [`deploy/README.md`](deploy/README.md) for topology, release manifest approval,

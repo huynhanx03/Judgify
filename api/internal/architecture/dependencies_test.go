@@ -165,7 +165,7 @@ func TestBusinessDomainCompositionLivesAtRoot(t *testing.T) {
 	} {
 		path := filepath.Join(root, "internal", domain, "di")
 		if _, err := os.Stat(path); err == nil {
-			t.Fatalf("%s composition must live under internal/di, not %s", domain, path)
+			t.Fatalf("%s composition belongs to infrastructure/composition, not %s", domain, path)
 		} else if !os.IsNotExist(err) {
 			t.Fatalf("inspect %s: %v", path, err)
 		}

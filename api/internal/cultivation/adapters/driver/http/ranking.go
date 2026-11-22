@@ -8,6 +8,7 @@ import (
 
 	"github.com/huynhanx03/judgify/internal/authctx"
 	entity "github.com/huynhanx03/judgify/internal/cultivation/domain"
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -55,10 +56,15 @@ func (handler *rankingHandler) UpdatePrivacy(
 
 type rankingHandler struct {
 	rankingService ports.RankingService
+	translator     localization.SeedTranslator
 }
 
-func NewRankingHandler(rankingService ports.RankingService) RankingHandler {
-	return &rankingHandler{rankingService: rankingService}
+func NewRankingHandler(rankingService ports.RankingService, translators ...localization.SeedTranslator) RankingHandler {
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
+	}
+	return &rankingHandler{rankingService: rankingService, translator: translator}
 }
 
 func (handler *rankingHandler) GetByRating(
@@ -69,7 +75,9 @@ func (handler *rankingHandler) GetByRating(
 	if err != nil {
 		return nil, err
 	}
-	return toRankingPageResponse(response), nil
+	page := toRankingPageResponse(response)
+	handler.localize(ctx, page)
+	return page, nil
 }
 
 func (handler *rankingHandler) GetByExperience(
@@ -80,5 +88,20 @@ func (handler *rankingHandler) GetByExperience(
 	if err != nil {
 		return nil, err
 	}
-	return toRankingPageResponse(response), nil
+	page := toRankingPageResponse(response)
+	handler.localize(ctx, page)
+	return page, nil
+}
+
+func (handler *rankingHandler) localize(ctx context.Context, response *rankingPageResponse) {
+	if response == nil {
+		return
+	}
+	for _, entry := range response.Entries {
+		if entry == nil {
+			continue
+		}
+		entry.RankTitle = localization.LocalizeSeed(ctx, handler.translator, "rank", entry.RankTitle)
+		entry.LevelName = localization.LocalizeSeed(ctx, handler.translator, "level", entry.LevelName)
+	}
 }

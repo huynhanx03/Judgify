@@ -54,6 +54,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/elementrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
+	"github.com/huynhanx03/judgify/internal/ent/generate/i18ntranslation"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgejob"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgement"
@@ -237,6 +238,7 @@ func checkColumn(t, c string) error {
 			element.Table:                          element.ValidColumn,
 			elementrevision.Table:                  elementrevision.ValidColumn,
 			federatedidentity.Table:                federatedidentity.ValidColumn,
+			i18ntranslation.Table:                  i18ntranslation.ValidColumn,
 			judgeattempt.Table:                     judgeattempt.ValidColumn,
 			judgejob.Table:                         judgejob.ValidColumn,
 			judgespec.Table:                        judgespec.ValidColumn,

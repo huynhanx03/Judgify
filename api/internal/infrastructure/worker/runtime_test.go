@@ -12,11 +12,11 @@ import (
 
 	"github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
+	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	"github.com/huynhanx03/judgify/internal/platform/observability"
 	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
 	submissionentity "github.com/huynhanx03/judgify/internal/submission/domain"
 	"github.com/huynhanx03/judgify/pkg/judging"
-	"github.com/huynhanx03/judgify/pkg/settings"
 )
 
 func TestProductionWorkerCompositionIsInertUntilRun(t *testing.T) {
@@ -46,7 +46,7 @@ func TestProductionWorkerCompositionIsInertUntilRun(t *testing.T) {
 }
 
 func TestNormalizeJudgeConfigAppliesFailClosedSandboxDefaults(t *testing.T) {
-	config := normalizeJudgeConfig(settings.Judge{})
+	config := normalizeJudgeConfig(configuration.Judge{})
 	if !config.NetworkDisabled {
 		t.Fatal("NetworkDisabled = false, contestant networking must fail closed")
 	}
@@ -76,7 +76,7 @@ func TestNormalizeJudgeConfigAppliesFailClosedSandboxDefaults(t *testing.T) {
 func TestJudgeWorkerRejectsContentLimitsThatDivergeFromPersistence(t *testing.T) {
 	t.Parallel()
 
-	for _, config := range []settings.Judge{
+	for _, config := range []configuration.Judge{
 		{
 			MaximumTestInputBytes: judging.MaximumTestInputBytes - 1,
 			MaximumOutputBytes:    problemcontract.MaximumOutputLimitBytes,
@@ -98,7 +98,7 @@ func TestJudgeWorkerRejectsContentLimitsThatDivergeFromPersistence(t *testing.T)
 	}
 
 	if err := validateJudgeContentLimits(
-		normalizeJudgeConfig(settings.Judge{}),
+		normalizeJudgeConfig(configuration.Judge{}),
 	); err != nil {
 		t.Fatalf("canonical default limits rejected: %v", err)
 	}
@@ -131,14 +131,14 @@ func TestCanonicalWorkerKeyNormalizesHostIdentity(t *testing.T) {
 	}
 }
 
-func validProductionRuntimeConfig(t *testing.T) settings.Judge {
+func validProductionRuntimeConfig(t *testing.T) configuration.Judge {
 	t.Helper()
 	directory := t.TempDir()
 	manifestPath := filepath.Join(directory, "release.json")
 	if err := os.WriteFile(manifestPath, []byte("{}\n"), 0o400); err != nil {
 		t.Fatalf("write release manifest: %v", err)
 	}
-	return normalizeJudgeConfig(settings.Judge{
+	return normalizeJudgeConfig(configuration.Judge{
 		ReleaseID:                       "judge-release.test",
 		ReleaseManifestPath:             manifestPath,
 		DockerSocketPath:                filepath.Join(directory, "docker.sock"),

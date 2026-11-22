@@ -13,17 +13,15 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 
+	commonsettings "github.com/huynhanx03/go-common/pkg/settings"
 	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	commonlogger "github.com/huynhanx03/judgify/internal/platform/logging"
-	commonsettings "github.com/huynhanx03/go-common/pkg/settings"
-
-	"github.com/huynhanx03/judgify/pkg/settings"
 )
 
 func TestNewRunnerUsesBoundedDefaultsAndRejectsInvalidBudgets(t *testing.T) {
 	t.Parallel()
 
-	runner, err := New(zap.NewNop(), settings.Migration{})
+	runner, err := New(zap.NewNop(), Options{})
 	if err != nil {
 		t.Fatalf("new default runner: %v", err)
 	}
@@ -33,18 +31,18 @@ func TestNewRunnerUsesBoundedDefaultsAndRejectsInvalidBudgets(t *testing.T) {
 		t.Fatalf("runner timeouts = %s/%s/%s", runner.applyTimeout, runner.lockTimeout, runner.connectTimeout)
 	}
 
-	_, err = New(zap.NewNop(), settings.Migration{
+	_, err = New(zap.NewNop(), Options{
 		ApplyTimeoutSeconds: 1,
 		LockTimeoutSeconds:  2,
 	})
 	if !errors.Is(err, ErrInvalidConfiguration) {
 		t.Fatalf("invalid runner timeout error = %v", err)
 	}
-	_, err = New(zap.NewNop(), settings.Migration{ConnectTimeoutSeconds: -1})
+	_, err = New(zap.NewNop(), Options{ConnectTimeoutSeconds: -1})
 	if !errors.Is(err, ErrInvalidConfiguration) {
 		t.Fatalf("negative connect timeout error = %v", err)
 	}
-	_, err = New(zap.NewNop(), settings.Migration{ApplyTimeoutSeconds: int(maxApplyTimeout/time.Second) + 1})
+	_, err = New(zap.NewNop(), Options{ApplyTimeoutSeconds: int(maxApplyTimeout/time.Second) + 1})
 	if !errors.Is(err, ErrInvalidConfiguration) {
 		t.Fatalf("unbounded apply timeout error = %v", err)
 	}
@@ -96,13 +94,13 @@ func TestPostgresDatabaseDriverIsRegisteredForTheOperatorBinary(t *testing.T) {
 func TestRunnerFailsBeforeOpeningDatabaseForCanceledContext(t *testing.T) {
 	t.Parallel()
 
-	runner, err := New(zap.NewNop(), settings.Migration{})
+	runner, err := New(zap.NewNop(), Options{})
 	if err != nil {
 		t.Fatalf("new runner: %v", err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	err = runner.Apply(ctx, settings.Config{})
+	err = runner.Apply(ctx, commonsettings.Database{})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled apply error = %v, want context canceled", err)
 	}

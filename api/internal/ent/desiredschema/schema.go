@@ -298,7 +298,7 @@ func extendJudgeWorkerCapabilityIdentity(tables []*entschema.Table) error {
 	return nil
 }
 
-// RelationalDDL emits the PostgreSQL 16 tables, indexes, checks, and foreign
+// RelationalDDL emits the PostgreSQL 18 tables, indexes, checks, and foreign
 // keys that Atlas can round-trip through its dev database. PostgreSQL
 // functions and triggers intentionally stay out of this representation:
 // Atlas OSS does not model them, and applying them while Atlas constructs both

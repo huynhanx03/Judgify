@@ -1,32 +1,304 @@
 package configuration
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"math"
-	"net"
-	"net/url"
 	"os"
 	"path/filepath"
-	"reflect"
-	"strconv"
 	"strings"
 	"time"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/spf13/viper"
-	"go.yaml.in/yaml/v3"
 
-	"github.com/huynhanx03/judgify/pkg/settings"
+	gcsettings "github.com/huynhanx03/go-common/pkg/settings"
 )
 
-// Profile selects only the configuration and secret surface required by one
-// process. Operator commands are finite DML-only tools and deliberately do not
-// require browser authentication or email-provider credentials.
+const (
+	defaultEnvironment = "local"
+	configEnvironment  = "GO_ENV"
+	maximumSecretBytes = 64 << 10
+)
+
+// Generic config blocks are shared via go-common; aliases keep existing
+// references (settings.Server, settings.JWT, ...) working unchanged.
+type (
+	Env                  = gcsettings.Env
+	Server               = gcsettings.Server
+	RateLimitConfig      = gcsettings.RateLimitConfig
+	CircuitBreakerConfig = gcsettings.CircuitBreakerConfig
+	Logger               = gcsettings.Logger
+	Database             = gcsettings.Database
+	JWT                  = gcsettings.JWT
+	Snowflake            = gcsettings.Snowflake
+	SnowflakeNode        = gcsettings.SnowflakeNode
+)
+
+const (
+	EnvDev     = gcsettings.EnvDev
+	EnvStaging = gcsettings.EnvStaging
+	EnvProd    = gcsettings.EnvProd
+)
+
+// Config is the application configuration for the Judgify API,
+// composing shared blocks from go-common with Judgify-specific sections.
+type Config struct {
+	Server               Server               `mapstructure:"server"`
+	Logger               Logger               `mapstructure:"logger"`
+	Database             Database             `mapstructure:"database"`
+	Migration            Migration            `mapstructure:"migration"`
+	Observability        Observability        `mapstructure:"observability"`
+	SnowflakeNode        SnowflakeNode        `mapstructure:"snowflake_node"`
+	JWT                  JWT                  `mapstructure:"jwt"`
+	Authentication       Authentication       `mapstructure:"authentication"`
+	Google               Google               `mapstructure:"google"`
+	GitHub               GitHub               `mapstructure:"github"`
+	Resend               Resend               `mapstructure:"resend"`
+	SecurityEmail        SecurityEmail        `mapstructure:"security_email"`
+	FCM                  FCM                  `mapstructure:"fcm"`
+	Judge                Judge                `mapstructure:"judge"`
+	Forge                Forge                `mapstructure:"forge"`
+	Outbox               Outbox               `mapstructure:"outbox"`
+	Operation            Operation            `mapstructure:"operation"`
+	AdminCommand         AdminCommand         `mapstructure:"admin_command"`
+	NotificationCampaign NotificationCampaign `mapstructure:"notification_campaign"`
+}
+
+// Migration bounds the finite operator-only schema migration command. Zero
+// values use production-safe defaults in the migration runner.
+type Migration struct {
+	ApplyTimeoutSeconds   int `mapstructure:"apply_timeout_seconds"`
+	LockTimeoutSeconds    int `mapstructure:"lock_timeout_seconds"`
+	ConnectTimeoutSeconds int `mapstructure:"connect_timeout_seconds"`
+}
+
+// Observability defines immutable build identity plus one private probe
+// listener per long-running role. These listeners are for the container
+// network and host operator only; the public reverse proxy must never route
+// their /metrics endpoint.
+type Observability struct {
+	Version                      string        `mapstructure:"version"`
+	TraceEndpoint                string        `mapstructure:"trace_endpoint"`
+	APIProbeAddress              string        `mapstructure:"api_probe_address"`
+	WorkerProbeAddress           string        `mapstructure:"worker_probe_address"`
+	EnvoyAuthzAddress            string        `mapstructure:"envoy_authz_address"`
+	EnvoyAuthzCertificatePath    string        `mapstructure:"envoy_authz_certificate_path"`
+	EnvoyAuthzPrivateKeyPath     string        `mapstructure:"envoy_authz_private_key_path"`
+	EnvoyAuthzClientCAPath       string        `mapstructure:"envoy_authz_client_ca_path"`
+	DebugMaximumDuration         time.Duration `mapstructure:"debug_maximum_duration"`
+	DebugRecentAuthenticationTTL time.Duration `mapstructure:"debug_recent_authentication_ttl"`
+}
+
+// Authentication contains Judgify's application-level session and token
+// policy. Cryptographic material stays in JWT.Secret so deployments have one
+// secret source; distinct HMAC and AEAD keys are derived with domain-separated
+// labels by the identity package.
+type Authentication struct {
+	Issuer                          string        `mapstructure:"issuer"`
+	Audience                        string        `mapstructure:"audience"`
+	SigningKeyID                    string        `mapstructure:"signing_key_id"`
+	SecretKeyID                     string        `mapstructure:"secret_key_id"`
+	AccessTTL                       time.Duration `mapstructure:"access_ttl"`
+	RefreshTTL                      time.Duration `mapstructure:"refresh_ttl"`
+	SessionIdleTTL                  time.Duration `mapstructure:"session_idle_ttl"`
+	SessionAbsoluteTTL              time.Duration `mapstructure:"session_absolute_ttl"`
+	RecoveryReceiptTTL              time.Duration `mapstructure:"recovery_receipt_ttl"`
+	PasswordResetTTL                time.Duration `mapstructure:"password_reset_ttl"`
+	PasswordResetShortWindow        time.Duration `mapstructure:"password_reset_short_window"`
+	PasswordResetShortLimit         int           `mapstructure:"password_reset_short_limit"`
+	PasswordResetDailyLimit         int           `mapstructure:"password_reset_daily_limit"`
+	RecoveryVerificationTTL         time.Duration `mapstructure:"recovery_verification_ttl"`
+	RecoveryReauthenticationTTL     time.Duration `mapstructure:"recovery_reauthentication_ttl"`
+	RecoveryResendCooldown          time.Duration `mapstructure:"recovery_resend_cooldown"`
+	RecoveryCommandReceiptTTL       time.Duration `mapstructure:"recovery_command_receipt_ttl"`
+	RecoveryReplacementDailyLimit   int           `mapstructure:"recovery_replacement_daily_limit"`
+	RecoveryVerificationHourlyLimit int           `mapstructure:"recovery_verification_hourly_limit"`
+	RecoveryVerificationDailyLimit  int           `mapstructure:"recovery_verification_daily_limit"`
+	RecoveryTerminalRetention       time.Duration `mapstructure:"recovery_terminal_retention"`
+	ReceiptCleanupInterval          time.Duration `mapstructure:"receipt_cleanup_interval"`
+	ReceiptCleanupTimeout           time.Duration `mapstructure:"receipt_cleanup_timeout"`
+	ReceiptCleanupBatch             int           `mapstructure:"receipt_cleanup_batch"`
+	ReceiptCleanupBatches           int           `mapstructure:"receipt_cleanup_batches"`
+	RefreshCookieName               string        `mapstructure:"refresh_cookie_name"`
+	RefreshCookiePath               string        `mapstructure:"refresh_cookie_path"`
+	RefreshCookieSecure             bool          `mapstructure:"refresh_cookie_secure"`
+	RefreshCookieSameSite           string        `mapstructure:"refresh_cookie_same_site"`
+	AccessCookieName                string        `mapstructure:"access_cookie_name"`
+	CSRFCookieName                  string        `mapstructure:"csrf_cookie_name"`
+	PreSessionCookieName            string        `mapstructure:"pre_session_cookie_name"`
+	PreSessionTTL                   time.Duration `mapstructure:"pre_session_ttl"`
+	OAuthLoginTicketCookieName      string        `mapstructure:"oauth_login_ticket_cookie_name"`
+	OAuthLoginTicketCookiePath      string        `mapstructure:"oauth_login_ticket_cookie_path"`
+	OAuthLinkTicketCookieName       string        `mapstructure:"oauth_link_ticket_cookie_name"`
+	OAuthLinkTicketCookiePath       string        `mapstructure:"oauth_link_ticket_cookie_path"`
+	OAuthCompletionURL              string        `mapstructure:"oauth_completion_url"`
+	BrowserOrigins                  []string      `mapstructure:"browser_origins"`
+	MaximumCredentialBytes          int           `mapstructure:"maximum_credential_bytes"`
+	MaximumUserAgentBytes           int           `mapstructure:"maximum_user_agent_bytes"`
+	TraitOfferTTL                   time.Duration `mapstructure:"trait_offer_ttl"`
+}
+
+type JudgeAPIAuthoringCatalogMode string
+
+const (
+	// JudgeAPICatalogApprovedRelease makes the API project and validate problem
+	// authoring choices from the exact approved release artifact shared with
+	// workers. Production API processes must always use this mode.
+	JudgeAPICatalogApprovedRelease JudgeAPIAuthoringCatalogMode = "approved_release"
+	// JudgeAPICatalogDevelopment exposes only code-owned authoring metadata to a
+	// non-production API. It cannot supply worker capabilities or executable
+	// image identities and is therefore safe for lightweight local development.
+	JudgeAPICatalogDevelopment JudgeAPIAuthoringCatalogMode = "code_owned_development"
+)
+
+// Judge is the configuration for the code judge system.
+type Judge struct {
+	ReleaseID                       string                       `mapstructure:"release_id"`
+	APIAuthoringCatalogMode         JudgeAPIAuthoringCatalogMode `mapstructure:"api_authoring_catalog_mode"`
+	ReleaseManifestPath             string                       `mapstructure:"release_manifest_path"`
+	DockerSocketPath                string                       `mapstructure:"docker_socket_path"`
+	StagingRoot                     string                       `mapstructure:"staging_root"`
+	MaximumActiveSubmissionsPerUser int                          `mapstructure:"maximum_active_submissions_per_user"`
+	MaximumReadyBacklog             int                          `mapstructure:"maximum_ready_backlog"`
+	MaximumOldestReadyAge           time.Duration                `mapstructure:"maximum_oldest_ready_age"`
+	MinimumFreeDiskBytes            uint64                       `mapstructure:"minimum_free_disk_bytes"`
+	AdmissionDiskPath               string                       `mapstructure:"admission_disk_path"`
+	WorkerHeartbeatFreshness        time.Duration                `mapstructure:"worker_heartbeat_freshness"`
+	DockerImage                     string                       `mapstructure:"docker_image"`
+	PoolSize                        int                          `mapstructure:"pool_size"`
+	WorkerCount                     int                          `mapstructure:"worker_count"`
+	CompileTimeoutMs                int                          `mapstructure:"compile_timeout_ms"`
+	// These two values are deployment assertions and must match pkg/judging;
+	// the API, database, immutable bundles, and workers share one byte policy.
+	MaximumTestInputBytes  int           `mapstructure:"maximum_test_input_bytes"`
+	MaximumOutputBytes     int           `mapstructure:"maximum_output_bytes"`
+	MaximumDiagnosticBytes int           `mapstructure:"maximum_diagnostic_bytes"`
+	NetworkDisabled        bool          `mapstructure:"network_disabled"`
+	ContainerMemoryMb      int           `mapstructure:"container_memory_mb"`   // hard per-container memory ceiling (default: 1024)
+	SandboxTmpfsSizeMb     int           `mapstructure:"sandbox_tmpfs_size_mb"` // /sandbox tmpfs size (default: 64)
+	WorkerIdentityPrefix   string        `mapstructure:"worker_identity_prefix"`
+	LeaseDuration          time.Duration `mapstructure:"lease_duration"`
+	LeaseHeartbeat         time.Duration `mapstructure:"lease_heartbeat"`
+	LeaseRetryFloor        time.Duration `mapstructure:"lease_retry_floor"`
+	MaximumAttempts        uint32        `mapstructure:"maximum_attempts"`
+}
+
+// Forge configures the worker-owned local solve-reward delivery buffer.
+// PostgreSQL remains canonical; topic and group names are Judgify-owned
+// deployment identities rather than shared-library policy.
+type Forge struct {
+	DataDir           string        `mapstructure:"data_dir"`
+	Topic             string        `mapstructure:"topic"`
+	ConsumerGroup     string        `mapstructure:"consumer_group"`
+	MaxMessageBytes   int           `mapstructure:"max_message_bytes"`
+	MaxSegmentBytes   int64         `mapstructure:"max_segment_bytes"`
+	MaxStorageBytes   int64         `mapstructure:"max_storage_bytes"`
+	RetentionBytes    int64         `mapstructure:"retention_bytes"`
+	RetentionTime     time.Duration `mapstructure:"retention_time"`
+	RetentionInterval time.Duration `mapstructure:"retention_interval"`
+}
+
+// Outbox configures the role-owned durable PostgreSQL event dispatchers and
+// bounded projection-repair loops. Durations are decoded from human-readable
+// config values.
+type Outbox struct {
+	Name                string        `mapstructure:"name"`
+	OwnerPrefix         string        `mapstructure:"owner_prefix"`
+	Concurrency         int           `mapstructure:"concurrency"`
+	ClaimLimit          int           `mapstructure:"claim_limit"`
+	MaxMessageBytes     int           `mapstructure:"max_message_bytes"`
+	MaxAttempts         uint32        `mapstructure:"max_attempts"`
+	LeaseDuration       time.Duration `mapstructure:"lease_duration"`
+	PublishTimeout      time.Duration `mapstructure:"publish_timeout"`
+	StoreTimeout        time.Duration `mapstructure:"store_timeout"`
+	FinalizeTimeout     time.Duration `mapstructure:"finalize_timeout"`
+	PollInterval        time.Duration `mapstructure:"poll_interval"`
+	RetryInitial        time.Duration `mapstructure:"retry_initial"`
+	RetryMaximum        time.Duration `mapstructure:"retry_maximum"`
+	RetryMultiplier     float64       `mapstructure:"retry_multiplier"`
+	ReconcileInterval   time.Duration `mapstructure:"reconcile_interval"`
+	ReconcileBatch      int           `mapstructure:"reconcile_batch"`
+	MaxReconcileBatches int           `mapstructure:"max_reconcile_batches"`
+}
+
+// NotificationCampaign bounds the single-machine operation worker and the
+// reviewed audience confirmation window. Confirmation keys are derived from
+// JWT.Secret and therefore are not duplicated in configuration.
+type NotificationCampaign struct {
+	MaximumRecipients       int           `mapstructure:"maximum_recipients"`
+	BatchSize               int           `mapstructure:"batch_size"`
+	ConfirmationTTL         time.Duration `mapstructure:"confirmation_ttl"`
+	RecentAuthenticationTTL time.Duration `mapstructure:"recent_authentication_ttl"`
+}
+
+// AdminCommand configures the common reviewed-command security window. The
+// HMAC key is domain-separated from JWT.Secret by admincommand.
+type AdminCommand struct {
+	ConfirmationTTL         time.Duration `mapstructure:"confirmation_ttl"`
+	RecentAuthenticationTTL time.Duration `mapstructure:"recent_authentication_ttl"`
+}
+
+// Operation configures the domain-neutral, single-host durable work runner.
+// Domain batch semantics remain registered in code and never enter config.
+type Operation struct {
+	OwnerPrefix     string        `mapstructure:"owner_prefix"`
+	LeaseDuration   time.Duration `mapstructure:"lease_duration"`
+	BatchTimeout    time.Duration `mapstructure:"batch_timeout"`
+	IdleWait        time.Duration `mapstructure:"idle_wait"`
+	RetryInitial    time.Duration `mapstructure:"retry_initial"`
+	RetryMaximum    time.Duration `mapstructure:"retry_maximum"`
+	MaximumAttempts uint32        `mapstructure:"maximum_attempts"`
+}
+
+// Google is the configuration for Google OAuth
+type Google struct {
+	ClientID     string `mapstructure:"client_id"`
+	ClientSecret string `mapstructure:"client_secret"`
+	RedirectURL  string `mapstructure:"redirect_url"`
+}
+
+// GitHub is the configuration for GitHub OAuth
+type GitHub struct {
+	ClientID     string `mapstructure:"client_id"`
+	ClientSecret string `mapstructure:"client_secret"`
+	RedirectURL  string `mapstructure:"redirect_url"`
+}
+
+// Resend is the configuration for the Resend email API
+type Resend struct {
+	APIKey          string `mapstructure:"api_key"`
+	FromEmail       string `mapstructure:"from_email"`
+	FromName        string `mapstructure:"from_name"`
+	ResetURL        string `mapstructure:"reset_url"`
+	VerificationURL string `mapstructure:"verification_url"`
+	InvitationURL   string `mapstructure:"invitation_url"`
+}
+
+// SecurityEmail configures the durable, API-owned security-email dispatcher.
+// Provider secrets remain in Resend; this section contains only bounded
+// operational policy and encrypted-payload limits.
+type SecurityEmail struct {
+	OwnerPrefix            string        `mapstructure:"owner_prefix"`
+	PollInterval           time.Duration `mapstructure:"poll_interval"`
+	ClaimTimeout           time.Duration `mapstructure:"claim_timeout"`
+	DeliveryTimeout        time.Duration `mapstructure:"delivery_timeout"`
+	FinalizeTimeout        time.Duration `mapstructure:"finalize_timeout"`
+	LeaseDuration          time.Duration `mapstructure:"lease_duration"`
+	BatchSize              int           `mapstructure:"batch_size"`
+	Concurrency            int           `mapstructure:"concurrency"`
+	MaximumAttempts        uint32        `mapstructure:"maximum_attempts"`
+	RetryInitial           time.Duration `mapstructure:"retry_initial"`
+	RetryMaximum           time.Duration `mapstructure:"retry_maximum"`
+	RetryMultiplier        float64       `mapstructure:"retry_multiplier"`
+	MaximumCiphertextBytes int           `mapstructure:"maximum_ciphertext_bytes"`
+}
+
+// FCM is the configuration for Firebase Cloud Messaging
+type FCM struct {
+	ProjectID          string `mapstructure:"project_id"`
+	ServiceAccountPath string `mapstructure:"service_account_path"`
+}
+
 type Profile string
 
 const (
@@ -37,24 +309,12 @@ const (
 	ProfileAll         Profile = "all"
 )
 
-const (
-	maximumSecretBytes                = 64 << 10
-	maximumConfigBytes                = 1 << 20
-	minimumForgeEnvelopeHeadroomBytes = 32 << 10
-	maximumPort                       = 65_535
-	maximumConnectionPool             = 1_000_000
-	maximumTimeoutSeconds             = 86_400
-	maximumRequestBodyBytes           = 64 << 20
-	maximumRequestTimeoutSeconds      = 10 * 60
-)
-
 var (
-	ErrInvalidConfiguration = errors.New("bootstrap: invalid configuration")
-	ErrInvalidSecretSource  = errors.New("bootstrap: invalid secret source")
+	ErrInvalidConfiguration = errors.New("configuration: invalid configuration")
+	ErrInvalidSecretSource  = errors.New("configuration: invalid secret source")
 )
 
-// ConfigError identifies only a code-owned field. It never renders the field
-// value because startup configuration commonly contains credentials.
+// ConfigError reports the invalid field without exposing its value.
 type ConfigError struct {
 	Field string
 }
@@ -108,77 +368,55 @@ var secretBindings = []secretBinding{
 	},
 }
 
-// Load validates and resolves exactly the configuration surface required by
-// profile. It performs no resource acquisition and is safe for finite
-// operator-only commands to use without importing the application bootstrap
-// graph.
+// Load reads config/<GO_ENV>.yaml, merges local environment values, and reads
+// environment overrides and secrets for the requested process role.
 func Load(
 	ctx context.Context,
 	profile Profile,
 	secrets SecretSource,
-) (settings.Config, error) {
+) (Config, error) {
 	if ctx == nil || !profile.valid() || secrets == nil {
-		return settings.Config{}, ErrInvalidConfiguration
+		return Config{}, ErrInvalidConfiguration
 	}
 	if err := ctx.Err(); err != nil {
-		return settings.Config{}, err
+		return Config{}, err
 	}
-	environment := strings.TrimSpace(os.Getenv("GO_ENV"))
-	if environment == "" {
-		environment = "local"
-	}
-	if !safeEnvironmentName(environment) {
-		return settings.Config{}, configInvalid("GO_ENV")
-	}
-	configFile := filepath.Join("config", environment+".yaml")
-	raw, err := readBoundedConfig(configFile)
+
+	configPath, err := configFilePath()
 	if err != nil {
-		return settings.Config{}, err
-	}
-	if err := validateConfigurationKeys(raw, reflect.TypeOf(settings.Config{})); err != nil {
-		return settings.Config{}, err
+		return Config{}, err
 	}
 
 	loader := viper.New()
-	loader.SetConfigFile(configFile)
+	loader.SetConfigFile(configPath)
 	loader.SetConfigType("yaml")
 	if err := loader.ReadInConfig(); err != nil {
-		return settings.Config{}, fmt.Errorf(
-			"%w: configuration file",
-			ErrInvalidConfiguration,
-		)
+		return Config{}, fmt.Errorf("read config file %q: %w", configPath, err)
 	}
 	loader.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 	loader.AutomaticEnv()
-	production := environment == "production"
+
+	var fileConfig Config
+	if err := loader.UnmarshalExact(&fileConfig); err != nil {
+		return Config{}, fmt.Errorf("decode config file %q: %w", configPath, err)
+	}
+	production := fileConfig.Server.Mode.IsProd()
 	if !production {
-		loader.SetConfigFile(".env")
-		loader.SetConfigType("env")
-		if err := loader.MergeInConfig(); err != nil {
-			var notFound viper.ConfigFileNotFoundError
-			if !errors.As(err, &notFound) && !os.IsNotExist(err) {
-				return settings.Config{}, fmt.Errorf(
-					"%w: environment file",
-					ErrInvalidConfiguration,
-				)
+		if err := mergeDotEnv(loader, fileConfig.Server.Mode); err != nil {
+			return Config{}, err
+		}
+	}
+
+	for _, binding := range secretBindings {
+		if binding.requiredBy(profile) {
+			if err := bindSecret(ctx, loader, binding, secrets, production); err != nil {
+				return Config{}, err
 			}
 		}
 	}
-	for _, binding := range secretBindings {
-		if !binding.requiredBy(profile) {
-			continue
-		}
-		if err := bindSecret(
-			ctx,
-			loader,
-			binding,
-			secrets,
-			production,
-		); err != nil {
-			return settings.Config{}, err
-		}
-	}
 	for _, binding := range [][2]string{
+		{"logger.output", "JUDGIFY_LOG_OUTPUT"},
+		{"logger.otlp_endpoint", "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT"},
 		{"database.host", "DATABASE_HOST"},
 		{"database.port", "DATABASE_PORT"},
 		{"database.username", "DATABASE_USERNAME"},
@@ -186,44 +424,55 @@ func Load(
 		{"google.client_id", "GOOGLE_CLIENT_ID"},
 		{"github.client_id", "GITHUB_CLIENT_ID"},
 		{"observability.version", "JUDGIFY_VERSION"},
+		{"observability.trace_endpoint", "OTEL_EXPORTER_OTLP_ENDPOINT"},
 		{"resend.from_email", "RESEND_FROM_EMAIL"},
 		{"resend.from_name", "RESEND_FROM_NAME"},
 		{"resend.reset_url", "RESEND_RESET_URL"},
 		{"resend.verification_url", "RESEND_VERIFICATION_URL"},
 		{"resend.invitation_url", "RESEND_INVITATION_URL"},
 	} {
-		if err := bindEnvironmentValue(
-			loader,
-			binding[0],
-			binding[1],
-		); err != nil {
-			return settings.Config{}, err
+		if err := bindEnvironmentValue(loader, binding[0], binding[1]); err != nil {
+			return Config{}, err
 		}
 	}
 	if profile == ProfileJudgeWorker || profile == ProfileAll {
-		if err := bindEnvironmentValue(
-			loader,
-			"forge.data_dir",
-			"FORGE_DATA_DIR",
-		); err != nil {
-			return settings.Config{}, err
+		if err := bindEnvironmentValue(loader, "forge.data_dir", "FORGE_DATA_DIR"); err != nil {
+			return Config{}, err
 		}
 	}
 
-	var config settings.Config
+	var config Config
 	if err := loader.Unmarshal(&config); err != nil {
-		return settings.Config{}, fmt.Errorf(
-			"%w: decode",
-			ErrInvalidConfiguration,
-		)
-	}
-	if config.Server.Mode.IsProd() != production {
-		return settings.Config{}, configInvalid("GO_ENV")
-	}
-	if err := validateConfig(config, profile); err != nil {
-		return settings.Config{}, err
+		return Config{}, fmt.Errorf("decode config: %w", err)
 	}
 	return config, nil
+}
+
+func configFilePath() (string, error) {
+	environment := strings.TrimSpace(os.Getenv(configEnvironment))
+	if environment == "" {
+		environment = defaultEnvironment
+	}
+	if environment == "." || environment == ".." ||
+		strings.ContainsAny(environment, `/\\`) {
+		return "", configInvalid(configEnvironment)
+	}
+	return filepath.Join("config", environment+".yaml"), nil
+}
+
+func mergeDotEnv(loader *viper.Viper, mode Env) error {
+	loader.SetConfigFile(".env")
+	loader.SetConfigType("env")
+	if err := loader.MergeInConfig(); err != nil {
+		var notFound viper.ConfigFileNotFoundError
+		if !errors.As(err, &notFound) && !os.IsNotExist(err) {
+			return fmt.Errorf("%w: environment file", ErrInvalidConfiguration)
+		}
+	}
+	// .env may provide values, but the active mode comes from the process
+	// environment or the selected YAML file.
+	loader.Set("server.mode", mode)
+	return nil
 }
 
 func bindSecret(
@@ -233,9 +482,8 @@ func bindSecret(
 	source SecretSource,
 	fileOnly bool,
 ) error {
-	if loader == nil || source == nil ||
-		binding.field == "" || binding.directEnv == "" ||
-		binding.fileEnv == "" {
+	if loader == nil || source == nil || binding.field == "" ||
+		binding.directEnv == "" || binding.fileEnv == "" {
 		return ErrInvalidConfiguration
 	}
 	if err := loader.BindEnv(binding.field, binding.directEnv); err != nil {
@@ -243,23 +491,16 @@ func bindSecret(
 	}
 	direct, hasDirect := externalValue(loader, binding.directEnv)
 	fileName, hasFile := externalValue(loader, binding.fileEnv)
-	if hasDirect && hasFile {
-		return configInvalid(binding.field + ".source")
-	}
-	if fileOnly && hasDirect {
+	if hasDirect && hasFile || fileOnly && hasDirect {
 		return configInvalid(binding.field + ".source")
 	}
 	if hasFile {
-		if fileOnly &&
-			(!filepath.IsAbs(fileName) || filepath.Clean(fileName) != fileName) {
+		if fileOnly && (!filepath.IsAbs(fileName) || filepath.Clean(fileName) != fileName) {
 			return configInvalid(binding.field + ".source")
 		}
 		value, err := source.Read(ctx, fileName)
 		if err != nil {
-			return errors.Join(
-				ErrInvalidSecretSource,
-				configInvalid(binding.field),
-			)
+			return errors.Join(ErrInvalidSecretSource, configInvalid(binding.field))
 		}
 		loader.Set(binding.field, string(value))
 		return nil
@@ -270,19 +511,15 @@ func bindSecret(
 	return nil
 }
 
-func bindEnvironmentValue(
-	loader *viper.Viper,
-	nestedKey string,
-	environmentKey string,
-) error {
-	if loader == nil || nestedKey == "" || environmentKey == "" {
+func bindEnvironmentValue(loader *viper.Viper, key, environmentKey string) error {
+	if loader == nil || key == "" || environmentKey == "" {
 		return ErrInvalidConfiguration
 	}
-	if err := loader.BindEnv(nestedKey, environmentKey); err != nil {
-		return configInvalid(nestedKey)
+	if err := loader.BindEnv(key, environmentKey); err != nil {
+		return configInvalid(key)
 	}
 	if value, exists := externalValue(loader, environmentKey); exists {
-		loader.Set(nestedKey, value)
+		loader.Set(key, value)
 	}
 	return nil
 }
@@ -295,850 +532,13 @@ func externalValue(loader *viper.Viper, key string) (string, bool) {
 	return value, value != ""
 }
 
-func validateConfig(config settings.Config, profile Profile) error {
-	if !profile.valid() {
-		return configInvalid("profile")
-	}
-	if err := validateServer(config.Server); err != nil {
-		return configInvalid("server")
-	}
-	if strings.ToLower(strings.TrimSpace(config.Database.Driver)) != "postgres" {
-		return configInvalid("database.driver")
-	}
-	if err := validateDatabase(config.Database); err != nil {
-		return configInvalid("database")
-	}
-	if err := validateLogger(config); err != nil {
-		return err
-	}
-	if err := validateObservability(
-		config.Observability,
-		profile,
-		config.Server.Mode.IsProd(),
-	); err != nil {
-		return err
-	}
-	if profile == ProfileMigrate {
-		return validateMigration(config.Migration)
-	}
-	if profile == ProfileJudgeWorker {
-		if err := validateJudgeWorker(config.Judge); err != nil {
-			return err
-		}
-		if err := validateOutbox(config.Outbox); err != nil {
-			return err
-		}
-		if err := validateForge(config.Forge, config.Server.Mode.IsProd()); err != nil {
-			return err
-		}
-		return validateForgeOutboxBoundary(config.Forge, config.Outbox)
-	}
-	if profile == ProfileOperator {
-		if config.Judge.WorkerHeartbeatFreshness <= 0 {
-			return configInvalid("judge.worker_heartbeat_freshness")
-		}
-		return nil
-	}
-	if profile == ProfileAPI || profile == ProfileAll {
-		if err := validateTrustedProxies(config); err != nil {
-			return err
-		}
-		if err := validateAPIConfig(config); err != nil {
-			return err
-		}
-	}
-	if profile == ProfileAll {
-		if err := validateJudgeWorker(config.Judge); err != nil {
-			return err
-		}
-		if err := validateForge(config.Forge, config.Server.Mode.IsProd()); err != nil {
-			return err
-		}
-		return validateForgeOutboxBoundary(config.Forge, config.Outbox)
-	}
-	return nil
-}
-
-func validateObservability(
-	config settings.Observability,
-	profile Profile,
-	production bool,
-) error {
-	if !safeBuildLabel(config.Version) {
-		return configInvalid("observability.version")
-	}
-	if (profile == ProfileAPI || profile == ProfileAll) &&
-		(config.DebugMaximumDuration < time.Second ||
-			config.DebugMaximumDuration > time.Hour ||
-			config.DebugRecentAuthenticationTTL < time.Minute ||
-			config.DebugRecentAuthenticationTTL > time.Hour) {
-		return configInvalid("observability.debug_window")
-	}
-	switch profile {
-	case ProfileAPI:
-		if !validProbeAddress(config.APIProbeAddress, production) {
-			return configInvalid("observability.api_probe_address")
-		}
-	case ProfileJudgeWorker:
-		if !validProbeAddress(config.WorkerProbeAddress, production) {
-			return configInvalid("observability.worker_probe_address")
-		}
-	case ProfileAll:
-		if !validProbeAddress(config.APIProbeAddress, production) ||
-			!validProbeAddress(config.WorkerProbeAddress, production) ||
-			config.APIProbeAddress == config.WorkerProbeAddress {
-			return configInvalid("observability.probe_addresses")
-		}
-	}
-	return nil
-}
-
-func validProbeAddress(value string, loopbackOnly bool) bool {
-	if !validListenAddress(value) {
-		return false
-	}
-	if !loopbackOnly {
-		return true
-	}
-	host, _, err := net.SplitHostPort(value)
-	if err != nil {
-		return false
-	}
-	if host == "localhost" {
-		return true
-	}
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
-}
-
-func validListenAddress(value string) bool {
-	if !safeText(value, 256) {
-		return false
-	}
-	host, portText, err := net.SplitHostPort(value)
-	if err != nil || host == "" {
-		return false
-	}
-	port, err := strconv.Atoi(portText)
-	if err != nil || port < 1 || port > 65535 {
-		return false
-	}
-	if net.ParseIP(host) != nil {
-		return true
-	}
-	return host == "localhost"
-}
-
-func validateAPIConfig(config settings.Config) error {
-	if !validJWT(config.JWT) ||
-		!validSecret(config.JWT.Secret, 32) ||
-		strings.TrimSpace(config.JWT.PrivateKeyPath) == "" ||
-		strings.TrimSpace(config.JWT.PublicKeyPath) == "" {
-		return configInvalid("jwt")
-	}
-	authentication := config.Authentication
-	if !safeToken(authentication.Issuer, 128) ||
-		!safeToken(authentication.Audience, 128) ||
-		!safeToken(authentication.SigningKeyID, 128) ||
-		!safeToken(authentication.SecretKeyID, 128) ||
-		authentication.AccessTTL <= 0 ||
-		authentication.RefreshTTL <= authentication.AccessTTL ||
-		authentication.SessionIdleTTL <= 0 ||
-		authentication.SessionIdleTTL >
-			authentication.SessionAbsoluteTTL ||
-		authentication.SessionAbsoluteTTL >
-			authentication.RefreshTTL ||
-		authentication.RecoveryReceiptTTL <= 0 ||
-		authentication.PasswordResetTTL <= 0 ||
-		authentication.MaximumCredentialBytes < 256 ||
-		authentication.MaximumCredentialBytes > 64<<10 ||
-		authentication.MaximumUserAgentBytes < 64 ||
-		authentication.MaximumUserAgentBytes > 4<<10 ||
-		authentication.TraitOfferTTL <= 0 {
-		return configInvalid("authentication")
-	}
-	if err := validateBrowserSecurity(config); err != nil {
-		return err
-	}
-	if err := validateOAuthProvider(
-		"google",
-		config.Google.ClientID,
-		config.Google.ClientSecret,
-		config.Google.RedirectURL,
-		config.Server.Mode.IsProd(),
-	); err != nil {
-		return err
-	}
-	if err := validateOAuthProvider(
-		"github",
-		config.GitHub.ClientID,
-		config.GitHub.ClientSecret,
-		config.GitHub.RedirectURL,
-		config.Server.Mode.IsProd(),
-	); err != nil {
-		return err
-	}
-	if !validSecret(config.Resend.APIKey, 8) ||
-		strings.TrimSpace(config.Resend.FromEmail) == "" ||
-		strings.TrimSpace(config.Resend.FromName) == "" ||
-		validateAbsoluteHTTPURL(
-			config.Resend.ResetURL,
-			config.Server.Mode.IsProd(),
-		) != nil ||
-		validateAbsoluteHTTPURL(
-			config.Resend.VerificationURL,
-			config.Server.Mode.IsProd(),
-		) != nil ||
-		validateAbsoluteHTTPURL(
-			config.Resend.InvitationURL,
-			config.Server.Mode.IsProd(),
-		) != nil {
-		return configInvalid("resend")
-	}
-	if err := validateOutbox(config.Outbox); err != nil {
-		return err
-	}
-	if err := validateOperation(config.Operation); err != nil {
-		return err
-	}
-	if err := validateAdminCommand(config.AdminCommand); err != nil {
-		return err
-	}
-	if err := validateCampaign(config.NotificationCampaign); err != nil {
-		return err
-	}
-	if err := validateSecurityEmail(config.SecurityEmail); err != nil {
-		return err
-	}
-	return validateAPIJudge(config.Judge, config.Server.Mode.IsProd())
-}
-
-func validateServer(config settings.Server) error {
-	switch config.Mode {
-	case settings.EnvDev, settings.EnvStaging, settings.EnvProd:
-	default:
-		return configInvalid("server.mode")
-	}
-	if strings.TrimSpace(config.Host) == "" {
-		return configInvalid("server.host")
-	}
-	if !validPort(config.Port) {
-		return configInvalid("server.port")
-	}
-	if config.GRPCPort != 0 && !validPort(config.GRPCPort) {
-		return configInvalid("server.grpc_port")
-	}
-	if config.RateLimit.Limit <= 0 || config.RateLimit.Burst <= 0 ||
-		config.RateLimit.Window <= 0 || config.RateLimit.Window > maximumTimeoutSeconds {
-		return configInvalid("server.rate_limit")
-	}
-	if config.CircuitBreaker.FailureThreshold <= 0 ||
-		config.CircuitBreaker.SuccessThreshold <= 0 ||
-		config.CircuitBreaker.OpenTimeout <= 0 ||
-		config.CircuitBreaker.OpenTimeout > maximumTimeoutSeconds {
-		return configInvalid("server.circuit_breaker")
-	}
-	if config.MaxRequestBodyBytes <= 0 || config.MaxRequestBodyBytes > maximumRequestBodyBytes {
-		return configInvalid("server.max_request_body_bytes")
-	}
-	if config.RequestTimeoutSeconds <= 0 ||
-		config.RequestTimeoutSeconds > maximumRequestTimeoutSeconds {
-		return configInvalid("server.request_timeout_seconds")
-	}
-	return nil
-}
-
-func validateDatabase(config settings.Database) error {
-	switch strings.ToLower(strings.TrimSpace(config.Driver)) {
-	case "postgres", "postgresql", "mysql":
-	default:
-		return configInvalid("database.driver")
-	}
-	if strings.TrimSpace(config.Host) == "" || strings.TrimSpace(config.Username) == "" ||
-		config.Password == "" || strings.TrimSpace(config.Database) == "" {
-		return configInvalid("database.connection")
-	}
-	if !validPort(config.Port) {
-		return configInvalid("database.port")
-	}
-	if config.MaxOpenConns <= 0 || config.MaxOpenConns > maximumConnectionPool ||
-		config.MaxIdleConns < 0 || config.MaxIdleConns > config.MaxOpenConns {
-		return configInvalid("database.pool")
-	}
-	if config.ConnMaxLifetime <= 0 || config.ConnMaxLifetime > maximumTimeoutSeconds ||
-		config.ConnMaxIdleTime <= 0 || config.ConnMaxIdleTime > config.ConnMaxLifetime {
-		return configInvalid("database.timeout")
-	}
-	return nil
-}
-
-func validJWT(config settings.JWT) bool {
-	hasSecret := len(config.Secret) >= 32 &&
-		!strings.Contains(config.Secret, "${") && !strings.Contains(config.Secret, "}")
-	hasKeyPaths := strings.TrimSpace(config.PrivateKeyPath) != "" &&
-		strings.TrimSpace(config.PublicKeyPath) != ""
-	hasParsedKeys := config.PrivateKey != nil && config.PublicKey != nil
-	return hasSecret || hasKeyPaths || hasParsedKeys
-}
-
-func validPort(port int) bool { return port > 0 && port <= maximumPort }
-
-func validateLogger(config settings.Config) error {
-	level := strings.ToLower(strings.TrimSpace(config.Logger.LogLevel))
-	switch level {
-	case "debug", "info", "warn", "error":
-	default:
-		return configInvalid("logger.log_level")
-	}
-	if config.Server.Mode.IsProd() && level == "debug" {
-		return configInvalid("logger.log_level")
-	}
-	if config.Logger.FileLogName != "" &&
-		(config.Logger.MaxBackups <= 0 ||
-			config.Logger.MaxAge <= 0 ||
-			config.Logger.MaxSize <= 0) {
-		return configInvalid("logger.rotation")
-	}
-	return nil
-}
-
-func validateTrustedProxies(config settings.Config) error {
-	if config.Server.Mode.IsProd() &&
-		len(config.Server.TrustedProxies) == 0 {
-		return configInvalid("server.trusted_proxies")
-	}
-	for _, value := range config.Server.TrustedProxies {
-		value = strings.TrimSpace(value)
-		if value == "0.0.0.0/0" || value == "::/0" {
-			return configInvalid("server.trusted_proxies")
-		}
-		if net.ParseIP(value) == nil {
-			if _, _, err := net.ParseCIDR(value); err != nil {
-				return configInvalid("server.trusted_proxies")
-			}
-		}
-	}
-	return nil
-}
-
-func validateMigration(config settings.Migration) error {
-	if config.ApplyTimeoutSeconds <= 0 ||
-		config.LockTimeoutSeconds <= 0 ||
-		config.ConnectTimeoutSeconds <= 0 ||
-		config.LockTimeoutSeconds >= config.ApplyTimeoutSeconds ||
-		config.ConnectTimeoutSeconds > config.LockTimeoutSeconds {
-		return configInvalid("migration")
-	}
-	return nil
-}
-
-func validateBrowserSecurity(config settings.Config) error {
-	authentication := config.Authentication
-	production := config.Server.Mode.IsProd()
-	if len(authentication.BrowserOrigins) == 0 ||
-		strings.TrimSpace(authentication.RefreshCookieName) == "" ||
-		strings.TrimSpace(authentication.RefreshCookiePath) == "" ||
-		strings.TrimSpace(authentication.AccessCookieName) == "" ||
-		strings.TrimSpace(authentication.CSRFCookieName) == "" ||
-		strings.TrimSpace(authentication.PreSessionCookieName) == "" {
-		return configInvalid("authentication.browser")
-	}
-	if production &&
-		(!authentication.RefreshCookieSecure ||
-			!strings.HasPrefix(
-				authentication.AccessCookieName,
-				"__Host-",
-			) ||
-			!strings.HasPrefix(
-				authentication.CSRFCookieName,
-				"__Host-",
-			)) {
-		return configInvalid("authentication.cookies")
-	}
-	switch strings.ToLower(
-		strings.TrimSpace(authentication.RefreshCookieSameSite),
-	) {
-	case "strict", "lax":
-	default:
-		return configInvalid("authentication.refresh_cookie_same_site")
-	}
-	for _, origin := range authentication.BrowserOrigins {
-		parsed, err := url.Parse(origin)
-		if err != nil || parsed.Host == "" ||
-			parsed.User != nil || parsed.RawQuery != "" ||
-			parsed.Fragment != "" ||
-			(parsed.Path != "" && parsed.Path != "/") ||
-			(production && parsed.Scheme != "https") ||
-			(!production &&
-				parsed.Scheme != "http" &&
-				parsed.Scheme != "https") {
-			return configInvalid("authentication.browser_origins")
-		}
-	}
-	if validateAbsoluteHTTPURL(
-		authentication.OAuthCompletionURL,
-		production,
-	) != nil {
-		return configInvalid("authentication.oauth_completion_url")
-	}
-	return nil
-}
-
-func validateOAuthProvider(
-	field string,
-	clientID string,
-	clientSecret string,
-	redirectURL string,
-	production bool,
-) error {
-	if !safeText(clientID, 512) ||
-		!validSecret(clientSecret, 8) ||
-		validateAbsoluteHTTPURL(redirectURL, production) != nil {
-		return configInvalid(field)
-	}
-	return nil
-}
-
-func validateAbsoluteHTTPURL(value string, production bool) error {
-	parsed, err := url.Parse(strings.TrimSpace(value))
-	if err != nil || parsed.Host == "" || parsed.User != nil ||
-		parsed.Fragment != "" {
-		return ErrInvalidConfiguration
-	}
-	if production && parsed.Scheme != "https" {
-		return ErrInvalidConfiguration
-	}
-	if !production &&
-		parsed.Scheme != "http" &&
-		parsed.Scheme != "https" {
-		return ErrInvalidConfiguration
-	}
-	return nil
-}
-
-func validateOutbox(config settings.Outbox) error {
-	if !safeToken(config.Name, 128) ||
-		!safeToken(config.OwnerPrefix, 128) ||
-		config.Concurrency < 1 || config.Concurrency > 64 ||
-		config.ClaimLimit < 1 || config.ClaimLimit > config.Concurrency ||
-		config.ClaimLimit > 100 ||
-		config.MaxMessageBytes < 1 ||
-		config.MaxMessageBytes > 4<<20 ||
-		config.MaxAttempts < 1 || config.MaxAttempts > 100 ||
-		config.LeaseDuration <= 0 ||
-		config.PublishTimeout <= 0 ||
-		config.StoreTimeout <= 0 ||
-		config.FinalizeTimeout <= 0 ||
-		config.PublishTimeout >= config.LeaseDuration ||
-		config.StoreTimeout >= config.LeaseDuration ||
-		config.FinalizeTimeout >= config.LeaseDuration ||
-		config.StoreTimeout+config.PublishTimeout+
-			config.FinalizeTimeout >= config.LeaseDuration ||
-		config.PollInterval <= 0 ||
-		config.RetryInitial <= 0 ||
-		config.RetryMaximum < config.RetryInitial ||
-		config.RetryMultiplier <= 1 ||
-		math.IsNaN(config.RetryMultiplier) ||
-		math.IsInf(config.RetryMultiplier, 0) ||
-		config.ReconcileInterval <= 0 ||
-		config.ReconcileBatch < 1 || config.ReconcileBatch > 4096 ||
-		config.MaxReconcileBatches < 1 ||
-		config.MaxReconcileBatches > 1024 {
-		return configInvalid("outbox")
-	}
-	return nil
-}
-
-func validateForge(config settings.Forge, production bool) error {
-	cleanDirectory := filepath.Clean(config.DataDir)
-	if !safeText(config.DataDir, 4096) ||
-		cleanDirectory != config.DataDir || cleanDirectory == "." ||
-		(production && !filepath.IsAbs(config.DataDir)) ||
-		!safeForgeResourceName(config.Topic, 128) ||
-		!safeForgeResourceName(config.ConsumerGroup, 128) ||
-		config.MaxMessageBytes < 1 ||
-		config.MaxMessageBytes > 4<<20 ||
-		config.MaxSegmentBytes < int64(config.MaxMessageBytes) ||
-		config.MaxSegmentBytes > 1<<30 ||
-		config.MaxStorageBytes < config.MaxSegmentBytes ||
-		config.MaxStorageBytes > 16<<30 ||
-		config.RetentionBytes < config.MaxSegmentBytes ||
-		config.RetentionBytes >= config.MaxStorageBytes ||
-		config.RetentionTime < time.Minute ||
-		config.RetentionTime > 30*24*time.Hour ||
-		config.RetentionInterval < time.Second ||
-		config.RetentionInterval > time.Hour {
-		return configInvalid("forge")
-	}
-	return nil
-}
-
-func validateForgeOutboxBoundary(
-	forgeConfig settings.Forge,
-	outbox settings.Outbox,
-) error {
-	if forgeConfig.MaxMessageBytes <
-		outbox.MaxMessageBytes+minimumForgeEnvelopeHeadroomBytes {
-		return configInvalid("forge.max_message_bytes")
-	}
-	return nil
-}
-
-func validateOperation(config settings.Operation) error {
-	if !safeToken(config.OwnerPrefix, 128) ||
-		config.LeaseDuration < 5*time.Second ||
-		config.BatchTimeout <= 0 ||
-		config.BatchTimeout >= config.LeaseDuration ||
-		config.IdleWait <= 0 ||
-		config.RetryInitial <= 0 ||
-		config.RetryMaximum < config.RetryInitial ||
-		config.MaximumAttempts < 1 ||
-		config.MaximumAttempts > 100 {
-		return configInvalid("operation")
-	}
-	return nil
-}
-
-func validateCampaign(config settings.NotificationCampaign) error {
-	if config.MaximumRecipients < 1 ||
-		config.MaximumRecipients > 1_000_000 ||
-		config.BatchSize < 1 ||
-		config.BatchSize > config.MaximumRecipients ||
-		config.ConfirmationTTL <= 0 ||
-		config.RecentAuthenticationTTL <= 0 {
-		return configInvalid("notification_campaign")
-	}
-	return nil
-}
-
-func validateAdminCommand(config settings.AdminCommand) error {
-	if config.ConfirmationTTL < 30*time.Second ||
-		config.ConfirmationTTL > 15*time.Minute ||
-		config.RecentAuthenticationTTL < time.Minute ||
-		config.RecentAuthenticationTTL > time.Hour {
-		return configInvalid("admin_command")
-	}
-	return nil
-}
-
-func validateSecurityEmail(config settings.SecurityEmail) error {
-	if !safeToken(config.OwnerPrefix, 128) ||
-		config.PollInterval <= 0 ||
-		config.ClaimTimeout <= 0 ||
-		config.DeliveryTimeout <= 0 ||
-		config.FinalizeTimeout <= 0 ||
-		config.LeaseDuration <= 0 ||
-		config.ClaimTimeout >= config.LeaseDuration ||
-		config.DeliveryTimeout >= config.LeaseDuration ||
-		config.FinalizeTimeout >= config.LeaseDuration ||
-		config.BatchSize < 1 || config.BatchSize > 100 ||
-		config.Concurrency < 1 || config.Concurrency > 64 ||
-		config.MaximumAttempts < 1 ||
-		config.RetryInitial <= 0 ||
-		config.RetryMaximum < config.RetryInitial ||
-		config.RetryMultiplier < 1 ||
-		config.MaximumCiphertextBytes < 256 ||
-		config.MaximumCiphertextBytes > 1<<20 {
-		return configInvalid("security_email")
-	}
-	return nil
-}
-
-func validateJudgeCommon(config settings.Judge) error {
-	if !safeToken(config.ReleaseID, 128) ||
-		config.MaximumActiveSubmissionsPerUser < 1 ||
-		config.MaximumReadyBacklog < 1 ||
-		config.MaximumOldestReadyAge <= 0 ||
-		config.MinimumFreeDiskBytes == 0 ||
-		strings.TrimSpace(config.AdmissionDiskPath) == "" ||
-		config.WorkerHeartbeatFreshness <= 0 ||
-		config.MaximumTestInputBytes <= 0 ||
-		config.MaximumOutputBytes <= 0 ||
-		config.MaximumDiagnosticBytes <= 0 {
-		return configInvalid("judge")
-	}
-	return nil
-}
-
-func validateAPIJudge(config settings.Judge, production bool) error {
-	if err := validateJudgeCommon(config); err != nil {
-		return err
-	}
-	switch config.APIAuthoringCatalogMode {
-	case settings.JudgeAPICatalogApprovedRelease:
-		if strings.TrimSpace(config.ReleaseManifestPath) == "" {
-			return configInvalid("judge.release_manifest_path")
-		}
-	case settings.JudgeAPICatalogDevelopment:
-		if production {
-			return configInvalid("judge.api_authoring_catalog_mode")
-		}
-	default:
-		return configInvalid("judge.api_authoring_catalog_mode")
-	}
-	return nil
-}
-
-func validateJudgeWorker(config settings.Judge) error {
-	if err := validateJudgeCommon(config); err != nil {
-		return err
-	}
-	if strings.TrimSpace(config.ReleaseManifestPath) == "" {
-		return configInvalid("judge.release_manifest_path")
-	}
-	if !validDigestReference(config.DockerImage) ||
-		!filepath.IsAbs(config.DockerSocketPath) ||
-		!filepath.IsAbs(config.StagingRoot) ||
-		config.DockerSocketPath == "/var/run/docker.sock" ||
-		!config.NetworkDisabled ||
-		config.PoolSize < 1 || config.WorkerCount < 1 ||
-		config.CompileTimeoutMs < 1 ||
-		config.ContainerMemoryMb < 64 ||
-		config.SandboxTmpfsSizeMb < 8 ||
-		!safeToken(config.WorkerIdentityPrefix, 128) ||
-		config.LeaseDuration <= 0 ||
-		config.LeaseHeartbeat <= 0 ||
-		config.LeaseHeartbeat > config.LeaseDuration/4 ||
-		config.LeaseRetryFloor <= 0 ||
-		config.MaximumAttempts < 1 {
-		return configInvalid("judge.worker")
-	}
-	return nil
-}
-
-func readBoundedConfig(name string) ([]byte, error) {
-	info, err := os.Lstat(name)
-	if err != nil || info.Mode()&os.ModeSymlink != 0 ||
-		!info.Mode().IsRegular() || info.Mode().Perm()&0o022 != 0 ||
-		info.Size() < 1 || info.Size() > maximumConfigBytes {
-		return nil, configInvalid("configuration_file")
-	}
-	raw, err := os.ReadFile(name)
-	if err != nil || len(raw) == 0 ||
-		len(raw) > maximumConfigBytes ||
-		!utf8.Valid(raw) {
-		return nil, configInvalid("configuration_file")
-	}
-	return raw, nil
-}
-
-func validateConfigurationKeys(
-	raw []byte,
-	configType reflect.Type,
-) error {
-	decoder := yaml.NewDecoder(bytes.NewReader(raw))
-	var document yaml.Node
-	if err := decoder.Decode(&document); err != nil ||
-		len(document.Content) != 1 {
-		return configInvalid("configuration_file")
-	}
-	if err := validateMappingNode(
-		document.Content[0],
-		configType,
-		"",
-	); err != nil {
-		return err
-	}
-	var trailing yaml.Node
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return configInvalid("configuration_file")
-	}
-	return nil
-}
-
-func validateMappingNode(
-	node *yaml.Node,
-	valueType reflect.Type,
-	path string,
-) error {
-	for valueType.Kind() == reflect.Pointer {
-		valueType = valueType.Elem()
-	}
-	if valueType.Kind() != reflect.Struct ||
-		node == nil || node.Kind != yaml.MappingNode {
-		return nil
-	}
-	fields := make(map[string]reflect.Type, valueType.NumField())
-	for index := 0; index < valueType.NumField(); index++ {
-		field := valueType.Field(index)
-		if !field.IsExported() {
-			continue
-		}
-		name := strings.Split(field.Tag.Get("mapstructure"), ",")[0]
-		if name == "-" {
-			continue
-		}
-		if name == "" {
-			name = strings.ToLower(field.Name)
-		}
-		fields[name] = field.Type
-	}
-	for index := 0; index < len(node.Content); index += 2 {
-		key := node.Content[index]
-		value := node.Content[index+1]
-		fieldType, exists := fields[key.Value]
-		fieldPath := key.Value
-		if path != "" {
-			fieldPath = path + "." + key.Value
-		}
-		if !exists {
-			return configInvalid(fieldPath)
-		}
-		for fieldType.Kind() == reflect.Pointer {
-			fieldType = fieldType.Elem()
-		}
-		if fieldType.Kind() == reflect.Struct &&
-			value.Kind == yaml.MappingNode {
-			if err := validateMappingNode(
-				value,
-				fieldType,
-				fieldPath,
-			); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-func safeEnvironmentName(value string) bool {
-	if value == "" || len(value) > 32 {
-		return false
-	}
-	for _, character := range value {
-		if character >= 'a' && character <= 'z' ||
-			character >= '0' && character <= '9' ||
-			character == '-' || character == '_' {
-			continue
-		}
-		return false
-	}
-	return true
-}
-
-func safeToken(value string, maximum int) bool {
-	if !safeText(value, maximum) {
-		return false
-	}
-	for _, character := range value {
-		if character >= 'a' && character <= 'z' ||
-			character >= 'A' && character <= 'Z' ||
-			character >= '0' && character <= '9' ||
-			character == '.' || character == '_' ||
-			character == '-' || character == ':' {
-			continue
-		}
-		return false
-	}
-	return true
-}
-
-func safeForgeResourceName(value string, maximum int) bool {
-	if value == "" || len(value) > maximum {
-		return false
-	}
-	for index := 0; index < len(value); index++ {
-		character := value[index]
-		if character >= 'a' && character <= 'z' ||
-			character >= 'A' && character <= 'Z' ||
-			character >= '0' && character <= '9' ||
-			character == '.' || character == '_' || character == '-' {
-			continue
-		}
-		return false
-	}
-	return value != "." && value != ".."
-}
-
-func safeText(value string, maximum int) bool {
-	if value == "" ||
-		len(value) > maximum ||
-		strings.TrimSpace(value) != value ||
-		!utf8.ValidString(value) ||
-		strings.Contains(value, "${") {
-		return false
-	}
-	for _, character := range value {
-		if unicode.IsControl(character) {
-			return false
-		}
-	}
-	return true
-}
-
-func validSecret(value string, minimum int) bool {
-	if len(value) < minimum ||
-		len(value) > maximumSecretBytes ||
-		!utf8.ValidString(value) ||
-		strings.Contains(value, "${") {
-		return false
-	}
-	for _, character := range value {
-		if unicode.IsControl(character) {
-			return false
-		}
-	}
-	return true
-}
-
-func safeBuildLabel(value string) bool {
-	if !safeText(value, 128) {
-		return false
-	}
-	for _, character := range value {
-		if character >= 'a' && character <= 'z' ||
-			character >= 'A' && character <= 'Z' ||
-			character >= '0' && character <= '9' ||
-			character == '.' || character == '_' ||
-			character == '-' || character == '+' {
-			continue
-		}
-		return false
-	}
-	return true
-}
-
-func validDigestReference(value string) bool {
-	value = strings.TrimSpace(value)
-	if value == "" || len(value) > 512 ||
-		strings.ContainsAny(value, " \t\r\n") {
-		return false
-	}
-	digest := value
-	if marker := strings.LastIndex(value, "@sha256:"); marker >= 0 {
-		if marker == 0 || strings.Contains(value[:marker], "@") {
-			return false
-		}
-		digest = value[marker+1:]
-	} else if !strings.HasPrefix(value, "sha256:") {
-		return false
-	}
-	body := strings.TrimPrefix(digest, "sha256:")
-	if len(body) != 64 {
-		return false
-	}
-	distinct := false
-	for index := range body {
-		character := body[index]
-		if (character < '0' || character > '9') &&
-			(character < 'a' || character > 'f') {
-			return false
-		}
-		if index > 0 && character != body[0] {
-			distinct = true
-		}
-	}
-	return distinct
-}
-
 func configInvalid(field string) error {
 	return &ConfigError{Field: field}
 }
 
 func (profile Profile) valid() bool {
 	switch profile {
-	case ProfileAPI, ProfileJudgeWorker, ProfileMigrate,
-		ProfileOperator, ProfileAll:
+	case ProfileAPI, ProfileJudgeWorker, ProfileMigrate, ProfileOperator, ProfileAll:
 		return true
 	default:
 		return false
@@ -1152,30 +552,4 @@ func (binding secretBinding) requiredBy(profile Profile) bool {
 		}
 	}
 	return false
-}
-
-// These wrappers retain the focused loader contracts used by existing tests
-// and local tooling while production startup uses the file-aware binding path.
-func bindJWTSecret(loader *viper.Viper) error {
-	return bindEnvironmentValue(loader, "jwt.secret", "JWT_SECRET")
-}
-
-func bindPasswordResetDelivery(loader *viper.Viper) error {
-	for _, binding := range [][2]string{
-		{"resend.api_key", "RESEND_API_KEY"},
-		{"resend.from_email", "RESEND_FROM_EMAIL"},
-		{"resend.from_name", "RESEND_FROM_NAME"},
-		{"resend.reset_url", "RESEND_RESET_URL"},
-		{"resend.verification_url", "RESEND_VERIFICATION_URL"},
-		{"resend.invitation_url", "RESEND_INVITATION_URL"},
-	} {
-		if err := bindEnvironmentValue(
-			loader,
-			binding[0],
-			binding[1],
-		); err != nil {
-			return err
-		}
-	}
-	return nil
 }

@@ -1,6 +1,6 @@
 variable "dev_url" {
   type    = string
-  default = "docker://postgres/16/dev?search_path=public"
+  default = "docker://postgres/18/dev?search_path=public"
 }
 
 data "external_schema" "judgify" {

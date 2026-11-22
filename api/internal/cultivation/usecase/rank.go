@@ -7,6 +7,8 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
 	d "github.com/huynhanx03/go-common/pkg/dto"
 	"github.com/huynhanx03/judgify/internal/platform/logging"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.uber.org/zap"
 
 	"github.com/huynhanx03/judgify/internal/constant"
@@ -44,7 +46,12 @@ func (s *rankService) Find(ctx context.Context, opts *d.QueryOptions) (*d.Pagina
 }
 
 func (s *rankService) Get(ctx context.Context, id uuid.UUID) (*contract.RankResponse, error) {
-	return s.cache.Get(ctx, id, func(ctx context.Context) (*contract.RankResponse, error) {
+	ctx, span := otel.Tracer("judgify/cultivation").Start(ctx, "cultivation.rank.get")
+	defer span.End()
+	if span.IsRecording() {
+		span.SetAttributes(attribute.String("judgify.rank.id", id.String()))
+	}
+	response, err := s.cache.Get(ctx, id, func(ctx context.Context) (*contract.RankResponse, error) {
 		logger.FromContext(ctx).Debug("cache miss, loading rank from db", zap.String("rank_id", id.String()))
 		e, err := s.rankRepo.Get(ctx, id)
 		if err != nil {
@@ -52,6 +59,14 @@ func (s *rankService) Get(ctx context.Context, id uuid.UUID) (*contract.RankResp
 		}
 		return ToRankResponse(e), nil
 	})
+	if span.IsRecording() {
+		result := "success"
+		if err != nil {
+			result = "error"
+		}
+		span.SetAttributes(attribute.String("judgify.result", result))
+	}
+	return response, err
 }
 
 func (s *rankService) Create(ctx context.Context, command *contract.CreateRankCommand) (*contract.RankResponse, error) {
@@ -142,7 +157,9 @@ func (s *rankService) Delete(ctx context.Context, id uuid.UUID) error {
 
 // FindAll retrieves all ranks without pagination.
 func (s *rankService) FindAll(ctx context.Context) ([]*contract.RankResponse, error) {
-	return s.cache.FindAll(ctx, func(ctx context.Context) ([]*contract.RankResponse, error) {
+	ctx, span := otel.Tracer("judgify/cultivation").Start(ctx, "cultivation.rank.find_all")
+	defer span.End()
+	ranks, err := s.cache.FindAll(ctx, func(ctx context.Context) ([]*contract.RankResponse, error) {
 		logger.FromContext(ctx).Debug("cache miss, loading ranks from db")
 		ranks, err := s.rankRepo.FindAll(ctx)
 		if err != nil {
@@ -154,4 +171,12 @@ func (s *rankService) FindAll(ctx context.Context) ([]*contract.RankResponse, er
 		}
 		return responses, nil
 	})
+	if span.IsRecording() {
+		result := "success"
+		if err != nil {
+			result = "error"
+		}
+		span.SetAttributes(attribute.String("judgify.result", result))
+	}
+	return ranks, err
 }

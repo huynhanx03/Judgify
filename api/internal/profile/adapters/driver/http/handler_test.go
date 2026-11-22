@@ -12,6 +12,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
+	"github.com/huynhanx03/go-common/pkg/i18n"
+	i18ngin "github.com/huynhanx03/go-common/pkg/i18n/gin"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
 	"github.com/stretchr/testify/require"
 
@@ -92,5 +94,80 @@ func validPrincipal(userID uuid.UUID) authentication.Principal {
 		AuthenticatedAt:    now.Add(-time.Minute),
 		AuthenticatedUntil: now.Add(time.Hour),
 		SecurityVersion:    1,
+	}
+}
+
+type profileTranslationCall struct {
+	entity string
+	key    string
+	locale string
+}
+
+type profileTranslationStub struct {
+	calls []profileTranslationCall
+	texts map[string]string
+}
+
+func (stub *profileTranslationStub) Translate(context.Context, string, i18n.Options) (i18n.Result, error) {
+	return i18n.Result{}, i18n.ErrNotFound
+}
+
+func (stub *profileTranslationStub) TranslateSeed(_ context.Context, entity, key string, options i18n.Options) (i18n.Result, error) {
+	stub.calls = append(stub.calls, profileTranslationCall{entity: entity, key: key, locale: options.Locale})
+	return i18n.Result{Text: stub.texts[key], Locale: options.Locale}, nil
+}
+
+func TestHandlerLocalizesSeededLabelsInProfileResponse(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	userID := uuid.New()
+	profile := &identitydto.ProfileResponse{
+		ID: userID,
+		Cultivation: &identitydto.CultivationInfo{
+			Level: identitydto.LevelInfo{Name: "level.mortal.name"},
+			Rank:  identitydto.RankInfo{Name: "rank.qi_refining.name"},
+			RootBone: &identitydto.TraitInfo{
+				Name: "trait.local_root_bone.name", Description: "trait.local_root_bone.description",
+				RarityName: "rarity.common.name",
+			},
+		},
+		ProblemStats: &identitydto.ProblemStats{
+			ByDifficulty: []identitydto.DiffStat{{Name: "difficulty.easy.name"}},
+			ByTag: []identitydto.TagStat{{
+				Name:     "tag.array.name",
+				Elements: []identitydto.ElementBrief{{Code: "metal", Name: "element.metal.name"}},
+			}},
+		},
+	}
+	translator := &profileTranslationStub{texts: map[string]string{
+		"level.mortal.name": "Mortal", "rank.qi_refining.name": "Qi Refining",
+		"trait.local_root_bone.name": "Spirit Root", "trait.local_root_bone.description": "A foundation trait.",
+		"rarity.common.name": "Common", "difficulty.easy.name": "Easy",
+		"tag.array.name": "Array", "element.metal.name": "Metal",
+	}}
+	handler, err := NewHandler(profileReaderFunc(func(context.Context, uuid.UUID) (*identitydto.ProfileResponse, error) {
+		return profile, nil
+	}), translator)
+	require.NoError(t, err)
+	router := gin.New()
+	middleware, err := i18ngin.NewLocaleMiddleware(i18ngin.LocaleConfig{
+		DefaultLocale: "vi", SupportedLocales: []string{"vi", "en"},
+	})
+	require.NoError(t, err)
+	router.Use(middleware)
+	router.GET("/users/profile", handler.GetProfile)
+	request := httptest.NewRequest(http.MethodGet, "/users/profile", nil)
+	request.Header.Set("Accept-Language", "en")
+	request = request.WithContext(authentication.WithPrincipal(request.Context(), validPrincipal(userID)))
+	recorder := httptest.NewRecorder()
+
+	router.ServeHTTP(recorder, request)
+
+	require.Equal(t, http.StatusOK, recorder.Code)
+	for _, value := range []string{"Mortal", "Qi Refining", "Spirit Root", "A foundation trait.", "Common", "Easy", "Array", "Metal"} {
+		require.Contains(t, recorder.Body.String(), value)
+	}
+	require.Len(t, translator.calls, 8)
+	for _, call := range translator.calls {
+		require.Equal(t, "en", call.locale)
 	}
 }

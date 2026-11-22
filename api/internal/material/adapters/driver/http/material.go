@@ -13,6 +13,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/application/workflow/admincommand"
 	"github.com/huynhanx03/judgify/internal/application/workflow/materiallifecycle"
 	"github.com/huynhanx03/judgify/internal/authctx"
+	"github.com/huynhanx03/judgify/internal/localization"
 	contract "github.com/huynhanx03/judgify/internal/material/contract"
 	entity "github.com/huynhanx03/judgify/internal/material/domain"
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -55,11 +56,12 @@ type materialHandler struct {
 	query           ports.MaterialQueryService
 	views           ports.MaterialViewService
 	lifecycle       *materiallifecycle.Workflow
+	translator      localization.SeedTranslator
 }
 
 // NewMaterialHandler creates a new MaterialHandler.
-func NewMaterialHandler(materialService ports.MaterialService) MaterialHandler {
-	return &materialHandler{materialService: materialService}
+func NewMaterialHandler(materialService ports.MaterialService, translators ...localization.SeedTranslator) MaterialHandler {
+	return &materialHandler{materialService: materialService, translator: firstSeedTranslator(translators)}
 }
 
 func NewProductionMaterialHandler(
@@ -68,16 +70,19 @@ func NewProductionMaterialHandler(
 	query ports.MaterialQueryService,
 	views ports.MaterialViewService,
 	lifecycle *materiallifecycle.Workflow,
+	translators ...localization.SeedTranslator,
 ) MaterialHandler {
 	return &materialHandler{
 		materialService: legacy, editorial: editorial, query: query, views: views,
-		lifecycle: lifecycle,
+		lifecycle: lifecycle, translator: firstSeedTranslator(translators),
 	}
 }
 
 func (h *materialHandler) FindMaterialsForPublic(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*MaterialResponse], error) {
 	result, err := h.materialService.FindForPublic(ctx, req)
-	return toMaterialPage(result), err
+	page := toMaterialPage(result)
+	h.localizePage(ctx, page)
+	return page, err
 }
 
 func (h *materialHandler) GetPublic(ctx context.Context, req *materialIDRequest) (*MaterialResponse, error) {
@@ -86,12 +91,14 @@ func (h *materialHandler) GetPublic(ctx context.Context, req *materialIDRequest)
 		return nil, err
 	}
 	result, err := h.materialService.GetPublic(ctx, id)
-	return toMaterialResponse(result), err
+	return h.localizeResponse(ctx, toMaterialResponse(result)), err
 }
 
 func (h *materialHandler) FindMaterialsForAdmin(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*MaterialResponse], error) {
 	result, err := h.materialService.FindForAdmin(ctx, req)
-	return toMaterialPage(result), err
+	page := toMaterialPage(result)
+	h.localizePage(ctx, page)
+	return page, err
 }
 
 func (h *materialHandler) GetAdmin(ctx context.Context, req *materialIDRequest) (*MaterialResponse, error) {
@@ -100,7 +107,7 @@ func (h *materialHandler) GetAdmin(ctx context.Context, req *materialIDRequest) 
 		return nil, err
 	}
 	result, err := h.query.GetAdmin(ctx, id)
-	return toMaterialResponse(result), err
+	return h.localizeResponse(ctx, toMaterialResponse(result)), err
 }
 
 func (h *materialHandler) Create(ctx context.Context, req *createMaterialRequest) (*MaterialResponse, error) {
@@ -113,7 +120,7 @@ func (h *materialHandler) Create(ctx context.Context, req *createMaterialRequest
 		return nil, err
 	}
 	result, err := h.materialService.Create(ctx, userID, command)
-	return toMaterialResponse(result), err
+	return h.localizeResponse(ctx, toMaterialResponse(result)), err
 }
 
 func (h *materialHandler) Update(ctx context.Context, req *updateMaterialRequest) (*MaterialResponse, error) {
@@ -122,7 +129,7 @@ func (h *materialHandler) Update(ctx context.Context, req *updateMaterialRequest
 		return nil, err
 	}
 	result, err := h.materialService.Update(ctx, id, command)
-	return toMaterialResponse(result), err
+	return h.localizeResponse(ctx, toMaterialResponse(result)), err
 }
 
 func (h *materialHandler) Delete(ctx context.Context, req *materialIDRequest) (*MaterialResponse, error) {
@@ -143,7 +150,13 @@ func (h *materialHandler) FindForPublic(ctx context.Context, req *materialSearch
 		return nil, err
 	}
 	result, err := h.query.FindForPublic(ctx, query)
-	return toMaterialSearchResponse(result), err
+	response := toMaterialSearchResponse(result)
+	if response != nil {
+		for _, material := range response.Records {
+			h.localizeResponse(ctx, material)
+		}
+	}
+	return response, err
 }
 
 func (h *materialHandler) FindForAdmin(ctx context.Context, req *adminMaterialSearchRequest) (*adminMaterialSearchResponse, error) {
@@ -152,19 +165,71 @@ func (h *materialHandler) FindForAdmin(ctx context.Context, req *adminMaterialSe
 		return nil, err
 	}
 	result, err := h.query.FindForAdmin(ctx, query)
-	return toAdminMaterialSearchResponse(result), err
+	response := toAdminMaterialSearchResponse(result)
+	if response != nil {
+		for _, material := range response.Records {
+			h.localizeResponse(ctx, material)
+		}
+	}
+	return response, err
 }
 
 func (h *materialHandler) ResolveSlug(ctx context.Context, req *GetMaterialBySlugRequest) (*materialSlugResponse, error) {
 	_, authenticated := authctx.UserID(ctx)
 	result, err := h.query.Resolve(ctx, req.Slug, authenticated)
-	return toMaterialSlugResponse(result), err
+	response := toMaterialSlugResponse(result)
+	if response != nil {
+		h.localizeResponse(ctx, response.Material)
+	}
+	return response, err
 }
 
 func (h *materialHandler) Related(ctx context.Context, req *RelatedMaterialRequest) ([]*MaterialResponse, error) {
 	_, authenticated := authctx.UserID(ctx)
 	result, err := h.query.Related(ctx, req.Slug, authenticated, req.Limit)
-	return toMaterialResponses(result), err
+	responses := toMaterialResponses(result)
+	for _, material := range responses {
+		h.localizeResponse(ctx, material)
+	}
+	return responses, err
+}
+
+func (h *materialHandler) localizeResponse(ctx context.Context, response *MaterialResponse) *MaterialResponse {
+	if response == nil {
+		return nil
+	}
+	if response.Difficulty != nil {
+		response.Difficulty.Name = localization.LocalizeSeed(ctx, h.translator, "difficulty", response.Difficulty.Name)
+		response.Difficulty.Description = localization.LocalizeSeed(ctx, h.translator, "difficulty", response.Difficulty.Description)
+	}
+	for _, tag := range response.Tags {
+		if tag == nil {
+			continue
+		}
+		tag.Name = localization.LocalizeSeed(ctx, h.translator, "tag", tag.Name)
+		for _, element := range tag.Elements {
+			if element != nil {
+				element.Name = localization.LocalizeSeed(ctx, h.translator, "element", element.Name)
+			}
+		}
+	}
+	return response
+}
+
+func (h *materialHandler) localizePage(ctx context.Context, page *d.Paginated[*MaterialResponse]) {
+	if page == nil || page.Records == nil {
+		return
+	}
+	for _, material := range *page.Records {
+		h.localizeResponse(ctx, material)
+	}
+}
+
+func firstSeedTranslator(translators []localization.SeedTranslator) localization.SeedTranslator {
+	if len(translators) == 0 {
+		return nil
+	}
+	return translators[0]
 }
 
 func (h *materialHandler) FindRevisions(ctx context.Context, req *ListMaterialRevisionsRequest) (*materialRevisionPage, error) {

@@ -2,7 +2,7 @@ groups:
   - name: judgify-telemetry
     rules:
       - alert: JudgifyApplicationTargetUnavailable
-        expr: up{job=~"judgify-api|judgify-worker|judgify-envoy|judgify-website|judgify-alloy"} == 0
+        expr: up{job=~"judgify-api|judgify-worker|judgify-envoy|judgify-alloy"} == 0
         for: 2m
         labels:
           severity: critical
@@ -14,7 +14,7 @@ groups:
           threshold: "up = 0 for 2m"
           receiver: local-null
       - alert: JudgifyApplicationTargetMissing
-        expr: absent(up{job="judgify-api"}) or absent(up{job="judgify-worker"}) or absent(up{job="judgify-envoy"}) or absent(up{job="judgify-website"}) or absent(up{job="judgify-alloy"})
+        expr: absent(up{job="judgify-api"}) or absent(up{job="judgify-worker"}) or absent(up{job="judgify-envoy"}) or absent(up{job="judgify-alloy"})
         for: 2m
         labels:
           severity: critical
@@ -24,18 +24,6 @@ groups:
           dashboard: /d/judgify-service-overview
           runbook: ops/runbooks/telemetry-coverage.md
           threshold: "target absent for 2m"
-          receiver: local-null
-      - alert: JudgifyWebsiteUnavailable
-        expr: judgify_website_up{job="judgify-website"} == 0 or absent(judgify_website_up{job="judgify-website"})
-        for: 2m
-        labels:
-          severity: critical
-        annotations:
-          summary: Website metrics are missing or the website reports unavailable
-          owner: Judgify operator
-          dashboard: /d/judgify-service-overview
-          runbook: ops/runbooks/api-availability.md
-          threshold: "website unavailable for 2m"
           receiver: local-null
       - alert: JudgifyOutboxLagHigh
         expr: max(judgify_outbox_oldest_pending_seconds) > 60

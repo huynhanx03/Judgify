@@ -4,15 +4,14 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
 
-	"github.com/huynhanx03/judgify/internal/infrastructure/bootstrap"
+	"github.com/huynhanx03/judgify/internal/infrastructure"
+	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	workerInfrastructure "github.com/huynhanx03/judgify/internal/infrastructure/worker"
-	judgifyruntime "github.com/huynhanx03/judgify/internal/runtime"
 )
 
 func main() {
@@ -29,16 +28,17 @@ func main() {
 	}
 }
 
-func run(ctx context.Context) (resultErr error) {
-	process, err := bootstrap.PrepareForRole(
-		bootstrap.ProfileJudgeWorker,
+func run(ctx context.Context) error {
+	application, err := configuration.Load(
+		ctx,
+		configuration.ProfileJudgeWorker,
+		configuration.OSFileSecretSource{},
 	)
 	if err != nil {
 		return err
 	}
-	defer func() { resultErr = errors.Join(resultErr, process.Close(), process.Sync()) }()
-	config := judgifyruntime.NewConfig(string(process.Config.Server.Mode), judgifyruntime.Builders{
-		JudgeWorker: process.Builder(workerInfrastructure.Build),
-	}, process.Logger)
-	return judgifyruntime.Run(ctx, judgifyruntime.RoleJudgeWorker, config)
+	config := infrastructure.NewConfig(application, infrastructure.Builders{
+		JudgeWorker: workerInfrastructure.Build,
+	})
+	return infrastructure.Run(ctx, infrastructure.RoleJudgeWorker, config)
 }

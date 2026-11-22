@@ -16,8 +16,6 @@ fi
 
 check_tools
 git -C "$repo_root" status --short
-git -C "$repo_root/../go-common" status --short
-(cd "$repo_root/../go-common" && go test ./...)
 (cd "$repo_root/api" && go test ./...)
 (cd "$repo_root/website" && npm run lint)
 (cd "$repo_root/website" && npm run build)

@@ -13,7 +13,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
-	"github.com/huynhanx03/go-common/pkg/common/http/middlewares"
 	commonDTO "github.com/huynhanx03/go-common/pkg/dto"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
 	"github.com/huynhanx03/go-common/pkg/security/authorization"

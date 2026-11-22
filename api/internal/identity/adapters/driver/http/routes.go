@@ -13,6 +13,8 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/http/response"
 
 	"github.com/huynhanx03/judgify/internal/authctx"
+	cultivationcontract "github.com/huynhanx03/judgify/internal/cultivation/contract"
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 	tenanthttp "github.com/huynhanx03/judgify/internal/tenant/adapters/driver/http"
 	"github.com/huynhanx03/judgify/pkg/permissions"
@@ -22,7 +24,7 @@ type OnboardingTraitOfferIssuer func(
 	context.Context,
 	uuid.UUID,
 	uuid.UUID,
-) (any, error)
+) (*cultivationcontract.TraitOfferResponse, error)
 
 type IdentityHandler struct {
 	AuthorizationHandler       AuthorizationHandler
@@ -38,6 +40,7 @@ type IdentityHandler struct {
 	UserInvitation             ports.UserInvitationService
 	TenantHandler              *tenanthttp.Handler
 	OnboardingTraitOffer       OnboardingTraitOfferIssuer
+	Translator                 localization.SeedTranslator
 	// BrowserSession is the single browser credential and CSRF transport.
 	BrowserSession BrowserSessionConfig
 }
@@ -111,7 +114,25 @@ func (h *IdentityHandler) createOnboardingTraitOffer(c *gin.Context) {
 		identityHTTPFail(c, err)
 		return
 	}
+	if offer != nil {
+		localizeTraitOffer(c.Request.Context(), h.Translator, offer)
+	}
 	response.Respond(c, offer)
+}
+
+func localizeTraitOffer(ctx context.Context, translator localization.SeedTranslator, offer *cultivationcontract.TraitOfferResponse) {
+	localizeTrait := func(trait *cultivationcontract.TraitOfferTraitResponse) {
+		if trait == nil {
+			return
+		}
+		trait.Name = localization.LocalizeSeed(ctx, translator, "trait", trait.Name)
+		trait.Description = localization.LocalizeSeed(ctx, translator, "trait", trait.Description)
+		trait.RarityName = localization.LocalizeSeed(ctx, translator, "rarity", trait.RarityName)
+	}
+	localizeTrait(offer.RootBone)
+	for _, talent := range offer.Talents {
+		localizeTrait(talent)
+	}
 }
 
 func (h *IdentityHandler) activateInvitationMutation(c *gin.Context) {

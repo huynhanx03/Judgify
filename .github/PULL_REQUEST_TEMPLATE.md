@@ -12,9 +12,7 @@
 
 ## Verification evidence
 
-- [ ] `make verify-go`
-- [ ] `make verify-frontend`
-- [ ] `make verify-contracts`
+- [ ] `make verify`
 - [ ] Migration/integration evidence is attached when the change needs it
 
 ## Risk and operations

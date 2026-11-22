@@ -1,3 +1,5 @@
-h1:oEnHrEt3ufnqB49JwjaVy99BDjBfk8T1HFkTInUIXh0=
+h1:MLmdll19qv9qJMM7LW3/qlnPbkY1AG2pzTEXu7yAiI8=
 20261101132638_init.sql h1:ePj6enlnUb6QcXe7UZSqYkfaYA7E/zBWKvgcBcX2iyA=
-20261102000000_seed_catalog.sql h1:5odOdS5PPtZnsBTWqhu6DfkVhgHHb1F4dxfoI2J8ktw=
+20261101140000_create_i18n_translations.sql h1:054nxNo15SLHDjZokELGv5apd0cvRIfRLFVOXt9J67U=
+20261102000000_seed_catalog.sql h1:+ipn3Am021X9RZltCZTv0LeDkLnKfeK04fVoFI36S1U=
+20261114000100_seed_catalog_translations.sql h1:+MOJuYhPY+vEGGCEbmykF1Zber5aUqu4c4xQ1f28qKc=

@@ -37,7 +37,7 @@ require_absent_literal() {
 }
 
 require_literal "$verifier" 'trap cleanup EXIT'
-require_literal "$verifier" 'postgres:16'
+require_literal "$verifier" 'postgres:18-alpine'
 require_literal "$verifier" '--pull never'
 require_literal "$verifier" 'JUDGIFY_VERIFY_POSTGRES_IMAGE'
 require_literal "$verifier" '@sha256:'
@@ -86,7 +86,7 @@ require_absent_literal "$catalog_migration" 'TRUNCATE TABLE "audit_logs"'
 require_literal "$workflow" 'permissions:'
 require_literal "$workflow" 'contents: read'
 require_literal "$workflow" 'push:'
-require_literal "$workflow" 'branches: [main]'
+require_literal "$workflow" 'branches: [main, develop, release]'
 require_literal "$workflow" 'JUDGIFY_VERIFY_POSTGRES_IMAGE'
 require_literal "$workflow" 'docker pull "$JUDGIFY_VERIFY_POSTGRES_IMAGE"'
 require_literal "$workflow" 'if [[ "$result" != "success" ]]; then'

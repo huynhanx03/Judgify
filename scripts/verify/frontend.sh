@@ -3,18 +3,12 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 website="$root/website"
-target="${1:-all}"
 command -v node >/dev/null 2>&1 || { echo "frontend verification: node is required" >&2; exit 2; }
 command -v npm >/dev/null 2>&1 || { echo "frontend verification: npm is required" >&2; exit 2; }
 [[ -f "$website/package.json" && -f "$website/package-lock.json" ]] || {
   echo "frontend verification: package manifest or lockfile is missing" >&2
   exit 2
 }
-
-case "$target" in
-  source|unit|build|security|all) ;;
-  *) echo "usage: $0 {source|unit|build|security|all}" >&2; exit 2 ;;
-esac
 
 cd "$website"
 npm ci
@@ -84,20 +78,11 @@ verify_security() {
   npm audit --audit-level=moderate
 }
 
-case "$target" in
-  source) verify_source ;;
-  unit) verify_unit ;;
-  build) verify_build ;;
-  security) verify_security ;;
-  all)
-    verify_source
-    verify_unit
-    verify_build
-    verify_security
-    ;;
-esac
+verify_source
+verify_unit
+verify_build
+verify_security
 
-if [[ "$target" == "build" || "$target" == "all" ]]; then
 node - "$website" <<'NODE'
 const fs = require("fs");
 const path = require("path");
@@ -121,6 +106,5 @@ while (pending.length > 0) {
   }
 }
 NODE
-fi
 
-printf 'Frontend verification passed; target=%s\n' "$target"
+printf '%s\n' 'Frontend verification passed'

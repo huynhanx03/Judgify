@@ -2292,6 +2292,30 @@ var (
 			},
 		},
 	}
+	// I18nTranslationsColumns holds the columns for the "i18n_translations" table.
+	I18nTranslationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "domain", Type: field.TypeString, Size: 128},
+		{Name: "key", Type: field.TypeString, Size: 128},
+		{Name: "locale", Type: field.TypeString, Size: 64},
+		{Name: "form", Type: field.TypeString, Size: 8},
+		{Name: "value", Type: field.TypeString, Size: 2147483647},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+	}
+	// I18nTranslationsTable holds the schema information for the "i18n_translations" table.
+	I18nTranslationsTable = &schema.Table{
+		Name:       "i18n_translations",
+		Columns:    I18nTranslationsColumns,
+		PrimaryKey: []*schema.Column{I18nTranslationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "i18ntranslation_domain_key_locale_form",
+				Unique:  true,
+				Columns: []*schema.Column{I18nTranslationsColumns[1], I18nTranslationsColumns[2], I18nTranslationsColumns[3], I18nTranslationsColumns[4]},
+			},
+		},
+	}
 	// JudgeAttemptsColumns holds the columns for the "judge_attempts" table.
 	JudgeAttemptsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -6956,6 +6980,7 @@ var (
 		ElementsTable,
 		ElementRevisionsTable,
 		FederatedIdentitiesTable,
+		I18nTranslationsTable,
 		JudgeAttemptsTable,
 		JudgeJobsTable,
 		JudgeSpecsTable,
@@ -7325,6 +7350,12 @@ func init() {
 		"element_revision_number_bound":     "revision BETWEEN 1 AND 1000000000",
 	}
 	FederatedIdentitiesTable.ForeignKeys[0].RefTable = UsersTable
+	I18nTranslationsTable.Annotation = &entsql.Annotation{
+		Table: "i18n_translations",
+	}
+	I18nTranslationsTable.Annotation.Checks = map[string]string{
+		"i18n_translation_form": "form IN ('zero', 'one', 'two', 'few', 'many', 'other')",
+	}
 	JudgeAttemptsTable.Annotation = &entsql.Annotation{}
 	JudgeAttemptsTable.Annotation.Checks = map[string]string{
 		"judge_attempt_failure_metadata":   "(\n\t\t\t\tstate IN ('created', 'preparing', 'compiling', 'running', 'finalizing', 'succeeded')\n\t\t\t\tAND failure_classification IS NULL\n\t\t\t\tAND failure_code IS NULL\n\t\t\t\tAND failure_summary IS NULL\n\t\t\t) OR (\n\t\t\t\tstate IN ('infrastructure_failed', 'lease_lost', 'cancelled')\n\t\t\t\tAND failure_classification IS NOT NULL\n\t\t\t\tAND failure_code IS NOT NULL\n\t\t\t\tAND failure_summary IS NOT NULL\n\t\t\t\tAND octet_length(failure_classification) BETWEEN 1 AND 64\n\t\t\t\tAND octet_length(failure_code) BETWEEN 1 AND 64\n\t\t\t\tAND octet_length(failure_summary) BETWEEN 1 AND 16384\n\t\t\t\tAND failure_classification ~ '^[a-z][a-z0-9._-]{0,63}$'\n\t\t\t\tAND failure_code ~ '^[a-z][a-z0-9._-]{0,63}$'\n\t\t\t)",

@@ -7,17 +7,16 @@ ARG TARGETARCH
 ARG SOURCE_DATE_EPOCH=0
 WORKDIR /workspace/Judgify/api
 
-# Keep the module graph cacheable. go-common is a named BuildKit context so
-# the source tree keeps its existing sibling-module development layout.
+# Keep the module graph cacheable.
 COPY api/go.mod api/go.sum ./
-COPY --from=go_common / /workspace/go-common/
+COPY api/scripts/prepare-dependencies.sh ./prepare-dependencies.sh
 RUN --mount=type=cache,target=/go/pkg/mod \
-    go mod download \
-    && go mod verify
+    sh ./prepare-dependencies.sh
 
 COPY api/ ./
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
+    sh ./scripts/prepare-dependencies.sh && \
     CGO_ENABLED=0 GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" \
     go build \
       -buildvcs=false \
@@ -69,14 +68,12 @@ RUN apk add --no-cache \
 ARG VERSION=dev
 ARG VCS_REF=unknown
 ARG BUILD_DATE=1970-01-01T00:00:00Z
-ARG GO_COMMON_VCS_REF=unknown
 LABEL org.opencontainers.image.title="Judgify" \
       org.opencontainers.image.description="Judgify role-pure runtime" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}" \
-      org.opencontainers.image.source="https://github.com/huynhanx03/Judgify" \
-      io.judgify.go-common.revision="${GO_COMMON_VCS_REF}"
+      org.opencontainers.image.source="https://github.com/huynhanx03/Judgify"
 
 WORKDIR /app
 USER 65532:65532

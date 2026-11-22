@@ -5,10 +5,10 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-# The fixture boots postgres:16, and the backup scripts refuse a client whose
+# The fixture boots postgres:18, and the backup scripts refuse a client whose
 # major version differs from the server. Homebrew's plain libpq keg tracks the
 # newest release, so it must not be what this harness puts on PATH.
-PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
+PATH="/opt/homebrew/opt/postgresql@18/bin:$PATH"
 export PATH
 
 JUDGIFY_BACKUP_RESTORE_TEST_ACK=DESTROY_ONLY_JUDGIFY_RESTORE_TEST_DATABASES

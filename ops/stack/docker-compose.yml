@@ -44,8 +44,8 @@ services:
     ports:
       - "127.0.0.1:${ALLOY_PORT:-12345}:12345"
       - "127.0.0.1:${ALLOY_SYSLOG_PORT:-1514}:1514"
-      - "127.0.0.1:${ALLOY_OTLP_GRPC_PORT:-4317}:4317"
-      - "127.0.0.1:${ALLOY_OTLP_HTTP_PORT:-4318}:4318"
+      - "127.0.0.1:${ALLOY_OTLP_GRPC_PORT:-14317}:4317"
+      - "127.0.0.1:${ALLOY_OTLP_HTTP_PORT:-14318}:4318"
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
     networks:

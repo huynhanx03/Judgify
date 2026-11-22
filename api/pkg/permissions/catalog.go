@@ -56,6 +56,7 @@ var resourceCopies = map[string]resourceCopy{
 	ResourceKeyTrait:               {label: "Traits", description: "Manage cultivation traits and their effects."},
 	ResourceKeyUser:                {label: "Users", description: "Manage user accounts and role assignments."},
 	ResourceKeyUserTrait:           {label: "User trait projection", description: "Read the compatibility projection derived from effective-dated reward profiles."},
+	ResourceKeyI18n:                {label: "Translations", description: "Manage Judgify's localized catalog values."},
 }
 
 var actionCopies = map[string]resourceCopy{
@@ -76,6 +77,8 @@ var actionCopies = map[string]resourceCopy{
 	PermissionScopeBroadcastRole:      {label: "Broadcast by role", description: "Confirm a notification campaign for a role and its inherited membership."},
 	PermissionScopeCompose:            {label: "Compose", description: "Create, revise, review, and schedule notification campaigns."},
 	PermissionScopeReadDelivery:       {label: "Read delivery", description: "Inspect recipient-level delivery outcomes and safe failure codes."},
+	PermissionI18nDomainRead:          {label: "Read translations", description: "View translations and language coverage within an authorized domain."},
+	PermissionI18nTranslationWrite:    {label: "Manage translations", description: "Create, update, or delete translation values within an authorized domain."},
 }
 
 var catalog = []ResourceActions{
@@ -87,6 +90,10 @@ var catalog = []ResourceActions{
 	{Key: ResourceKeyCultivationReward, Actions: []string{PermissionScopePublish, PermissionScopeRead}},
 	{Key: ResourceKeyDifficulty, Actions: []string{PermissionScopeCreate, PermissionScopeDelete, PermissionScopeRead, PermissionScopeUpdate}},
 	{Key: ResourceKeyElement, Actions: []string{PermissionScopeCreate, PermissionScopeDelete, PermissionScopeRead, PermissionScopeUpdate}},
+	{Key: ResourceKeyI18n, Actions: []string{
+		PermissionI18nDomainRead,
+		PermissionI18nTranslationWrite,
+	}},
 	{Key: ResourceKeyJudge, Actions: []string{PermissionScopeRead}},
 	{Key: ResourceKeyLevel, Actions: []string{PermissionScopeCreate, PermissionScopeDelete, PermissionScopeRead, PermissionScopeUpdate}},
 	{Key: ResourceKeyMaterial, Actions: []string{PermissionScopeArchive, PermissionScopeCreate, PermissionScopeManage, PermissionScopePublish, PermissionScopeRead, PermissionScopeRollback, PermissionScopeUpdate}},

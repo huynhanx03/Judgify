@@ -12,7 +12,7 @@ import (
 	"github.com/huynhanx03/go-common/pkg/database/ent"
 	commonlogger "github.com/huynhanx03/go-common/pkg/logger"
 
-	"github.com/huynhanx03/judgify/pkg/settings"
+	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 
 	"go.uber.org/zap"
 
@@ -31,7 +31,7 @@ type EntClient struct {
 }
 
 // NewEntClient creates a new EntClient.
-func NewEntClient(dbSettings settings.Database, debug bool, log *zap.Logger) (*EntClient, error) {
+func NewEntClient(dbSettings configuration.Database, debug bool, log *zap.Logger) (*EntClient, error) {
 	baseDriver, err := ent.NewDriver(dbSettings)
 	if err != nil {
 		return nil, err
@@ -143,7 +143,7 @@ func (c *EntClient) GetOutboxEvent(ctx context.Context, id uuid.UUID) (*generate
 }
 
 // WithPrincipalRead runs an account-scoped control-plane read with the
-// authenticated principal bound to transaction-local RLS settings.
+// authenticated principal bound to transaction-local RLS configuration.
 func (c *EntClient) WithPrincipalRead(ctx context.Context, userID uuid.UUID, fn func(*generate.Client) error) error {
 	if c == nil || c.client == nil || ctx == nil || userID == uuid.Nil || fn == nil {
 		return platformtx.ErrInvalidUnitOfWork

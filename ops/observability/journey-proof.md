@@ -8,9 +8,8 @@ journey.
 
 ## Open one request and follow it
 
-1. Open Grafana `Judgify / Service Overview`. Confirm each of the five scrape
-   targets (`judgify-api`, `judgify-worker`, `judgify-envoy`,
-   `judgify-website`, `judgify-alloy`) has a fresh `up = 1` sample. The
+1. Open Grafana `Judgify / Service Overview`. Confirm each backend scrape
+   target (`judgify-api`, `judgify-worker`, `judgify-envoy`, `judgify-alloy`) has a fresh `up = 1` sample. The
    **Missing scrape targets** panel must be empty; any series there is an
    unknown coverage state, not a healthy zero.
 2. In Loki, select the `judgify-envoy` service and find an `HTTP request
@@ -35,12 +34,11 @@ journey.
 
 | Stage | State | Required evidence |
 | --- | --- | --- |
-| Static website and API build | Checked locally | `npm run build`, `go build ./...` |
+| API build | Checked locally | `go build ./...` |
 | Compose structure | Checked locally | Both Compose files parse |
 | Prometheus target health | Unmeasured | Fresh `/api/v1/targets` response from staging |
 | Loki to Tempo and back | Unmeasured | One real sampled request opened in both data sources |
 | Durable trace link and retry | Unmeasured | Real terminal submission plus retry fixture |
-| Browser Web Vitals | Unmeasured | Sampled browser event in Loki, with bounded fields |
 | Collector outage | Unmeasured | Staging product completion and bounded Alloy queue |
 | Alert notification | Unmeasured | Approved external receiver and delivery receipt |
 

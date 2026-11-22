@@ -4,13 +4,13 @@ import (
 	"context"
 	"errors"
 
-	"github.com/huynhanx03/judgify/internal/infrastructure/releasecatalog"
+	judgereleasemanifest "github.com/huynhanx03/judgify/internal/infrastructure/judge/releasemanifest"
 	"github.com/huynhanx03/judgify/internal/judge/runtimecatalog"
 	problemservice "github.com/huynhanx03/judgify/internal/problem/usecase"
 )
 
 func loadReleaseCatalog(ctx context.Context, releaseID string, manifestPath string) (*runtimecatalog.Catalog, error) {
-	catalog, err := releasecatalog.Load(ctx, releaseID, manifestPath)
+	catalog, err := judgereleasemanifest.Load(ctx, releaseID, manifestPath)
 	if err != nil {
 		return nil, errors.Join(ErrInvalidWorker, err)
 	}
@@ -20,7 +20,7 @@ func loadReleaseCatalog(ctx context.Context, releaseID string, manifestPath stri
 func decodeApprovedReleaseManifest(
 	contents []byte,
 ) (problemservice.ApprovedReleaseManifest, error) {
-	manifest, err := releasecatalog.Decode(contents)
+	manifest, err := judgereleasemanifest.Decode(contents)
 	if err != nil {
 		return problemservice.ApprovedReleaseManifest{}, errors.Join(ErrInvalidWorker, err)
 	}
@@ -28,7 +28,7 @@ func decodeApprovedReleaseManifest(
 }
 
 func validateReleaseManifestPath(path string) error {
-	if err := releasecatalog.ValidateFilePath(path); err != nil {
+	if err := judgereleasemanifest.ValidateFilePath(path); err != nil {
 		return errors.Join(ErrInvalidWorker, err)
 	}
 	return nil

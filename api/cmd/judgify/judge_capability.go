@@ -276,7 +276,7 @@ func newJudgeCapabilityOperator(ctx context.Context) (*judgeCapabilityOperator, 
 	if commonlogger.CorrelationID(ctx) == "" {
 		ctx = commonlogger.WithCorrelationID(ctx, uuid.NewString())
 	}
-	process, err := bootstrap.PrepareForRole(bootstrap.ProfileOperator)
+	process, err := newOperatorProcess(ctx)
 	if err != nil {
 		return nil, errors.Join(errJudgeCapabilityCommandDenied, err)
 	}

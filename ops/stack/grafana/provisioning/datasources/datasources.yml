@@ -17,7 +17,8 @@ datasources:
     jsonData:
       derivedFields:
         - name: TraceID
-          matcherRegex: '"trace_id":"([0-9a-f]{32})"'
+          matcherType: label
+          matcherRegex: '^trace_id$'
           datasourceUid: tempo
           url: '$${__value.raw}'
           urlDisplayLabel: View trace
@@ -34,8 +35,8 @@ datasources:
         spanEndTimeShift: '2s'
         tags:
           - key: service.name
-            value: service
+            value: service_name
         filterByTraceID: false
         filterBySpanID: false
         customQuery: true
-        query: '{$${__tags}} | json | trace_id="$${__trace.traceId}"'
+        query: '{$${__tags}} | trace_id="$${__trace.traceId}"'

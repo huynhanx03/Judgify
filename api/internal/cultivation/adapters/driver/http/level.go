@@ -6,6 +6,7 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/http/handler"
 	d "github.com/huynhanx03/go-common/pkg/dto"
 
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -22,10 +23,15 @@ type LevelHandler interface {
 type levelHandler struct {
 	handler.BaseHandler
 	levelService ports.LevelService
+	translator   localization.SeedTranslator
 }
 
-func NewLevelHandler(svc ports.LevelService) LevelHandler {
-	return &levelHandler{levelService: svc}
+func NewLevelHandler(svc ports.LevelService, translators ...localization.SeedTranslator) LevelHandler {
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
+	}
+	return &levelHandler{levelService: svc, translator: translator}
 }
 
 func (h *levelHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*levelResponse], error) {
@@ -33,7 +39,13 @@ func (h *levelHandler) Find(ctx context.Context, req *d.QueryOptions) (*d.Pagina
 	if err != nil {
 		return nil, err
 	}
-	return toLevelPage(result), nil
+	page := toLevelPage(result)
+	if page != nil && page.Records != nil {
+		for _, response := range *page.Records {
+			h.localize(ctx, response)
+		}
+	}
+	return page, nil
 }
 
 func (h *levelHandler) FindAll(ctx context.Context) ([]*levelResponse, error) {
@@ -41,7 +53,11 @@ func (h *levelHandler) FindAll(ctx context.Context) ([]*levelResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	return toLevelResponses(result), nil
+	responses := toLevelResponses(result)
+	for _, response := range responses {
+		h.localize(ctx, response)
+	}
+	return responses, nil
 }
 
 func (h *levelHandler) Get(ctx context.Context, req *levelIDRequest) (*levelResponse, error) {
@@ -53,7 +69,9 @@ func (h *levelHandler) Get(ctx context.Context, req *levelIDRequest) (*levelResp
 	if err != nil {
 		return nil, err
 	}
-	return toLevelResponse(result), nil
+	response := toLevelResponse(result)
+	h.localize(ctx, response)
+	return response, nil
 }
 
 func (h *levelHandler) Create(ctx context.Context, req *createLevelRequest) (*levelResponse, error) {
@@ -61,7 +79,9 @@ func (h *levelHandler) Create(ctx context.Context, req *createLevelRequest) (*le
 	if err != nil {
 		return nil, err
 	}
-	return toLevelResponse(result), nil
+	response := toLevelResponse(result)
+	h.localize(ctx, response)
+	return response, nil
 }
 
 func (h *levelHandler) Update(ctx context.Context, req *updateLevelRequest) (*levelResponse, error) {
@@ -73,7 +93,9 @@ func (h *levelHandler) Update(ctx context.Context, req *updateLevelRequest) (*le
 	if err != nil {
 		return nil, err
 	}
-	return toLevelResponse(result), nil
+	response := toLevelResponse(result)
+	h.localize(ctx, response)
+	return response, nil
 }
 
 func (h *levelHandler) Delete(ctx context.Context, req *levelIDRequest) (*levelResponse, error) {
@@ -82,4 +104,11 @@ func (h *levelHandler) Delete(ctx context.Context, req *levelIDRequest) (*levelR
 		return nil, err
 	}
 	return nil, h.levelService.Delete(ctx, id)
+}
+
+func (h *levelHandler) localize(ctx context.Context, response *levelResponse) {
+	if response == nil {
+		return
+	}
+	response.Name, response.Description = localizeCatalog(ctx, h.translator, "level", response.Name, response.Description)
 }

@@ -16,11 +16,8 @@ server:
 
 logger:
   log_level: debug
-  file_log_name: "./storages/logs/app.log"
-  max_backups: 30
-  max_age: 7
-  max_size: 1024
-  compress: true
+  output: otlp
+  otlp_endpoint: "http://localhost:14318/v1/logs"
 
 database:
   driver: "postgres"
@@ -201,6 +198,7 @@ migration:
 
 observability:
   version: "development"
+  trace_endpoint: "localhost:14317"
   api_probe_address: "127.0.0.1:9090"
   worker_probe_address: "127.0.0.1:9091"
   envoy_authz_address: "127.0.0.1:9000"

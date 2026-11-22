@@ -17,7 +17,6 @@ import (
 	migration "github.com/huynhanx03/judgify/internal/ent/migrate"
 	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	"github.com/huynhanx03/judgify/internal/infrastructure/logging"
-	judgifyruntime "github.com/huynhanx03/judgify/internal/runtime"
 )
 
 func main() {
@@ -70,22 +69,21 @@ func run(ctx context.Context) (resultErr error) {
 	if err != nil {
 		return err
 	}
-	logger, err := logging.New(config)
+	logger, err := logging.New(config, "migrate")
 	if err != nil {
 		return err
 	}
 	defer func() { resultErr = errors.Join(resultErr, logger.Sync()) }()
-	runner, err := migration.New(zap.New(logger.Core()), config.Migration)
+	runner, err := migration.New(zap.New(logger.Core()), migration.Options{
+		ApplyTimeoutSeconds:   config.Migration.ApplyTimeoutSeconds,
+		LockTimeoutSeconds:    config.Migration.LockTimeoutSeconds,
+		ConnectTimeoutSeconds: config.Migration.ConnectTimeoutSeconds,
+	})
 	if err != nil {
 		return fmt.Errorf("configure migration runner: %w", err)
 	}
-	runtimeConfig := judgifyruntime.NewConfig(string(config.Server.Mode), judgifyruntime.Builders{
-		Migrate: func(ctx context.Context) error {
-			if err := runner.Apply(ctx, config); err != nil {
-				return fmt.Errorf("apply checked-in migrations: %w", err)
-			}
-			return nil
-		},
-	}, logger)
-	return judgifyruntime.Run(ctx, judgifyruntime.RoleMigrate, runtimeConfig)
+	if err := runner.Apply(ctx, config.Database); err != nil {
+		return fmt.Errorf("apply checked-in migrations: %w", err)
+	}
+	return nil
 }

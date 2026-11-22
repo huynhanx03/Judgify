@@ -17,73 +17,73 @@ $$;
 
 -- Insert Elements
 INSERT INTO "elements" (id, name, code, description, created_at, updated_at) VALUES
-(pg_temp.seed_uuid(5, 1), 'Kim', 'metal', 'Thuộc tính Kim, sắc bén và cứng rắn.', NOW(), NOW()),
-(pg_temp.seed_uuid(5, 2), 'Mộc', 'wood', 'Thuộc tính Mộc, sinh trưởng và dẻo dai.', NOW(), NOW()),
-(pg_temp.seed_uuid(5, 3), 'Thủy', 'water', 'Thuộc tính Thủy, mềm mại và uyển chuyển.', NOW(), NOW()),
-(pg_temp.seed_uuid(5, 4), 'Hỏa', 'fire', 'Thuộc tính Hỏa, bùng nổ và thiêu rụi.', NOW(), NOW()),
-(pg_temp.seed_uuid(5, 5), 'Thổ', 'earth', 'Thuộc tính Thổ, vững chắc và bao dung.', NOW(), NOW()) ON CONFLICT DO NOTHING;
+(pg_temp.seed_uuid(5, 1), 'element.metal.name', 'metal', 'element.metal.description', NOW(), NOW()),
+(pg_temp.seed_uuid(5, 2), 'element.wood.name', 'wood', 'element.wood.description', NOW(), NOW()),
+(pg_temp.seed_uuid(5, 3), 'element.water.name', 'water', 'element.water.description', NOW(), NOW()),
+(pg_temp.seed_uuid(5, 4), 'element.fire.name', 'fire', 'element.fire.description', NOW(), NOW()),
+(pg_temp.seed_uuid(5, 5), 'element.earth.name', 'earth', 'element.earth.description', NOW(), NOW()) ON CONFLICT DO NOTHING;
 
 -- Insert Difficulties
 INSERT INTO "difficulties" (id, name, level, exp_reward, description, created_at, updated_at) VALUES
-(pg_temp.seed_uuid(6, 1), 'Dễ', 1, 10, 'Bài tập cơ bản, phù hợp cho người mới bắt đầu.', NOW(), NOW()),
-(pg_temp.seed_uuid(6, 2), 'Trung Bình', 2, 25, 'Bài tập yêu cầu tư duy thuật toán vừa phải.', NOW(), NOW()),
-(pg_temp.seed_uuid(6, 3), 'Khó', 3, 50, 'Bài tập nâng cao, đòi hỏi kiến thức sâu rộng.', NOW(), NOW()) ON CONFLICT DO NOTHING;
+(pg_temp.seed_uuid(6, 1), 'difficulty.easy.name', 1, 10, 'difficulty.easy.description', NOW(), NOW()),
+(pg_temp.seed_uuid(6, 2), 'difficulty.medium.name', 2, 25, 'difficulty.medium.description', NOW(), NOW()),
+(pg_temp.seed_uuid(6, 3), 'difficulty.hard.name', 3, 50, 'difficulty.hard.description', NOW(), NOW()) ON CONFLICT DO NOTHING;
 
 -- Insert Levels
 INSERT INTO "levels" (id, name, min_exp, description, created_at, updated_at) VALUES
-(pg_temp.seed_uuid(7, 1), 'Phàm Nhân', 0, 'Người bình thường, chưa bước vào con đường tu luyện.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 2), 'Tán Tu', 1000, 'Tu sĩ tự do, không môn phái.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 3), 'Ngoại Môn Đệ Tử', 5000, 'Đệ tử cấp thấp của tông môn, làm tạp dịch.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 4), 'Nội Môn Đệ Tử', 20000, 'Đệ tử chính thức, được truyền thụ công pháp cơ bản.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 5), 'Hạch Tâm Đệ Tử', 100000, 'Thành phần nòng cốt, nhận được nhiều tài nguyên.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 6), 'Chân Truyền Đệ Tử', 500000, 'Đệ tử do trưởng lão hoặc chưởng môn trực tiếp chỉ dạy.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 7), 'Chấp Sự', 2000000, 'Quản lý các công việc thường ngày trong tông môn.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 8), 'Trưởng Lão', 10000000, 'Sở hữu quyền lực lớn, chỉ dạy đệ tử.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 9), 'Thái Thượng Trưởng Lão', 50000000, 'Những tồn tại cường đại, ẩn tu sau màn.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 10), 'Chưởng Môn', 100000000, 'Người đứng đầu một tông môn, quyền lực tối cao.', NOW(), NOW()),
-(pg_temp.seed_uuid(7, 11), 'Vô Thượng Tiên Tôn', 500000000, 'Truyền thuyết tồn tại, vô địch thiên hạ.', NOW(), NOW()) ON CONFLICT DO NOTHING;
+(pg_temp.seed_uuid(7, 1), 'level.mortal.name', 0, 'level.mortal.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 2), 'level.rogue_cultivator.name', 1000, 'level.rogue_cultivator.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 3), 'level.outer_disciple.name', 5000, 'level.outer_disciple.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 4), 'level.inner_disciple.name', 20000, 'level.inner_disciple.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 5), 'level.core_disciple.name', 100000, 'level.core_disciple.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 6), 'level.true_inheritor.name', 500000, 'level.true_inheritor.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 7), 'level.steward.name', 2000000, 'level.steward.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 8), 'level.elder.name', 10000000, 'level.elder.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 9), 'level.grand_elder.name', 50000000, 'level.grand_elder.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 10), 'level.sect_leader.name', 100000000, 'level.sect_leader.description', NOW(), NOW()),
+(pg_temp.seed_uuid(7, 11), 'level.immortal_venerable.name', 500000000, 'level.immortal_venerable.description', NOW(), NOW()) ON CONFLICT DO NOTHING;
 
 -- Insert Ranks
 INSERT INTO "ranks" (id, name, min_rating, description, created_at, updated_at) VALUES
-(pg_temp.seed_uuid(8, 1), 'Luyện Khí Kỳ', 0, 'Cảnh giới sơ tuyển, hấp thu thiên địa linh khí vào cơ thể.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 2), 'Trúc Cơ Kỳ', 1200, 'Xây dựng đạo thai, tuổi thọ tăng lên đáng kể.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 3), 'Kết Đan Kỳ', 1400, 'Ngưng kết kim đan, có thể ngự kiếm phi hành.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 4), 'Nguyên Anh Kỳ', 1600, 'Phá đan thành anh, linh hồn bất diệt.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 5), 'Hóa Thần Kỳ', 1800, 'Cảm ngộ thiên địa quy tắc, nguyên thần ngoại xuất.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 6), 'Luyện Hư Kỳ', 2000, 'Hòa mình vào hư không, không gian dung hợp.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 7), 'Hợp Thể Kỳ', 2200, 'Nguyên anh và thể xác hoàn toàn hợp nhất.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 8), 'Đại Thừa Kỳ', 2400, 'Tiếp cận tiên đạo, sắp phi thăng tiên giới.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 9), 'Độ Kiếp Kỳ', 2600, 'Trải qua thiên kiếp để lột xác thành tiên.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 10), 'Bán Tiên', 2800, 'Chuyển hóa một nửa tiên thể, chuẩn bị phi thăng tiên giới.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 11), 'Địa Tiên', 3000, 'Phi thăng thành công, bước đầu làm quen với tiên khí.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 12), 'Thiên Tiên', 3200, 'Tích lũy tiên nguyên, pháp lực vô biên.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 13), 'Chân Tiên', 3400, 'Khấu triều đại đạo, nắm giữ quy tắc tiên giới.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 14), 'Huyền Tiên', 3600, 'Siêu thoát tam giới, không nằm trong ngũ hành.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 15), 'Đại La Kim Tiên', 3800, 'Vạn kiếp bất diệt, tồn tại vĩnh hằng.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 16), 'Tiên Tôn', 4000, 'Hùng bá một phương tiên giới, vạn tiên triều bái.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 17), 'Tiên Đế', 4200, 'Chúa tể tiên giới, cai quản càn khôn.', NOW(), NOW()),
-(pg_temp.seed_uuid(8, 18), 'Đạo Tổ', 5000, 'Người dung hợp đại đạo, tồn tại tối thượng.', NOW(), NOW()) ON CONFLICT DO NOTHING;
+(pg_temp.seed_uuid(8, 1), 'rank.qi_refining.name', 0, 'rank.qi_refining.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 2), 'rank.foundation_building.name', 1200, 'rank.foundation_building.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 3), 'rank.golden_core.name', 1400, 'rank.golden_core.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 4), 'rank.nascent_soul.name', 1600, 'rank.nascent_soul.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 5), 'rank.spirit_transformation.name', 1800, 'rank.spirit_transformation.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 6), 'rank.void_refinement.name', 2000, 'rank.void_refinement.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 7), 'rank.body_integration.name', 2200, 'rank.body_integration.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 8), 'rank.great_vehicle.name', 2400, 'rank.great_vehicle.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 9), 'rank.tribulation.name', 2600, 'rank.tribulation.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 10), 'rank.demi_immortal.name', 2800, 'rank.demi_immortal.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 11), 'rank.earth_immortal.name', 3000, 'rank.earth_immortal.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 12), 'rank.heavenly_immortal.name', 3200, 'rank.heavenly_immortal.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 13), 'rank.true_immortal.name', 3400, 'rank.true_immortal.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 14), 'rank.mystic_immortal.name', 3600, 'rank.mystic_immortal.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 15), 'rank.great_luo_golden_immortal.name', 3800, 'rank.great_luo_golden_immortal.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 16), 'rank.immortal_venerable.name', 4000, 'rank.immortal_venerable.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 17), 'rank.immortal_emperor.name', 4200, 'rank.immortal_emperor.description', NOW(), NOW()),
+(pg_temp.seed_uuid(8, 18), 'rank.dao_ancestor.name', 5000, 'rank.dao_ancestor.description', NOW(), NOW()) ON CONFLICT DO NOTHING;
 
 -- Insert Tags
 INSERT INTO "tags" (id, name, created_at, updated_at) VALUES
-(pg_temp.seed_uuid(9, 1), 'Array', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 2), 'String', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 3), 'Hash Map', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 4), 'Dynamic Programming', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 5), 'Math', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 6), 'Sorting', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 7), 'Greedy', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 8), 'Depth-First Search', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 9), 'Breadth-First Search', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 10), 'Tree', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 11), 'Binary Search', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 12), 'Two Pointers', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 13), 'Graph', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 14), 'Sliding Window', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 15), 'Linked List', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 16), 'Divide and Conquer', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 17), 'Dijkstra', NOW(), NOW()),
-(pg_temp.seed_uuid(9, 18), 'Bit Manipulation', NOW(), NOW()) ON CONFLICT DO NOTHING;
+(pg_temp.seed_uuid(9, 1), 'tag.array.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 2), 'tag.string.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 3), 'tag.hash_map.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 4), 'tag.dynamic_programming.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 5), 'tag.math.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 6), 'tag.sorting.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 7), 'tag.greedy.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 8), 'tag.depth_first_search.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 9), 'tag.breadth_first_search.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 10), 'tag.tree.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 11), 'tag.binary_search.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 12), 'tag.two_pointers.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 13), 'tag.graph.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 14), 'tag.sliding_window.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 15), 'tag.linked_list.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 16), 'tag.divide_and_conquer.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 17), 'tag.dijkstra.name', NOW(), NOW()),
+(pg_temp.seed_uuid(9, 18), 'tag.bit_manipulation.name', NOW(), NOW()) ON CONFLICT DO NOTHING;
 
 -- Insert Tag-Element Mapping (tag_id, element_id)
 -- Kim (metal/logic): Math, Binary Search, Two Pointers, Sliding Window, Divide and Conquer
@@ -113,27 +113,27 @@ INSERT INTO "tag_elements" (tag_id, element_id) VALUES
 
 -- Insert Rarities (Phẩm chất)
 INSERT INTO "rarities" (id, name, code, weight, description, created_at, updated_at) VALUES
-(pg_temp.seed_uuid(10, 1), 'Phàm Phẩm', 'common', 75, 'Phẩm chất bèo bọt, nhan nhản mọi nơi.', NOW(), NOW()),
-(pg_temp.seed_uuid(10, 2), 'Nhân Phẩm', 'uncommon', 50, 'Dành cho nhân kiệt, có tư chất tu luyện.', NOW(), NOW()),
-(pg_temp.seed_uuid(10, 3), 'Địa Phẩm', 'rare', 35, 'Phẩm chất trung cấp, có linh khí đại địa.', NOW(), NOW()),
-(pg_temp.seed_uuid(10, 4), 'Thiên Phẩm', 'epic', 20, 'Phẩm chất cao cấp, ngưng tụ tinh hoa nhật nguyệt.', NOW(), NOW()),
-(pg_temp.seed_uuid(10, 5), 'Tiên Phẩm', 'legendary', 12, 'Phẩm chất tiên giới, thoát thai hoán cốt.', NOW(), NOW()),
-(pg_temp.seed_uuid(10, 6), 'Thần Phẩm', 'mythic', 5, 'Phẩm chất truyền thuyết, mang uy áp thần minh.', NOW(), NOW()),
-(pg_temp.seed_uuid(10, 7), 'Thánh Phẩm', 'transcendent', 2, 'Phẩm chất của thánh nhân, vạn thế vô nhất.', NOW(), NOW()),
-(pg_temp.seed_uuid(10, 8), 'Hỗn Độn Phẩm', 'origin', 1, 'Khởi nguyên vạn vật, cắn nuốt từ cõi vô hư.', NOW(), NOW()) ON CONFLICT DO NOTHING;
+(pg_temp.seed_uuid(10, 1), 'rarity.common.name', 'common', 75, 'rarity.common.description', NOW(), NOW()),
+(pg_temp.seed_uuid(10, 2), 'rarity.uncommon.name', 'uncommon', 50, 'rarity.uncommon.description', NOW(), NOW()),
+(pg_temp.seed_uuid(10, 3), 'rarity.rare.name', 'rare', 35, 'rarity.rare.description', NOW(), NOW()),
+(pg_temp.seed_uuid(10, 4), 'rarity.epic.name', 'epic', 20, 'rarity.epic.description', NOW(), NOW()),
+(pg_temp.seed_uuid(10, 5), 'rarity.legendary.name', 'legendary', 12, 'rarity.legendary.description', NOW(), NOW()),
+(pg_temp.seed_uuid(10, 6), 'rarity.mythic.name', 'mythic', 5, 'rarity.mythic.description', NOW(), NOW()),
+(pg_temp.seed_uuid(10, 7), 'rarity.transcendent.name', 'transcendent', 2, 'rarity.transcendent.description', NOW(), NOW()),
+(pg_temp.seed_uuid(10, 8), 'rarity.origin.name', 'origin', 1, 'rarity.origin.description', NOW(), NOW()) ON CONFLICT DO NOTHING;
 
 -- Minimal immutable trait catalog needed for onboarding offers.
 INSERT INTO "traits" (
   id, code, type, name, rarity_id, description,
   display_order, active, version, created_at, updated_at
 ) VALUES
-(pg_temp.seed_uuid(11, 1), 'local_root_bone', 'root_bone', 'Tạp Linh Căn', pg_temp.seed_uuid(10, 1), 'Căn cốt mặc định cho môi trường local.', 0, true, 1, NOW(), NOW()),
-(pg_temp.seed_uuid(11, 2), 'local_talent_1', 'talent', 'Trí Nhớ Tốt', pg_temp.seed_uuid(10, 1), 'Ghi nhớ công pháp nhanh hơn.', 1, true, 1, NOW(), NOW()),
-(pg_temp.seed_uuid(11, 3), 'local_talent_2', 'talent', 'Khéo Tay', pg_temp.seed_uuid(10, 1), 'Thao tác linh hoạt.', 2, true, 1, NOW(), NOW()),
-(pg_temp.seed_uuid(11, 4), 'local_talent_3', 'talent', 'Mọt Sách', pg_temp.seed_uuid(10, 1), 'Kiên nhẫn học hỏi.', 3, true, 1, NOW(), NOW()),
-(pg_temp.seed_uuid(11, 5), 'local_talent_4', 'talent', 'Sức Khỏe Dẻo Dai', pg_temp.seed_uuid(10, 1), 'Bền bỉ trên đường tu luyện.', 4, true, 1, NOW(), NOW()),
-(pg_temp.seed_uuid(11, 6), 'local_talent_5', 'talent', 'Thức Đêm', pg_temp.seed_uuid(10, 1), 'Tập trung tốt khi đêm xuống.', 5, true, 1, NOW(), NOW()),
-(pg_temp.seed_uuid(11, 7), 'local_talent_6', 'talent', 'Chúa Tể Cà Phê', pg_temp.seed_uuid(10, 1), 'Biến caffeine thành động lực.', 6, true, 1, NOW(), NOW())
+(pg_temp.seed_uuid(11, 1), 'local_root_bone', 'root_bone', 'trait.local_root_bone.name', pg_temp.seed_uuid(10, 1), 'trait.local_root_bone.description', 0, true, 1, NOW(), NOW()),
+(pg_temp.seed_uuid(11, 2), 'local_talent_1', 'talent', 'trait.local_talent_1.name', pg_temp.seed_uuid(10, 1), 'trait.local_talent_1.description', 1, true, 1, NOW(), NOW()),
+(pg_temp.seed_uuid(11, 3), 'local_talent_2', 'talent', 'trait.local_talent_2.name', pg_temp.seed_uuid(10, 1), 'trait.local_talent_2.description', 2, true, 1, NOW(), NOW()),
+(pg_temp.seed_uuid(11, 4), 'local_talent_3', 'talent', 'trait.local_talent_3.name', pg_temp.seed_uuid(10, 1), 'trait.local_talent_3.description', 3, true, 1, NOW(), NOW()),
+(pg_temp.seed_uuid(11, 5), 'local_talent_4', 'talent', 'trait.local_talent_4.name', pg_temp.seed_uuid(10, 1), 'trait.local_talent_4.description', 4, true, 1, NOW(), NOW()),
+(pg_temp.seed_uuid(11, 6), 'local_talent_5', 'talent', 'trait.local_talent_5.name', pg_temp.seed_uuid(10, 1), 'trait.local_talent_5.description', 5, true, 1, NOW(), NOW()),
+(pg_temp.seed_uuid(11, 7), 'local_talent_6', 'talent', 'trait.local_talent_6.name', pg_temp.seed_uuid(10, 1), 'trait.local_talent_6.description', 6, true, 1, NOW(), NOW())
 ON CONFLICT DO NOTHING;
 
 -- Checksums use the same immutable revision payload as the cultivation domain.

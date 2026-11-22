@@ -18,7 +18,7 @@ dev_database_name="judgify_dev"
 migrator_password="verifymigrator${RANDOM}${RANDOM}"
 api_password="verifyapi${RANDOM}${RANDOM}"
 worker_password="verifyworker${RANDOM}${RANDOM}"
-database_image="${JUDGIFY_VERIFY_POSTGRES_IMAGE:-postgres:16}"
+database_image="${JUDGIFY_VERIFY_POSTGRES_IMAGE:-postgres:18-alpine}"
 
 cleanup() {
   docker rm -f "$container_name" >/dev/null 2>&1 || true
@@ -31,9 +31,9 @@ fail() {
   exit 1
 }
 
-if [[ "$database_image" != postgres:16 ]] &&
+if [[ "$database_image" != postgres:18-alpine ]] &&
   [[ ! "$database_image" =~ ^[^[:space:]@]+@sha256:[0-9a-f]{64}$ ]]; then
-  fail "JUDGIFY_VERIFY_POSTGRES_IMAGE must be postgres:16 for local work or a digest-pinned image"
+  fail "JUDGIFY_VERIFY_POSTGRES_IMAGE must be postgres:18-alpine for local work or a digest-pinned image"
 fi
 
 docker run \
@@ -128,7 +128,6 @@ run_production_migrator() {
   (
     cd "$api_dir"
     env \
-      GO_ENV=local \
       DATABASE_DRIVER=postgres \
       DATABASE_HOST=127.0.0.1 \
       DATABASE_PORT="$host_port" \

@@ -20,11 +20,11 @@ import (
 
 	cultivationdb "github.com/huynhanx03/judgify/internal/cultivation/adapters/driven/db"
 	internalent "github.com/huynhanx03/judgify/internal/ent"
+	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	"github.com/huynhanx03/judgify/internal/judge"
 	"github.com/huynhanx03/judgify/internal/platform/eventing"
 	"github.com/huynhanx03/judgify/internal/platform/observability"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
-	"github.com/huynhanx03/judgify/pkg/settings"
 )
 
 const (
@@ -43,8 +43,8 @@ var ErrRewardDeliveryUnavailable = errors.New(
 // Cultivation projection boundary. Composition is inert: filesystem leases,
 // producers, consumers, and goroutines are opened only by Run.
 type rewardDelivery struct {
-	forgeConfig  settings.Forge
-	outboxConfig settings.Outbox
+	forgeConfig  configuration.Forge
+	outboxConfig configuration.Outbox
 	database     *internalent.EntClient
 	logger       *zap.Logger
 
@@ -62,8 +62,8 @@ type rewardDelivery struct {
 }
 
 func newRewardDelivery(
-	forgeConfig settings.Forge,
-	outboxConfig settings.Outbox,
+	forgeConfig configuration.Forge,
+	outboxConfig configuration.Outbox,
 	database *internalent.EntClient,
 	baseLogger *zap.Logger,
 ) (*rewardDelivery, error) {
@@ -362,7 +362,7 @@ func (delivery *rewardDelivery) ForgeMetrics(
 	return snapshot, nil
 }
 
-func rewardDeliveryRelayOptions(config settings.Outbox) commonoutbox.Options {
+func rewardDeliveryRelayOptions(config configuration.Outbox) commonoutbox.Options {
 	hostname, err := os.Hostname()
 	if err != nil || !safeRewardOwnerToken(hostname, 63) {
 		hostname = "unknown-host"
@@ -399,8 +399,8 @@ func rewardDeliveryRelayOptions(config settings.Outbox) commonoutbox.Options {
 }
 
 func validRewardDeliveryConfig(
-	forgeConfig settings.Forge,
-	outbox settings.Outbox,
+	forgeConfig configuration.Forge,
+	outbox configuration.Outbox,
 ) bool {
 	return forgeConfig.DataDir != "" &&
 		filepath.Clean(forgeConfig.DataDir) == forgeConfig.DataDir &&

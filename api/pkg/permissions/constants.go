@@ -32,6 +32,7 @@ const (
 	ResourceKeyNotification        = "notification"
 	ResourceKeyOperation           = "operation"
 	ResourceKeyObservability       = "observability"
+	ResourceKeyI18n                = "i18n"
 )
 
 // Permission actions used by Casbin policies.
@@ -53,4 +54,6 @@ const (
 	PermissionScopeBroadcastRole      = "broadcast_role"
 	PermissionScopeCompose            = "compose"
 	PermissionScopeReadDelivery       = "read_delivery"
+	PermissionI18nDomainRead          = "domain:read"
+	PermissionI18nTranslationWrite    = "translation:write"
 )

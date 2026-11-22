@@ -7,6 +7,7 @@ import (
 
 	"github.com/huynhanx03/go-common/pkg/common/lifecycle"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -16,6 +17,15 @@ import (
 
 type Provider struct {
 	provider *sdktrace.TracerProvider
+}
+
+type Config struct {
+	ServiceName      string
+	ServiceNamespace string
+	ServiceVersion   string
+	Environment      string
+	ProcessRole      string
+	Endpoint         string
 }
 
 // linkedOriginSampler keeps a sampled request's later durable attempts visible
@@ -38,13 +48,29 @@ func (sampler linkedOriginSampler) Description() string {
 var _ sdktrace.Sampler = linkedOriginSampler{}
 
 func New(ctx context.Context, service, version, endpoint string) (*Provider, error) {
-	if ctx == nil || strings.TrimSpace(service) == "" {
+	return NewWithConfig(ctx, Config{
+		ServiceName: service, ServiceVersion: version, Endpoint: endpoint,
+	})
+}
+
+func NewWithConfig(ctx context.Context, config Config) (*Provider, error) {
+	if ctx == nil || strings.TrimSpace(config.ServiceName) == "" {
 		return nil, fmt.Errorf("tracing: invalid configuration")
 	}
-	res, err := resource.New(ctx, resource.WithAttributes(
-		semconv.ServiceName(service),
-		semconv.ServiceVersion(version),
-	))
+	attributes := []attribute.KeyValue{semconv.ServiceName(config.ServiceName)}
+	if config.ServiceNamespace != "" {
+		attributes = append(attributes, attribute.String("service.namespace", config.ServiceNamespace))
+	}
+	if config.ServiceVersion != "" {
+		attributes = append(attributes, semconv.ServiceVersion(config.ServiceVersion))
+	}
+	if config.Environment != "" {
+		attributes = append(attributes, attribute.String("deployment.environment.name", config.Environment))
+	}
+	if config.ProcessRole != "" {
+		attributes = append(attributes, attribute.String("process.role", config.ProcessRole))
+	}
+	res, err := resource.New(ctx, resource.WithAttributes(attributes...))
 	if err != nil {
 		return nil, fmt.Errorf("tracing: resource: %w", err)
 	}
@@ -56,8 +82,8 @@ func New(ctx context.Context, service, version, endpoint string) (*Provider, err
 			base: sdktrace.ParentBased(sdktrace.TraceIDRatioBased(0.01)),
 		}),
 	}
-	if strings.TrimSpace(endpoint) != "" {
-		exporter, exportErr := otlptracegrpc.New(ctx, otlptracegrpc.WithEndpoint(endpoint), otlptracegrpc.WithInsecure())
+	if strings.TrimSpace(config.Endpoint) != "" {
+		exporter, exportErr := otlptracegrpc.New(ctx, otlptracegrpc.WithEndpoint(config.Endpoint), otlptracegrpc.WithInsecure())
 		if exportErr != nil {
 			return nil, fmt.Errorf("tracing: exporter: %w", exportErr)
 		}
