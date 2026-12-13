@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/conteststanding"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
@@ -23,49 +25,85 @@ type ContestStandingCreate struct {
 	conflict []sql.ConflictOption
 }
 
+// SetVersion sets the "version" field.
+func (_c *ContestStandingCreate) SetVersion(v int64) *ContestStandingCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *ContestStandingCreate) SetNillableVersion(v *int64) *ContestStandingCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
+	return _c
+}
+
 // SetContestID sets the "contest_id" field.
-func (_c *ContestStandingCreate) SetContestID(v int) *ContestStandingCreate {
+func (_c *ContestStandingCreate) SetContestID(v uuid.UUID) *ContestStandingCreate {
 	_c.mutation.SetContestID(v)
 	return _c
 }
 
 // SetUserID sets the "user_id" field.
-func (_c *ContestStandingCreate) SetUserID(v int) *ContestStandingCreate {
+func (_c *ContestStandingCreate) SetUserID(v uuid.UUID) *ContestStandingCreate {
 	_c.mutation.SetUserID(v)
 	return _c
 }
 
-// SetSolvedCount sets the "solved_count" field.
-func (_c *ContestStandingCreate) SetSolvedCount(v int) *ContestStandingCreate {
-	_c.mutation.SetSolvedCount(v)
+// SetScore sets the "score" field.
+func (_c *ContestStandingCreate) SetScore(v int) *ContestStandingCreate {
+	_c.mutation.SetScore(v)
 	return _c
 }
 
-// SetNillableSolvedCount sets the "solved_count" field if the given value is not nil.
-func (_c *ContestStandingCreate) SetNillableSolvedCount(v *int) *ContestStandingCreate {
+// SetNillableScore sets the "score" field if the given value is not nil.
+func (_c *ContestStandingCreate) SetNillableScore(v *int) *ContestStandingCreate {
 	if v != nil {
-		_c.SetSolvedCount(*v)
+		_c.SetScore(*v)
 	}
 	return _c
 }
 
-// SetPenalty sets the "penalty" field.
-func (_c *ContestStandingCreate) SetPenalty(v int) *ContestStandingCreate {
-	_c.mutation.SetPenalty(v)
+// SetPenaltySeconds sets the "penalty_seconds" field.
+func (_c *ContestStandingCreate) SetPenaltySeconds(v int) *ContestStandingCreate {
+	_c.mutation.SetPenaltySeconds(v)
 	return _c
 }
 
-// SetNillablePenalty sets the "penalty" field if the given value is not nil.
-func (_c *ContestStandingCreate) SetNillablePenalty(v *int) *ContestStandingCreate {
+// SetNillablePenaltySeconds sets the "penalty_seconds" field if the given value is not nil.
+func (_c *ContestStandingCreate) SetNillablePenaltySeconds(v *int) *ContestStandingCreate {
 	if v != nil {
-		_c.SetPenalty(*v)
+		_c.SetPenaltySeconds(*v)
 	}
 	return _c
 }
 
-// SetProblemResults sets the "problem_results" field.
-func (_c *ContestStandingCreate) SetProblemResults(v map[string]interface{}) *ContestStandingCreate {
-	_c.mutation.SetProblemResults(v)
+// SetLastAcceptedElapsedMs sets the "last_accepted_elapsed_ms" field.
+func (_c *ContestStandingCreate) SetLastAcceptedElapsedMs(v int64) *ContestStandingCreate {
+	_c.mutation.SetLastAcceptedElapsedMs(v)
+	return _c
+}
+
+// SetNillableLastAcceptedElapsedMs sets the "last_accepted_elapsed_ms" field if the given value is not nil.
+func (_c *ContestStandingCreate) SetNillableLastAcceptedElapsedMs(v *int64) *ContestStandingCreate {
+	if v != nil {
+		_c.SetLastAcceptedElapsedMs(*v)
+	}
+	return _c
+}
+
+// SetID sets the "id" field.
+func (_c *ContestStandingCreate) SetID(v uuid.UUID) *ContestStandingCreate {
+	_c.mutation.SetID(v)
+	return _c
+}
+
+// SetNillableID sets the "id" field if the given value is not nil.
+func (_c *ContestStandingCreate) SetNillableID(v *uuid.UUID) *ContestStandingCreate {
+	if v != nil {
+		_c.SetID(*v)
+	}
 	return _c
 }
 
@@ -86,7 +124,9 @@ func (_c *ContestStandingCreate) Mutation() *ContestStandingMutation {
 
 // Save creates the ContestStanding in the database.
 func (_c *ContestStandingCreate) Save(ctx context.Context) (*ContestStanding, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -113,30 +153,65 @@ func (_c *ContestStandingCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *ContestStandingCreate) defaults() {
-	if _, ok := _c.mutation.SolvedCount(); !ok {
-		v := conteststanding.DefaultSolvedCount
-		_c.mutation.SetSolvedCount(v)
+func (_c *ContestStandingCreate) defaults() error {
+	if _, ok := _c.mutation.Version(); !ok {
+		v := conteststanding.DefaultVersion
+		_c.mutation.SetVersion(v)
 	}
-	if _, ok := _c.mutation.Penalty(); !ok {
-		v := conteststanding.DefaultPenalty
-		_c.mutation.SetPenalty(v)
+	if _, ok := _c.mutation.Score(); !ok {
+		v := conteststanding.DefaultScore
+		_c.mutation.SetScore(v)
 	}
+	if _, ok := _c.mutation.PenaltySeconds(); !ok {
+		v := conteststanding.DefaultPenaltySeconds
+		_c.mutation.SetPenaltySeconds(v)
+	}
+	if _, ok := _c.mutation.ID(); !ok {
+		if conteststanding.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized conteststanding.DefaultID (forgotten import generate/runtime?)")
+		}
+		v := conteststanding.DefaultID()
+		_c.mutation.SetID(v)
+	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *ContestStandingCreate) check() error {
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "ContestStanding.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := conteststanding.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.version": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.ContestID(); !ok {
 		return &ValidationError{Name: "contest_id", err: errors.New(`generate: missing required field "ContestStanding.contest_id"`)}
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "ContestStanding.user_id"`)}
 	}
-	if _, ok := _c.mutation.SolvedCount(); !ok {
-		return &ValidationError{Name: "solved_count", err: errors.New(`generate: missing required field "ContestStanding.solved_count"`)}
+	if _, ok := _c.mutation.Score(); !ok {
+		return &ValidationError{Name: "score", err: errors.New(`generate: missing required field "ContestStanding.score"`)}
 	}
-	if _, ok := _c.mutation.Penalty(); !ok {
-		return &ValidationError{Name: "penalty", err: errors.New(`generate: missing required field "ContestStanding.penalty"`)}
+	if v, ok := _c.mutation.Score(); ok {
+		if err := conteststanding.ScoreValidator(v); err != nil {
+			return &ValidationError{Name: "score", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.score": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.PenaltySeconds(); !ok {
+		return &ValidationError{Name: "penalty_seconds", err: errors.New(`generate: missing required field "ContestStanding.penalty_seconds"`)}
+	}
+	if v, ok := _c.mutation.PenaltySeconds(); ok {
+		if err := conteststanding.PenaltySecondsValidator(v); err != nil {
+			return &ValidationError{Name: "penalty_seconds", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.penalty_seconds": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.LastAcceptedElapsedMs(); ok {
+		if err := conteststanding.LastAcceptedElapsedMsValidator(v); err != nil {
+			return &ValidationError{Name: "last_accepted_elapsed_ms", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.last_accepted_elapsed_ms": %w`, err)}
+		}
 	}
 	if len(_c.mutation.ContestIDs()) == 0 {
 		return &ValidationError{Name: "contest", err: errors.New(`generate: missing required edge "ContestStanding.contest"`)}
@@ -158,8 +233,13 @@ func (_c *ContestStandingCreate) sqlSave(ctx context.Context) (*ContestStanding,
 		}
 		return nil, err
 	}
-	id := _spec.ID.Value.(int64)
-	_node.ID = int(id)
+	if _spec.ID.Value != nil {
+		if id, ok := _spec.ID.Value.(*uuid.UUID); ok {
+			_node.ID = *id
+		} else if err := _node.ID.Scan(_spec.ID.Value); err != nil {
+			return nil, err
+		}
+	}
 	_c.mutation.id = &_node.ID
 	_c.mutation.done = true
 	return _node, nil
@@ -168,20 +248,28 @@ func (_c *ContestStandingCreate) sqlSave(ctx context.Context) (*ContestStanding,
 func (_c *ContestStandingCreate) createSpec() (*ContestStanding, *sqlgraph.CreateSpec) {
 	var (
 		_node = &ContestStanding{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(conteststanding.Table, sqlgraph.NewFieldSpec(conteststanding.FieldID, field.TypeInt))
+		_spec = sqlgraph.NewCreateSpec(conteststanding.Table, sqlgraph.NewFieldSpec(conteststanding.FieldID, field.TypeUUID))
 	)
 	_spec.OnConflict = _c.conflict
-	if value, ok := _c.mutation.SolvedCount(); ok {
-		_spec.SetField(conteststanding.FieldSolvedCount, field.TypeInt, value)
-		_node.SolvedCount = value
+	if id, ok := _c.mutation.ID(); ok {
+		_node.ID = id
+		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.Penalty(); ok {
-		_spec.SetField(conteststanding.FieldPenalty, field.TypeInt, value)
-		_node.Penalty = value
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(conteststanding.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
 	}
-	if value, ok := _c.mutation.ProblemResults(); ok {
-		_spec.SetField(conteststanding.FieldProblemResults, field.TypeJSON, value)
-		_node.ProblemResults = value
+	if value, ok := _c.mutation.Score(); ok {
+		_spec.SetField(conteststanding.FieldScore, field.TypeInt, value)
+		_node.Score = value
+	}
+	if value, ok := _c.mutation.PenaltySeconds(); ok {
+		_spec.SetField(conteststanding.FieldPenaltySeconds, field.TypeInt, value)
+		_node.PenaltySeconds = value
+	}
+	if value, ok := _c.mutation.LastAcceptedElapsedMs(); ok {
+		_spec.SetField(conteststanding.FieldLastAcceptedElapsedMs, field.TypeInt64, value)
+		_node.LastAcceptedElapsedMs = &value
 	}
 	if nodes := _c.mutation.ContestIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -191,7 +279,7 @@ func (_c *ContestStandingCreate) createSpec() (*ContestStanding, *sqlgraph.Creat
 			Columns: []string{conteststanding.ContestColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contest.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(contest.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -208,7 +296,7 @@ func (_c *ContestStandingCreate) createSpec() (*ContestStanding, *sqlgraph.Creat
 			Columns: []string{conteststanding.UserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -224,7 +312,7 @@ func (_c *ContestStandingCreate) createSpec() (*ContestStanding, *sqlgraph.Creat
 // of the `INSERT` statement. For example:
 //
 //	client.ContestStanding.Create().
-//		SetContestID(v).
+//		SetVersion(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -233,7 +321,7 @@ func (_c *ContestStandingCreate) createSpec() (*ContestStanding, *sqlgraph.Creat
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.ContestStandingUpsert) {
-//			SetContestID(v+v).
+//			SetVersion(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *ContestStandingCreate) OnConflict(opts ...sql.ConflictOption) *ContestStandingUpsertOne {
@@ -269,8 +357,26 @@ type (
 	}
 )
 
+// SetVersion sets the "version" field.
+func (u *ContestStandingUpsert) SetVersion(v int64) *ContestStandingUpsert {
+	u.Set(conteststanding.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestStandingUpsert) UpdateVersion() *ContestStandingUpsert {
+	u.SetExcluded(conteststanding.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestStandingUpsert) AddVersion(v int64) *ContestStandingUpsert {
+	u.Add(conteststanding.FieldVersion, v)
+	return u
+}
+
 // SetContestID sets the "contest_id" field.
-func (u *ContestStandingUpsert) SetContestID(v int) *ContestStandingUpsert {
+func (u *ContestStandingUpsert) SetContestID(v uuid.UUID) *ContestStandingUpsert {
 	u.Set(conteststanding.FieldContestID, v)
 	return u
 }
@@ -282,7 +388,7 @@ func (u *ContestStandingUpsert) UpdateContestID() *ContestStandingUpsert {
 }
 
 // SetUserID sets the "user_id" field.
-func (u *ContestStandingUpsert) SetUserID(v int) *ContestStandingUpsert {
+func (u *ContestStandingUpsert) SetUserID(v uuid.UUID) *ContestStandingUpsert {
 	u.Set(conteststanding.FieldUserID, v)
 	return u
 }
@@ -293,70 +399,84 @@ func (u *ContestStandingUpsert) UpdateUserID() *ContestStandingUpsert {
 	return u
 }
 
-// SetSolvedCount sets the "solved_count" field.
-func (u *ContestStandingUpsert) SetSolvedCount(v int) *ContestStandingUpsert {
-	u.Set(conteststanding.FieldSolvedCount, v)
+// SetScore sets the "score" field.
+func (u *ContestStandingUpsert) SetScore(v int) *ContestStandingUpsert {
+	u.Set(conteststanding.FieldScore, v)
 	return u
 }
 
-// UpdateSolvedCount sets the "solved_count" field to the value that was provided on create.
-func (u *ContestStandingUpsert) UpdateSolvedCount() *ContestStandingUpsert {
-	u.SetExcluded(conteststanding.FieldSolvedCount)
+// UpdateScore sets the "score" field to the value that was provided on create.
+func (u *ContestStandingUpsert) UpdateScore() *ContestStandingUpsert {
+	u.SetExcluded(conteststanding.FieldScore)
 	return u
 }
 
-// AddSolvedCount adds v to the "solved_count" field.
-func (u *ContestStandingUpsert) AddSolvedCount(v int) *ContestStandingUpsert {
-	u.Add(conteststanding.FieldSolvedCount, v)
+// AddScore adds v to the "score" field.
+func (u *ContestStandingUpsert) AddScore(v int) *ContestStandingUpsert {
+	u.Add(conteststanding.FieldScore, v)
 	return u
 }
 
-// SetPenalty sets the "penalty" field.
-func (u *ContestStandingUpsert) SetPenalty(v int) *ContestStandingUpsert {
-	u.Set(conteststanding.FieldPenalty, v)
+// SetPenaltySeconds sets the "penalty_seconds" field.
+func (u *ContestStandingUpsert) SetPenaltySeconds(v int) *ContestStandingUpsert {
+	u.Set(conteststanding.FieldPenaltySeconds, v)
 	return u
 }
 
-// UpdatePenalty sets the "penalty" field to the value that was provided on create.
-func (u *ContestStandingUpsert) UpdatePenalty() *ContestStandingUpsert {
-	u.SetExcluded(conteststanding.FieldPenalty)
+// UpdatePenaltySeconds sets the "penalty_seconds" field to the value that was provided on create.
+func (u *ContestStandingUpsert) UpdatePenaltySeconds() *ContestStandingUpsert {
+	u.SetExcluded(conteststanding.FieldPenaltySeconds)
 	return u
 }
 
-// AddPenalty adds v to the "penalty" field.
-func (u *ContestStandingUpsert) AddPenalty(v int) *ContestStandingUpsert {
-	u.Add(conteststanding.FieldPenalty, v)
+// AddPenaltySeconds adds v to the "penalty_seconds" field.
+func (u *ContestStandingUpsert) AddPenaltySeconds(v int) *ContestStandingUpsert {
+	u.Add(conteststanding.FieldPenaltySeconds, v)
 	return u
 }
 
-// SetProblemResults sets the "problem_results" field.
-func (u *ContestStandingUpsert) SetProblemResults(v map[string]interface{}) *ContestStandingUpsert {
-	u.Set(conteststanding.FieldProblemResults, v)
+// SetLastAcceptedElapsedMs sets the "last_accepted_elapsed_ms" field.
+func (u *ContestStandingUpsert) SetLastAcceptedElapsedMs(v int64) *ContestStandingUpsert {
+	u.Set(conteststanding.FieldLastAcceptedElapsedMs, v)
 	return u
 }
 
-// UpdateProblemResults sets the "problem_results" field to the value that was provided on create.
-func (u *ContestStandingUpsert) UpdateProblemResults() *ContestStandingUpsert {
-	u.SetExcluded(conteststanding.FieldProblemResults)
+// UpdateLastAcceptedElapsedMs sets the "last_accepted_elapsed_ms" field to the value that was provided on create.
+func (u *ContestStandingUpsert) UpdateLastAcceptedElapsedMs() *ContestStandingUpsert {
+	u.SetExcluded(conteststanding.FieldLastAcceptedElapsedMs)
 	return u
 }
 
-// ClearProblemResults clears the value of the "problem_results" field.
-func (u *ContestStandingUpsert) ClearProblemResults() *ContestStandingUpsert {
-	u.SetNull(conteststanding.FieldProblemResults)
+// AddLastAcceptedElapsedMs adds v to the "last_accepted_elapsed_ms" field.
+func (u *ContestStandingUpsert) AddLastAcceptedElapsedMs(v int64) *ContestStandingUpsert {
+	u.Add(conteststanding.FieldLastAcceptedElapsedMs, v)
 	return u
 }
 
-// UpdateNewValues updates the mutable fields using the new values that were set on create.
+// ClearLastAcceptedElapsedMs clears the value of the "last_accepted_elapsed_ms" field.
+func (u *ContestStandingUpsert) ClearLastAcceptedElapsedMs() *ContestStandingUpsert {
+	u.SetNull(conteststanding.FieldLastAcceptedElapsedMs)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
 //	client.ContestStanding.Create().
 //		OnConflict(
 //			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(conteststanding.FieldID)
+//			}),
 //		).
 //		Exec(ctx)
 func (u *ContestStandingUpsertOne) UpdateNewValues() *ContestStandingUpsertOne {
 	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(conteststanding.FieldID)
+		}
+	}))
 	return u
 }
 
@@ -387,8 +507,29 @@ func (u *ContestStandingUpsertOne) Update(set func(*ContestStandingUpsert)) *Con
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *ContestStandingUpsertOne) SetVersion(v int64) *ContestStandingUpsertOne {
+	return u.Update(func(s *ContestStandingUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestStandingUpsertOne) AddVersion(v int64) *ContestStandingUpsertOne {
+	return u.Update(func(s *ContestStandingUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestStandingUpsertOne) UpdateVersion() *ContestStandingUpsertOne {
+	return u.Update(func(s *ContestStandingUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetContestID sets the "contest_id" field.
-func (u *ContestStandingUpsertOne) SetContestID(v int) *ContestStandingUpsertOne {
+func (u *ContestStandingUpsertOne) SetContestID(v uuid.UUID) *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
 		s.SetContestID(v)
 	})
@@ -402,7 +543,7 @@ func (u *ContestStandingUpsertOne) UpdateContestID() *ContestStandingUpsertOne {
 }
 
 // SetUserID sets the "user_id" field.
-func (u *ContestStandingUpsertOne) SetUserID(v int) *ContestStandingUpsertOne {
+func (u *ContestStandingUpsertOne) SetUserID(v uuid.UUID) *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
 		s.SetUserID(v)
 	})
@@ -415,66 +556,73 @@ func (u *ContestStandingUpsertOne) UpdateUserID() *ContestStandingUpsertOne {
 	})
 }
 
-// SetSolvedCount sets the "solved_count" field.
-func (u *ContestStandingUpsertOne) SetSolvedCount(v int) *ContestStandingUpsertOne {
+// SetScore sets the "score" field.
+func (u *ContestStandingUpsertOne) SetScore(v int) *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.SetSolvedCount(v)
+		s.SetScore(v)
 	})
 }
 
-// AddSolvedCount adds v to the "solved_count" field.
-func (u *ContestStandingUpsertOne) AddSolvedCount(v int) *ContestStandingUpsertOne {
+// AddScore adds v to the "score" field.
+func (u *ContestStandingUpsertOne) AddScore(v int) *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.AddSolvedCount(v)
+		s.AddScore(v)
 	})
 }
 
-// UpdateSolvedCount sets the "solved_count" field to the value that was provided on create.
-func (u *ContestStandingUpsertOne) UpdateSolvedCount() *ContestStandingUpsertOne {
+// UpdateScore sets the "score" field to the value that was provided on create.
+func (u *ContestStandingUpsertOne) UpdateScore() *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.UpdateSolvedCount()
+		s.UpdateScore()
 	})
 }
 
-// SetPenalty sets the "penalty" field.
-func (u *ContestStandingUpsertOne) SetPenalty(v int) *ContestStandingUpsertOne {
+// SetPenaltySeconds sets the "penalty_seconds" field.
+func (u *ContestStandingUpsertOne) SetPenaltySeconds(v int) *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.SetPenalty(v)
+		s.SetPenaltySeconds(v)
 	})
 }
 
-// AddPenalty adds v to the "penalty" field.
-func (u *ContestStandingUpsertOne) AddPenalty(v int) *ContestStandingUpsertOne {
+// AddPenaltySeconds adds v to the "penalty_seconds" field.
+func (u *ContestStandingUpsertOne) AddPenaltySeconds(v int) *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.AddPenalty(v)
+		s.AddPenaltySeconds(v)
 	})
 }
 
-// UpdatePenalty sets the "penalty" field to the value that was provided on create.
-func (u *ContestStandingUpsertOne) UpdatePenalty() *ContestStandingUpsertOne {
+// UpdatePenaltySeconds sets the "penalty_seconds" field to the value that was provided on create.
+func (u *ContestStandingUpsertOne) UpdatePenaltySeconds() *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.UpdatePenalty()
+		s.UpdatePenaltySeconds()
 	})
 }
 
-// SetProblemResults sets the "problem_results" field.
-func (u *ContestStandingUpsertOne) SetProblemResults(v map[string]interface{}) *ContestStandingUpsertOne {
+// SetLastAcceptedElapsedMs sets the "last_accepted_elapsed_ms" field.
+func (u *ContestStandingUpsertOne) SetLastAcceptedElapsedMs(v int64) *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.SetProblemResults(v)
+		s.SetLastAcceptedElapsedMs(v)
 	})
 }
 
-// UpdateProblemResults sets the "problem_results" field to the value that was provided on create.
-func (u *ContestStandingUpsertOne) UpdateProblemResults() *ContestStandingUpsertOne {
+// AddLastAcceptedElapsedMs adds v to the "last_accepted_elapsed_ms" field.
+func (u *ContestStandingUpsertOne) AddLastAcceptedElapsedMs(v int64) *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.UpdateProblemResults()
+		s.AddLastAcceptedElapsedMs(v)
 	})
 }
 
-// ClearProblemResults clears the value of the "problem_results" field.
-func (u *ContestStandingUpsertOne) ClearProblemResults() *ContestStandingUpsertOne {
+// UpdateLastAcceptedElapsedMs sets the "last_accepted_elapsed_ms" field to the value that was provided on create.
+func (u *ContestStandingUpsertOne) UpdateLastAcceptedElapsedMs() *ContestStandingUpsertOne {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.ClearProblemResults()
+		s.UpdateLastAcceptedElapsedMs()
+	})
+}
+
+// ClearLastAcceptedElapsedMs clears the value of the "last_accepted_elapsed_ms" field.
+func (u *ContestStandingUpsertOne) ClearLastAcceptedElapsedMs() *ContestStandingUpsertOne {
+	return u.Update(func(s *ContestStandingUpsert) {
+		s.ClearLastAcceptedElapsedMs()
 	})
 }
 
@@ -494,7 +642,12 @@ func (u *ContestStandingUpsertOne) ExecX(ctx context.Context) {
 }
 
 // Exec executes the UPSERT query and returns the inserted/updated ID.
-func (u *ContestStandingUpsertOne) ID(ctx context.Context) (id int, err error) {
+func (u *ContestStandingUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("generate: ContestStandingUpsertOne.ID is not supported by MySQL driver. Use ContestStandingUpsertOne.Exec instead")
+	}
 	node, err := u.create.Save(ctx)
 	if err != nil {
 		return id, err
@@ -503,17 +656,12 @@ func (u *ContestStandingUpsertOne) ID(ctx context.Context) (id int, err error) {
 }
 
 // IDX is like ID, but panics if an error occurs.
-func (u *ContestStandingUpsertOne) IDX(ctx context.Context) int {
+func (u *ContestStandingUpsertOne) IDX(ctx context.Context) uuid.UUID {
 	id, err := u.ID(ctx)
 	if err != nil {
 		panic(err)
 	}
 	return id
-}
-
-func (c *ContestStandingCreate) SetID(id int) *ContestStandingCreate {
-	c.mutation.id = &id
-	return c
 }
 
 // ContestStandingCreateBulk is the builder for creating many ContestStanding entities in bulk.
@@ -563,10 +711,6 @@ func (_c *ContestStandingCreateBulk) Save(ctx context.Context) ([]*ContestStandi
 					return nil, err
 				}
 				mutation.id = &nodes[i].ID
-				if specs[i].ID.Value != nil {
-					id := specs[i].ID.Value.(int64)
-					nodes[i].ID = int(id)
-				}
 				mutation.done = true
 				return nodes[i], nil
 			})
@@ -618,7 +762,7 @@ func (_c *ContestStandingCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.ContestStandingUpsert) {
-//			SetContestID(v+v).
+//			SetVersion(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *ContestStandingCreateBulk) OnConflict(opts ...sql.ConflictOption) *ContestStandingUpsertBulk {
@@ -653,10 +797,20 @@ type ContestStandingUpsertBulk struct {
 //	client.ContestStanding.Create().
 //		OnConflict(
 //			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(conteststanding.FieldID)
+//			}),
 //		).
 //		Exec(ctx)
 func (u *ContestStandingUpsertBulk) UpdateNewValues() *ContestStandingUpsertBulk {
 	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
+	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(conteststanding.FieldID)
+			}
+		}
+	}))
 	return u
 }
 
@@ -687,8 +841,29 @@ func (u *ContestStandingUpsertBulk) Update(set func(*ContestStandingUpsert)) *Co
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *ContestStandingUpsertBulk) SetVersion(v int64) *ContestStandingUpsertBulk {
+	return u.Update(func(s *ContestStandingUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestStandingUpsertBulk) AddVersion(v int64) *ContestStandingUpsertBulk {
+	return u.Update(func(s *ContestStandingUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestStandingUpsertBulk) UpdateVersion() *ContestStandingUpsertBulk {
+	return u.Update(func(s *ContestStandingUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetContestID sets the "contest_id" field.
-func (u *ContestStandingUpsertBulk) SetContestID(v int) *ContestStandingUpsertBulk {
+func (u *ContestStandingUpsertBulk) SetContestID(v uuid.UUID) *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
 		s.SetContestID(v)
 	})
@@ -702,7 +877,7 @@ func (u *ContestStandingUpsertBulk) UpdateContestID() *ContestStandingUpsertBulk
 }
 
 // SetUserID sets the "user_id" field.
-func (u *ContestStandingUpsertBulk) SetUserID(v int) *ContestStandingUpsertBulk {
+func (u *ContestStandingUpsertBulk) SetUserID(v uuid.UUID) *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
 		s.SetUserID(v)
 	})
@@ -715,66 +890,73 @@ func (u *ContestStandingUpsertBulk) UpdateUserID() *ContestStandingUpsertBulk {
 	})
 }
 
-// SetSolvedCount sets the "solved_count" field.
-func (u *ContestStandingUpsertBulk) SetSolvedCount(v int) *ContestStandingUpsertBulk {
+// SetScore sets the "score" field.
+func (u *ContestStandingUpsertBulk) SetScore(v int) *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.SetSolvedCount(v)
+		s.SetScore(v)
 	})
 }
 
-// AddSolvedCount adds v to the "solved_count" field.
-func (u *ContestStandingUpsertBulk) AddSolvedCount(v int) *ContestStandingUpsertBulk {
+// AddScore adds v to the "score" field.
+func (u *ContestStandingUpsertBulk) AddScore(v int) *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.AddSolvedCount(v)
+		s.AddScore(v)
 	})
 }
 
-// UpdateSolvedCount sets the "solved_count" field to the value that was provided on create.
-func (u *ContestStandingUpsertBulk) UpdateSolvedCount() *ContestStandingUpsertBulk {
+// UpdateScore sets the "score" field to the value that was provided on create.
+func (u *ContestStandingUpsertBulk) UpdateScore() *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.UpdateSolvedCount()
+		s.UpdateScore()
 	})
 }
 
-// SetPenalty sets the "penalty" field.
-func (u *ContestStandingUpsertBulk) SetPenalty(v int) *ContestStandingUpsertBulk {
+// SetPenaltySeconds sets the "penalty_seconds" field.
+func (u *ContestStandingUpsertBulk) SetPenaltySeconds(v int) *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.SetPenalty(v)
+		s.SetPenaltySeconds(v)
 	})
 }
 
-// AddPenalty adds v to the "penalty" field.
-func (u *ContestStandingUpsertBulk) AddPenalty(v int) *ContestStandingUpsertBulk {
+// AddPenaltySeconds adds v to the "penalty_seconds" field.
+func (u *ContestStandingUpsertBulk) AddPenaltySeconds(v int) *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.AddPenalty(v)
+		s.AddPenaltySeconds(v)
 	})
 }
 
-// UpdatePenalty sets the "penalty" field to the value that was provided on create.
-func (u *ContestStandingUpsertBulk) UpdatePenalty() *ContestStandingUpsertBulk {
+// UpdatePenaltySeconds sets the "penalty_seconds" field to the value that was provided on create.
+func (u *ContestStandingUpsertBulk) UpdatePenaltySeconds() *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.UpdatePenalty()
+		s.UpdatePenaltySeconds()
 	})
 }
 
-// SetProblemResults sets the "problem_results" field.
-func (u *ContestStandingUpsertBulk) SetProblemResults(v map[string]interface{}) *ContestStandingUpsertBulk {
+// SetLastAcceptedElapsedMs sets the "last_accepted_elapsed_ms" field.
+func (u *ContestStandingUpsertBulk) SetLastAcceptedElapsedMs(v int64) *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.SetProblemResults(v)
+		s.SetLastAcceptedElapsedMs(v)
 	})
 }
 
-// UpdateProblemResults sets the "problem_results" field to the value that was provided on create.
-func (u *ContestStandingUpsertBulk) UpdateProblemResults() *ContestStandingUpsertBulk {
+// AddLastAcceptedElapsedMs adds v to the "last_accepted_elapsed_ms" field.
+func (u *ContestStandingUpsertBulk) AddLastAcceptedElapsedMs(v int64) *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.UpdateProblemResults()
+		s.AddLastAcceptedElapsedMs(v)
 	})
 }
 
-// ClearProblemResults clears the value of the "problem_results" field.
-func (u *ContestStandingUpsertBulk) ClearProblemResults() *ContestStandingUpsertBulk {
+// UpdateLastAcceptedElapsedMs sets the "last_accepted_elapsed_ms" field to the value that was provided on create.
+func (u *ContestStandingUpsertBulk) UpdateLastAcceptedElapsedMs() *ContestStandingUpsertBulk {
 	return u.Update(func(s *ContestStandingUpsert) {
-		s.ClearProblemResults()
+		s.UpdateLastAcceptedElapsedMs()
+	})
+}
+
+// ClearLastAcceptedElapsedMs clears the value of the "last_accepted_elapsed_ms" field.
+func (u *ContestStandingUpsertBulk) ClearLastAcceptedElapsedMs() *ContestStandingUpsertBulk {
+	return u.Update(func(s *ContestStandingUpsert) {
+		s.ClearLastAcceptedElapsedMs()
 	})
 }
 

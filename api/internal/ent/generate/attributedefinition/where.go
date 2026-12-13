@@ -7,51 +7,52 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
 
 // ID filters vertices based on their ID field.
-func ID(id int) predicate.AttributeDefinition {
+func ID(id uuid.UUID) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldEQ(FieldID, id))
 }
 
 // IDEQ applies the EQ predicate on the ID field.
-func IDEQ(id int) predicate.AttributeDefinition {
+func IDEQ(id uuid.UUID) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldEQ(FieldID, id))
 }
 
 // IDNEQ applies the NEQ predicate on the ID field.
-func IDNEQ(id int) predicate.AttributeDefinition {
+func IDNEQ(id uuid.UUID) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldNEQ(FieldID, id))
 }
 
 // IDIn applies the In predicate on the ID field.
-func IDIn(ids ...int) predicate.AttributeDefinition {
+func IDIn(ids ...uuid.UUID) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldIn(FieldID, ids...))
 }
 
 // IDNotIn applies the NotIn predicate on the ID field.
-func IDNotIn(ids ...int) predicate.AttributeDefinition {
+func IDNotIn(ids ...uuid.UUID) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldNotIn(FieldID, ids...))
 }
 
 // IDGT applies the GT predicate on the ID field.
-func IDGT(id int) predicate.AttributeDefinition {
+func IDGT(id uuid.UUID) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldGT(FieldID, id))
 }
 
 // IDGTE applies the GTE predicate on the ID field.
-func IDGTE(id int) predicate.AttributeDefinition {
+func IDGTE(id uuid.UUID) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldGTE(FieldID, id))
 }
 
 // IDLT applies the LT predicate on the ID field.
-func IDLT(id int) predicate.AttributeDefinition {
+func IDLT(id uuid.UUID) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldLT(FieldID, id))
 }
 
 // IDLTE applies the LTE predicate on the ID field.
-func IDLTE(id int) predicate.AttributeDefinition {
+func IDLTE(id uuid.UUID) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldLTE(FieldID, id))
 }
 
@@ -65,29 +66,44 @@ func UpdatedAt(v time.Time) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldVersion, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldEQ(FieldDeletedAt, v))
 }
 
 // DeletedBy applies equality check predicate on the "deleted_by" field. It's identical to DeletedByEQ.
-func DeletedBy(v int) predicate.AttributeDefinition {
+func DeletedBy(v string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldEQ(FieldDeletedBy, v))
 }
 
-// Key applies equality check predicate on the "key" field. It's identical to KeyEQ.
-func Key(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldEQ(FieldKey, v))
+// Required applies equality check predicate on the "required" field. It's identical to RequiredEQ.
+func Required(v bool) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldRequired, v))
 }
 
-// DataType applies equality check predicate on the "data_type" field. It's identical to DataTypeEQ.
-func DataType(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldEQ(FieldDataType, v))
+// StatusID applies equality check predicate on the "status_id" field. It's identical to StatusIDEQ.
+func StatusID(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldStatusID, v))
 }
 
 // Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
 func Description(v string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldEQ(FieldDescription, v))
+}
+
+// UserEditable applies equality check predicate on the "user_editable" field. It's identical to UserEditableEQ.
+func UserEditable(v bool) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldUserEditable, v))
+}
+
+// DisplayOrder applies equality check predicate on the "display_order" field. It's identical to DisplayOrderEQ.
+func DisplayOrder(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldDisplayOrder, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -170,6 +186,46 @@ func UpdatedAtLTE(v time.Time) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldLTE(FieldVersion, v))
+}
+
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
 func DeletedAtEQ(v time.Time) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldEQ(FieldDeletedAt, v))
@@ -221,43 +277,58 @@ func DeletedAtNotNil() predicate.AttributeDefinition {
 }
 
 // DeletedByEQ applies the EQ predicate on the "deleted_by" field.
-func DeletedByEQ(v int) predicate.AttributeDefinition {
+func DeletedByEQ(v string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldEQ(FieldDeletedBy, v))
 }
 
 // DeletedByNEQ applies the NEQ predicate on the "deleted_by" field.
-func DeletedByNEQ(v int) predicate.AttributeDefinition {
+func DeletedByNEQ(v string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldNEQ(FieldDeletedBy, v))
 }
 
 // DeletedByIn applies the In predicate on the "deleted_by" field.
-func DeletedByIn(vs ...int) predicate.AttributeDefinition {
+func DeletedByIn(vs ...string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldIn(FieldDeletedBy, vs...))
 }
 
 // DeletedByNotIn applies the NotIn predicate on the "deleted_by" field.
-func DeletedByNotIn(vs ...int) predicate.AttributeDefinition {
+func DeletedByNotIn(vs ...string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldNotIn(FieldDeletedBy, vs...))
 }
 
 // DeletedByGT applies the GT predicate on the "deleted_by" field.
-func DeletedByGT(v int) predicate.AttributeDefinition {
+func DeletedByGT(v string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldGT(FieldDeletedBy, v))
 }
 
 // DeletedByGTE applies the GTE predicate on the "deleted_by" field.
-func DeletedByGTE(v int) predicate.AttributeDefinition {
+func DeletedByGTE(v string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldGTE(FieldDeletedBy, v))
 }
 
 // DeletedByLT applies the LT predicate on the "deleted_by" field.
-func DeletedByLT(v int) predicate.AttributeDefinition {
+func DeletedByLT(v string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldLT(FieldDeletedBy, v))
 }
 
 // DeletedByLTE applies the LTE predicate on the "deleted_by" field.
-func DeletedByLTE(v int) predicate.AttributeDefinition {
+func DeletedByLTE(v string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldLTE(FieldDeletedBy, v))
+}
+
+// DeletedByContains applies the Contains predicate on the "deleted_by" field.
+func DeletedByContains(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldContains(FieldDeletedBy, v))
+}
+
+// DeletedByHasPrefix applies the HasPrefix predicate on the "deleted_by" field.
+func DeletedByHasPrefix(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldHasPrefix(FieldDeletedBy, v))
+}
+
+// DeletedByHasSuffix applies the HasSuffix predicate on the "deleted_by" field.
+func DeletedByHasSuffix(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldHasSuffix(FieldDeletedBy, v))
 }
 
 // DeletedByIsNil applies the IsNil predicate on the "deleted_by" field.
@@ -270,134 +341,149 @@ func DeletedByNotNil() predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldNotNull(FieldDeletedBy))
 }
 
-// KeyEQ applies the EQ predicate on the "key" field.
-func KeyEQ(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldEQ(FieldKey, v))
+// DeletedByEqualFold applies the EqualFold predicate on the "deleted_by" field.
+func DeletedByEqualFold(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEqualFold(FieldDeletedBy, v))
 }
 
-// KeyNEQ applies the NEQ predicate on the "key" field.
-func KeyNEQ(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldNEQ(FieldKey, v))
+// DeletedByContainsFold applies the ContainsFold predicate on the "deleted_by" field.
+func DeletedByContainsFold(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldContainsFold(FieldDeletedBy, v))
 }
 
-// KeyIn applies the In predicate on the "key" field.
-func KeyIn(vs ...string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldIn(FieldKey, vs...))
+// KindEQ applies the EQ predicate on the "kind" field.
+func KindEQ(v Kind) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldKind, v))
 }
 
-// KeyNotIn applies the NotIn predicate on the "key" field.
-func KeyNotIn(vs ...string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldNotIn(FieldKey, vs...))
+// KindNEQ applies the NEQ predicate on the "kind" field.
+func KindNEQ(v Kind) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNEQ(FieldKind, v))
 }
 
-// KeyGT applies the GT predicate on the "key" field.
-func KeyGT(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldGT(FieldKey, v))
+// KindIn applies the In predicate on the "kind" field.
+func KindIn(vs ...Kind) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldIn(FieldKind, vs...))
 }
 
-// KeyGTE applies the GTE predicate on the "key" field.
-func KeyGTE(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldGTE(FieldKey, v))
+// KindNotIn applies the NotIn predicate on the "kind" field.
+func KindNotIn(vs ...Kind) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNotIn(FieldKind, vs...))
 }
 
-// KeyLT applies the LT predicate on the "key" field.
-func KeyLT(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldLT(FieldKey, v))
+// RequiredEQ applies the EQ predicate on the "required" field.
+func RequiredEQ(v bool) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldRequired, v))
 }
 
-// KeyLTE applies the LTE predicate on the "key" field.
-func KeyLTE(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldLTE(FieldKey, v))
+// RequiredNEQ applies the NEQ predicate on the "required" field.
+func RequiredNEQ(v bool) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNEQ(FieldRequired, v))
 }
 
-// KeyContains applies the Contains predicate on the "key" field.
-func KeyContains(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldContains(FieldKey, v))
+// StatusIDEQ applies the EQ predicate on the "status_id" field.
+func StatusIDEQ(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldStatusID, v))
 }
 
-// KeyHasPrefix applies the HasPrefix predicate on the "key" field.
-func KeyHasPrefix(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldHasPrefix(FieldKey, v))
+// StatusIDNEQ applies the NEQ predicate on the "status_id" field.
+func StatusIDNEQ(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNEQ(FieldStatusID, v))
 }
 
-// KeyHasSuffix applies the HasSuffix predicate on the "key" field.
-func KeyHasSuffix(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldHasSuffix(FieldKey, v))
+// StatusIDIn applies the In predicate on the "status_id" field.
+func StatusIDIn(vs ...int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldIn(FieldStatusID, vs...))
 }
 
-// KeyEqualFold applies the EqualFold predicate on the "key" field.
-func KeyEqualFold(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldEqualFold(FieldKey, v))
-}
-
-// KeyContainsFold applies the ContainsFold predicate on the "key" field.
-func KeyContainsFold(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldContainsFold(FieldKey, v))
+// StatusIDNotIn applies the NotIn predicate on the "status_id" field.
+func StatusIDNotIn(vs ...int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNotIn(FieldStatusID, vs...))
 }
 
 // DataTypeEQ applies the EQ predicate on the "data_type" field.
-func DataTypeEQ(v string) predicate.AttributeDefinition {
+func DataTypeEQ(v DataType) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldEQ(FieldDataType, v))
 }
 
 // DataTypeNEQ applies the NEQ predicate on the "data_type" field.
-func DataTypeNEQ(v string) predicate.AttributeDefinition {
+func DataTypeNEQ(v DataType) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldNEQ(FieldDataType, v))
 }
 
 // DataTypeIn applies the In predicate on the "data_type" field.
-func DataTypeIn(vs ...string) predicate.AttributeDefinition {
+func DataTypeIn(vs ...DataType) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldIn(FieldDataType, vs...))
 }
 
 // DataTypeNotIn applies the NotIn predicate on the "data_type" field.
-func DataTypeNotIn(vs ...string) predicate.AttributeDefinition {
+func DataTypeNotIn(vs ...DataType) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldNotIn(FieldDataType, vs...))
 }
 
-// DataTypeGT applies the GT predicate on the "data_type" field.
-func DataTypeGT(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldGT(FieldDataType, v))
+// LabelEQ applies the EQ predicate on the "label" field.
+func LabelEQ(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldLabel, v))
 }
 
-// DataTypeGTE applies the GTE predicate on the "data_type" field.
-func DataTypeGTE(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldGTE(FieldDataType, v))
+// LabelNEQ applies the NEQ predicate on the "label" field.
+func LabelNEQ(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNEQ(FieldLabel, v))
 }
 
-// DataTypeLT applies the LT predicate on the "data_type" field.
-func DataTypeLT(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldLT(FieldDataType, v))
+// LabelIn applies the In predicate on the "label" field.
+func LabelIn(vs ...string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldIn(FieldLabel, vs...))
 }
 
-// DataTypeLTE applies the LTE predicate on the "data_type" field.
-func DataTypeLTE(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldLTE(FieldDataType, v))
+// LabelNotIn applies the NotIn predicate on the "label" field.
+func LabelNotIn(vs ...string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNotIn(FieldLabel, vs...))
 }
 
-// DataTypeContains applies the Contains predicate on the "data_type" field.
-func DataTypeContains(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldContains(FieldDataType, v))
+// LabelGT applies the GT predicate on the "label" field.
+func LabelGT(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldGT(FieldLabel, v))
 }
 
-// DataTypeHasPrefix applies the HasPrefix predicate on the "data_type" field.
-func DataTypeHasPrefix(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldHasPrefix(FieldDataType, v))
+// LabelGTE applies the GTE predicate on the "label" field.
+func LabelGTE(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldGTE(FieldLabel, v))
 }
 
-// DataTypeHasSuffix applies the HasSuffix predicate on the "data_type" field.
-func DataTypeHasSuffix(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldHasSuffix(FieldDataType, v))
+// LabelLT applies the LT predicate on the "label" field.
+func LabelLT(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldLT(FieldLabel, v))
 }
 
-// DataTypeEqualFold applies the EqualFold predicate on the "data_type" field.
-func DataTypeEqualFold(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldEqualFold(FieldDataType, v))
+// LabelLTE applies the LTE predicate on the "label" field.
+func LabelLTE(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldLTE(FieldLabel, v))
 }
 
-// DataTypeContainsFold applies the ContainsFold predicate on the "data_type" field.
-func DataTypeContainsFold(v string) predicate.AttributeDefinition {
-	return predicate.AttributeDefinition(sql.FieldContainsFold(FieldDataType, v))
+// LabelContains applies the Contains predicate on the "label" field.
+func LabelContains(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldContains(FieldLabel, v))
+}
+
+// LabelHasPrefix applies the HasPrefix predicate on the "label" field.
+func LabelHasPrefix(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldHasPrefix(FieldLabel, v))
+}
+
+// LabelHasSuffix applies the HasSuffix predicate on the "label" field.
+func LabelHasSuffix(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldHasSuffix(FieldLabel, v))
+}
+
+// LabelEqualFold applies the EqualFold predicate on the "label" field.
+func LabelEqualFold(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEqualFold(FieldLabel, v))
+}
+
+// LabelContainsFold applies the ContainsFold predicate on the "label" field.
+func LabelContainsFold(v string) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldContainsFold(FieldLabel, v))
 }
 
 // DescriptionEQ applies the EQ predicate on the "description" field.
@@ -473,6 +559,99 @@ func DescriptionEqualFold(v string) predicate.AttributeDefinition {
 // DescriptionContainsFold applies the ContainsFold predicate on the "description" field.
 func DescriptionContainsFold(v string) predicate.AttributeDefinition {
 	return predicate.AttributeDefinition(sql.FieldContainsFold(FieldDescription, v))
+}
+
+// VisibilityEQ applies the EQ predicate on the "visibility" field.
+func VisibilityEQ(v Visibility) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldVisibility, v))
+}
+
+// VisibilityNEQ applies the NEQ predicate on the "visibility" field.
+func VisibilityNEQ(v Visibility) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNEQ(FieldVisibility, v))
+}
+
+// VisibilityIn applies the In predicate on the "visibility" field.
+func VisibilityIn(vs ...Visibility) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldIn(FieldVisibility, vs...))
+}
+
+// VisibilityNotIn applies the NotIn predicate on the "visibility" field.
+func VisibilityNotIn(vs ...Visibility) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNotIn(FieldVisibility, vs...))
+}
+
+// UserEditableEQ applies the EQ predicate on the "user_editable" field.
+func UserEditableEQ(v bool) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldUserEditable, v))
+}
+
+// UserEditableNEQ applies the NEQ predicate on the "user_editable" field.
+func UserEditableNEQ(v bool) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNEQ(FieldUserEditable, v))
+}
+
+// DisplayOrderEQ applies the EQ predicate on the "display_order" field.
+func DisplayOrderEQ(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldEQ(FieldDisplayOrder, v))
+}
+
+// DisplayOrderNEQ applies the NEQ predicate on the "display_order" field.
+func DisplayOrderNEQ(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNEQ(FieldDisplayOrder, v))
+}
+
+// DisplayOrderIn applies the In predicate on the "display_order" field.
+func DisplayOrderIn(vs ...int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldIn(FieldDisplayOrder, vs...))
+}
+
+// DisplayOrderNotIn applies the NotIn predicate on the "display_order" field.
+func DisplayOrderNotIn(vs ...int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldNotIn(FieldDisplayOrder, vs...))
+}
+
+// DisplayOrderGT applies the GT predicate on the "display_order" field.
+func DisplayOrderGT(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldGT(FieldDisplayOrder, v))
+}
+
+// DisplayOrderGTE applies the GTE predicate on the "display_order" field.
+func DisplayOrderGTE(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldGTE(FieldDisplayOrder, v))
+}
+
+// DisplayOrderLT applies the LT predicate on the "display_order" field.
+func DisplayOrderLT(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldLT(FieldDisplayOrder, v))
+}
+
+// DisplayOrderLTE applies the LTE predicate on the "display_order" field.
+func DisplayOrderLTE(v int) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(sql.FieldLTE(FieldDisplayOrder, v))
+}
+
+// HasStatus applies the HasEdge predicate on the "status" edge.
+func HasStatus() predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, StatusTable, StatusColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasStatusWith applies the HasEdge predicate on the "status" edge with a given conditions (other predicates).
+func HasStatusWith(preds ...predicate.Status) predicate.AttributeDefinition {
+	return predicate.AttributeDefinition(func(s *sql.Selector) {
+		step := newStatusStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // HasValues applies the HasEdge predicate on the "values" edge.

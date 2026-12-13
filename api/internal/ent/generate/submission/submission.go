@@ -9,6 +9,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 )
 
 const (
@@ -20,6 +21,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
 	// FieldDeletedBy holds the string denoting the deleted_by field in the database.
@@ -28,22 +31,26 @@ const (
 	FieldProblemID = "problem_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
+	// FieldContestProblemID holds the string denoting the contest_problem_id field in the database.
+	FieldContestProblemID = "contest_problem_id"
+	// FieldContestScoringPolicyVersion holds the string denoting the contest_scoring_policy_version field in the database.
+	FieldContestScoringPolicyVersion = "contest_scoring_policy_version"
+	// FieldContestElapsedMs holds the string denoting the contest_elapsed_ms field in the database.
+	FieldContestElapsedMs = "contest_elapsed_ms"
+	// FieldContestSubmissionSequence holds the string denoting the contest_submission_sequence field in the database.
+	FieldContestSubmissionSequence = "contest_submission_sequence"
 	// FieldLanguage holds the string denoting the language field in the database.
 	FieldLanguage = "language"
+	// FieldRuntimeKey holds the string denoting the runtime_key field in the database.
+	FieldRuntimeKey = "runtime_key"
 	// FieldSourceCode holds the string denoting the source_code field in the database.
 	FieldSourceCode = "source_code"
-	// FieldStatus holds the string denoting the status field in the database.
-	FieldStatus = "status"
-	// FieldPassedCount holds the string denoting the passed_count field in the database.
-	FieldPassedCount = "passed_count"
-	// FieldTotalCount holds the string denoting the total_count field in the database.
-	FieldTotalCount = "total_count"
-	// FieldTimeMs holds the string denoting the time_ms field in the database.
-	FieldTimeMs = "time_ms"
-	// FieldMemoryKB holds the string denoting the memory_kb field in the database.
-	FieldMemoryKB = "memory_kb"
-	// FieldErrorMessage holds the string denoting the error_message field in the database.
-	FieldErrorMessage = "error_message"
+	// FieldIdempotencyKey holds the string denoting the idempotency_key field in the database.
+	FieldIdempotencyKey = "idempotency_key"
+	// FieldRequestHash holds the string denoting the request_hash field in the database.
+	FieldRequestHash = "request_hash"
+	// FieldOriginCid holds the string denoting the origin_cid field in the database.
+	FieldOriginCid = "origin_cid"
 	// FieldContestID holds the string denoting the contest_id field in the database.
 	FieldContestID = "contest_id"
 	// EdgeProblem holds the string denoting the problem edge name in mutations.
@@ -52,6 +59,8 @@ const (
 	EdgeUser = "user"
 	// EdgeContest holds the string denoting the contest edge name in mutations.
 	EdgeContest = "contest"
+	// EdgeRuns holds the string denoting the runs edge name in mutations.
+	EdgeRuns = "runs"
 	// Table holds the table name of the submission in the database.
 	Table = "submissions"
 	// ProblemTable is the table that holds the problem relation/edge.
@@ -75,6 +84,13 @@ const (
 	ContestInverseTable = "contests"
 	// ContestColumn is the table column denoting the contest relation/edge.
 	ContestColumn = "contest_id"
+	// RunsTable is the table that holds the runs relation/edge.
+	RunsTable = "submission_runs"
+	// RunsInverseTable is the table name for the SubmissionRun entity.
+	// It exists in this package in order to avoid circular dependency with the "submissionrun" package.
+	RunsInverseTable = "submission_runs"
+	// RunsColumn is the table column denoting the runs relation/edge.
+	RunsColumn = "submission_id"
 )
 
 // Columns holds all SQL columns for submission fields.
@@ -82,18 +98,21 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldVersion,
 	FieldDeletedAt,
 	FieldDeletedBy,
 	FieldProblemID,
 	FieldUserID,
+	FieldContestProblemID,
+	FieldContestScoringPolicyVersion,
+	FieldContestElapsedMs,
+	FieldContestSubmissionSequence,
 	FieldLanguage,
+	FieldRuntimeKey,
 	FieldSourceCode,
-	FieldStatus,
-	FieldPassedCount,
-	FieldTotalCount,
-	FieldTimeMs,
-	FieldMemoryKB,
-	FieldErrorMessage,
+	FieldIdempotencyKey,
+	FieldRequestHash,
+	FieldOriginCid,
 	FieldContestID,
 }
 
@@ -113,7 +132,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
-	Hooks        [1]ent.Hook
+	Hooks        [2]ent.Hook
 	Interceptors [1]ent.Interceptor
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
@@ -121,12 +140,28 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
+	// ContestScoringPolicyVersionValidator is a validator for the "contest_scoring_policy_version" field. It is called by the builders before save.
+	ContestScoringPolicyVersionValidator func(int64) error
+	// ContestElapsedMsValidator is a validator for the "contest_elapsed_ms" field. It is called by the builders before save.
+	ContestElapsedMsValidator func(int64) error
+	// ContestSubmissionSequenceValidator is a validator for the "contest_submission_sequence" field. It is called by the builders before save.
+	ContestSubmissionSequenceValidator func(int64) error
+	// RuntimeKeyValidator is a validator for the "runtime_key" field. It is called by the builders before save.
+	RuntimeKeyValidator func(string) error
 	// SourceCodeValidator is a validator for the "source_code" field. It is called by the builders before save.
 	SourceCodeValidator func(string) error
-	// DefaultPassedCount holds the default value on creation for the "passed_count" field.
-	DefaultPassedCount int
-	// DefaultTotalCount holds the default value on creation for the "total_count" field.
-	DefaultTotalCount int
+	// IdempotencyKeyValidator is a validator for the "idempotency_key" field. It is called by the builders before save.
+	IdempotencyKeyValidator func(string) error
+	// RequestHashValidator is a validator for the "request_hash" field. It is called by the builders before save.
+	RequestHashValidator func([]byte) error
+	// OriginCidValidator is a validator for the "origin_cid" field. It is called by the builders before save.
+	OriginCidValidator func(string) error
+	// DefaultID holds the default value on creation for the "id" field.
+	DefaultID func() uuid.UUID
 )
 
 // Language defines the type for the "language" enum field.
@@ -154,38 +189,6 @@ func LanguageValidator(l Language) error {
 	}
 }
 
-// Status defines the type for the "status" enum field.
-type Status string
-
-// StatusPending is the default value of the Status enum.
-const DefaultStatus = StatusPending
-
-// Status values.
-const (
-	StatusPending             Status = "pending"
-	StatusJudging             Status = "judging"
-	StatusAccepted            Status = "accepted"
-	StatusWrongAnswer         Status = "wrong_answer"
-	StatusTimeLimitExceeded   Status = "time_limit_exceeded"
-	StatusMemoryLimitExceeded Status = "memory_limit_exceeded"
-	StatusRuntimeError        Status = "runtime_error"
-	StatusCompileError        Status = "compile_error"
-)
-
-func (s Status) String() string {
-	return string(s)
-}
-
-// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
-func StatusValidator(s Status) error {
-	switch s {
-	case StatusPending, StatusJudging, StatusAccepted, StatusWrongAnswer, StatusTimeLimitExceeded, StatusMemoryLimitExceeded, StatusRuntimeError, StatusCompileError:
-		return nil
-	default:
-		return fmt.Errorf("submission: invalid enum value for status field: %q", s)
-	}
-}
-
 // OrderOption defines the ordering options for the Submission queries.
 type OrderOption func(*sql.Selector)
 
@@ -202,6 +205,11 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByDeletedAt orders the results by the deleted_at field.
@@ -224,9 +232,34 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
 }
 
+// ByContestProblemID orders the results by the contest_problem_id field.
+func ByContestProblemID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContestProblemID, opts...).ToFunc()
+}
+
+// ByContestScoringPolicyVersion orders the results by the contest_scoring_policy_version field.
+func ByContestScoringPolicyVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContestScoringPolicyVersion, opts...).ToFunc()
+}
+
+// ByContestElapsedMs orders the results by the contest_elapsed_ms field.
+func ByContestElapsedMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContestElapsedMs, opts...).ToFunc()
+}
+
+// ByContestSubmissionSequence orders the results by the contest_submission_sequence field.
+func ByContestSubmissionSequence(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContestSubmissionSequence, opts...).ToFunc()
+}
+
 // ByLanguage orders the results by the language field.
 func ByLanguage(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLanguage, opts...).ToFunc()
+}
+
+// ByRuntimeKey orders the results by the runtime_key field.
+func ByRuntimeKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRuntimeKey, opts...).ToFunc()
 }
 
 // BySourceCode orders the results by the source_code field.
@@ -234,34 +267,14 @@ func BySourceCode(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSourceCode, opts...).ToFunc()
 }
 
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+// ByIdempotencyKey orders the results by the idempotency_key field.
+func ByIdempotencyKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldIdempotencyKey, opts...).ToFunc()
 }
 
-// ByPassedCount orders the results by the passed_count field.
-func ByPassedCount(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPassedCount, opts...).ToFunc()
-}
-
-// ByTotalCount orders the results by the total_count field.
-func ByTotalCount(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTotalCount, opts...).ToFunc()
-}
-
-// ByTimeMs orders the results by the time_ms field.
-func ByTimeMs(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTimeMs, opts...).ToFunc()
-}
-
-// ByMemoryKB orders the results by the memory_kb field.
-func ByMemoryKB(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldMemoryKB, opts...).ToFunc()
-}
-
-// ByErrorMessage orders the results by the error_message field.
-func ByErrorMessage(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldErrorMessage, opts...).ToFunc()
+// ByOriginCid orders the results by the origin_cid field.
+func ByOriginCid(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOriginCid, opts...).ToFunc()
 }
 
 // ByContestID orders the results by the contest_id field.
@@ -289,6 +302,20 @@ func ByContestField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newContestStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// ByRunsCount orders the results by runs count.
+func ByRunsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newRunsStep(), opts...)
+	}
+}
+
+// ByRuns orders the results by runs terms.
+func ByRuns(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRunsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newProblemStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -308,5 +335,12 @@ func newContestStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ContestInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, ContestTable, ContestColumn),
+	)
+}
+func newRunsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(RunsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, RunsTable, RunsColumn),
 	)
 }

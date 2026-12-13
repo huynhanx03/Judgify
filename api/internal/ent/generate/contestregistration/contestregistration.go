@@ -3,8 +3,13 @@
 package contestregistration
 
 import (
+	"fmt"
+	"time"
+
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 )
 
 const (
@@ -12,16 +17,45 @@ const (
 	Label = "contest_registration"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldCreatedAt holds the string denoting the created_at field in the database.
+	FieldCreatedAt = "created_at"
+	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
+	FieldUpdatedAt = "updated_at"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldContestID holds the string denoting the contest_id field in the database.
 	FieldContestID = "contest_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
+	// FieldStatusID holds the string denoting the status_id field in the database.
+	FieldStatusID = "status_id"
+	// FieldSource holds the string denoting the source field in the database.
+	FieldSource = "source"
+	// FieldOfficialSubmissionCount holds the string denoting the official_submission_count field in the database.
+	FieldOfficialSubmissionCount = "official_submission_count"
+	// FieldRegisteredAt holds the string denoting the registered_at field in the database.
+	FieldRegisteredAt = "registered_at"
+	// FieldWithdrawnAt holds the string denoting the withdrawn_at field in the database.
+	FieldWithdrawnAt = "withdrawn_at"
+	// FieldBannedAt holds the string denoting the banned_at field in the database.
+	FieldBannedAt = "banned_at"
+	// FieldReason holds the string denoting the reason field in the database.
+	FieldReason = "reason"
+	// EdgeStatusEntry holds the string denoting the status_entry edge name in mutations.
+	EdgeStatusEntry = "status_entry"
 	// EdgeContest holds the string denoting the contest edge name in mutations.
 	EdgeContest = "contest"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// Table holds the table name of the contestregistration in the database.
 	Table = "contest_registrations"
+	// StatusEntryTable is the table that holds the status_entry relation/edge.
+	StatusEntryTable = "contest_registrations"
+	// StatusEntryInverseTable is the table name for the Status entity.
+	// It exists in this package in order to avoid circular dependency with the "status" package.
+	StatusEntryInverseTable = "status"
+	// StatusEntryColumn is the table column denoting the status_entry relation/edge.
+	StatusEntryColumn = "status_id"
 	// ContestTable is the table that holds the contest relation/edge.
 	ContestTable = "contest_registrations"
 	// ContestInverseTable is the table name for the Contest entity.
@@ -41,8 +75,18 @@ const (
 // Columns holds all SQL columns for contestregistration fields.
 var Columns = []string{
 	FieldID,
+	FieldCreatedAt,
+	FieldUpdatedAt,
+	FieldVersion,
 	FieldContestID,
 	FieldUserID,
+	FieldStatusID,
+	FieldSource,
+	FieldOfficialSubmissionCount,
+	FieldRegisteredAt,
+	FieldWithdrawnAt,
+	FieldBannedAt,
+	FieldReason,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -55,12 +99,82 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
+var (
+	Hooks [1]ent.Hook
+	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
+	DefaultCreatedAt func() time.Time
+	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
+	DefaultUpdatedAt func() time.Time
+	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
+	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
+	// DefaultStatusID holds the default value on creation for the "status_id" field.
+	DefaultStatusID int
+	// StatusIDValidator is a validator for the "status_id" field. It is called by the builders before save.
+	StatusIDValidator func(int) error
+	// DefaultOfficialSubmissionCount holds the default value on creation for the "official_submission_count" field.
+	DefaultOfficialSubmissionCount int64
+	// OfficialSubmissionCountValidator is a validator for the "official_submission_count" field. It is called by the builders before save.
+	OfficialSubmissionCountValidator func(int64) error
+	// ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
+	ReasonValidator func(string) error
+	// DefaultID holds the default value on creation for the "id" field.
+	DefaultID func() uuid.UUID
+)
+
+// Source defines the type for the "source" enum field.
+type Source string
+
+// Source values.
+const (
+	SourceExplicit     Source = "explicit"
+	SourceImplicitOpen Source = "implicit_open"
+	SourceAdmin        Source = "admin"
+)
+
+func (s Source) String() string {
+	return string(s)
+}
+
+// SourceValidator is a validator for the "source" field enum values. It is called by the builders before save.
+func SourceValidator(s Source) error {
+	switch s {
+	case SourceExplicit, SourceImplicitOpen, SourceAdmin:
+		return nil
+	default:
+		return fmt.Errorf("contestregistration: invalid enum value for source field: %q", s)
+	}
+}
+
 // OrderOption defines the ordering options for the ContestRegistration queries.
 type OrderOption func(*sql.Selector)
 
 // ByID orders the results by the id field.
 func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
+}
+
+// ByCreatedAt orders the results by the created_at field.
+func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
+}
+
+// ByUpdatedAt orders the results by the updated_at field.
+func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
+}
+
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByContestID orders the results by the contest_id field.
@@ -71,6 +185,48 @@ func ByContestID(opts ...sql.OrderTermOption) OrderOption {
 // ByUserID orders the results by the user_id field.
 func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
+}
+
+// ByStatusID orders the results by the status_id field.
+func ByStatusID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatusID, opts...).ToFunc()
+}
+
+// BySource orders the results by the source field.
+func BySource(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSource, opts...).ToFunc()
+}
+
+// ByOfficialSubmissionCount orders the results by the official_submission_count field.
+func ByOfficialSubmissionCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOfficialSubmissionCount, opts...).ToFunc()
+}
+
+// ByRegisteredAt orders the results by the registered_at field.
+func ByRegisteredAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRegisteredAt, opts...).ToFunc()
+}
+
+// ByWithdrawnAt orders the results by the withdrawn_at field.
+func ByWithdrawnAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWithdrawnAt, opts...).ToFunc()
+}
+
+// ByBannedAt orders the results by the banned_at field.
+func ByBannedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBannedAt, opts...).ToFunc()
+}
+
+// ByReason orders the results by the reason field.
+func ByReason(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldReason, opts...).ToFunc()
+}
+
+// ByStatusEntryField orders the results by status_entry field.
+func ByStatusEntryField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newStatusEntryStep(), sql.OrderByField(field, opts...))
+	}
 }
 
 // ByContestField orders the results by contest field.
@@ -85,6 +241,13 @@ func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newUserStep(), sql.OrderByField(field, opts...))
 	}
+}
+func newStatusEntryStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(StatusEntryInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
+	)
 }
 func newContestStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(

@@ -12,33 +12,91 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/huynhanx03/judgify/internal/ent/generate/activatedjudgecapability"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
+	"github.com/huynhanx03/judgify/internal/ent/generate/auditlog"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationaction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationresource"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationstate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
+	"github.com/huynhanx03/judgify/internal/ent/generate/casbinrule"
+	"github.com/huynhanx03/judgify/internal/ent/generate/checkerprofile"
+	"github.com/huynhanx03/judgify/internal/ent/generate/commandreceipt"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contentrenderartifact"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contentrendersource"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestannouncement"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestclarification"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentcommand"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingresult"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
 	"github.com/huynhanx03/judgify/internal/ent/generate/conteststanding"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestuserrating"
 	"github.com/huynhanx03/judgify/internal/ent/generate/credential"
+	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationcatalogrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
+	"github.com/huynhanx03/judgify/internal/ent/generate/i18ntranslation"
+	"github.com/huynhanx03/judgify/internal/ent/generate/judgeworkercapability"
+	"github.com/huynhanx03/judgify/internal/ent/generate/judgeworkerinstance"
 	"github.com/huynhanx03/judgify/internal/ent/generate/level"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialcategory"
-	"github.com/huynhanx03/judgify/internal/ent/generate/permission"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialversion"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notification"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaign"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaigninteraction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignversion"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationinboxstate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationpreference"
+	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
+	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffer"
+	"github.com/huynhanx03/judgify/internal/ent/generate/operation"
+	"github.com/huynhanx03/judgify/internal/ent/generate/operationbatch"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationinvitation"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationmembership"
+	"github.com/huynhanx03/judgify/internal/ent/generate/outboxevent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemversion"
+	"github.com/huynhanx03/judgify/internal/ent/generate/progressionledgerentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rank"
+	"github.com/huynhanx03/judgify/internal/ent/generate/rankingentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rarity"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratinghistory"
-	"github.com/huynhanx03/judgify/internal/ent/generate/resource"
+	"github.com/huynhanx03/judgify/internal/ent/generate/ratingprojectiongeneration"
+	"github.com/huynhanx03/judgify/internal/ent/generate/ratingrunchain"
+	"github.com/huynhanx03/judgify/internal/ent/generate/ratingrunchainentry"
+	"github.com/huynhanx03/judgify/internal/ent/generate/ratingsequenceslot"
+	"github.com/huynhanx03/judgify/internal/ent/generate/ratingstate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/realtimeevent"
+	"github.com/huynhanx03/judgify/internal/ent/generate/rewardrulerevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/role"
+	"github.com/huynhanx03/judgify/internal/ent/generate/runtimeprofile"
+	"github.com/huynhanx03/judgify/internal/ent/generate/solverewardcursor"
+	"github.com/huynhanx03/judgify/internal/ent/generate/solverewardinbox"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissiontestresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcase"
 	"github.com/huynhanx03/judgify/internal/ent/generate/trait"
+	"github.com/huynhanx03/judgify/internal/ent/generate/traiteffectrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userattributevalue"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userdifficultystats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userelementexp"
-	"github.com/huynhanx03/judgify/internal/ent/generate/usersolvedproblem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/userproblemsolve"
+	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertagstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertrait"
@@ -102,36 +160,94 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			attributedefinition.Table: attributedefinition.ValidColumn,
-			contest.Table:             contest.ValidColumn,
-			contestregistration.Table: contestregistration.ValidColumn,
-			conteststanding.Table:     conteststanding.ValidColumn,
-			credential.Table:          credential.ValidColumn,
-			difficulty.Table:          difficulty.ValidColumn,
-			element.Table:             element.ValidColumn,
-			federatedidentity.Table:   federatedidentity.ValidColumn,
-			level.Table:               level.ValidColumn,
-			material.Table:            material.ValidColumn,
-			materialcategory.Table:    materialcategory.ValidColumn,
-			permission.Table:          permission.ValidColumn,
-			problem.Table:             problem.ValidColumn,
-			rank.Table:                rank.ValidColumn,
-			rarity.Table:              rarity.ValidColumn,
-			ratinghistory.Table:       ratinghistory.ValidColumn,
-			resource.Table:            resource.ValidColumn,
-			role.Table:                role.ValidColumn,
-			submission.Table:          submission.ValidColumn,
-			tag.Table:                 tag.ValidColumn,
-			testcase.Table:            testcase.ValidColumn,
-			trait.Table:               trait.ValidColumn,
-			user.Table:                user.ValidColumn,
-			userattributevalue.Table:  userattributevalue.ValidColumn,
-			userdifficultystats.Table: userdifficultystats.ValidColumn,
-			userelementexp.Table:      userelementexp.ValidColumn,
-			usersolvedproblem.Table:   usersolvedproblem.ValidColumn,
-			userstats.Table:           userstats.ValidColumn,
-			usertagstats.Table:        usertagstats.ValidColumn,
-			usertrait.Table:           usertrait.ValidColumn,
+			activatedjudgecapability.Table:        activatedjudgecapability.ValidColumn,
+			attributedefinition.Table:             attributedefinition.ValidColumn,
+			auditlog.Table:                        auditlog.ValidColumn,
+			authchallenge.Table:                   authchallenge.ValidColumn,
+			authrefreshtoken.Table:                authrefreshtoken.ValidColumn,
+			authsession.Table:                     authsession.ValidColumn,
+			authorizationaction.Table:             authorizationaction.ValidColumn,
+			authorizationresource.Table:           authorizationresource.ValidColumn,
+			authorizationstate.Table:              authorizationstate.ValidColumn,
+			casbinrule.Table:                      casbinrule.ValidColumn,
+			checkerprofile.Table:                  checkerprofile.ValidColumn,
+			commandreceipt.Table:                  commandreceipt.ValidColumn,
+			contentrenderartifact.Table:           contentrenderartifact.ValidColumn,
+			contentrendersource.Table:             contentrendersource.ValidColumn,
+			contest.Table:                         contest.ValidColumn,
+			contestannouncement.Table:             contestannouncement.ValidColumn,
+			contestclarification.Table:            contestclarification.ValidColumn,
+			contestcontentcommand.Table:           contestcontentcommand.ValidColumn,
+			contestcontentrevision.Table:          contestcontentrevision.ValidColumn,
+			contestproblem.Table:                  contestproblem.ValidColumn,
+			contestproblemresult.Table:            contestproblemresult.ValidColumn,
+			contestratingresult.Table:             contestratingresult.ValidColumn,
+			contestratingrun.Table:                contestratingrun.ValidColumn,
+			contestregistration.Table:             contestregistration.ValidColumn,
+			conteststanding.Table:                 conteststanding.ValidColumn,
+			contestuserrating.Table:               contestuserrating.ValidColumn,
+			credential.Table:                      credential.ValidColumn,
+			cultivationcatalogrevision.Table:      cultivationcatalogrevision.ValidColumn,
+			difficulty.Table:                      difficulty.ValidColumn,
+			element.Table:                         element.ValidColumn,
+			federatedidentity.Table:               federatedidentity.ValidColumn,
+			i18ntranslation.Table:                 i18ntranslation.ValidColumn,
+			judgeworkercapability.Table:           judgeworkercapability.ValidColumn,
+			judgeworkerinstance.Table:             judgeworkerinstance.ValidColumn,
+			level.Table:                           level.ValidColumn,
+			material.Table:                        material.ValidColumn,
+			materialstats.Table:                   materialstats.ValidColumn,
+			materialversion.Table:                 materialversion.ValidColumn,
+			notification.Table:                    notification.ValidColumn,
+			notificationcampaign.Table:            notificationcampaign.ValidColumn,
+			notificationcampaigninteraction.Table: notificationcampaigninteraction.ValidColumn,
+			notificationcampaignstats.Table:       notificationcampaignstats.ValidColumn,
+			notificationcampaignversion.Table:     notificationcampaignversion.ValidColumn,
+			notificationinboxstate.Table:          notificationinboxstate.ValidColumn,
+			notificationpreference.Table:          notificationpreference.ValidColumn,
+			oauthflow.Table:                       oauthflow.ValidColumn,
+			onboardingtraitoffer.Table:            onboardingtraitoffer.ValidColumn,
+			operation.Table:                       operation.ValidColumn,
+			operationbatch.Table:                  operationbatch.ValidColumn,
+			organization.Table:                    organization.ValidColumn,
+			organizationinvitation.Table:          organizationinvitation.ValidColumn,
+			organizationmembership.Table:          organizationmembership.ValidColumn,
+			outboxevent.Table:                     outboxevent.ValidColumn,
+			problem.Table:                         problem.ValidColumn,
+			problemstats.Table:                    problemstats.ValidColumn,
+			problemversion.Table:                  problemversion.ValidColumn,
+			progressionledgerentry.Table:          progressionledgerentry.ValidColumn,
+			rank.Table:                            rank.ValidColumn,
+			rankingentry.Table:                    rankingentry.ValidColumn,
+			rarity.Table:                          rarity.ValidColumn,
+			ratinghistory.Table:                   ratinghistory.ValidColumn,
+			ratingprojectiongeneration.Table:      ratingprojectiongeneration.ValidColumn,
+			ratingrunchain.Table:                  ratingrunchain.ValidColumn,
+			ratingrunchainentry.Table:             ratingrunchainentry.ValidColumn,
+			ratingsequenceslot.Table:              ratingsequenceslot.ValidColumn,
+			ratingstate.Table:                     ratingstate.ValidColumn,
+			realtimeevent.Table:                   realtimeevent.ValidColumn,
+			rewardrulerevision.Table:              rewardrulerevision.ValidColumn,
+			role.Table:                            role.ValidColumn,
+			runtimeprofile.Table:                  runtimeprofile.ValidColumn,
+			solverewardcursor.Table:               solverewardcursor.ValidColumn,
+			solverewardinbox.Table:                solverewardinbox.ValidColumn,
+			status.Table:                          status.ValidColumn,
+			submission.Table:                      submission.ValidColumn,
+			submissionrun.Table:                   submissionrun.ValidColumn,
+			submissiontestresult.Table:            submissiontestresult.ValidColumn,
+			tag.Table:                             tag.ValidColumn,
+			trait.Table:                           trait.ValidColumn,
+			traiteffectrevision.Table:             traiteffectrevision.ValidColumn,
+			user.Table:                            user.ValidColumn,
+			userattributevalue.Table:              userattributevalue.ValidColumn,
+			userdifficultystats.Table:             userdifficultystats.ValidColumn,
+			userelementexp.Table:                  userelementexp.ValidColumn,
+			userproblemsolve.Table:                userproblemsolve.ValidColumn,
+			userrecoverycontact.Table:             userrecoverycontact.ValidColumn,
+			userstats.Table:                       userstats.ValidColumn,
+			usertagstats.Table:                    usertagstats.ValidColumn,
+			usertrait.Table:                       usertrait.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

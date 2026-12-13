@@ -5,7 +5,7 @@
  * Form fields: name (required), min_rating (required), description (optional).
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,37 +15,47 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { TEXT } from "@/constants/text";
+import { ADMIN_TEXT } from "@/constants/admin-text";
 import type { RankResponse } from "@/types/cultivation";
+import {
+  CatalogLocalizationFields,
+  useCatalogLocalization,
+} from "@/modules/admin/dialogs/catalog-localization-fields";
+import type { CatalogTranslations } from "@/services/catalog-i18n.service";
+
+type RankCreateInput = {
+  name_key: string;
+  description_key?: string;
+  translations: CatalogTranslations;
+  min_rating: number;
+};
+
+type RankUpdateInput = { translations: CatalogTranslations; min_rating: number };
 
 interface RankDialogProps {
   open: boolean;
   editing: RankResponse | null;
-  onSave: (input: { name: string; min_rating: number; description?: string }) => Promise<void>;
+  onSave: (input: RankCreateInput | RankUpdateInput) => Promise<void>;
   onClose: () => void;
   isSaving: boolean;
 }
 
 export function RankDialog({ open, editing, onSave, onClose, isSaving }: RankDialogProps) {
-  const [name, setName] = useState("");
-  const [minRating, setMinRating] = useState(0);
-  const [description, setDescription] = useState("");
-
-  // Pre-fill form when editing
-  useEffect(() => {
-    if (editing) {
-      setName(editing.name);
-      setMinRating(editing.min_rating);
-      setDescription(editing.description ?? "");
-    } else {
-      setName("");
-      setMinRating(0);
-      setDescription("");
-    }
-  }, [editing, open]);
+  const [minRating, setMinRating] = useState(editing?.min_rating ?? 0);
+  const localization = useCatalogLocalization("cultivation", "rank", editing);
 
   function handleSubmit() {
-    if (!name.trim()) return;
-    onSave({ name: name.trim(), min_rating: minRating, description: description.trim() || undefined });
+    if (!localization.valid) return;
+    const translations = localization.draft.translations;
+    if (editing) void onSave({ min_rating: minRating, translations });
+    else void onSave({
+      min_rating: minRating,
+      name_key: localization.draft.nameKey,
+      ...(localization.draft.descriptionKey
+        ? { description_key: localization.draft.descriptionKey }
+        : {}),
+      translations,
+    });
   }
 
   return (
@@ -53,51 +63,38 @@ export function RankDialog({ open, editing, onSave, onClose, isSaving }: RankDia
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {editing ? TEXT.ADMIN.RANKS.DIALOG_EDIT_TITLE : TEXT.ADMIN.RANKS.DIALOG_CREATE_TITLE}
+            {editing ? ADMIN_TEXT.RANKS.DIALOG_EDIT_TITLE : ADMIN_TEXT.RANKS.DIALOG_CREATE_TITLE}
           </DialogTitle>
           <DialogDescription>
-            {editing ? TEXT.ADMIN.RANKS.DIALOG_EDIT_DESC : TEXT.ADMIN.RANKS.DIALOG_CREATE_DESC}
+            {editing ? ADMIN_TEXT.RANKS.DIALOG_EDIT_DESC : ADMIN_TEXT.RANKS.DIALOG_CREATE_DESC}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+          <CatalogLocalizationFields localization={localization} editing={Boolean(editing)} disabled={isSaving} />
           <div className="space-y-2">
-            <Label>{TEXT.ADMIN.FIELDS.NAME}</Label>
+            <Label htmlFor="rank-min-rating">{ADMIN_TEXT.FIELDS.MIN_RATING}</Label>
             <Input
-              placeholder="VD: Bạch Kim"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>{TEXT.ADMIN.FIELDS.MIN_RATING}</Label>
-            <Input
+              id="rank-min-rating"
               type="number"
               min={0}
               value={minRating}
               onChange={(e) => setMinRating(Number(e.target.value))}
             />
           </div>
-          <div className="space-y-2">
-            <Label>{TEXT.ADMIN.FIELDS.DESCRIPTION}</Label>
-            <Input
-              placeholder={TEXT.ADMIN.FIELDS.DESCRIPTION_PLACEHOLDER}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" className="cursor-pointer" onClick={onClose} disabled={isSaving}>
+          <Button type="button" variant="outline" className="cursor-pointer" onClick={onClose} disabled={isSaving}>
             {TEXT.COMMON.CANCEL}
           </Button>
           <Button
+            type="button"
             className="cursor-pointer"
-            disabled={!name.trim() || isSaving}
+            disabled={!localization.valid || isSaving}
             onClick={handleSubmit}
           >
-            {isSaving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {editing ? TEXT.COMMON.SAVE : TEXT.COMMON.CREATE}
           </Button>
         </DialogFooter>

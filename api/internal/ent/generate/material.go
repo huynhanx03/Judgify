@@ -9,9 +9,11 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialcategory"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -19,37 +21,39 @@ import (
 type Material struct {
 	config `json:"-"`
 	// ID of the ent.
-	ID int `json:"id,omitempty"`
+	ID uuid.UUID `json:"id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// DeletedAt holds the value of the "deleted_at" field.
-	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	// DeletedBy holds the value of the "deleted_by" field.
-	DeletedBy *int `json:"deleted_by,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
+	// TenantID holds the value of the "tenant_id" field.
+	TenantID uuid.UUID `json:"tenant_id,omitempty"`
+	// AuthorID holds the value of the "author_id" field.
+	AuthorID uuid.UUID `json:"author_id,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
 	// Content holds the value of the "content" field.
-	Content string `json:"content,omitempty"`
+	Content string `json:"-"`
 	// DifficultyID holds the value of the "difficulty_id" field.
-	DifficultyID int `json:"difficulty_id,omitempty"`
-	// AuthorID holds the value of the "author_id" field.
-	AuthorID int `json:"author_id,omitempty"`
-	// CategoryID holds the value of the "category_id" field.
-	CategoryID int `json:"category_id,omitempty"`
-	// Status holds the value of the "status" field.
-	Status material.Status `json:"status,omitempty"`
+	DifficultyID uuid.UUID `json:"difficulty_id,omitempty"`
+	// StatusID holds the value of the "status_id" field.
+	StatusID int `json:"status_id,omitempty"`
 	// Visibility holds the value of the "visibility" field.
 	Visibility material.Visibility `json:"visibility,omitempty"`
-	// Null = public, set = group-scoped (deferred until groups exist)
-	GroupID *int `json:"group_id,omitempty"`
-	// ViewCount holds the value of the "view_count" field.
-	ViewCount int `json:"view_count,omitempty"`
-	// Minutes, auto-calculated from content length
-	EstimatedReadTime int `json:"estimated_read_time,omitempty"`
+	// EstimatedReadMinutes holds the value of the "estimated_read_minutes" field.
+	EstimatedReadMinutes int `json:"estimated_read_minutes,omitempty"`
+	// RenderSourceID holds the value of the "render_source_id" field.
+	RenderSourceID uuid.UUID `json:"render_source_id,omitempty"`
+	// RenderSourceKind holds the value of the "render_source_kind" field.
+	RenderSourceKind material.RenderSourceKind `json:"render_source_kind,omitempty"`
+	// SourceChecksum holds the value of the "source_checksum" field.
+	SourceChecksum []byte `json:"source_checksum,omitempty"`
+	// RenderArtifactID holds the value of the "render_artifact_id" field.
+	RenderArtifactID uuid.UUID `json:"render_artifact_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the MaterialQuery when eager-loading is set.
 	Edges        MaterialEdges `json:"edges"`
@@ -58,28 +62,32 @@ type Material struct {
 
 // MaterialEdges holds the relations/edges for other nodes in the graph.
 type MaterialEdges struct {
-	// Category holds the value of the category edge.
-	Category *MaterialCategory `json:"category,omitempty"`
+	// StatusEntry holds the value of the status_entry edge.
+	StatusEntry *Status `json:"status_entry,omitempty"`
 	// Author holds the value of the author edge.
 	Author *User `json:"author,omitempty"`
 	// Difficulty holds the value of the difficulty edge.
 	Difficulty *Difficulty `json:"difficulty,omitempty"`
 	// Tags holds the value of the tags edge.
 	Tags []*Tag `json:"tags,omitempty"`
+	// Versions holds the value of the versions edge.
+	Versions []*MaterialVersion `json:"versions,omitempty"`
+	// Stats holds the value of the stats edge.
+	Stats *MaterialStats `json:"stats,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [6]bool
 }
 
-// CategoryOrErr returns the Category value or an error if the edge
+// StatusEntryOrErr returns the StatusEntry value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e MaterialEdges) CategoryOrErr() (*MaterialCategory, error) {
-	if e.Category != nil {
-		return e.Category, nil
+func (e MaterialEdges) StatusEntryOrErr() (*Status, error) {
+	if e.StatusEntry != nil {
+		return e.StatusEntry, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: materialcategory.Label}
+		return nil, &NotFoundError{label: status.Label}
 	}
-	return nil, &NotLoadedError{edge: "category"}
+	return nil, &NotLoadedError{edge: "status_entry"}
 }
 
 // AuthorOrErr returns the Author value or an error if the edge
@@ -113,17 +121,41 @@ func (e MaterialEdges) TagsOrErr() ([]*Tag, error) {
 	return nil, &NotLoadedError{edge: "tags"}
 }
 
+// VersionsOrErr returns the Versions value or an error if the edge
+// was not loaded in eager-loading.
+func (e MaterialEdges) VersionsOrErr() ([]*MaterialVersion, error) {
+	if e.loadedTypes[4] {
+		return e.Versions, nil
+	}
+	return nil, &NotLoadedError{edge: "versions"}
+}
+
+// StatsOrErr returns the Stats value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e MaterialEdges) StatsOrErr() (*MaterialStats, error) {
+	if e.Stats != nil {
+		return e.Stats, nil
+	} else if e.loadedTypes[5] {
+		return nil, &NotFoundError{label: materialstats.Label}
+	}
+	return nil, &NotLoadedError{edge: "stats"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Material) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case material.FieldID, material.FieldDeletedBy, material.FieldDifficultyID, material.FieldAuthorID, material.FieldCategoryID, material.FieldGroupID, material.FieldViewCount, material.FieldEstimatedReadTime:
+		case material.FieldSourceChecksum:
+			values[i] = new([]byte)
+		case material.FieldVersion, material.FieldStatusID, material.FieldEstimatedReadMinutes:
 			values[i] = new(sql.NullInt64)
-		case material.FieldTitle, material.FieldDescription, material.FieldContent, material.FieldStatus, material.FieldVisibility:
+		case material.FieldTitle, material.FieldDescription, material.FieldContent, material.FieldVisibility, material.FieldRenderSourceKind:
 			values[i] = new(sql.NullString)
-		case material.FieldCreatedAt, material.FieldUpdatedAt, material.FieldDeletedAt:
+		case material.FieldCreatedAt, material.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
+		case material.FieldID, material.FieldTenantID, material.FieldAuthorID, material.FieldDifficultyID, material.FieldRenderSourceID, material.FieldRenderArtifactID:
+			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -140,11 +172,11 @@ func (_m *Material) assignValues(columns []string, values []any) error {
 	for i := range columns {
 		switch columns[i] {
 		case material.FieldID:
-			value, ok := values[i].(*sql.NullInt64)
-			if !ok {
-				return fmt.Errorf("unexpected type %T for field id", value)
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field id", values[i])
+			} else if value != nil {
+				_m.ID = *value
 			}
-			_m.ID = int(value.Int64)
 		case material.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
@@ -157,19 +189,23 @@ func (_m *Material) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case material.FieldDeletedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
-			} else if value.Valid {
-				_m.DeletedAt = new(time.Time)
-				*_m.DeletedAt = value.Time
-			}
-		case material.FieldDeletedBy:
+		case material.FieldVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field deleted_by", values[i])
+				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
-				_m.DeletedBy = new(int)
-				*_m.DeletedBy = int(value.Int64)
+				_m.Version = value.Int64
+			}
+		case material.FieldTenantID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
+			} else if value != nil {
+				_m.TenantID = *value
+			}
+		case material.FieldAuthorID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field author_id", values[i])
+			} else if value != nil {
+				_m.AuthorID = *value
 			}
 		case material.FieldTitle:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -190,28 +226,16 @@ func (_m *Material) assignValues(columns []string, values []any) error {
 				_m.Content = value.String
 			}
 		case material.FieldDifficultyID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
+			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field difficulty_id", values[i])
-			} else if value.Valid {
-				_m.DifficultyID = int(value.Int64)
+			} else if value != nil {
+				_m.DifficultyID = *value
 			}
-		case material.FieldAuthorID:
+		case material.FieldStatusID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field author_id", values[i])
+				return fmt.Errorf("unexpected type %T for field status_id", values[i])
 			} else if value.Valid {
-				_m.AuthorID = int(value.Int64)
-			}
-		case material.FieldCategoryID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field category_id", values[i])
-			} else if value.Valid {
-				_m.CategoryID = int(value.Int64)
-			}
-		case material.FieldStatus:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field status", values[i])
-			} else if value.Valid {
-				_m.Status = material.Status(value.String)
+				_m.StatusID = int(value.Int64)
 			}
 		case material.FieldVisibility:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -219,24 +243,35 @@ func (_m *Material) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Visibility = material.Visibility(value.String)
 			}
-		case material.FieldGroupID:
+		case material.FieldEstimatedReadMinutes:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field group_id", values[i])
+				return fmt.Errorf("unexpected type %T for field estimated_read_minutes", values[i])
 			} else if value.Valid {
-				_m.GroupID = new(int)
-				*_m.GroupID = int(value.Int64)
+				_m.EstimatedReadMinutes = int(value.Int64)
 			}
-		case material.FieldViewCount:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field view_count", values[i])
-			} else if value.Valid {
-				_m.ViewCount = int(value.Int64)
+		case material.FieldRenderSourceID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field render_source_id", values[i])
+			} else if value != nil {
+				_m.RenderSourceID = *value
 			}
-		case material.FieldEstimatedReadTime:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field estimated_read_time", values[i])
+		case material.FieldRenderSourceKind:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field render_source_kind", values[i])
 			} else if value.Valid {
-				_m.EstimatedReadTime = int(value.Int64)
+				_m.RenderSourceKind = material.RenderSourceKind(value.String)
+			}
+		case material.FieldSourceChecksum:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field source_checksum", values[i])
+			} else if value != nil {
+				_m.SourceChecksum = *value
+			}
+		case material.FieldRenderArtifactID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field render_artifact_id", values[i])
+			} else if value != nil {
+				_m.RenderArtifactID = *value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -251,9 +286,9 @@ func (_m *Material) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryCategory queries the "category" edge of the Material entity.
-func (_m *Material) QueryCategory() *MaterialCategoryQuery {
-	return NewMaterialClient(_m.config).QueryCategory(_m)
+// QueryStatusEntry queries the "status_entry" edge of the Material entity.
+func (_m *Material) QueryStatusEntry() *StatusQuery {
+	return NewMaterialClient(_m.config).QueryStatusEntry(_m)
 }
 
 // QueryAuthor queries the "author" edge of the Material entity.
@@ -269,6 +304,16 @@ func (_m *Material) QueryDifficulty() *DifficultyQuery {
 // QueryTags queries the "tags" edge of the Material entity.
 func (_m *Material) QueryTags() *TagQuery {
 	return NewMaterialClient(_m.config).QueryTags(_m)
+}
+
+// QueryVersions queries the "versions" edge of the Material entity.
+func (_m *Material) QueryVersions() *MaterialVersionQuery {
+	return NewMaterialClient(_m.config).QueryVersions(_m)
+}
+
+// QueryStats queries the "stats" edge of the Material entity.
+func (_m *Material) QueryStats() *MaterialStatsQuery {
+	return NewMaterialClient(_m.config).QueryStats(_m)
 }
 
 // Update returns a builder for updating this Material.
@@ -300,15 +345,14 @@ func (_m *Material) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	if v := _m.DeletedAt; v != nil {
-		builder.WriteString("deleted_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
-	if v := _m.DeletedBy; v != nil {
-		builder.WriteString("deleted_by=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
+	builder.WriteString("tenant_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString(", ")
+	builder.WriteString("author_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AuthorID))
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)
@@ -316,44 +360,33 @@ func (_m *Material) String() string {
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
 	builder.WriteString(", ")
-	builder.WriteString("content=")
-	builder.WriteString(_m.Content)
+	builder.WriteString("content=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("difficulty_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DifficultyID))
 	builder.WriteString(", ")
-	builder.WriteString("author_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.AuthorID))
-	builder.WriteString(", ")
-	builder.WriteString("category_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.CategoryID))
-	builder.WriteString(", ")
-	builder.WriteString("status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString("status_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StatusID))
 	builder.WriteString(", ")
 	builder.WriteString("visibility=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Visibility))
 	builder.WriteString(", ")
-	if v := _m.GroupID; v != nil {
-		builder.WriteString("group_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
+	builder.WriteString("estimated_read_minutes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.EstimatedReadMinutes))
 	builder.WriteString(", ")
-	builder.WriteString("view_count=")
-	builder.WriteString(fmt.Sprintf("%v", _m.ViewCount))
+	builder.WriteString("render_source_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RenderSourceID))
 	builder.WriteString(", ")
-	builder.WriteString("estimated_read_time=")
-	builder.WriteString(fmt.Sprintf("%v", _m.EstimatedReadTime))
+	builder.WriteString("render_source_kind=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RenderSourceKind))
+	builder.WriteString(", ")
+	builder.WriteString("source_checksum=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SourceChecksum))
+	builder.WriteString(", ")
+	builder.WriteString("render_artifact_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RenderArtifactID))
 	builder.WriteByte(')')
 	return builder.String()
-}
-
-func (_m *Material) GetID() int {
-	return _m.ID
-}
-
-func (_m *Material) SetID(id int) {
-	_m.ID = id
 }
 
 // Materials is a parsable slice of Material.

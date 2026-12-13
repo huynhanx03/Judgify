@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
@@ -37,6 +38,27 @@ func (_u *ElementUpdate) SetUpdatedAt(v time.Time) *ElementUpdate {
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *ElementUpdate) SetVersion(v int64) *ElementUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ElementUpdate) SetNillableVersion(v *int64) *ElementUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ElementUpdate) AddVersion(v int64) *ElementUpdate {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *ElementUpdate) SetDeletedAt(v time.Time) *ElementUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -58,43 +80,22 @@ func (_u *ElementUpdate) ClearDeletedAt() *ElementUpdate {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (_u *ElementUpdate) SetDeletedBy(v int) *ElementUpdate {
-	_u.mutation.ResetDeletedBy()
+func (_u *ElementUpdate) SetDeletedBy(v string) *ElementUpdate {
 	_u.mutation.SetDeletedBy(v)
 	return _u
 }
 
 // SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *ElementUpdate) SetNillableDeletedBy(v *int) *ElementUpdate {
+func (_u *ElementUpdate) SetNillableDeletedBy(v *string) *ElementUpdate {
 	if v != nil {
 		_u.SetDeletedBy(*v)
 	}
 	return _u
 }
 
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *ElementUpdate) AddDeletedBy(v int) *ElementUpdate {
-	_u.mutation.AddDeletedBy(v)
-	return _u
-}
-
 // ClearDeletedBy clears the value of the "deleted_by" field.
 func (_u *ElementUpdate) ClearDeletedBy() *ElementUpdate {
 	_u.mutation.ClearDeletedBy()
-	return _u
-}
-
-// SetName sets the "name" field.
-func (_u *ElementUpdate) SetName(v string) *ElementUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *ElementUpdate) SetNillableName(v *string) *ElementUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
 	return _u
 }
 
@@ -112,35 +113,15 @@ func (_u *ElementUpdate) SetNillableCode(v *string) *ElementUpdate {
 	return _u
 }
 
-// SetDescription sets the "description" field.
-func (_u *ElementUpdate) SetDescription(v string) *ElementUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *ElementUpdate) SetNillableDescription(v *string) *ElementUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *ElementUpdate) ClearDescription() *ElementUpdate {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
-func (_u *ElementUpdate) AddTagIDs(ids ...int) *ElementUpdate {
+func (_u *ElementUpdate) AddTagIDs(ids ...uuid.UUID) *ElementUpdate {
 	_u.mutation.AddTagIDs(ids...)
 	return _u
 }
 
 // AddTags adds the "tags" edges to the Tag entity.
 func (_u *ElementUpdate) AddTags(v ...*Tag) *ElementUpdate {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
@@ -148,14 +129,14 @@ func (_u *ElementUpdate) AddTags(v ...*Tag) *ElementUpdate {
 }
 
 // AddUserElementExpIDs adds the "user_element_exps" edge to the UserElementExp entity by IDs.
-func (_u *ElementUpdate) AddUserElementExpIDs(ids ...int) *ElementUpdate {
+func (_u *ElementUpdate) AddUserElementExpIDs(ids ...uuid.UUID) *ElementUpdate {
 	_u.mutation.AddUserElementExpIDs(ids...)
 	return _u
 }
 
 // AddUserElementExps adds the "user_element_exps" edges to the UserElementExp entity.
 func (_u *ElementUpdate) AddUserElementExps(v ...*UserElementExp) *ElementUpdate {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
@@ -174,14 +155,14 @@ func (_u *ElementUpdate) ClearTags() *ElementUpdate {
 }
 
 // RemoveTagIDs removes the "tags" edge to Tag entities by IDs.
-func (_u *ElementUpdate) RemoveTagIDs(ids ...int) *ElementUpdate {
+func (_u *ElementUpdate) RemoveTagIDs(ids ...uuid.UUID) *ElementUpdate {
 	_u.mutation.RemoveTagIDs(ids...)
 	return _u
 }
 
 // RemoveTags removes "tags" edges to Tag entities.
 func (_u *ElementUpdate) RemoveTags(v ...*Tag) *ElementUpdate {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
@@ -195,14 +176,14 @@ func (_u *ElementUpdate) ClearUserElementExps() *ElementUpdate {
 }
 
 // RemoveUserElementExpIDs removes the "user_element_exps" edge to UserElementExp entities by IDs.
-func (_u *ElementUpdate) RemoveUserElementExpIDs(ids ...int) *ElementUpdate {
+func (_u *ElementUpdate) RemoveUserElementExpIDs(ids ...uuid.UUID) *ElementUpdate {
 	_u.mutation.RemoveUserElementExpIDs(ids...)
 	return _u
 }
 
 // RemoveUserElementExps removes "user_element_exps" edges to UserElementExp entities.
 func (_u *ElementUpdate) RemoveUserElementExps(v ...*UserElementExp) *ElementUpdate {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
@@ -253,19 +234,14 @@ func (_u *ElementUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ElementUpdate) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := element.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Element.name": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := element.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Element.version": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Code(); ok {
 		if err := element.CodeValidator(v); err != nil {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`generate: validator failed for field "Element.code": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := element.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Element.description": %w`, err)}
 		}
 	}
 	return nil
@@ -281,7 +257,7 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(element.Table, element.Columns, sqlgraph.NewFieldSpec(element.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(element.Table, element.Columns, sqlgraph.NewFieldSpec(element.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -292,6 +268,12 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(element.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(element.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(element.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(element.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -299,22 +281,13 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.ClearField(element.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(element.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(element.FieldDeletedBy, field.TypeInt, value)
+		_spec.SetField(element.FieldDeletedBy, field.TypeString, value)
 	}
 	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(element.FieldDeletedBy, field.TypeInt)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(element.FieldName, field.TypeString, value)
+		_spec.ClearField(element.FieldDeletedBy, field.TypeString)
 	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(element.FieldCode, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(element.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(element.FieldDescription, field.TypeString)
@@ -327,7 +300,7 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: element.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -340,7 +313,7 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: element.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -356,7 +329,7 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: element.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -372,7 +345,7 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: []string{element.UserElementExpsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -385,7 +358,7 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: []string{element.UserElementExpsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -401,7 +374,7 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: []string{element.UserElementExpsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -437,6 +410,27 @@ func (_u *ElementUpdateOne) SetUpdatedAt(v time.Time) *ElementUpdateOne {
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *ElementUpdateOne) SetVersion(v int64) *ElementUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ElementUpdateOne) SetNillableVersion(v *int64) *ElementUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ElementUpdateOne) AddVersion(v int64) *ElementUpdateOne {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *ElementUpdateOne) SetDeletedAt(v time.Time) *ElementUpdateOne {
 	_u.mutation.SetDeletedAt(v)
@@ -458,43 +452,22 @@ func (_u *ElementUpdateOne) ClearDeletedAt() *ElementUpdateOne {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (_u *ElementUpdateOne) SetDeletedBy(v int) *ElementUpdateOne {
-	_u.mutation.ResetDeletedBy()
+func (_u *ElementUpdateOne) SetDeletedBy(v string) *ElementUpdateOne {
 	_u.mutation.SetDeletedBy(v)
 	return _u
 }
 
 // SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *ElementUpdateOne) SetNillableDeletedBy(v *int) *ElementUpdateOne {
+func (_u *ElementUpdateOne) SetNillableDeletedBy(v *string) *ElementUpdateOne {
 	if v != nil {
 		_u.SetDeletedBy(*v)
 	}
 	return _u
 }
 
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *ElementUpdateOne) AddDeletedBy(v int) *ElementUpdateOne {
-	_u.mutation.AddDeletedBy(v)
-	return _u
-}
-
 // ClearDeletedBy clears the value of the "deleted_by" field.
 func (_u *ElementUpdateOne) ClearDeletedBy() *ElementUpdateOne {
 	_u.mutation.ClearDeletedBy()
-	return _u
-}
-
-// SetName sets the "name" field.
-func (_u *ElementUpdateOne) SetName(v string) *ElementUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *ElementUpdateOne) SetNillableName(v *string) *ElementUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
 	return _u
 }
 
@@ -512,35 +485,15 @@ func (_u *ElementUpdateOne) SetNillableCode(v *string) *ElementUpdateOne {
 	return _u
 }
 
-// SetDescription sets the "description" field.
-func (_u *ElementUpdateOne) SetDescription(v string) *ElementUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *ElementUpdateOne) SetNillableDescription(v *string) *ElementUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *ElementUpdateOne) ClearDescription() *ElementUpdateOne {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
-func (_u *ElementUpdateOne) AddTagIDs(ids ...int) *ElementUpdateOne {
+func (_u *ElementUpdateOne) AddTagIDs(ids ...uuid.UUID) *ElementUpdateOne {
 	_u.mutation.AddTagIDs(ids...)
 	return _u
 }
 
 // AddTags adds the "tags" edges to the Tag entity.
 func (_u *ElementUpdateOne) AddTags(v ...*Tag) *ElementUpdateOne {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
@@ -548,14 +501,14 @@ func (_u *ElementUpdateOne) AddTags(v ...*Tag) *ElementUpdateOne {
 }
 
 // AddUserElementExpIDs adds the "user_element_exps" edge to the UserElementExp entity by IDs.
-func (_u *ElementUpdateOne) AddUserElementExpIDs(ids ...int) *ElementUpdateOne {
+func (_u *ElementUpdateOne) AddUserElementExpIDs(ids ...uuid.UUID) *ElementUpdateOne {
 	_u.mutation.AddUserElementExpIDs(ids...)
 	return _u
 }
 
 // AddUserElementExps adds the "user_element_exps" edges to the UserElementExp entity.
 func (_u *ElementUpdateOne) AddUserElementExps(v ...*UserElementExp) *ElementUpdateOne {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
@@ -574,14 +527,14 @@ func (_u *ElementUpdateOne) ClearTags() *ElementUpdateOne {
 }
 
 // RemoveTagIDs removes the "tags" edge to Tag entities by IDs.
-func (_u *ElementUpdateOne) RemoveTagIDs(ids ...int) *ElementUpdateOne {
+func (_u *ElementUpdateOne) RemoveTagIDs(ids ...uuid.UUID) *ElementUpdateOne {
 	_u.mutation.RemoveTagIDs(ids...)
 	return _u
 }
 
 // RemoveTags removes "tags" edges to Tag entities.
 func (_u *ElementUpdateOne) RemoveTags(v ...*Tag) *ElementUpdateOne {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
@@ -595,14 +548,14 @@ func (_u *ElementUpdateOne) ClearUserElementExps() *ElementUpdateOne {
 }
 
 // RemoveUserElementExpIDs removes the "user_element_exps" edge to UserElementExp entities by IDs.
-func (_u *ElementUpdateOne) RemoveUserElementExpIDs(ids ...int) *ElementUpdateOne {
+func (_u *ElementUpdateOne) RemoveUserElementExpIDs(ids ...uuid.UUID) *ElementUpdateOne {
 	_u.mutation.RemoveUserElementExpIDs(ids...)
 	return _u
 }
 
 // RemoveUserElementExps removes "user_element_exps" edges to UserElementExp entities.
 func (_u *ElementUpdateOne) RemoveUserElementExps(v ...*UserElementExp) *ElementUpdateOne {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
@@ -666,19 +619,14 @@ func (_u *ElementUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ElementUpdateOne) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := element.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Element.name": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := element.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Element.version": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Code(); ok {
 		if err := element.CodeValidator(v); err != nil {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`generate: validator failed for field "Element.code": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := element.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Element.description": %w`, err)}
 		}
 	}
 	return nil
@@ -694,7 +642,7 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(element.Table, element.Columns, sqlgraph.NewFieldSpec(element.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(element.Table, element.Columns, sqlgraph.NewFieldSpec(element.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`generate: missing "Element.id" for update`)}
@@ -722,6 +670,12 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(element.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(element.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(element.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(element.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -729,22 +683,13 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 		_spec.ClearField(element.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(element.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(element.FieldDeletedBy, field.TypeInt, value)
+		_spec.SetField(element.FieldDeletedBy, field.TypeString, value)
 	}
 	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(element.FieldDeletedBy, field.TypeInt)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(element.FieldName, field.TypeString, value)
+		_spec.ClearField(element.FieldDeletedBy, field.TypeString)
 	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(element.FieldCode, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(element.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(element.FieldDescription, field.TypeString)
@@ -757,7 +702,7 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 			Columns: element.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -770,7 +715,7 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 			Columns: element.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -786,7 +731,7 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 			Columns: element.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -802,7 +747,7 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 			Columns: []string{element.UserElementExpsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -815,7 +760,7 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 			Columns: []string{element.UserElementExpsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -831,7 +776,7 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 			Columns: []string{element.UserElementExpsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(userelementexp.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

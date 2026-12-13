@@ -11,10 +11,13 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialcategory"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -39,50 +42,38 @@ func (_u *MaterialUpdate) SetUpdatedAt(v time.Time) *MaterialUpdate {
 	return _u
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (_u *MaterialUpdate) SetDeletedAt(v time.Time) *MaterialUpdate {
-	_u.mutation.SetDeletedAt(v)
+// SetVersion sets the "version" field.
+func (_u *MaterialUpdate) SetVersion(v int64) *MaterialUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
 	return _u
 }
 
-// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
-func (_u *MaterialUpdate) SetNillableDeletedAt(v *time.Time) *MaterialUpdate {
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *MaterialUpdate) SetNillableVersion(v *int64) *MaterialUpdate {
 	if v != nil {
-		_u.SetDeletedAt(*v)
+		_u.SetVersion(*v)
 	}
 	return _u
 }
 
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (_u *MaterialUpdate) ClearDeletedAt() *MaterialUpdate {
-	_u.mutation.ClearDeletedAt()
+// AddVersion adds value to the "version" field.
+func (_u *MaterialUpdate) AddVersion(v int64) *MaterialUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
-// SetDeletedBy sets the "deleted_by" field.
-func (_u *MaterialUpdate) SetDeletedBy(v int) *MaterialUpdate {
-	_u.mutation.ResetDeletedBy()
-	_u.mutation.SetDeletedBy(v)
+// SetAuthorID sets the "author_id" field.
+func (_u *MaterialUpdate) SetAuthorID(v uuid.UUID) *MaterialUpdate {
+	_u.mutation.SetAuthorID(v)
 	return _u
 }
 
-// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *MaterialUpdate) SetNillableDeletedBy(v *int) *MaterialUpdate {
+// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
+func (_u *MaterialUpdate) SetNillableAuthorID(v *uuid.UUID) *MaterialUpdate {
 	if v != nil {
-		_u.SetDeletedBy(*v)
+		_u.SetAuthorID(*v)
 	}
-	return _u
-}
-
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *MaterialUpdate) AddDeletedBy(v int) *MaterialUpdate {
-	_u.mutation.AddDeletedBy(v)
-	return _u
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (_u *MaterialUpdate) ClearDeletedBy() *MaterialUpdate {
-	_u.mutation.ClearDeletedBy()
 	return _u
 }
 
@@ -114,12 +105,6 @@ func (_u *MaterialUpdate) SetNillableDescription(v *string) *MaterialUpdate {
 	return _u
 }
 
-// ClearDescription clears the value of the "description" field.
-func (_u *MaterialUpdate) ClearDescription() *MaterialUpdate {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
 // SetContent sets the "content" field.
 func (_u *MaterialUpdate) SetContent(v string) *MaterialUpdate {
 	_u.mutation.SetContent(v)
@@ -134,64 +119,30 @@ func (_u *MaterialUpdate) SetNillableContent(v *string) *MaterialUpdate {
 	return _u
 }
 
-// ClearContent clears the value of the "content" field.
-func (_u *MaterialUpdate) ClearContent() *MaterialUpdate {
-	_u.mutation.ClearContent()
-	return _u
-}
-
 // SetDifficultyID sets the "difficulty_id" field.
-func (_u *MaterialUpdate) SetDifficultyID(v int) *MaterialUpdate {
+func (_u *MaterialUpdate) SetDifficultyID(v uuid.UUID) *MaterialUpdate {
 	_u.mutation.SetDifficultyID(v)
 	return _u
 }
 
 // SetNillableDifficultyID sets the "difficulty_id" field if the given value is not nil.
-func (_u *MaterialUpdate) SetNillableDifficultyID(v *int) *MaterialUpdate {
+func (_u *MaterialUpdate) SetNillableDifficultyID(v *uuid.UUID) *MaterialUpdate {
 	if v != nil {
 		_u.SetDifficultyID(*v)
 	}
 	return _u
 }
 
-// SetAuthorID sets the "author_id" field.
-func (_u *MaterialUpdate) SetAuthorID(v int) *MaterialUpdate {
-	_u.mutation.SetAuthorID(v)
+// SetStatusID sets the "status_id" field.
+func (_u *MaterialUpdate) SetStatusID(v int) *MaterialUpdate {
+	_u.mutation.SetStatusID(v)
 	return _u
 }
 
-// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
-func (_u *MaterialUpdate) SetNillableAuthorID(v *int) *MaterialUpdate {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_u *MaterialUpdate) SetNillableStatusID(v *int) *MaterialUpdate {
 	if v != nil {
-		_u.SetAuthorID(*v)
-	}
-	return _u
-}
-
-// SetCategoryID sets the "category_id" field.
-func (_u *MaterialUpdate) SetCategoryID(v int) *MaterialUpdate {
-	_u.mutation.SetCategoryID(v)
-	return _u
-}
-
-// SetNillableCategoryID sets the "category_id" field if the given value is not nil.
-func (_u *MaterialUpdate) SetNillableCategoryID(v *int) *MaterialUpdate {
-	if v != nil {
-		_u.SetCategoryID(*v)
-	}
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *MaterialUpdate) SetStatus(v material.Status) *MaterialUpdate {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *MaterialUpdate) SetNillableStatus(v *material.Status) *MaterialUpdate {
-	if v != nil {
-		_u.SetStatus(*v)
+		_u.SetStatusID(*v)
 	}
 	return _u
 }
@@ -210,78 +161,84 @@ func (_u *MaterialUpdate) SetNillableVisibility(v *material.Visibility) *Materia
 	return _u
 }
 
-// SetGroupID sets the "group_id" field.
-func (_u *MaterialUpdate) SetGroupID(v int) *MaterialUpdate {
-	_u.mutation.ResetGroupID()
-	_u.mutation.SetGroupID(v)
+// SetEstimatedReadMinutes sets the "estimated_read_minutes" field.
+func (_u *MaterialUpdate) SetEstimatedReadMinutes(v int) *MaterialUpdate {
+	_u.mutation.ResetEstimatedReadMinutes()
+	_u.mutation.SetEstimatedReadMinutes(v)
 	return _u
 }
 
-// SetNillableGroupID sets the "group_id" field if the given value is not nil.
-func (_u *MaterialUpdate) SetNillableGroupID(v *int) *MaterialUpdate {
+// SetNillableEstimatedReadMinutes sets the "estimated_read_minutes" field if the given value is not nil.
+func (_u *MaterialUpdate) SetNillableEstimatedReadMinutes(v *int) *MaterialUpdate {
 	if v != nil {
-		_u.SetGroupID(*v)
+		_u.SetEstimatedReadMinutes(*v)
 	}
 	return _u
 }
 
-// AddGroupID adds value to the "group_id" field.
-func (_u *MaterialUpdate) AddGroupID(v int) *MaterialUpdate {
-	_u.mutation.AddGroupID(v)
+// AddEstimatedReadMinutes adds value to the "estimated_read_minutes" field.
+func (_u *MaterialUpdate) AddEstimatedReadMinutes(v int) *MaterialUpdate {
+	_u.mutation.AddEstimatedReadMinutes(v)
 	return _u
 }
 
-// ClearGroupID clears the value of the "group_id" field.
-func (_u *MaterialUpdate) ClearGroupID() *MaterialUpdate {
-	_u.mutation.ClearGroupID()
+// SetRenderSourceID sets the "render_source_id" field.
+func (_u *MaterialUpdate) SetRenderSourceID(v uuid.UUID) *MaterialUpdate {
+	_u.mutation.SetRenderSourceID(v)
 	return _u
 }
 
-// SetViewCount sets the "view_count" field.
-func (_u *MaterialUpdate) SetViewCount(v int) *MaterialUpdate {
-	_u.mutation.ResetViewCount()
-	_u.mutation.SetViewCount(v)
-	return _u
-}
-
-// SetNillableViewCount sets the "view_count" field if the given value is not nil.
-func (_u *MaterialUpdate) SetNillableViewCount(v *int) *MaterialUpdate {
+// SetNillableRenderSourceID sets the "render_source_id" field if the given value is not nil.
+func (_u *MaterialUpdate) SetNillableRenderSourceID(v *uuid.UUID) *MaterialUpdate {
 	if v != nil {
-		_u.SetViewCount(*v)
+		_u.SetRenderSourceID(*v)
 	}
 	return _u
 }
 
-// AddViewCount adds value to the "view_count" field.
-func (_u *MaterialUpdate) AddViewCount(v int) *MaterialUpdate {
-	_u.mutation.AddViewCount(v)
+// SetRenderSourceKind sets the "render_source_kind" field.
+func (_u *MaterialUpdate) SetRenderSourceKind(v material.RenderSourceKind) *MaterialUpdate {
+	_u.mutation.SetRenderSourceKind(v)
 	return _u
 }
 
-// SetEstimatedReadTime sets the "estimated_read_time" field.
-func (_u *MaterialUpdate) SetEstimatedReadTime(v int) *MaterialUpdate {
-	_u.mutation.ResetEstimatedReadTime()
-	_u.mutation.SetEstimatedReadTime(v)
-	return _u
-}
-
-// SetNillableEstimatedReadTime sets the "estimated_read_time" field if the given value is not nil.
-func (_u *MaterialUpdate) SetNillableEstimatedReadTime(v *int) *MaterialUpdate {
+// SetNillableRenderSourceKind sets the "render_source_kind" field if the given value is not nil.
+func (_u *MaterialUpdate) SetNillableRenderSourceKind(v *material.RenderSourceKind) *MaterialUpdate {
 	if v != nil {
-		_u.SetEstimatedReadTime(*v)
+		_u.SetRenderSourceKind(*v)
 	}
 	return _u
 }
 
-// AddEstimatedReadTime adds value to the "estimated_read_time" field.
-func (_u *MaterialUpdate) AddEstimatedReadTime(v int) *MaterialUpdate {
-	_u.mutation.AddEstimatedReadTime(v)
+// SetSourceChecksum sets the "source_checksum" field.
+func (_u *MaterialUpdate) SetSourceChecksum(v []byte) *MaterialUpdate {
+	_u.mutation.SetSourceChecksum(v)
 	return _u
 }
 
-// SetCategory sets the "category" edge to the MaterialCategory entity.
-func (_u *MaterialUpdate) SetCategory(v *MaterialCategory) *MaterialUpdate {
-	return _u.SetCategoryID(v.ID)
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (_u *MaterialUpdate) SetRenderArtifactID(v uuid.UUID) *MaterialUpdate {
+	_u.mutation.SetRenderArtifactID(v)
+	return _u
+}
+
+// SetNillableRenderArtifactID sets the "render_artifact_id" field if the given value is not nil.
+func (_u *MaterialUpdate) SetNillableRenderArtifactID(v *uuid.UUID) *MaterialUpdate {
+	if v != nil {
+		_u.SetRenderArtifactID(*v)
+	}
+	return _u
+}
+
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_u *MaterialUpdate) SetStatusEntryID(id int) *MaterialUpdate {
+	_u.mutation.SetStatusEntryID(id)
+	return _u
+}
+
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_u *MaterialUpdate) SetStatusEntry(v *Status) *MaterialUpdate {
+	return _u.SetStatusEntryID(v.ID)
 }
 
 // SetAuthor sets the "author" edge to the User entity.
@@ -295,18 +252,52 @@ func (_u *MaterialUpdate) SetDifficulty(v *Difficulty) *MaterialUpdate {
 }
 
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
-func (_u *MaterialUpdate) AddTagIDs(ids ...int) *MaterialUpdate {
+func (_u *MaterialUpdate) AddTagIDs(ids ...uuid.UUID) *MaterialUpdate {
 	_u.mutation.AddTagIDs(ids...)
 	return _u
 }
 
 // AddTags adds the "tags" edges to the Tag entity.
 func (_u *MaterialUpdate) AddTags(v ...*Tag) *MaterialUpdate {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
 	return _u.AddTagIDs(ids...)
+}
+
+// AddVersionIDs adds the "versions" edge to the MaterialVersion entity by IDs.
+func (_u *MaterialUpdate) AddVersionIDs(ids ...uuid.UUID) *MaterialUpdate {
+	_u.mutation.AddVersionIDs(ids...)
+	return _u
+}
+
+// AddVersions adds the "versions" edges to the MaterialVersion entity.
+func (_u *MaterialUpdate) AddVersions(v ...*MaterialVersion) *MaterialUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddVersionIDs(ids...)
+}
+
+// SetStatsID sets the "stats" edge to the MaterialStats entity by ID.
+func (_u *MaterialUpdate) SetStatsID(id uuid.UUID) *MaterialUpdate {
+	_u.mutation.SetStatsID(id)
+	return _u
+}
+
+// SetNillableStatsID sets the "stats" edge to the MaterialStats entity by ID if the given value is not nil.
+func (_u *MaterialUpdate) SetNillableStatsID(id *uuid.UUID) *MaterialUpdate {
+	if id != nil {
+		_u = _u.SetStatsID(*id)
+	}
+	return _u
+}
+
+// SetStats sets the "stats" edge to the MaterialStats entity.
+func (_u *MaterialUpdate) SetStats(v *MaterialStats) *MaterialUpdate {
+	return _u.SetStatsID(v.ID)
 }
 
 // Mutation returns the MaterialMutation object of the builder.
@@ -314,9 +305,9 @@ func (_u *MaterialUpdate) Mutation() *MaterialMutation {
 	return _u.mutation
 }
 
-// ClearCategory clears the "category" edge to the MaterialCategory entity.
-func (_u *MaterialUpdate) ClearCategory() *MaterialUpdate {
-	_u.mutation.ClearCategory()
+// ClearStatusEntry clears the "status_entry" edge to the Status entity.
+func (_u *MaterialUpdate) ClearStatusEntry() *MaterialUpdate {
+	_u.mutation.ClearStatusEntry()
 	return _u
 }
 
@@ -339,18 +330,45 @@ func (_u *MaterialUpdate) ClearTags() *MaterialUpdate {
 }
 
 // RemoveTagIDs removes the "tags" edge to Tag entities by IDs.
-func (_u *MaterialUpdate) RemoveTagIDs(ids ...int) *MaterialUpdate {
+func (_u *MaterialUpdate) RemoveTagIDs(ids ...uuid.UUID) *MaterialUpdate {
 	_u.mutation.RemoveTagIDs(ids...)
 	return _u
 }
 
 // RemoveTags removes "tags" edges to Tag entities.
 func (_u *MaterialUpdate) RemoveTags(v ...*Tag) *MaterialUpdate {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveTagIDs(ids...)
+}
+
+// ClearVersions clears all "versions" edges to the MaterialVersion entity.
+func (_u *MaterialUpdate) ClearVersions() *MaterialUpdate {
+	_u.mutation.ClearVersions()
+	return _u
+}
+
+// RemoveVersionIDs removes the "versions" edge to MaterialVersion entities by IDs.
+func (_u *MaterialUpdate) RemoveVersionIDs(ids ...uuid.UUID) *MaterialUpdate {
+	_u.mutation.RemoveVersionIDs(ids...)
+	return _u
+}
+
+// RemoveVersions removes "versions" edges to MaterialVersion entities.
+func (_u *MaterialUpdate) RemoveVersions(v ...*MaterialVersion) *MaterialUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveVersionIDs(ids...)
+}
+
+// ClearStats clears the "stats" edge to the MaterialStats entity.
+func (_u *MaterialUpdate) ClearStats() *MaterialUpdate {
+	_u.mutation.ClearStats()
+	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -397,6 +415,11 @@ func (_u *MaterialUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *MaterialUpdate) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := material.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Material.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := material.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`generate: validator failed for field "Material.title": %w`, err)}
@@ -407,9 +430,14 @@ func (_u *MaterialUpdate) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Material.description": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := material.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Material.status": %w`, err)}
+	if v, ok := _u.mutation.Content(); ok {
+		if err := material.ContentValidator(v); err != nil {
+			return &ValidationError{Name: "content", err: fmt.Errorf(`generate: validator failed for field "Material.content": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.StatusID(); ok {
+		if err := material.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "Material.status_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Visibility(); ok {
@@ -417,18 +445,23 @@ func (_u *MaterialUpdate) check() error {
 			return &ValidationError{Name: "visibility", err: fmt.Errorf(`generate: validator failed for field "Material.visibility": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.ViewCount(); ok {
-		if err := material.ViewCountValidator(v); err != nil {
-			return &ValidationError{Name: "view_count", err: fmt.Errorf(`generate: validator failed for field "Material.view_count": %w`, err)}
+	if v, ok := _u.mutation.EstimatedReadMinutes(); ok {
+		if err := material.EstimatedReadMinutesValidator(v); err != nil {
+			return &ValidationError{Name: "estimated_read_minutes", err: fmt.Errorf(`generate: validator failed for field "Material.estimated_read_minutes": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.EstimatedReadTime(); ok {
-		if err := material.EstimatedReadTimeValidator(v); err != nil {
-			return &ValidationError{Name: "estimated_read_time", err: fmt.Errorf(`generate: validator failed for field "Material.estimated_read_time": %w`, err)}
+	if v, ok := _u.mutation.RenderSourceKind(); ok {
+		if err := material.RenderSourceKindValidator(v); err != nil {
+			return &ValidationError{Name: "render_source_kind", err: fmt.Errorf(`generate: validator failed for field "Material.render_source_kind": %w`, err)}
 		}
 	}
-	if _u.mutation.CategoryCleared() && len(_u.mutation.CategoryIDs()) > 0 {
-		return errors.New(`generate: clearing a required unique edge "Material.category"`)
+	if v, ok := _u.mutation.SourceChecksum(); ok {
+		if err := material.SourceChecksumValidator(v); err != nil {
+			return &ValidationError{Name: "source_checksum", err: fmt.Errorf(`generate: validator failed for field "Material.source_checksum": %w`, err)}
+		}
+	}
+	if _u.mutation.StatusEntryCleared() && len(_u.mutation.StatusEntryIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "Material.status_entry"`)
 	}
 	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Material.author"`)
@@ -449,7 +482,7 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(material.Table, material.Columns, sqlgraph.NewFieldSpec(material.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(material.Table, material.Columns, sqlgraph.NewFieldSpec(material.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -460,20 +493,11 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(material.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.DeletedAt(); ok {
-		_spec.SetField(material.FieldDeletedAt, field.TypeTime, value)
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(material.FieldVersion, field.TypeInt64, value)
 	}
-	if _u.mutation.DeletedAtCleared() {
-		_spec.ClearField(material.FieldDeletedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(material.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(material.FieldDeletedBy, field.TypeInt, value)
-	}
-	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(material.FieldDeletedBy, field.TypeInt)
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(material.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(material.FieldTitle, field.TypeString, value)
@@ -481,64 +505,52 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(material.FieldDescription, field.TypeString, value)
 	}
-	if _u.mutation.DescriptionCleared() {
-		_spec.ClearField(material.FieldDescription, field.TypeString)
-	}
 	if value, ok := _u.mutation.Content(); ok {
 		_spec.SetField(material.FieldContent, field.TypeString, value)
-	}
-	if _u.mutation.ContentCleared() {
-		_spec.ClearField(material.FieldContent, field.TypeString)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(material.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Visibility(); ok {
 		_spec.SetField(material.FieldVisibility, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.GroupID(); ok {
-		_spec.SetField(material.FieldGroupID, field.TypeInt, value)
+	if value, ok := _u.mutation.EstimatedReadMinutes(); ok {
+		_spec.SetField(material.FieldEstimatedReadMinutes, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedGroupID(); ok {
-		_spec.AddField(material.FieldGroupID, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedEstimatedReadMinutes(); ok {
+		_spec.AddField(material.FieldEstimatedReadMinutes, field.TypeInt, value)
 	}
-	if _u.mutation.GroupIDCleared() {
-		_spec.ClearField(material.FieldGroupID, field.TypeInt)
+	if value, ok := _u.mutation.RenderSourceID(); ok {
+		_spec.SetField(material.FieldRenderSourceID, field.TypeUUID, value)
 	}
-	if value, ok := _u.mutation.ViewCount(); ok {
-		_spec.SetField(material.FieldViewCount, field.TypeInt, value)
+	if value, ok := _u.mutation.RenderSourceKind(); ok {
+		_spec.SetField(material.FieldRenderSourceKind, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.AddedViewCount(); ok {
-		_spec.AddField(material.FieldViewCount, field.TypeInt, value)
+	if value, ok := _u.mutation.SourceChecksum(); ok {
+		_spec.SetField(material.FieldSourceChecksum, field.TypeBytes, value)
 	}
-	if value, ok := _u.mutation.EstimatedReadTime(); ok {
-		_spec.SetField(material.FieldEstimatedReadTime, field.TypeInt, value)
+	if value, ok := _u.mutation.RenderArtifactID(); ok {
+		_spec.SetField(material.FieldRenderArtifactID, field.TypeUUID, value)
 	}
-	if value, ok := _u.mutation.AddedEstimatedReadTime(); ok {
-		_spec.AddField(material.FieldEstimatedReadTime, field.TypeInt, value)
-	}
-	if _u.mutation.CategoryCleared() {
+	if _u.mutation.StatusEntryCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: true,
-			Table:   material.CategoryTable,
-			Columns: []string{material.CategoryColumn},
+			Table:   material.StatusEntryTable,
+			Columns: []string{material.StatusEntryColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialcategory.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.CategoryIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.StatusEntryIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: true,
-			Table:   material.CategoryTable,
-			Columns: []string{material.CategoryColumn},
+			Table:   material.StatusEntryTable,
+			Columns: []string{material.StatusEntryColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialcategory.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -554,7 +566,7 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: []string{material.AuthorColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -567,7 +579,7 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: []string{material.AuthorColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -583,7 +595,7 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: []string{material.DifficultyColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -596,7 +608,7 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: []string{material.DifficultyColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -612,7 +624,7 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: material.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -625,7 +637,7 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: material.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -641,7 +653,81 @@ func (_u *MaterialUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Columns: material.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.VersionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   material.VersionsTable,
+			Columns: []string{material.VersionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialversion.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   material.VersionsTable,
+			Columns: []string{material.VersionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialversion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   material.VersionsTable,
+			Columns: []string{material.VersionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialversion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.StatsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   material.StatsTable,
+			Columns: []string{material.StatsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialstats.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.StatsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   material.StatsTable,
+			Columns: []string{material.StatsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialstats.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -677,50 +763,38 @@ func (_u *MaterialUpdateOne) SetUpdatedAt(v time.Time) *MaterialUpdateOne {
 	return _u
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (_u *MaterialUpdateOne) SetDeletedAt(v time.Time) *MaterialUpdateOne {
-	_u.mutation.SetDeletedAt(v)
+// SetVersion sets the "version" field.
+func (_u *MaterialUpdateOne) SetVersion(v int64) *MaterialUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
 	return _u
 }
 
-// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
-func (_u *MaterialUpdateOne) SetNillableDeletedAt(v *time.Time) *MaterialUpdateOne {
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *MaterialUpdateOne) SetNillableVersion(v *int64) *MaterialUpdateOne {
 	if v != nil {
-		_u.SetDeletedAt(*v)
+		_u.SetVersion(*v)
 	}
 	return _u
 }
 
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (_u *MaterialUpdateOne) ClearDeletedAt() *MaterialUpdateOne {
-	_u.mutation.ClearDeletedAt()
+// AddVersion adds value to the "version" field.
+func (_u *MaterialUpdateOne) AddVersion(v int64) *MaterialUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
-// SetDeletedBy sets the "deleted_by" field.
-func (_u *MaterialUpdateOne) SetDeletedBy(v int) *MaterialUpdateOne {
-	_u.mutation.ResetDeletedBy()
-	_u.mutation.SetDeletedBy(v)
+// SetAuthorID sets the "author_id" field.
+func (_u *MaterialUpdateOne) SetAuthorID(v uuid.UUID) *MaterialUpdateOne {
+	_u.mutation.SetAuthorID(v)
 	return _u
 }
 
-// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *MaterialUpdateOne) SetNillableDeletedBy(v *int) *MaterialUpdateOne {
+// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
+func (_u *MaterialUpdateOne) SetNillableAuthorID(v *uuid.UUID) *MaterialUpdateOne {
 	if v != nil {
-		_u.SetDeletedBy(*v)
+		_u.SetAuthorID(*v)
 	}
-	return _u
-}
-
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *MaterialUpdateOne) AddDeletedBy(v int) *MaterialUpdateOne {
-	_u.mutation.AddDeletedBy(v)
-	return _u
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (_u *MaterialUpdateOne) ClearDeletedBy() *MaterialUpdateOne {
-	_u.mutation.ClearDeletedBy()
 	return _u
 }
 
@@ -752,12 +826,6 @@ func (_u *MaterialUpdateOne) SetNillableDescription(v *string) *MaterialUpdateOn
 	return _u
 }
 
-// ClearDescription clears the value of the "description" field.
-func (_u *MaterialUpdateOne) ClearDescription() *MaterialUpdateOne {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
 // SetContent sets the "content" field.
 func (_u *MaterialUpdateOne) SetContent(v string) *MaterialUpdateOne {
 	_u.mutation.SetContent(v)
@@ -772,64 +840,30 @@ func (_u *MaterialUpdateOne) SetNillableContent(v *string) *MaterialUpdateOne {
 	return _u
 }
 
-// ClearContent clears the value of the "content" field.
-func (_u *MaterialUpdateOne) ClearContent() *MaterialUpdateOne {
-	_u.mutation.ClearContent()
-	return _u
-}
-
 // SetDifficultyID sets the "difficulty_id" field.
-func (_u *MaterialUpdateOne) SetDifficultyID(v int) *MaterialUpdateOne {
+func (_u *MaterialUpdateOne) SetDifficultyID(v uuid.UUID) *MaterialUpdateOne {
 	_u.mutation.SetDifficultyID(v)
 	return _u
 }
 
 // SetNillableDifficultyID sets the "difficulty_id" field if the given value is not nil.
-func (_u *MaterialUpdateOne) SetNillableDifficultyID(v *int) *MaterialUpdateOne {
+func (_u *MaterialUpdateOne) SetNillableDifficultyID(v *uuid.UUID) *MaterialUpdateOne {
 	if v != nil {
 		_u.SetDifficultyID(*v)
 	}
 	return _u
 }
 
-// SetAuthorID sets the "author_id" field.
-func (_u *MaterialUpdateOne) SetAuthorID(v int) *MaterialUpdateOne {
-	_u.mutation.SetAuthorID(v)
+// SetStatusID sets the "status_id" field.
+func (_u *MaterialUpdateOne) SetStatusID(v int) *MaterialUpdateOne {
+	_u.mutation.SetStatusID(v)
 	return _u
 }
 
-// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
-func (_u *MaterialUpdateOne) SetNillableAuthorID(v *int) *MaterialUpdateOne {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_u *MaterialUpdateOne) SetNillableStatusID(v *int) *MaterialUpdateOne {
 	if v != nil {
-		_u.SetAuthorID(*v)
-	}
-	return _u
-}
-
-// SetCategoryID sets the "category_id" field.
-func (_u *MaterialUpdateOne) SetCategoryID(v int) *MaterialUpdateOne {
-	_u.mutation.SetCategoryID(v)
-	return _u
-}
-
-// SetNillableCategoryID sets the "category_id" field if the given value is not nil.
-func (_u *MaterialUpdateOne) SetNillableCategoryID(v *int) *MaterialUpdateOne {
-	if v != nil {
-		_u.SetCategoryID(*v)
-	}
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *MaterialUpdateOne) SetStatus(v material.Status) *MaterialUpdateOne {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *MaterialUpdateOne) SetNillableStatus(v *material.Status) *MaterialUpdateOne {
-	if v != nil {
-		_u.SetStatus(*v)
+		_u.SetStatusID(*v)
 	}
 	return _u
 }
@@ -848,78 +882,84 @@ func (_u *MaterialUpdateOne) SetNillableVisibility(v *material.Visibility) *Mate
 	return _u
 }
 
-// SetGroupID sets the "group_id" field.
-func (_u *MaterialUpdateOne) SetGroupID(v int) *MaterialUpdateOne {
-	_u.mutation.ResetGroupID()
-	_u.mutation.SetGroupID(v)
+// SetEstimatedReadMinutes sets the "estimated_read_minutes" field.
+func (_u *MaterialUpdateOne) SetEstimatedReadMinutes(v int) *MaterialUpdateOne {
+	_u.mutation.ResetEstimatedReadMinutes()
+	_u.mutation.SetEstimatedReadMinutes(v)
 	return _u
 }
 
-// SetNillableGroupID sets the "group_id" field if the given value is not nil.
-func (_u *MaterialUpdateOne) SetNillableGroupID(v *int) *MaterialUpdateOne {
+// SetNillableEstimatedReadMinutes sets the "estimated_read_minutes" field if the given value is not nil.
+func (_u *MaterialUpdateOne) SetNillableEstimatedReadMinutes(v *int) *MaterialUpdateOne {
 	if v != nil {
-		_u.SetGroupID(*v)
+		_u.SetEstimatedReadMinutes(*v)
 	}
 	return _u
 }
 
-// AddGroupID adds value to the "group_id" field.
-func (_u *MaterialUpdateOne) AddGroupID(v int) *MaterialUpdateOne {
-	_u.mutation.AddGroupID(v)
+// AddEstimatedReadMinutes adds value to the "estimated_read_minutes" field.
+func (_u *MaterialUpdateOne) AddEstimatedReadMinutes(v int) *MaterialUpdateOne {
+	_u.mutation.AddEstimatedReadMinutes(v)
 	return _u
 }
 
-// ClearGroupID clears the value of the "group_id" field.
-func (_u *MaterialUpdateOne) ClearGroupID() *MaterialUpdateOne {
-	_u.mutation.ClearGroupID()
+// SetRenderSourceID sets the "render_source_id" field.
+func (_u *MaterialUpdateOne) SetRenderSourceID(v uuid.UUID) *MaterialUpdateOne {
+	_u.mutation.SetRenderSourceID(v)
 	return _u
 }
 
-// SetViewCount sets the "view_count" field.
-func (_u *MaterialUpdateOne) SetViewCount(v int) *MaterialUpdateOne {
-	_u.mutation.ResetViewCount()
-	_u.mutation.SetViewCount(v)
-	return _u
-}
-
-// SetNillableViewCount sets the "view_count" field if the given value is not nil.
-func (_u *MaterialUpdateOne) SetNillableViewCount(v *int) *MaterialUpdateOne {
+// SetNillableRenderSourceID sets the "render_source_id" field if the given value is not nil.
+func (_u *MaterialUpdateOne) SetNillableRenderSourceID(v *uuid.UUID) *MaterialUpdateOne {
 	if v != nil {
-		_u.SetViewCount(*v)
+		_u.SetRenderSourceID(*v)
 	}
 	return _u
 }
 
-// AddViewCount adds value to the "view_count" field.
-func (_u *MaterialUpdateOne) AddViewCount(v int) *MaterialUpdateOne {
-	_u.mutation.AddViewCount(v)
+// SetRenderSourceKind sets the "render_source_kind" field.
+func (_u *MaterialUpdateOne) SetRenderSourceKind(v material.RenderSourceKind) *MaterialUpdateOne {
+	_u.mutation.SetRenderSourceKind(v)
 	return _u
 }
 
-// SetEstimatedReadTime sets the "estimated_read_time" field.
-func (_u *MaterialUpdateOne) SetEstimatedReadTime(v int) *MaterialUpdateOne {
-	_u.mutation.ResetEstimatedReadTime()
-	_u.mutation.SetEstimatedReadTime(v)
-	return _u
-}
-
-// SetNillableEstimatedReadTime sets the "estimated_read_time" field if the given value is not nil.
-func (_u *MaterialUpdateOne) SetNillableEstimatedReadTime(v *int) *MaterialUpdateOne {
+// SetNillableRenderSourceKind sets the "render_source_kind" field if the given value is not nil.
+func (_u *MaterialUpdateOne) SetNillableRenderSourceKind(v *material.RenderSourceKind) *MaterialUpdateOne {
 	if v != nil {
-		_u.SetEstimatedReadTime(*v)
+		_u.SetRenderSourceKind(*v)
 	}
 	return _u
 }
 
-// AddEstimatedReadTime adds value to the "estimated_read_time" field.
-func (_u *MaterialUpdateOne) AddEstimatedReadTime(v int) *MaterialUpdateOne {
-	_u.mutation.AddEstimatedReadTime(v)
+// SetSourceChecksum sets the "source_checksum" field.
+func (_u *MaterialUpdateOne) SetSourceChecksum(v []byte) *MaterialUpdateOne {
+	_u.mutation.SetSourceChecksum(v)
 	return _u
 }
 
-// SetCategory sets the "category" edge to the MaterialCategory entity.
-func (_u *MaterialUpdateOne) SetCategory(v *MaterialCategory) *MaterialUpdateOne {
-	return _u.SetCategoryID(v.ID)
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (_u *MaterialUpdateOne) SetRenderArtifactID(v uuid.UUID) *MaterialUpdateOne {
+	_u.mutation.SetRenderArtifactID(v)
+	return _u
+}
+
+// SetNillableRenderArtifactID sets the "render_artifact_id" field if the given value is not nil.
+func (_u *MaterialUpdateOne) SetNillableRenderArtifactID(v *uuid.UUID) *MaterialUpdateOne {
+	if v != nil {
+		_u.SetRenderArtifactID(*v)
+	}
+	return _u
+}
+
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_u *MaterialUpdateOne) SetStatusEntryID(id int) *MaterialUpdateOne {
+	_u.mutation.SetStatusEntryID(id)
+	return _u
+}
+
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_u *MaterialUpdateOne) SetStatusEntry(v *Status) *MaterialUpdateOne {
+	return _u.SetStatusEntryID(v.ID)
 }
 
 // SetAuthor sets the "author" edge to the User entity.
@@ -933,18 +973,52 @@ func (_u *MaterialUpdateOne) SetDifficulty(v *Difficulty) *MaterialUpdateOne {
 }
 
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
-func (_u *MaterialUpdateOne) AddTagIDs(ids ...int) *MaterialUpdateOne {
+func (_u *MaterialUpdateOne) AddTagIDs(ids ...uuid.UUID) *MaterialUpdateOne {
 	_u.mutation.AddTagIDs(ids...)
 	return _u
 }
 
 // AddTags adds the "tags" edges to the Tag entity.
 func (_u *MaterialUpdateOne) AddTags(v ...*Tag) *MaterialUpdateOne {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
 	return _u.AddTagIDs(ids...)
+}
+
+// AddVersionIDs adds the "versions" edge to the MaterialVersion entity by IDs.
+func (_u *MaterialUpdateOne) AddVersionIDs(ids ...uuid.UUID) *MaterialUpdateOne {
+	_u.mutation.AddVersionIDs(ids...)
+	return _u
+}
+
+// AddVersions adds the "versions" edges to the MaterialVersion entity.
+func (_u *MaterialUpdateOne) AddVersions(v ...*MaterialVersion) *MaterialUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddVersionIDs(ids...)
+}
+
+// SetStatsID sets the "stats" edge to the MaterialStats entity by ID.
+func (_u *MaterialUpdateOne) SetStatsID(id uuid.UUID) *MaterialUpdateOne {
+	_u.mutation.SetStatsID(id)
+	return _u
+}
+
+// SetNillableStatsID sets the "stats" edge to the MaterialStats entity by ID if the given value is not nil.
+func (_u *MaterialUpdateOne) SetNillableStatsID(id *uuid.UUID) *MaterialUpdateOne {
+	if id != nil {
+		_u = _u.SetStatsID(*id)
+	}
+	return _u
+}
+
+// SetStats sets the "stats" edge to the MaterialStats entity.
+func (_u *MaterialUpdateOne) SetStats(v *MaterialStats) *MaterialUpdateOne {
+	return _u.SetStatsID(v.ID)
 }
 
 // Mutation returns the MaterialMutation object of the builder.
@@ -952,9 +1026,9 @@ func (_u *MaterialUpdateOne) Mutation() *MaterialMutation {
 	return _u.mutation
 }
 
-// ClearCategory clears the "category" edge to the MaterialCategory entity.
-func (_u *MaterialUpdateOne) ClearCategory() *MaterialUpdateOne {
-	_u.mutation.ClearCategory()
+// ClearStatusEntry clears the "status_entry" edge to the Status entity.
+func (_u *MaterialUpdateOne) ClearStatusEntry() *MaterialUpdateOne {
+	_u.mutation.ClearStatusEntry()
 	return _u
 }
 
@@ -977,18 +1051,45 @@ func (_u *MaterialUpdateOne) ClearTags() *MaterialUpdateOne {
 }
 
 // RemoveTagIDs removes the "tags" edge to Tag entities by IDs.
-func (_u *MaterialUpdateOne) RemoveTagIDs(ids ...int) *MaterialUpdateOne {
+func (_u *MaterialUpdateOne) RemoveTagIDs(ids ...uuid.UUID) *MaterialUpdateOne {
 	_u.mutation.RemoveTagIDs(ids...)
 	return _u
 }
 
 // RemoveTags removes "tags" edges to Tag entities.
 func (_u *MaterialUpdateOne) RemoveTags(v ...*Tag) *MaterialUpdateOne {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveTagIDs(ids...)
+}
+
+// ClearVersions clears all "versions" edges to the MaterialVersion entity.
+func (_u *MaterialUpdateOne) ClearVersions() *MaterialUpdateOne {
+	_u.mutation.ClearVersions()
+	return _u
+}
+
+// RemoveVersionIDs removes the "versions" edge to MaterialVersion entities by IDs.
+func (_u *MaterialUpdateOne) RemoveVersionIDs(ids ...uuid.UUID) *MaterialUpdateOne {
+	_u.mutation.RemoveVersionIDs(ids...)
+	return _u
+}
+
+// RemoveVersions removes "versions" edges to MaterialVersion entities.
+func (_u *MaterialUpdateOne) RemoveVersions(v ...*MaterialVersion) *MaterialUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveVersionIDs(ids...)
+}
+
+// ClearStats clears the "stats" edge to the MaterialStats entity.
+func (_u *MaterialUpdateOne) ClearStats() *MaterialUpdateOne {
+	_u.mutation.ClearStats()
+	return _u
 }
 
 // Where appends a list predicates to the MaterialUpdate builder.
@@ -1048,6 +1149,11 @@ func (_u *MaterialUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *MaterialUpdateOne) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := material.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Material.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := material.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`generate: validator failed for field "Material.title": %w`, err)}
@@ -1058,9 +1164,14 @@ func (_u *MaterialUpdateOne) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Material.description": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := material.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Material.status": %w`, err)}
+	if v, ok := _u.mutation.Content(); ok {
+		if err := material.ContentValidator(v); err != nil {
+			return &ValidationError{Name: "content", err: fmt.Errorf(`generate: validator failed for field "Material.content": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.StatusID(); ok {
+		if err := material.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "Material.status_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Visibility(); ok {
@@ -1068,18 +1179,23 @@ func (_u *MaterialUpdateOne) check() error {
 			return &ValidationError{Name: "visibility", err: fmt.Errorf(`generate: validator failed for field "Material.visibility": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.ViewCount(); ok {
-		if err := material.ViewCountValidator(v); err != nil {
-			return &ValidationError{Name: "view_count", err: fmt.Errorf(`generate: validator failed for field "Material.view_count": %w`, err)}
+	if v, ok := _u.mutation.EstimatedReadMinutes(); ok {
+		if err := material.EstimatedReadMinutesValidator(v); err != nil {
+			return &ValidationError{Name: "estimated_read_minutes", err: fmt.Errorf(`generate: validator failed for field "Material.estimated_read_minutes": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.EstimatedReadTime(); ok {
-		if err := material.EstimatedReadTimeValidator(v); err != nil {
-			return &ValidationError{Name: "estimated_read_time", err: fmt.Errorf(`generate: validator failed for field "Material.estimated_read_time": %w`, err)}
+	if v, ok := _u.mutation.RenderSourceKind(); ok {
+		if err := material.RenderSourceKindValidator(v); err != nil {
+			return &ValidationError{Name: "render_source_kind", err: fmt.Errorf(`generate: validator failed for field "Material.render_source_kind": %w`, err)}
 		}
 	}
-	if _u.mutation.CategoryCleared() && len(_u.mutation.CategoryIDs()) > 0 {
-		return errors.New(`generate: clearing a required unique edge "Material.category"`)
+	if v, ok := _u.mutation.SourceChecksum(); ok {
+		if err := material.SourceChecksumValidator(v); err != nil {
+			return &ValidationError{Name: "source_checksum", err: fmt.Errorf(`generate: validator failed for field "Material.source_checksum": %w`, err)}
+		}
+	}
+	if _u.mutation.StatusEntryCleared() && len(_u.mutation.StatusEntryIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "Material.status_entry"`)
 	}
 	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Material.author"`)
@@ -1100,7 +1216,7 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(material.Table, material.Columns, sqlgraph.NewFieldSpec(material.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(material.Table, material.Columns, sqlgraph.NewFieldSpec(material.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`generate: missing "Material.id" for update`)}
@@ -1128,20 +1244,11 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(material.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.DeletedAt(); ok {
-		_spec.SetField(material.FieldDeletedAt, field.TypeTime, value)
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(material.FieldVersion, field.TypeInt64, value)
 	}
-	if _u.mutation.DeletedAtCleared() {
-		_spec.ClearField(material.FieldDeletedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(material.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(material.FieldDeletedBy, field.TypeInt, value)
-	}
-	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(material.FieldDeletedBy, field.TypeInt)
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(material.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(material.FieldTitle, field.TypeString, value)
@@ -1149,64 +1256,52 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(material.FieldDescription, field.TypeString, value)
 	}
-	if _u.mutation.DescriptionCleared() {
-		_spec.ClearField(material.FieldDescription, field.TypeString)
-	}
 	if value, ok := _u.mutation.Content(); ok {
 		_spec.SetField(material.FieldContent, field.TypeString, value)
-	}
-	if _u.mutation.ContentCleared() {
-		_spec.ClearField(material.FieldContent, field.TypeString)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(material.FieldStatus, field.TypeEnum, value)
 	}
 	if value, ok := _u.mutation.Visibility(); ok {
 		_spec.SetField(material.FieldVisibility, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.GroupID(); ok {
-		_spec.SetField(material.FieldGroupID, field.TypeInt, value)
+	if value, ok := _u.mutation.EstimatedReadMinutes(); ok {
+		_spec.SetField(material.FieldEstimatedReadMinutes, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedGroupID(); ok {
-		_spec.AddField(material.FieldGroupID, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedEstimatedReadMinutes(); ok {
+		_spec.AddField(material.FieldEstimatedReadMinutes, field.TypeInt, value)
 	}
-	if _u.mutation.GroupIDCleared() {
-		_spec.ClearField(material.FieldGroupID, field.TypeInt)
+	if value, ok := _u.mutation.RenderSourceID(); ok {
+		_spec.SetField(material.FieldRenderSourceID, field.TypeUUID, value)
 	}
-	if value, ok := _u.mutation.ViewCount(); ok {
-		_spec.SetField(material.FieldViewCount, field.TypeInt, value)
+	if value, ok := _u.mutation.RenderSourceKind(); ok {
+		_spec.SetField(material.FieldRenderSourceKind, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.AddedViewCount(); ok {
-		_spec.AddField(material.FieldViewCount, field.TypeInt, value)
+	if value, ok := _u.mutation.SourceChecksum(); ok {
+		_spec.SetField(material.FieldSourceChecksum, field.TypeBytes, value)
 	}
-	if value, ok := _u.mutation.EstimatedReadTime(); ok {
-		_spec.SetField(material.FieldEstimatedReadTime, field.TypeInt, value)
+	if value, ok := _u.mutation.RenderArtifactID(); ok {
+		_spec.SetField(material.FieldRenderArtifactID, field.TypeUUID, value)
 	}
-	if value, ok := _u.mutation.AddedEstimatedReadTime(); ok {
-		_spec.AddField(material.FieldEstimatedReadTime, field.TypeInt, value)
-	}
-	if _u.mutation.CategoryCleared() {
+	if _u.mutation.StatusEntryCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: true,
-			Table:   material.CategoryTable,
-			Columns: []string{material.CategoryColumn},
+			Table:   material.StatusEntryTable,
+			Columns: []string{material.StatusEntryColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialcategory.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.CategoryIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.StatusEntryIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: true,
-			Table:   material.CategoryTable,
-			Columns: []string{material.CategoryColumn},
+			Table:   material.StatusEntryTable,
+			Columns: []string{material.StatusEntryColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialcategory.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -1222,7 +1317,7 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 			Columns: []string{material.AuthorColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1235,7 +1330,7 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 			Columns: []string{material.AuthorColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1251,7 +1346,7 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 			Columns: []string{material.DifficultyColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1264,7 +1359,7 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 			Columns: []string{material.DifficultyColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1280,7 +1375,7 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 			Columns: material.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1293,7 +1388,7 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 			Columns: material.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1309,7 +1404,81 @@ func (_u *MaterialUpdateOne) sqlSave(ctx context.Context) (_node *Material, err 
 			Columns: material.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.VersionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   material.VersionsTable,
+			Columns: []string{material.VersionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialversion.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   material.VersionsTable,
+			Columns: []string{material.VersionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialversion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   material.VersionsTable,
+			Columns: []string{material.VersionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialversion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.StatsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   material.StatsTable,
+			Columns: []string{material.StatsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialstats.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.StatsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   material.StatsTable,
+			Columns: []string{material.StatsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(materialstats.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

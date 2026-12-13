@@ -9,6 +9,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 )
 
 const (
@@ -20,10 +21,12 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
-	FieldDeletedAt = "deleted_at"
-	// FieldDeletedBy holds the string denoting the deleted_by field in the database.
-	FieldDeletedBy = "deleted_by"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
+	// FieldTenantID holds the string denoting the tenant_id field in the database.
+	FieldTenantID = "tenant_id"
+	// FieldAuthorID holds the string denoting the author_id field in the database.
+	FieldAuthorID = "author_id"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldDescription holds the string denoting the description field in the database.
@@ -32,37 +35,41 @@ const (
 	FieldContent = "content"
 	// FieldDifficultyID holds the string denoting the difficulty_id field in the database.
 	FieldDifficultyID = "difficulty_id"
-	// FieldAuthorID holds the string denoting the author_id field in the database.
-	FieldAuthorID = "author_id"
-	// FieldCategoryID holds the string denoting the category_id field in the database.
-	FieldCategoryID = "category_id"
-	// FieldStatus holds the string denoting the status field in the database.
-	FieldStatus = "status"
+	// FieldStatusID holds the string denoting the status_id field in the database.
+	FieldStatusID = "status_id"
 	// FieldVisibility holds the string denoting the visibility field in the database.
 	FieldVisibility = "visibility"
-	// FieldGroupID holds the string denoting the group_id field in the database.
-	FieldGroupID = "group_id"
-	// FieldViewCount holds the string denoting the view_count field in the database.
-	FieldViewCount = "view_count"
-	// FieldEstimatedReadTime holds the string denoting the estimated_read_time field in the database.
-	FieldEstimatedReadTime = "estimated_read_time"
-	// EdgeCategory holds the string denoting the category edge name in mutations.
-	EdgeCategory = "category"
+	// FieldEstimatedReadMinutes holds the string denoting the estimated_read_minutes field in the database.
+	FieldEstimatedReadMinutes = "estimated_read_minutes"
+	// FieldRenderSourceID holds the string denoting the render_source_id field in the database.
+	FieldRenderSourceID = "render_source_id"
+	// FieldRenderSourceKind holds the string denoting the render_source_kind field in the database.
+	FieldRenderSourceKind = "render_source_kind"
+	// FieldSourceChecksum holds the string denoting the source_checksum field in the database.
+	FieldSourceChecksum = "source_checksum"
+	// FieldRenderArtifactID holds the string denoting the render_artifact_id field in the database.
+	FieldRenderArtifactID = "render_artifact_id"
+	// EdgeStatusEntry holds the string denoting the status_entry edge name in mutations.
+	EdgeStatusEntry = "status_entry"
 	// EdgeAuthor holds the string denoting the author edge name in mutations.
 	EdgeAuthor = "author"
 	// EdgeDifficulty holds the string denoting the difficulty edge name in mutations.
 	EdgeDifficulty = "difficulty"
 	// EdgeTags holds the string denoting the tags edge name in mutations.
 	EdgeTags = "tags"
+	// EdgeVersions holds the string denoting the versions edge name in mutations.
+	EdgeVersions = "versions"
+	// EdgeStats holds the string denoting the stats edge name in mutations.
+	EdgeStats = "stats"
 	// Table holds the table name of the material in the database.
 	Table = "materials"
-	// CategoryTable is the table that holds the category relation/edge.
-	CategoryTable = "materials"
-	// CategoryInverseTable is the table name for the MaterialCategory entity.
-	// It exists in this package in order to avoid circular dependency with the "materialcategory" package.
-	CategoryInverseTable = "material_categories"
-	// CategoryColumn is the table column denoting the category relation/edge.
-	CategoryColumn = "category_id"
+	// StatusEntryTable is the table that holds the status_entry relation/edge.
+	StatusEntryTable = "materials"
+	// StatusEntryInverseTable is the table name for the Status entity.
+	// It exists in this package in order to avoid circular dependency with the "status" package.
+	StatusEntryInverseTable = "status"
+	// StatusEntryColumn is the table column denoting the status_entry relation/edge.
+	StatusEntryColumn = "status_id"
 	// AuthorTable is the table that holds the author relation/edge.
 	AuthorTable = "materials"
 	// AuthorInverseTable is the table name for the User entity.
@@ -82,6 +89,20 @@ const (
 	// TagsInverseTable is the table name for the Tag entity.
 	// It exists in this package in order to avoid circular dependency with the "tag" package.
 	TagsInverseTable = "tags"
+	// VersionsTable is the table that holds the versions relation/edge.
+	VersionsTable = "material_versions"
+	// VersionsInverseTable is the table name for the MaterialVersion entity.
+	// It exists in this package in order to avoid circular dependency with the "materialversion" package.
+	VersionsInverseTable = "material_versions"
+	// VersionsColumn is the table column denoting the versions relation/edge.
+	VersionsColumn = "material_id"
+	// StatsTable is the table that holds the stats relation/edge.
+	StatsTable = "material_stats"
+	// StatsInverseTable is the table name for the MaterialStats entity.
+	// It exists in this package in order to avoid circular dependency with the "materialstats" package.
+	StatsInverseTable = "material_stats"
+	// StatsColumn is the table column denoting the stats relation/edge.
+	StatsColumn = "material_id"
 )
 
 // Columns holds all SQL columns for material fields.
@@ -89,19 +110,20 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-	FieldDeletedAt,
-	FieldDeletedBy,
+	FieldVersion,
+	FieldTenantID,
+	FieldAuthorID,
 	FieldTitle,
 	FieldDescription,
 	FieldContent,
 	FieldDifficultyID,
-	FieldAuthorID,
-	FieldCategoryID,
-	FieldStatus,
+	FieldStatusID,
 	FieldVisibility,
-	FieldGroupID,
-	FieldViewCount,
-	FieldEstimatedReadTime,
+	FieldEstimatedReadMinutes,
+	FieldRenderSourceID,
+	FieldRenderSourceKind,
+	FieldSourceChecksum,
+	FieldRenderArtifactID,
 }
 
 var (
@@ -126,53 +148,34 @@ func ValidColumn(column string) bool {
 //
 //	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
-	Hooks        [1]ent.Hook
-	Interceptors [1]ent.Interceptor
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	DescriptionValidator func(string) error
-	// DefaultViewCount holds the default value on creation for the "view_count" field.
-	DefaultViewCount int
-	// ViewCountValidator is a validator for the "view_count" field. It is called by the builders before save.
-	ViewCountValidator func(int) error
-	// DefaultEstimatedReadTime holds the default value on creation for the "estimated_read_time" field.
-	DefaultEstimatedReadTime int
-	// EstimatedReadTimeValidator is a validator for the "estimated_read_time" field. It is called by the builders before save.
-	EstimatedReadTimeValidator func(int) error
+	// ContentValidator is a validator for the "content" field. It is called by the builders before save.
+	ContentValidator func(string) error
+	// DefaultStatusID holds the default value on creation for the "status_id" field.
+	DefaultStatusID int
+	// StatusIDValidator is a validator for the "status_id" field. It is called by the builders before save.
+	StatusIDValidator func(int) error
+	// EstimatedReadMinutesValidator is a validator for the "estimated_read_minutes" field. It is called by the builders before save.
+	EstimatedReadMinutesValidator func(int) error
+	// SourceChecksumValidator is a validator for the "source_checksum" field. It is called by the builders before save.
+	SourceChecksumValidator func([]byte) error
+	// DefaultID holds the default value on creation for the "id" field.
+	DefaultID func() uuid.UUID
 )
-
-// Status defines the type for the "status" enum field.
-type Status string
-
-// StatusDraft is the default value of the Status enum.
-const DefaultStatus = StatusDraft
-
-// Status values.
-const (
-	StatusDraft     Status = "draft"
-	StatusPublished Status = "published"
-)
-
-func (s Status) String() string {
-	return string(s)
-}
-
-// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
-func StatusValidator(s Status) error {
-	switch s {
-	case StatusDraft, StatusPublished:
-		return nil
-	default:
-		return fmt.Errorf("material: invalid enum value for status field: %q", s)
-	}
-}
 
 // Visibility defines the type for the "visibility" enum field.
 type Visibility string
@@ -182,8 +185,8 @@ const DefaultVisibility = VisibilityPublic
 
 // Visibility values.
 const (
-	VisibilityPublic Visibility = "public"
-	VisibilityGroup  Visibility = "group"
+	VisibilityPublic        Visibility = "public"
+	VisibilityAuthenticated Visibility = "authenticated"
 )
 
 func (v Visibility) String() string {
@@ -193,10 +196,32 @@ func (v Visibility) String() string {
 // VisibilityValidator is a validator for the "visibility" field enum values. It is called by the builders before save.
 func VisibilityValidator(v Visibility) error {
 	switch v {
-	case VisibilityPublic, VisibilityGroup:
+	case VisibilityPublic, VisibilityAuthenticated:
 		return nil
 	default:
 		return fmt.Errorf("material: invalid enum value for visibility field: %q", v)
+	}
+}
+
+// RenderSourceKind defines the type for the "render_source_kind" enum field.
+type RenderSourceKind string
+
+// RenderSourceKind values.
+const (
+	RenderSourceKindMaterialBody RenderSourceKind = "material_body"
+)
+
+func (rsk RenderSourceKind) String() string {
+	return string(rsk)
+}
+
+// RenderSourceKindValidator is a validator for the "render_source_kind" field enum values. It is called by the builders before save.
+func RenderSourceKindValidator(rsk RenderSourceKind) error {
+	switch rsk {
+	case RenderSourceKindMaterialBody:
+		return nil
+	default:
+		return fmt.Errorf("material: invalid enum value for render_source_kind field: %q", rsk)
 	}
 }
 
@@ -218,14 +243,19 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
-// ByDeletedAt orders the results by the deleted_at field.
-func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
-// ByDeletedBy orders the results by the deleted_by field.
-func ByDeletedBy(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDeletedBy, opts...).ToFunc()
+// ByTenantID orders the results by the tenant_id field.
+func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
+}
+
+// ByAuthorID orders the results by the author_id field.
+func ByAuthorID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAuthorID, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.
@@ -248,19 +278,9 @@ func ByDifficultyID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDifficultyID, opts...).ToFunc()
 }
 
-// ByAuthorID orders the results by the author_id field.
-func ByAuthorID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAuthorID, opts...).ToFunc()
-}
-
-// ByCategoryID orders the results by the category_id field.
-func ByCategoryID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCategoryID, opts...).ToFunc()
-}
-
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+// ByStatusID orders the results by the status_id field.
+func ByStatusID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatusID, opts...).ToFunc()
 }
 
 // ByVisibility orders the results by the visibility field.
@@ -268,25 +288,30 @@ func ByVisibility(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVisibility, opts...).ToFunc()
 }
 
-// ByGroupID orders the results by the group_id field.
-func ByGroupID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldGroupID, opts...).ToFunc()
+// ByEstimatedReadMinutes orders the results by the estimated_read_minutes field.
+func ByEstimatedReadMinutes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEstimatedReadMinutes, opts...).ToFunc()
 }
 
-// ByViewCount orders the results by the view_count field.
-func ByViewCount(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldViewCount, opts...).ToFunc()
+// ByRenderSourceID orders the results by the render_source_id field.
+func ByRenderSourceID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRenderSourceID, opts...).ToFunc()
 }
 
-// ByEstimatedReadTime orders the results by the estimated_read_time field.
-func ByEstimatedReadTime(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldEstimatedReadTime, opts...).ToFunc()
+// ByRenderSourceKind orders the results by the render_source_kind field.
+func ByRenderSourceKind(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRenderSourceKind, opts...).ToFunc()
 }
 
-// ByCategoryField orders the results by category field.
-func ByCategoryField(field string, opts ...sql.OrderTermOption) OrderOption {
+// ByRenderArtifactID orders the results by the render_artifact_id field.
+func ByRenderArtifactID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRenderArtifactID, opts...).ToFunc()
+}
+
+// ByStatusEntryField orders the results by status_entry field.
+func ByStatusEntryField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newCategoryStep(), sql.OrderByField(field, opts...))
+		sqlgraph.OrderByNeighborTerms(s, newStatusEntryStep(), sql.OrderByField(field, opts...))
 	}
 }
 
@@ -317,11 +342,32 @@ func ByTags(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newTagsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-func newCategoryStep() *sqlgraph.Step {
+
+// ByVersionsCount orders the results by versions count.
+func ByVersionsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newVersionsStep(), opts...)
+	}
+}
+
+// ByVersions orders the results by versions terms.
+func ByVersions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newVersionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByStatsField orders the results by stats field.
+func ByStatsField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newStatsStep(), sql.OrderByField(field, opts...))
+	}
+}
+func newStatusEntryStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(CategoryInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, CategoryTable, CategoryColumn),
+		sqlgraph.To(StatusEntryInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
 	)
 }
 func newAuthorStep() *sqlgraph.Step {
@@ -343,5 +389,19 @@ func newTagsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(TagsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2M, false, TagsTable, TagsPrimaryKey...),
+	)
+}
+func newVersionsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(VersionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, VersionsTable, VersionsColumn),
+	)
+}
+func newStatsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(StatsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, StatsTable, StatsColumn),
 	)
 }

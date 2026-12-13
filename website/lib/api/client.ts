@@ -1,0 +1,586 @@
+import { BASE_API_URL } from "@/constants/api/base";
+import { MATERIAL_API } from "@/constants/api/material";
+import { PROBLEM_API } from "@/constants/api/problem";
+import { TRAIT_API } from "@/constants/api/cultivation";
+import {
+  correlationIDSchema,
+  parseApiSuccessEnvelope,
+  unknownApiDataSchema,
+} from "@/lib/api/contracts";
+import {
+  createBrowserCsrfTokenSource,
+  CSRF_HEADER_NAME,
+  type CsrfTokenSource,
+} from "@/lib/api/csrf";
+import { ApiError, parseApiErrorEnvelope } from "@/lib/api/error";
+import { parseJsonDocument, type Schema } from "@/lib/api/schema";
+
+export type HTTPMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export type RequestOptions<TBody, TResponse = unknown> = {
+  method?: HTTPMethod;
+  responseMode?: "envelope" | "raw";
+  body?: TBody;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  idempotencyKey?: string;
+  expectedVersion?: number;
+  ifMatch?: string;
+  expectedStatus?: number;
+  schema?: Schema<TResponse>;
+  auth?: "session" | "none";
+  csrf?: "required" | "omit";
+  retryUnauthorized?: boolean;
+  headers?: Readonly<Record<string, string>>;
+};
+
+export type UnauthorizedHandler = () => Promise<boolean>;
+
+export interface ApiClient {
+  api<TResponse, TBody = never>(
+    path: string,
+    options?: RequestOptions<TBody, TResponse>,
+  ): Promise<TResponse>;
+  sendKeepalive<TBody>(path: string, body: TBody): Promise<void>;
+  setUnauthorizedHandler(handler: UnauthorizedHandler | null): void;
+  setActiveTenantId(tenantId: string | null): void;
+}
+
+export interface CreateApiClientOptions {
+  baseUrl?: string;
+  csrf?: CsrfTokenSource;
+  fetcher?: typeof fetch;
+  defaultTimeoutMs?: number;
+  maximumResponseCharacters?: number;
+}
+
+const SAFE_METHODS = new Set<HTTPMethod>(["GET", "HEAD"]);
+const DEFAULT_TIMEOUT_MS = 15_000;
+const MAXIMUM_TIMEOUT_MS = 120_000;
+const DEFAULT_MAXIMUM_RESPONSE_CHARACTERS = 8 * 1024 * 1024;
+const REQUEST_ID_HEADER = "X-Request-ID";
+const IDEMPOTENCY_HEADER = "Idempotency-Key";
+const EXPECTED_VERSION_HEADER = "If-Match";
+const TENANT_HEADER = "X-Tenant-ID";
+// These public POST routes need neither session refresh nor CSRF bootstrap.
+const PUBLIC_POST_ENDPOINTS = new Set<string>([
+  PROBLEM_API.FIND,
+  MATERIAL_API.FIND,
+  TRAIT_API.FIND,
+]);
+const PUBLIC_MATERIAL_VIEW_PATH = /^\/materials\/[^/]+\/views$/;
+const ENTITY_TAG_PATTERN = /^(?:W\/)?"[\x21\x23-\x7e]{1,128}"$/;
+
+function publicPostPolicy(method: HTTPMethod, path: string): boolean {
+  return (
+    method === "POST" &&
+    (PUBLIC_POST_ENDPOINTS.has(path) || PUBLIC_MATERIAL_VIEW_PATH.test(path))
+  );
+}
+
+function normalizeBaseUrl(baseUrl: string): string {
+  const normalized = baseUrl.trim().replace(/\/$/, "");
+  if (!normalized) return "";
+  // The default base is a same-origin path prefix such as "/api". URL cannot
+  // parse one without a base, so keep it as a prefix and let the caller resolve
+  // it against the browser origin.
+  if (normalized.startsWith("/")) {
+    if (
+      normalized.startsWith("//") ||
+      normalized.includes("\\") ||
+      /[?#]/.test(normalized) ||
+      /[\u0000-\u001f\u007f]/.test(normalized)
+    ) {
+      throw new TypeError("API base URL contains unsupported authority data");
+    }
+    return normalized;
+  }
+  const parsed = new URL(normalized);
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new TypeError("API base URL contains unsupported authority data");
+  }
+  return parsed.origin + parsed.pathname.replace(/\/$/, "");
+}
+
+function resolveRequestUrl(baseUrl: string, path: string): URL {
+  if (
+    !path.startsWith("/") ||
+    path.startsWith("//") ||
+    path.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(path)
+  ) {
+    throw new TypeError("API path must be a same-origin absolute path");
+  }
+
+  const browserOrigin =
+    typeof window === "undefined" ? undefined : window.location.origin;
+  const configured = normalizeBaseUrl(baseUrl);
+  const relativePrefix = configured.startsWith("/");
+  const configuredURL =
+    configured && !relativePrefix ? new URL(configured) : null;
+  const origin = configuredURL?.origin || browserOrigin;
+  if (!origin) {
+    throw new TypeError(
+      "server-side API requests require an explicit internal same-origin base",
+    );
+  }
+  const prefix = relativePrefix
+    ? configured
+    : (configuredURL?.pathname.replace(/\/$/, "") ?? "");
+  const url = new URL(`${prefix}${path}`, `${origin}/`);
+  if (browserOrigin && url.origin !== browserOrigin) {
+    throw new TypeError("browser API requests must remain same-origin");
+  }
+  if (configuredURL && url.origin !== configuredURL.origin) {
+    throw new TypeError("API path escaped the configured origin");
+  }
+  return url;
+}
+
+function timeoutBoundary(timeoutMs: number): number {
+  if (
+    !Number.isSafeInteger(timeoutMs) ||
+    timeoutMs < 1 ||
+    timeoutMs > MAXIMUM_TIMEOUT_MS
+  ) {
+    throw new RangeError("request timeout is outside the supported boundary");
+  }
+  return timeoutMs;
+}
+
+function composeAbortSignal(
+  external: AbortSignal | undefined,
+  timeoutMs: number,
+): { signal: AbortSignal; dispose(): void } {
+  const controller = new AbortController();
+  const onExternalAbort = () =>
+    controller.abort(
+      external?.reason ?? new DOMException("Request aborted", "AbortError"),
+    );
+  if (external?.aborted) onExternalAbort();
+  else external?.addEventListener("abort", onExternalAbort, { once: true });
+
+  const timeout = setTimeout(
+    () =>
+      controller.abort(
+        new DOMException("Request timed out", "TimeoutError"),
+      ),
+    timeoutMs,
+  );
+  return {
+    signal: controller.signal,
+    dispose() {
+      clearTimeout(timeout);
+      external?.removeEventListener("abort", onExternalAbort);
+    },
+  };
+}
+
+function validateHeaders(headers: Readonly<Record<string, string>>): Headers {
+  const result = new Headers();
+  for (const [name, value] of Object.entries(headers)) {
+    if (
+      /^(?:accept|authorization|content-type|cookie|idempotency-key|if-match|x-correlation-id|x-csrf-token|x-tenant-id)$/i.test(
+        name,
+      )
+    ) {
+      throw new TypeError(`header ${name} is owned by the API transport`);
+    }
+    result.set(name, value);
+  }
+  return result;
+}
+
+function isEmptySuccess(response: Response, method: HTTPMethod): boolean {
+  return (
+    method === "HEAD" ||
+    response.status === 204 ||
+    response.status === 205
+  );
+}
+
+function responseCID(response: Response): string | undefined {
+  const value = response.headers.get(REQUEST_ID_HEADER)?.trim();
+  return value ? correlationIDSchema.parse(value) : undefined;
+}
+
+function isJsonResponse(response: Response): boolean {
+  const contentType = response.headers.get("Content-Type");
+  if (!contentType) return false;
+  const mediaType = contentType.split(";", 1)[0]?.trim().toLowerCase();
+  return (
+    mediaType === "application/json" ||
+    Boolean(mediaType?.endsWith("+json"))
+  );
+}
+
+async function readBoundedResponseText(
+  response: Response,
+  maximumBytes: number,
+): Promise<string> {
+  const declaredLength = response.headers.get("Content-Length");
+  if (declaredLength !== null) {
+    if (!/^(?:0|[1-9]\d*)$/.test(declaredLength)) {
+      throw new TypeError("API response Content-Length is invalid");
+    }
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length > maximumBytes) {
+      throw new TypeError("API response exceeds the size boundary");
+    }
+  }
+  if (!response.body) return "";
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let totalBytes = 0;
+  let source = "";
+  try {
+    for (
+      let chunk = await reader.read();
+      !chunk.done;
+      chunk = await reader.read()
+    ) {
+      totalBytes += chunk.value.byteLength;
+      if (totalBytes > maximumBytes) {
+        await reader.cancel("response size boundary exceeded");
+        throw new TypeError("API response exceeds the size boundary");
+      }
+      source += decoder.decode(chunk.value, { stream: true });
+      if (source.length > maximumBytes) {
+        await reader.cancel("response size boundary exceeded");
+        throw new TypeError("API response exceeds the size boundary");
+      }
+    }
+    source += decoder.decode();
+    if (source.length > maximumBytes) {
+      throw new TypeError("API response exceeds the size boundary");
+    }
+    return source;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+function shouldRetryAfterRefresh(
+  method: HTTPMethod,
+  idempotencyKey: string | undefined,
+): boolean {
+  return SAFE_METHODS.has(method) || Boolean(idempotencyKey);
+}
+
+export function createApiClient(
+  options: CreateApiClientOptions = {},
+): ApiClient {
+  const baseUrl = options.baseUrl ?? BASE_API_URL;
+  const csrf = options.csrf ?? createBrowserCsrfTokenSource();
+  const fetcher = options.fetcher ?? fetch;
+  const defaultTimeoutMs = timeoutBoundary(
+    options.defaultTimeoutMs ?? DEFAULT_TIMEOUT_MS,
+  );
+  const maximumResponseCharacters =
+    options.maximumResponseCharacters ?? DEFAULT_MAXIMUM_RESPONSE_CHARACTERS;
+  if (
+    !Number.isSafeInteger(maximumResponseCharacters) ||
+    maximumResponseCharacters < 1 ||
+    maximumResponseCharacters > 64 * 1024 * 1024
+  ) {
+    throw new RangeError(
+      "maximum response size is outside the supported boundary",
+    );
+  }
+  let unauthorizedHandler: UnauthorizedHandler | null = null;
+  let activeTenantId: string | null = null;
+
+  async function api<TResponse, TBody = never>(
+    path: string,
+    requestOptions: RequestOptions<TBody, TResponse> = {},
+  ): Promise<TResponse> {
+    const method = requestOptions.method ?? "GET";
+    const publicPost = publicPostPolicy(method, path);
+    const auth = requestOptions.auth ?? (publicPost ? "none" : "session");
+    const csrfMode = requestOptions.csrf ?? (publicPost ? "omit" : "required");
+    const timeoutMs = timeoutBoundary(
+      requestOptions.timeoutMs ?? defaultTimeoutMs,
+    );
+    if (
+      requestOptions.expectedStatus !== undefined &&
+      (!Number.isSafeInteger(requestOptions.expectedStatus) ||
+        requestOptions.expectedStatus < 200 ||
+        requestOptions.expectedStatus > 299)
+    ) {
+      throw new RangeError("expected HTTP status is outside the 2xx boundary");
+    }
+    const url = resolveRequestUrl(baseUrl, path);
+    const schema =
+      requestOptions.schema ?? (unknownApiDataSchema as Schema<TResponse>);
+    if (SAFE_METHODS.has(method) && requestOptions.body !== undefined) {
+      throw new TypeError(`${method} requests cannot carry a body`);
+    }
+    const serializedBody =
+      requestOptions.body === undefined
+        ? undefined
+        : JSON.stringify(requestOptions.body);
+
+    const perform = async (afterRefresh: boolean): Promise<TResponse> => {
+      const headers = validateHeaders(requestOptions.headers ?? {});
+      if (activeTenantId !== null) headers.set(TENANT_HEADER, activeTenantId);
+      headers.set("Accept", "application/json");
+      if (serializedBody !== undefined) {
+        headers.set("Content-Type", "application/json");
+      }
+      if (requestOptions.idempotencyKey) {
+        headers.set(
+          IDEMPOTENCY_HEADER,
+          correlationIDSchema.parse(requestOptions.idempotencyKey),
+        );
+      }
+      if (
+        requestOptions.expectedVersion !== undefined &&
+        requestOptions.ifMatch !== undefined
+      ) {
+        throw new TypeError(
+          "expectedVersion and ifMatch are mutually exclusive",
+        );
+      }
+      if (requestOptions.expectedVersion !== undefined) {
+        const version = requestOptions.expectedVersion;
+        if (!Number.isSafeInteger(version) || version < 1) {
+          throw new RangeError("expected version is outside the boundary");
+        }
+        headers.set(EXPECTED_VERSION_HEADER, `"${version}"`);
+      }
+      if (requestOptions.ifMatch !== undefined) {
+        if (!ENTITY_TAG_PATTERN.test(requestOptions.ifMatch)) {
+          throw new TypeError("If-Match is not a valid bounded entity tag");
+        }
+        headers.set(EXPECTED_VERSION_HEADER, requestOptions.ifMatch);
+      }
+      if (
+        !SAFE_METHODS.has(method) &&
+        csrfMode !== "omit"
+      ) {
+        const token = csrf.read();
+        if (!token) throw new TypeError("CSRF bootstrap is required");
+        headers.set(CSRF_HEADER_NAME, token);
+      }
+
+      const composed = composeAbortSignal(requestOptions.signal, timeoutMs);
+      let response: Response;
+      try {
+        response = await fetcher(
+          new Request(url, {
+            method,
+            headers,
+            body: serializedBody,
+            credentials: "include",
+            cache: "no-store",
+            redirect: "error",
+            signal: composed.signal,
+          }),
+        );
+      } catch (error) {
+        const externallyAborted = requestOptions.signal?.aborted ?? false;
+        const timedOut = composed.signal.aborted;
+        composed.dispose();
+        if (externallyAborted) {
+          throw requestOptions.signal?.reason ?? error;
+        }
+        if (timedOut) {
+          throw new ApiError({
+            code: "request_timeout",
+            status: 504,
+            retryable: true,
+            cause: error,
+          });
+        }
+        throw new ApiError({
+          code: "network_unavailable",
+          status: 503,
+          retryable: true,
+          cause: error,
+        });
+      }
+
+      try {
+        let cid: string | undefined;
+        try {
+          cid = responseCID(response);
+        } catch (error) {
+          throw new ApiError({
+            code: "invalid_response",
+            status: 502,
+            retryable: true,
+            cause: error,
+          });
+        }
+        if (
+          response.ok &&
+          requestOptions.expectedStatus !== undefined &&
+          response.status !== requestOptions.expectedStatus
+        ) {
+          throw new ApiError({
+            code: "invalid_response",
+            status: 502,
+            cid,
+            retryable: true,
+            cause: new TypeError(
+              `API response status ${response.status} does not match the contract`,
+            ),
+          });
+        }
+        if (response.ok && isEmptySuccess(response, method)) {
+          if (!cid) {
+            throw new ApiError({
+              code: "invalid_response",
+              status: 502,
+              cid,
+              retryable: true,
+              cause: new TypeError("successful API response is missing CID"),
+            });
+          }
+          return undefined as TResponse;
+        }
+
+        if (!isJsonResponse(response)) {
+          throw new ApiError({
+            code: "invalid_response",
+            status: 502,
+            cid,
+            retryable: true,
+            cause: new TypeError("API response media type is not JSON"),
+          });
+        }
+        let bodyText: string;
+        try {
+          bodyText = await readBoundedResponseText(
+            response,
+            maximumResponseCharacters,
+          );
+        } catch (error) {
+          if (requestOptions.signal?.aborted) {
+            throw requestOptions.signal.reason ?? error;
+          }
+          if (composed.signal.aborted) {
+            throw new ApiError({
+              code: "request_timeout",
+              status: 504,
+              cid,
+              retryable: true,
+              cause: error,
+            });
+          }
+          throw new ApiError({
+            code: "invalid_response",
+            status: 502,
+            cid,
+            retryable: true,
+            cause: error,
+          });
+        }
+        let body: unknown;
+        try {
+          body = parseJsonDocument(bodyText, maximumResponseCharacters);
+        } catch (error) {
+          throw new ApiError({
+            code: "invalid_response",
+            status: 502,
+            cid,
+            retryable: true,
+            cause: error,
+          });
+        }
+        if (!response.ok) {
+          let error: ApiError;
+          try {
+            error = parseApiErrorEnvelope(body, response.status, cid);
+          } catch (contractError) {
+            throw new ApiError({
+              code: "invalid_error_response",
+              status: 502,
+              cid,
+              retryable: true,
+              cause: contractError,
+            });
+          }
+          const refreshHandler = unauthorizedHandler;
+          const canRefresh =
+            response.status === 401 &&
+            !afterRefresh &&
+            auth !== "none" &&
+            requestOptions.retryUnauthorized !== false &&
+            refreshHandler !== null &&
+            shouldRetryAfterRefresh(method, requestOptions.idempotencyKey);
+          if (canRefresh && refreshHandler && (await refreshHandler())) {
+            return perform(true);
+          }
+          throw error;
+        }
+        try {
+          return requestOptions.responseMode === "raw"
+            ? schema.parse(body)
+            : parseApiSuccessEnvelope(body, schema, cid).data;
+        } catch (error) {
+          throw new ApiError({
+            code: "invalid_response",
+            status: 502,
+            cid,
+            retryable: true,
+            cause: error,
+          });
+        }
+      } finally {
+        composed.dispose();
+      }
+    };
+
+    return perform(false);
+  }
+
+  async function sendKeepalive<TBody>(path: string, body: TBody): Promise<void> {
+    const url = resolveRequestUrl("", path);
+    const serializedBody = JSON.stringify(body);
+    if (serializedBody === undefined) {
+      throw new TypeError("keepalive request body must be JSON serializable");
+    }
+
+    await fetcher(
+      new Request(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: serializedBody,
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "error",
+        keepalive: true,
+      }),
+    );
+  }
+
+  return {
+    api,
+    sendKeepalive,
+    setUnauthorizedHandler(handler) {
+      unauthorizedHandler = handler;
+    },
+    setActiveTenantId(tenantId) {
+      if (
+        tenantId !== null && tenantId !== "" &&
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(tenantId)
+      ) {
+        throw new TypeError("active tenant ID must be a canonical UUID");
+      }
+      activeTenantId = tenantId;
+    },
+  };
+}
+
+export const apiTransport = createApiClient();
+
+export function api<TResponse, TBody = never>(
+  path: string,
+  options?: RequestOptions<TBody, TResponse>,
+): Promise<TResponse> {
+  return apiTransport.api<TResponse, TBody>(path, options);
+}
+
+export { ApiError };

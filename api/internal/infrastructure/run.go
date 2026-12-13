@@ -2,148 +2,272 @@ package infrastructure
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
 
-	"go.uber.org/zap"
+	"github.com/huynhanx03/go-common/pkg/common/lifecycle"
+	commonlogger "github.com/huynhanx03/go-common/pkg/logger"
 
-	"github.com/huynhanx03/judgify/global"
-	"github.com/huynhanx03/judgify/internal/di"
-	"github.com/huynhanx03/judgify/internal/constant"
-	contestConstant "github.com/huynhanx03/judgify/internal/contest/constant"
-	"github.com/huynhanx03/judgify/internal/judge"
-	"github.com/huynhanx03/judgify/internal/judge/executor"
+	"github.com/huynhanx03/judgify/internal/infrastructure/bootstrap"
+	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
+	"github.com/huynhanx03/judgify/internal/infrastructure/logging"
+	"github.com/huynhanx03/judgify/internal/platform/correlation"
 )
 
-// Run starts the Identity service.
-func Run() error {
-	LoadConfig()
-	SetupLogger()
-	log := global.LoggerZap.Named("infra")
-	log.Info("Config and Logger initialized")
-	SetupEnt()
-	SetupCache()
-	log.Info("Cache initialized")
-	SetupKeys()
-	container := di.SetupDependencies()
+type Role string
 
-	// Pre-load gacha pools on startup
-	if err := container.Cultivation.GachaService.LoadPool(context.Background()); err != nil {
-		log.Warn("failed to pre-load gacha pools", zap.Error(err))
-	} else {
-		log.Info("Gacha pools loaded")
-	}
+// DefaultShutdownTimeout bounds process service drain and resource cleanup.
+const DefaultShutdownTimeout = 30 * time.Second
 
-	Initialized()
+const (
+	RoleAPI          Role = "api"
+	RoleJudgeWorker  Role = "judge-worker"
+	RoleAll          Role = "all"
+	maxRegistrations      = 64
 
-	// Start judge worker
-	judgeWorker, judgeCleanup := startJudgeWorker(container)
-	defer judgeCleanup()
-	_ = judgeWorker
+	defaultComponentShutdownTimeout = 15 * time.Second
+)
 
-	// Start contest orchestrator
-	container.Contest.Orchestrator.Start(context.Background())
-	log.Info("Contest orchestrator started")
+var (
+	ErrInvalidRole   = errors.New("runtime: invalid role")
+	ErrAllDisabled   = errors.New("runtime: all role is disabled outside development")
+	ErrNoBuilder     = errors.New("runtime: role builder is not configured")
+	ErrNoComponents  = errors.New("runtime: long-running role has no components")
+	ErrInvalidConfig = errors.New("runtime: invalid configuration")
+)
 
-	// Start EXP reward worker
-	expWorker, expCleanup := startExpRewardWorker(container)
-	defer expCleanup()
-	_ = expWorker
-
-	// Start scheduler for stats recalculation
-	scheduler := StartScheduler(container.Problem.ProblemRepo)
-	defer func() { _ = scheduler.Shutdown() }()
-
-	http := NewHTTPServer()
-	return http.Run()
+// Builders contains inert role composition functions. Each command supplies
+// only its own builder, keeping API and worker binaries independent.
+type Builders struct {
+	API         bootstrap.Builder
+	JudgeWorker bootstrap.Builder
+	All         bootstrap.Builder
 }
 
-// startJudgeWorker creates Docker pool, MQ consumer, and starts the judge worker.
-func startJudgeWorker(c *di.Container) (*judge.Worker, func()) {
-	ctx := context.Background()
-	cfg := global.Config.Judge
-
-	// Create Docker container pool
-	dockerPool, err := executor.NewDockerPool(ctx, cfg.DockerImage, cfg.PoolSize, cfg.NetworkDisabled, cfg.ContainerMemoryMb, cfg.SandboxTmpfsSizeMb)
-	if err != nil {
-		global.LoggerZap.Fatal("failed to create docker pool", zap.Error(err))
-	}
-
-	// Create MQ consumer for judge jobs
-	consumer, err := c.Broker.NewConsumer("judge-worker", constant.TopicJudge)
-	if err != nil {
-		global.LoggerZap.Fatal("failed to create judge consumer", zap.Error(err))
-	}
-
-	// Create MQ producer for EXP reward events
-	expProducer, err := c.Broker.NewProducer(constant.TopicExpReward)
-	if err != nil {
-		global.LoggerZap.Fatal("failed to create exp reward producer", zap.Error(err))
-	}
-
-	// Create MQ consumer for contest judge jobs
-	contestConsumer, err := c.Broker.NewConsumer("judge-worker-contest", contestConstant.TopicContestJudge)
-	if err != nil {
-		global.LoggerZap.Fatal("failed to create contest judge consumer", zap.Error(err))
-	}
-
-	// Create and start judge worker
-	worker, err := judge.NewWorker(
-		consumer,
-		dockerPool,
-		expProducer,
-		c.Submission.SubmissionRepo,
-		c.Problem.ProblemRepo,
-		c.Problem.TestCaseRepo,
-		c.Cultivation.UserStatsRepo,
-		cfg,
-		contestConsumer,
-		c.Contest.StandingService,
-	)
-	if err != nil {
-		global.LoggerZap.Fatal("failed to create judge worker", zap.Error(err))
-	}
-
-	worker.Start(ctx)
-	global.LoggerZap.Info("Judge worker started")
-
-	cleanup := func() {
-		worker.Stop()
-		dockerPool.Shutdown(context.Background())
-		global.LoggerZap.Info("Judge worker stopped")
-	}
-
-	return worker, cleanup
+// RunConfig contains the loaded service configuration and role builders.
+type RunConfig struct {
+	Application              configuration.Config
+	ShutdownTimeout          time.Duration
+	ComponentShutdownTimeout time.Duration
+	Builders                 Builders
 }
 
-// startExpRewardWorker creates and starts the EXP reward event consumer.
-func startExpRewardWorker(c *di.Container) (*judge.ExpRewardWorker, func()) {
-	ctx := context.Background()
+// NewConfig applies the shared graceful-shutdown budgets.
+func NewConfig(application configuration.Config, builders Builders) RunConfig {
+	return RunConfig{
+		Application:              application,
+		ShutdownTimeout:          DefaultShutdownTimeout,
+		ComponentShutdownTimeout: defaultComponentShutdownTimeout,
+		Builders:                 builders,
+	}
+}
 
-	// Create MQ consumer for EXP reward events
-	consumer, err := c.Broker.NewConsumer("exp-reward-worker", constant.TopicExpReward)
+// NewProcess initializes the process logger and resource owner from an
+// already-loaded configuration. Finite operator commands use the same path.
+func NewProcess(config configuration.Config, processRole string) (*bootstrap.Process, error) {
+	logger, err := logging.New(config, processRole)
 	if err != nil {
-		global.LoggerZap.Fatal("failed to create exp reward consumer", zap.Error(err))
+		return nil, err
 	}
-
-	worker, err := judge.NewExpRewardWorker(
-		consumer,
-		c.Problem.ProblemRepo,
-		c.Cultivation.UserStatsRepo,
-		c.Cultivation.UserElementExpRepo,
-		c.Cultivation.UserDifficultyStatsRepo,
-		c.Cultivation.UserTagStatsRepo,
-		c.Cultivation.UserTraitRepo,
-	)
+	process, err := bootstrap.New(config, logger)
 	if err != nil {
-		global.LoggerZap.Fatal("failed to create exp reward worker", zap.Error(err))
+		return nil, errors.Join(err, shutdownLogger(logger, DefaultShutdownTimeout))
+	}
+	return process, nil
+}
+
+// ParseRole validates the externally selected process role.
+func ParseRole(value string) (Role, error) {
+	role := Role(strings.TrimSpace(value))
+	if !role.valid() {
+		return "", fmt.Errorf("%w: %q", ErrInvalidRole, value)
+	}
+	return role, nil
+}
+
+// Run initializes one process, composes the selected role, and owns its
+// graceful lifecycle and resource cleanup.
+func Run(ctx context.Context, role Role, config RunConfig) (resultErr error) {
+	if !role.valid() {
+		return fmt.Errorf("%w: %q", ErrInvalidRole, role)
+	}
+	if ctx == nil || config.ComponentShutdownTimeout < 0 {
+		return ErrInvalidConfig
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if role == RoleAll && !allowsAllRole(string(config.Application.Server.Mode)) {
+		return ErrAllDisabled
+	}
+	if config.ShutdownTimeout == 0 {
+		config.ShutdownTimeout = DefaultShutdownTimeout
+	}
+	if config.ComponentShutdownTimeout == 0 {
+		config.ComponentShutdownTimeout = defaultComponentShutdownTimeout
+	}
+	if config.ShutdownTimeout < 0 {
+		return ErrInvalidConfig
+	}
+	builder := config.Builders.forRole(role)
+	if builder == nil {
+		return fmt.Errorf("%w: %s", ErrNoBuilder, role)
 	}
 
-	worker.Start(ctx)
-	global.LoggerZap.Info("EXP reward worker started")
-
-	cleanup := func() {
-		worker.Stop()
-		global.LoggerZap.Info("EXP reward worker stopped")
+	processRole := string(role)
+	if role == RoleJudgeWorker {
+		processRole = "worker"
 	}
+	process, err := NewProcess(config.Application, processRole)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		resultErr = errors.Join(resultErr, shutdownLogger(process.Logger, config.ShutdownTimeout))
+	}()
+	logger := process.Logger
 
-	return worker, cleanup
+	ctx = correlation.EnsureContext(ctx)
+	runner, err := lifecycle.New(logger, lifecycle.Options{
+		ShutdownTimeout:  config.ShutdownTimeout,
+		MaxRegistrations: maxRegistrations,
+	})
+	if err != nil {
+		return errors.Join(fmt.Errorf("%w: %w", ErrInvalidConfig, err), shutdownProcess(ctx, process, config.ShutdownTimeout))
+	}
+	var unregisteredShutdownErr error
+	var processShutdownErr error
+	components, err := process.Builder(builder)(ctx)
+	if err != nil {
+		return fmt.Errorf("compose %s role: %w", role, err)
+	}
+	cleanups := process.Cleanups()
+	// Cleanup registrations follow dependency construction. The process cleanup
+	// is registered last, so reverse shutdown drains cache and Ent before tracing.
+	for index, cleanup := range cleanups {
+		cleanup := cleanup
+		if err := runner.AddCleanup(cleanup.Name, func(ctx context.Context) error {
+			if unregisteredShutdownErr != nil {
+				return unregisteredShutdownErr
+			}
+			if processShutdownErr != nil {
+				return fmt.Errorf("skip %s cleanup after process resource shutdown failure: %w", cleanup.Name, processShutdownErr)
+			}
+			return cleanup.Shutdown(ctx)
+		}); err != nil {
+			cleanupContext, cleanupCancel := context.WithTimeout(
+				context.WithoutCancel(ctx),
+				config.ShutdownTimeout,
+			)
+			processShutdownErr = process.Shutdown(cleanupContext)
+			cleanupErr := processShutdownErr
+			if processShutdownErr == nil {
+				for pending := len(cleanups) - 1; pending >= index; pending-- {
+					if shutdownErr := cleanups[pending].Shutdown(cleanupContext); shutdownErr != nil {
+						cleanupErr = errors.Join(cleanupErr, fmt.Errorf("shutdown unregistered resource %q: %w", cleanups[pending].Name, shutdownErr))
+					}
+				}
+			}
+			cleanupErr = errors.Join(cleanupErr, runner.Shutdown(cleanupContext))
+			cleanupCancel()
+			return errors.Join(fmt.Errorf("register %s resource cleanup: %w", role, err), cleanupErr)
+		}
+	}
+	if err := runner.AddCleanup(bootstrap.ProcessCleanupName, func(ctx context.Context) error {
+		if unregisteredShutdownErr != nil {
+			return unregisteredShutdownErr
+		}
+		processShutdownErr = process.Shutdown(ctx)
+		return processShutdownErr
+	}); err != nil {
+		cleanupContext, cleanupCancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			config.ShutdownTimeout,
+		)
+		processShutdownErr = process.Shutdown(cleanupContext)
+		cleanupErr := errors.Join(processShutdownErr, runner.Shutdown(cleanupContext))
+		cleanupCancel()
+		return errors.Join(fmt.Errorf("register process cleanup: %w", err), cleanupErr)
+	}
+	if len(components) == 0 {
+		return errors.Join(fmt.Errorf("%w: %s", ErrNoComponents, role), runner.Shutdown(context.WithoutCancel(ctx)))
+	}
+	for index, component := range components {
+		if err := runner.Add(component, lifecycle.ComponentOptions{
+			Required:        true,
+			ShutdownTimeout: config.ComponentShutdownTimeout,
+		}); err != nil {
+			cleanupContext, cleanupCancel := context.WithTimeout(
+				context.WithoutCancel(ctx),
+				config.ShutdownTimeout,
+			)
+			var cleanupErr error
+			for pending := len(components) - 1; pending >= index; pending-- {
+				if components[pending] != nil {
+					componentContext, componentCancel := context.WithTimeout(
+						cleanupContext,
+						config.ComponentShutdownTimeout,
+					)
+					shutdownErr := components[pending].Shutdown(componentContext)
+					if shutdownErr != nil {
+						cleanupErr = errors.Join(cleanupErr, fmt.Errorf("shutdown unregistered component %d: %w", pending, shutdownErr))
+					}
+					componentCancel()
+				}
+			}
+			unregisteredShutdownErr = cleanupErr
+			cleanupErr = errors.Join(cleanupErr, runner.Shutdown(cleanupContext))
+			cleanupCancel()
+			return errors.Join(fmt.Errorf("register %s component: %w", role, err), cleanupErr)
+		}
+	}
+	if err := runner.Run(ctx); err != nil {
+		return fmt.Errorf("run %s role: %w", role, err)
+	}
+	return nil
+}
+
+func shutdownProcess(ctx context.Context, process *bootstrap.Process, timeout time.Duration) error {
+	shutdownContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
+	defer cancel()
+	return process.Shutdown(shutdownContext)
+}
+
+func shutdownLogger(log *commonlogger.Logger, timeout time.Duration) error {
+	shutdownContext, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return log.Shutdown(shutdownContext)
+}
+
+func allowsAllRole(mode string) bool {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "dev", "development", "local", "test":
+		return true
+	default:
+		return false
+	}
+}
+
+func (role Role) valid() bool {
+	switch role {
+	case RoleAPI, RoleJudgeWorker, RoleAll:
+		return true
+	default:
+		return false
+	}
+}
+
+func (builders Builders) forRole(role Role) bootstrap.Builder {
+	switch role {
+	case RoleAPI:
+		return builders.API
+	case RoleJudgeWorker:
+		return builders.JudgeWorker
+	case RoleAll:
+		return builders.All
+	default:
+		return nil
+	}
 }

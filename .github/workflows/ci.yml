@@ -1,0 +1,367 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, release]
+  pull_request:
+    branches: [main, develop, release]
+  schedule:
+    - cron: '0 0 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  JUDGIFY_VERIFY_POSTGRES_IMAGE: postgres:18.7-alpine3.24@sha256:75dcac3dfb1cd01ca3536910bbc84128759362f8b118bf8c55b38a94f68f3b73
+
+jobs:
+  backend-tests:
+    name: Backend / ${{ matrix.test }} tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [unit, race]
+    defaults:
+      run:
+        shell: bash
+        working-directory: source/Judgify
+    env:
+      JUDGIFY_VERIFY_MODE: ${{ ((github.event_name == 'pull_request' && github.base_ref == 'release') || github.ref == 'refs/heads/release') && 'release' || 'development' }}
+      JUDGIFY_GO_COVERAGE_FLOOR_PERCENT: ${{ vars.JUDGIFY_GO_COVERAGE_FLOOR_PERCENT }}
+
+    steps:
+      - name: Checkout Judgify
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: source/Judgify
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.3'
+          cache-dependency-path: source/Judgify/api/go.sum
+
+      - name: Prepare Go dependencies
+        run: cd api && sh scripts/prepare-dependencies.sh
+
+      - name: Backend ${{ matrix.test }} tests
+        run: make test-${{ matrix.test }}
+
+  backend-integration:
+    name: Backend / Integration and migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: source/Judgify
+
+    steps:
+      - name: Checkout Judgify
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: source/Judgify
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.3'
+          cache-dependency-path: source/Judgify/api/go.sum
+
+      - name: Prepare Go dependencies
+        run: cd api && sh scripts/prepare-dependencies.sh
+
+      - name: Install Atlas
+        run: go install ariga.io/atlas/cmd/atlas@v1.0.0
+
+      - name: Pull pinned PostgreSQL image
+        run: docker pull "$JUDGIFY_VERIFY_POSTGRES_IMAGE"
+
+      - name: Backend integration tests
+        run: make test-integration
+
+      - name: Migration replay and database contract
+        run: scripts/verify/migrations.sh --integration
+
+  frontend:
+    name: Frontend / All checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+        working-directory: source/Judgify
+
+    steps:
+      - name: Checkout Judgify
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: source/Judgify
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.22.0'
+          cache: npm
+          cache-dependency-path: source/Judgify/website/package-lock.json
+
+      - name: Frontend lint, tests, build, and dependency audit
+        run: make test-frontend
+
+  cross-stack-e2e:
+    name: Cross-stack / Browser E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        shell: bash
+        working-directory: source/Judgify
+
+    steps:
+      - name: Checkout Judgify
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: source/Judgify
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.3'
+          cache-dependency-path: source/Judgify/api/go.sum
+
+      - name: Prepare Go dependencies
+        run: cd api && sh scripts/prepare-dependencies.sh
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22.22.0'
+          cache: npm
+          cache-dependency-path: source/Judgify/website/package-lock.json
+
+      - name: Run browser E2E against disposable API and PostgreSQL
+        run: scripts/verify/frontend_e2e.sh
+
+  cross-stack-platform:
+    name: Cross-stack / Infrastructure tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: source/Judgify
+
+    steps:
+      - name: Checkout Judgify
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: source/Judgify
+          persist-credentials: false
+
+      - name: Verify topology and gateway contracts
+        run: |
+          make verify-packaging
+          bash scripts/verify/envoy_e2e.sh
+          bash scripts/verify/observability_stack_test.sh
+          bash scripts/verify/ext_authz_test.sh
+          bash scripts/verify/release_rollback_contract_test.sh
+
+  test-overview:
+    name: Test overview
+    runs-on: ubuntu-latest
+    needs: [backend-tests, backend-integration, frontend, cross-stack-e2e, cross-stack-platform]
+    if: always()
+    timeout-minutes: 5
+
+    steps:
+      - name: Report test tracks
+        env:
+          BACKEND: ${{ needs.backend-tests.result }}
+          DATABASE: ${{ needs.backend-integration.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          E2E: ${{ needs.cross-stack-e2e.result }}
+          PLATFORM: ${{ needs.cross-stack-platform.result }}
+        run: |
+          {
+            echo '## Test overview'
+            echo '| Track | Result |'
+            echo '| --- | --- |'
+            echo "| Backend unit and race | $BACKEND |"
+            echo "| Backend integration and migrations | $DATABASE |"
+            echo "| Frontend | $FRONTEND |"
+            echo "| Browser E2E | $E2E |"
+            echo "| Infrastructure and gateway | $PLATFORM |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for result in "$BACKEND" "$DATABASE" "$FRONTEND" "$E2E" "$PLATFORM"; do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::A test track did not pass (result=$result)."
+              exit 1
+            fi
+          done
+
+  quality:
+    name: Quality checks
+    runs-on: ubuntu-latest
+    needs: [test-overview]
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: source/Judgify
+    env:
+      JUDGIFY_VERIFY_MODE: ${{ ((github.event_name == 'pull_request' && github.base_ref == 'release') || github.ref == 'refs/heads/release') && 'release' || 'development' }}
+
+    steps:
+      - name: Checkout Judgify
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: source/Judgify
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.3'
+          cache-dependency-path: source/Judgify/api/go.sum
+
+      - name: Prepare Go dependencies
+        run: cd api && sh scripts/prepare-dependencies.sh
+
+      - name: Install Go quality tools
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2
+
+      - name: Run quality and contract checks
+        run: |
+          make verify-go-quality
+          make verify-contracts
+          make verify-supply-chain
+
+  security:
+    name: Security and production image scans
+    runs-on: ubuntu-latest
+    needs: [quality]
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: source/Judgify
+
+    steps:
+      - name: Checkout Judgify
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: source/Judgify
+          persist-credentials: false
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Setup Go for image security tools
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.3'
+
+      - name: Prepare Go dependencies
+        run: cd api && sh scripts/prepare-dependencies.sh
+
+      - name: Install pinned image security tools
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.7.0
+          go install github.com/anchore/syft/cmd/syft@v1.18.1
+          go install github.com/anchore/grype/cmd/grype@v0.87.1
+          go install github.com/zricethezav/gitleaks/v8@v8.24.2
+
+      - name: Scan Go dependencies
+        run: make verify-go-security
+
+      - name: Build production images
+        run: |
+          make docker-build \
+            VERSION=ci-${{ github.sha }} \
+            VCS_REF=${{ github.sha }}
+
+      - name: Scan source and production images
+        env:
+          IMAGE_VERSION: ci-${{ github.sha }}
+        run: |
+          evidence_dir="${RUNNER_TEMP}/judgify-pr-security"
+          install -d -m 700 "$evidence_dir"
+          syft "dir:$PWD/api" -o spdx-json="$evidence_dir/api.spdx.json"
+          syft "dir:$PWD/website" -o spdx-json="$evidence_dir/website.spdx.json"
+          grype "sbom:$evidence_dir/api.spdx.json" --fail-on high
+          grype "sbom:$evidence_dir/website.spdx.json" --fail-on high
+          for image in api worker migrate website sandbox; do
+            syft "judgify/$image:$IMAGE_VERSION" -o spdx-json="$evidence_dir/image-$image.spdx.json"
+            grype "sbom:$evidence_dir/image-$image.spdx.json" --fail-on high
+          done
+          envoy_image="envoyproxy/envoy@sha256:6bf0d37dd5e8eac4b37effe89a1aec4760f7f2ce860d1fd6af22147eb87a5058"
+          docker pull "$envoy_image"
+          syft "$envoy_image" -o spdx-json="$evidence_dir/image-envoy.spdx.json"
+          grype "sbom:$evidence_dir/image-envoy.spdx.json" --fail-on high
+          gitleaks detect --source "$PWD" --no-git --redact
+
+  final-gate:
+    name: Required gate
+    runs-on: ubuntu-latest
+    needs: [backend-tests, backend-integration, frontend, cross-stack-e2e, cross-stack-platform, test-overview, quality, security]
+    if: always()
+    timeout-minutes: 5
+
+    steps:
+      - name: Require all CI tracks to pass
+        env:
+          BACKEND: ${{ needs.backend-tests.result }}
+          BACKEND_INTEGRATION: ${{ needs.backend-integration.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          E2E: ${{ needs.cross-stack-e2e.result }}
+          PLATFORM: ${{ needs.cross-stack-platform.result }}
+          TEST_OVERVIEW: ${{ needs.test-overview.result }}
+          QUALITY: ${{ needs.quality.result }}
+          SECURITY: ${{ needs.security.result }}
+        run: |
+          for result in "$BACKEND" "$BACKEND_INTEGRATION" "$FRONTEND" "$E2E" "$PLATFORM" "$TEST_OVERVIEW" "$QUALITY" "$SECURITY"; do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::A CI track did not pass (result=$result)."
+              exit 1
+            fi
+          done
+
+  verify-release:
+    name: Verify release
+    runs-on: ubuntu-latest
+    needs: [backend-tests, backend-integration, frontend, cross-stack-e2e, cross-stack-platform, test-overview, quality, security]
+    if: >-
+      always() &&
+      ((github.event_name == 'pull_request' && github.base_ref == 'release') ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/release'))
+    timeout-minutes: 5
+
+    steps:
+      - name: Block release merges unless every CI track passed
+        env:
+          BACKEND: ${{ needs.backend-tests.result }}
+          BACKEND_INTEGRATION: ${{ needs.backend-integration.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          E2E: ${{ needs.cross-stack-e2e.result }}
+          PLATFORM: ${{ needs.cross-stack-platform.result }}
+          TEST_OVERVIEW: ${{ needs.test-overview.result }}
+          QUALITY: ${{ needs.quality.result }}
+          SECURITY: ${{ needs.security.result }}
+        run: |
+          for result in "$BACKEND" "$BACKEND_INTEGRATION" "$FRONTEND" "$E2E" "$PLATFORM" "$TEST_OVERVIEW" "$QUALITY" "$SECURITY"; do
+            if [[ "$result" != "success" ]]; then
+              echo "::error::Release verification failed because a required CI track did not pass (result=$result)."
+              exit 1
+            fi
+          done
+          echo "Release verification passed."

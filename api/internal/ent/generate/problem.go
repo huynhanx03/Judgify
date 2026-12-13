@@ -3,14 +3,19 @@
 package generate
 
 import (
+	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"strings"
 	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -18,38 +23,53 @@ import (
 type Problem struct {
 	config `json:"-"`
 	// ID of the ent.
-	ID int `json:"id,omitempty"`
+	ID uuid.UUID `json:"id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// DeletedAt holds the value of the "deleted_at" field.
-	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	// DeletedBy holds the value of the "deleted_by" field.
-	DeletedBy *int `json:"deleted_by,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
+	// TenantID holds the value of the "tenant_id" field.
+	TenantID uuid.UUID `json:"tenant_id,omitempty"`
+	// AuthorID holds the value of the "author_id" field.
+	AuthorID uuid.UUID `json:"author_id,omitempty"`
 	// Title holds the value of the "title" field.
 	Title string `json:"title,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
 	// DifficultyID holds the value of the "difficulty_id" field.
-	DifficultyID int `json:"difficulty_id,omitempty"`
-	// TimeLimitMs holds the value of the "time_limit_ms" field.
-	TimeLimitMs int `json:"time_limit_ms,omitempty"`
+	DifficultyID uuid.UUID `json:"difficulty_id,omitempty"`
+	// StatusID holds the value of the "status_id" field.
+	StatusID int `json:"status_id,omitempty"`
+	// CPUTimeLimitMs holds the value of the "cpu_time_limit_ms" field.
+	CPUTimeLimitMs int `json:"cpu_time_limit_ms,omitempty"`
+	// WallTimeLimitMs holds the value of the "wall_time_limit_ms" field.
+	WallTimeLimitMs int `json:"wall_time_limit_ms,omitempty"`
 	// MemoryLimitKB holds the value of the "memory_limit_kb" field.
 	MemoryLimitKB int `json:"memory_limit_kb,omitempty"`
-	// AuthorID holds the value of the "author_id" field.
-	AuthorID int `json:"author_id,omitempty"`
-	// IsPublished holds the value of the "is_published" field.
-	IsPublished bool `json:"is_published,omitempty"`
-	// Denormalized total submission count
-	SubmissionCount int `json:"submission_count,omitempty"`
-	// Denormalized accepted submission count
-	AcceptedCount int `json:"accepted_count,omitempty"`
+	// OutputLimitBytes holds the value of the "output_limit_bytes" field.
+	OutputLimitBytes int `json:"output_limit_bytes,omitempty"`
+	// ProcessLimit holds the value of the "process_limit" field.
+	ProcessLimit int `json:"process_limit,omitempty"`
+	// CheckerKey holds the value of the "checker_key" field.
+	CheckerKey string `json:"checker_key,omitempty"`
+	// CheckerVersion holds the value of the "checker_version" field.
+	CheckerVersion string `json:"checker_version,omitempty"`
+	// CheckerConfig holds the value of the "checker_config" field.
+	CheckerConfig jsontext.Value `json:"checker_config,omitempty"`
+	// AllowedRuntimeKeys holds the value of the "allowed_runtime_keys" field.
+	AllowedRuntimeKeys []string `json:"allowed_runtime_keys,omitempty"`
+	// TestPackageSha256 holds the value of the "test_package_sha256" field.
+	TestPackageSha256 *[]byte `json:"test_package_sha256,omitempty"`
+	// TestCount holds the value of the "test_count" field.
+	TestCount int `json:"test_count,omitempty"`
+	// RenderArtifactID holds the value of the "render_artifact_id" field.
+	RenderArtifactID *uuid.UUID `json:"render_artifact_id,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ProblemQuery when eager-loading is set.
-	Edges            ProblemEdges `json:"edges"`
-	contest_problems *int
-	selectValues     sql.SelectValues
+	Edges        ProblemEdges `json:"edges"`
+	selectValues sql.SelectValues
 }
 
 // ProblemEdges holds the relations/edges for other nodes in the graph.
@@ -58,17 +78,21 @@ type ProblemEdges struct {
 	Author *User `json:"author,omitempty"`
 	// Difficulty holds the value of the difficulty edge.
 	Difficulty *Difficulty `json:"difficulty,omitempty"`
-	// TestCases holds the value of the test_cases edge.
-	TestCases []*TestCase `json:"test_cases,omitempty"`
+	// Versions holds the value of the versions edge.
+	Versions []*ProblemVersion `json:"versions,omitempty"`
+	// StatusEntry holds the value of the status_entry edge.
+	StatusEntry *Status `json:"status_entry,omitempty"`
+	// Stats holds the value of the stats edge.
+	Stats *ProblemStats `json:"stats,omitempty"`
+	// ContestMemberships holds the value of the contest_memberships edge.
+	ContestMemberships []*ContestProblem `json:"contest_memberships,omitempty"`
 	// Submissions holds the value of the submissions edge.
 	Submissions []*Submission `json:"submissions,omitempty"`
 	// Tags holds the value of the tags edge.
 	Tags []*Tag `json:"tags,omitempty"`
-	// Solvers holds the value of the solvers edge.
-	Solvers []*UserSolvedProblem `json:"solvers,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
+	loadedTypes [8]bool
 }
 
 // AuthorOrErr returns the Author value or an error if the edge
@@ -93,19 +117,50 @@ func (e ProblemEdges) DifficultyOrErr() (*Difficulty, error) {
 	return nil, &NotLoadedError{edge: "difficulty"}
 }
 
-// TestCasesOrErr returns the TestCases value or an error if the edge
+// VersionsOrErr returns the Versions value or an error if the edge
 // was not loaded in eager-loading.
-func (e ProblemEdges) TestCasesOrErr() ([]*TestCase, error) {
+func (e ProblemEdges) VersionsOrErr() ([]*ProblemVersion, error) {
 	if e.loadedTypes[2] {
-		return e.TestCases, nil
+		return e.Versions, nil
 	}
-	return nil, &NotLoadedError{edge: "test_cases"}
+	return nil, &NotLoadedError{edge: "versions"}
+}
+
+// StatusEntryOrErr returns the StatusEntry value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ProblemEdges) StatusEntryOrErr() (*Status, error) {
+	if e.StatusEntry != nil {
+		return e.StatusEntry, nil
+	} else if e.loadedTypes[3] {
+		return nil, &NotFoundError{label: status.Label}
+	}
+	return nil, &NotLoadedError{edge: "status_entry"}
+}
+
+// StatsOrErr returns the Stats value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ProblemEdges) StatsOrErr() (*ProblemStats, error) {
+	if e.Stats != nil {
+		return e.Stats, nil
+	} else if e.loadedTypes[4] {
+		return nil, &NotFoundError{label: problemstats.Label}
+	}
+	return nil, &NotLoadedError{edge: "stats"}
+}
+
+// ContestMembershipsOrErr returns the ContestMemberships value or an error if the edge
+// was not loaded in eager-loading.
+func (e ProblemEdges) ContestMembershipsOrErr() ([]*ContestProblem, error) {
+	if e.loadedTypes[5] {
+		return e.ContestMemberships, nil
+	}
+	return nil, &NotLoadedError{edge: "contest_memberships"}
 }
 
 // SubmissionsOrErr returns the Submissions value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProblemEdges) SubmissionsOrErr() ([]*Submission, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[6] {
 		return e.Submissions, nil
 	}
 	return nil, &NotLoadedError{edge: "submissions"}
@@ -114,19 +169,10 @@ func (e ProblemEdges) SubmissionsOrErr() ([]*Submission, error) {
 // TagsOrErr returns the Tags value or an error if the edge
 // was not loaded in eager-loading.
 func (e ProblemEdges) TagsOrErr() ([]*Tag, error) {
-	if e.loadedTypes[4] {
+	if e.loadedTypes[7] {
 		return e.Tags, nil
 	}
 	return nil, &NotLoadedError{edge: "tags"}
-}
-
-// SolversOrErr returns the Solvers value or an error if the edge
-// was not loaded in eager-loading.
-func (e ProblemEdges) SolversOrErr() ([]*UserSolvedProblem, error) {
-	if e.loadedTypes[5] {
-		return e.Solvers, nil
-	}
-	return nil, &NotLoadedError{edge: "solvers"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -134,16 +180,18 @@ func (*Problem) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case problem.FieldIsPublished:
-			values[i] = new(sql.NullBool)
-		case problem.FieldID, problem.FieldDeletedBy, problem.FieldDifficultyID, problem.FieldTimeLimitMs, problem.FieldMemoryLimitKB, problem.FieldAuthorID, problem.FieldSubmissionCount, problem.FieldAcceptedCount:
+		case problem.FieldRenderArtifactID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case problem.FieldCheckerConfig, problem.FieldAllowedRuntimeKeys, problem.FieldTestPackageSha256:
+			values[i] = new([]byte)
+		case problem.FieldVersion, problem.FieldStatusID, problem.FieldCPUTimeLimitMs, problem.FieldWallTimeLimitMs, problem.FieldMemoryLimitKB, problem.FieldOutputLimitBytes, problem.FieldProcessLimit, problem.FieldTestCount:
 			values[i] = new(sql.NullInt64)
-		case problem.FieldTitle, problem.FieldDescription:
+		case problem.FieldTitle, problem.FieldDescription, problem.FieldCheckerKey, problem.FieldCheckerVersion:
 			values[i] = new(sql.NullString)
-		case problem.FieldCreatedAt, problem.FieldUpdatedAt, problem.FieldDeletedAt:
+		case problem.FieldCreatedAt, problem.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case problem.ForeignKeys[0]: // contest_problems
-			values[i] = new(sql.NullInt64)
+		case problem.FieldID, problem.FieldTenantID, problem.FieldAuthorID, problem.FieldDifficultyID:
+			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -160,11 +208,11 @@ func (_m *Problem) assignValues(columns []string, values []any) error {
 	for i := range columns {
 		switch columns[i] {
 		case problem.FieldID:
-			value, ok := values[i].(*sql.NullInt64)
-			if !ok {
-				return fmt.Errorf("unexpected type %T for field id", value)
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field id", values[i])
+			} else if value != nil {
+				_m.ID = *value
 			}
-			_m.ID = int(value.Int64)
 		case problem.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
@@ -177,19 +225,23 @@ func (_m *Problem) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case problem.FieldDeletedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
-			} else if value.Valid {
-				_m.DeletedAt = new(time.Time)
-				*_m.DeletedAt = value.Time
-			}
-		case problem.FieldDeletedBy:
+		case problem.FieldVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field deleted_by", values[i])
+				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
-				_m.DeletedBy = new(int)
-				*_m.DeletedBy = int(value.Int64)
+				_m.Version = value.Int64
+			}
+		case problem.FieldTenantID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
+			} else if value != nil {
+				_m.TenantID = *value
+			}
+		case problem.FieldAuthorID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field author_id", values[i])
+			} else if value != nil {
+				_m.AuthorID = *value
 			}
 		case problem.FieldTitle:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -204,16 +256,28 @@ func (_m *Problem) assignValues(columns []string, values []any) error {
 				_m.Description = value.String
 			}
 		case problem.FieldDifficultyID:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
+			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field difficulty_id", values[i])
-			} else if value.Valid {
-				_m.DifficultyID = int(value.Int64)
+			} else if value != nil {
+				_m.DifficultyID = *value
 			}
-		case problem.FieldTimeLimitMs:
+		case problem.FieldStatusID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field time_limit_ms", values[i])
+				return fmt.Errorf("unexpected type %T for field status_id", values[i])
 			} else if value.Valid {
-				_m.TimeLimitMs = int(value.Int64)
+				_m.StatusID = int(value.Int64)
+			}
+		case problem.FieldCPUTimeLimitMs:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field cpu_time_limit_ms", values[i])
+			} else if value.Valid {
+				_m.CPUTimeLimitMs = int(value.Int64)
+			}
+		case problem.FieldWallTimeLimitMs:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field wall_time_limit_ms", values[i])
+			} else if value.Valid {
+				_m.WallTimeLimitMs = int(value.Int64)
 			}
 		case problem.FieldMemoryLimitKB:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -221,36 +285,64 @@ func (_m *Problem) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.MemoryLimitKB = int(value.Int64)
 			}
-		case problem.FieldAuthorID:
+		case problem.FieldOutputLimitBytes:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field author_id", values[i])
+				return fmt.Errorf("unexpected type %T for field output_limit_bytes", values[i])
 			} else if value.Valid {
-				_m.AuthorID = int(value.Int64)
+				_m.OutputLimitBytes = int(value.Int64)
 			}
-		case problem.FieldIsPublished:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field is_published", values[i])
-			} else if value.Valid {
-				_m.IsPublished = value.Bool
-			}
-		case problem.FieldSubmissionCount:
+		case problem.FieldProcessLimit:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field submission_count", values[i])
+				return fmt.Errorf("unexpected type %T for field process_limit", values[i])
 			} else if value.Valid {
-				_m.SubmissionCount = int(value.Int64)
+				_m.ProcessLimit = int(value.Int64)
 			}
-		case problem.FieldAcceptedCount:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field accepted_count", values[i])
+		case problem.FieldCheckerKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field checker_key", values[i])
 			} else if value.Valid {
-				_m.AcceptedCount = int(value.Int64)
+				_m.CheckerKey = value.String
 			}
-		case problem.ForeignKeys[0]:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for edge-field contest_problems", value)
+		case problem.FieldCheckerVersion:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field checker_version", values[i])
 			} else if value.Valid {
-				_m.contest_problems = new(int)
-				*_m.contest_problems = int(value.Int64)
+				_m.CheckerVersion = value.String
+			}
+		case problem.FieldCheckerConfig:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field checker_config", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.CheckerConfig); err != nil {
+					return fmt.Errorf("unmarshal field checker_config: %w", err)
+				}
+			}
+		case problem.FieldAllowedRuntimeKeys:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field allowed_runtime_keys", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AllowedRuntimeKeys); err != nil {
+					return fmt.Errorf("unmarshal field allowed_runtime_keys: %w", err)
+				}
+			}
+		case problem.FieldTestPackageSha256:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field test_package_sha256", values[i])
+			} else if value != nil {
+				_m.TestPackageSha256 = value
+			}
+		case problem.FieldTestCount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field test_count", values[i])
+			} else if value.Valid {
+				_m.TestCount = int(value.Int64)
+			}
+		case problem.FieldRenderArtifactID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field render_artifact_id", values[i])
+			} else if value.Valid {
+				_m.RenderArtifactID = new(uuid.UUID)
+				*_m.RenderArtifactID = *value.S.(*uuid.UUID)
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -275,9 +367,24 @@ func (_m *Problem) QueryDifficulty() *DifficultyQuery {
 	return NewProblemClient(_m.config).QueryDifficulty(_m)
 }
 
-// QueryTestCases queries the "test_cases" edge of the Problem entity.
-func (_m *Problem) QueryTestCases() *TestCaseQuery {
-	return NewProblemClient(_m.config).QueryTestCases(_m)
+// QueryVersions queries the "versions" edge of the Problem entity.
+func (_m *Problem) QueryVersions() *ProblemVersionQuery {
+	return NewProblemClient(_m.config).QueryVersions(_m)
+}
+
+// QueryStatusEntry queries the "status_entry" edge of the Problem entity.
+func (_m *Problem) QueryStatusEntry() *StatusQuery {
+	return NewProblemClient(_m.config).QueryStatusEntry(_m)
+}
+
+// QueryStats queries the "stats" edge of the Problem entity.
+func (_m *Problem) QueryStats() *ProblemStatsQuery {
+	return NewProblemClient(_m.config).QueryStats(_m)
+}
+
+// QueryContestMemberships queries the "contest_memberships" edge of the Problem entity.
+func (_m *Problem) QueryContestMemberships() *ContestProblemQuery {
+	return NewProblemClient(_m.config).QueryContestMemberships(_m)
 }
 
 // QuerySubmissions queries the "submissions" edge of the Problem entity.
@@ -288,11 +395,6 @@ func (_m *Problem) QuerySubmissions() *SubmissionQuery {
 // QueryTags queries the "tags" edge of the Problem entity.
 func (_m *Problem) QueryTags() *TagQuery {
 	return NewProblemClient(_m.config).QueryTags(_m)
-}
-
-// QuerySolvers queries the "solvers" edge of the Problem entity.
-func (_m *Problem) QuerySolvers() *UserSolvedProblemQuery {
-	return NewProblemClient(_m.config).QuerySolvers(_m)
 }
 
 // Update returns a builder for updating this Problem.
@@ -324,15 +426,14 @@ func (_m *Problem) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	if v := _m.DeletedAt; v != nil {
-		builder.WriteString("deleted_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
-	if v := _m.DeletedBy; v != nil {
-		builder.WriteString("deleted_by=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
+	builder.WriteString("tenant_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString(", ")
+	builder.WriteString("author_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AuthorID))
 	builder.WriteString(", ")
 	builder.WriteString("title=")
 	builder.WriteString(_m.Title)
@@ -343,33 +444,50 @@ func (_m *Problem) String() string {
 	builder.WriteString("difficulty_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DifficultyID))
 	builder.WriteString(", ")
-	builder.WriteString("time_limit_ms=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TimeLimitMs))
+	builder.WriteString("status_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StatusID))
+	builder.WriteString(", ")
+	builder.WriteString("cpu_time_limit_ms=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CPUTimeLimitMs))
+	builder.WriteString(", ")
+	builder.WriteString("wall_time_limit_ms=")
+	builder.WriteString(fmt.Sprintf("%v", _m.WallTimeLimitMs))
 	builder.WriteString(", ")
 	builder.WriteString("memory_limit_kb=")
 	builder.WriteString(fmt.Sprintf("%v", _m.MemoryLimitKB))
 	builder.WriteString(", ")
-	builder.WriteString("author_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.AuthorID))
+	builder.WriteString("output_limit_bytes=")
+	builder.WriteString(fmt.Sprintf("%v", _m.OutputLimitBytes))
 	builder.WriteString(", ")
-	builder.WriteString("is_published=")
-	builder.WriteString(fmt.Sprintf("%v", _m.IsPublished))
+	builder.WriteString("process_limit=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ProcessLimit))
 	builder.WriteString(", ")
-	builder.WriteString("submission_count=")
-	builder.WriteString(fmt.Sprintf("%v", _m.SubmissionCount))
+	builder.WriteString("checker_key=")
+	builder.WriteString(_m.CheckerKey)
 	builder.WriteString(", ")
-	builder.WriteString("accepted_count=")
-	builder.WriteString(fmt.Sprintf("%v", _m.AcceptedCount))
+	builder.WriteString("checker_version=")
+	builder.WriteString(_m.CheckerVersion)
+	builder.WriteString(", ")
+	builder.WriteString("checker_config=")
+	builder.WriteString(fmt.Sprintf("%v", _m.CheckerConfig))
+	builder.WriteString(", ")
+	builder.WriteString("allowed_runtime_keys=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AllowedRuntimeKeys))
+	builder.WriteString(", ")
+	if v := _m.TestPackageSha256; v != nil {
+		builder.WriteString("test_package_sha256=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("test_count=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TestCount))
+	builder.WriteString(", ")
+	if v := _m.RenderArtifactID; v != nil {
+		builder.WriteString("render_artifact_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
-}
-
-func (_m *Problem) GetID() int {
-	return _m.ID
-}
-
-func (_m *Problem) SetID(id int) {
-	_m.ID = id
 }
 
 // Problems is a parsable slice of Problem.

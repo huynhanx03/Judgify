@@ -14,50 +14,164 @@ import (
 // Tx is a transactional client that is created by calling Client.Tx().
 type Tx struct {
 	config
+	// ActivatedJudgeCapability is the client for interacting with the ActivatedJudgeCapability builders.
+	ActivatedJudgeCapability *ActivatedJudgeCapabilityClient
 	// AttributeDefinition is the client for interacting with the AttributeDefinition builders.
 	AttributeDefinition *AttributeDefinitionClient
+	// AuditLog is the client for interacting with the AuditLog builders.
+	AuditLog *AuditLogClient
+	// AuthChallenge is the client for interacting with the AuthChallenge builders.
+	AuthChallenge *AuthChallengeClient
+	// AuthRefreshToken is the client for interacting with the AuthRefreshToken builders.
+	AuthRefreshToken *AuthRefreshTokenClient
+	// AuthSession is the client for interacting with the AuthSession builders.
+	AuthSession *AuthSessionClient
+	// AuthorizationAction is the client for interacting with the AuthorizationAction builders.
+	AuthorizationAction *AuthorizationActionClient
+	// AuthorizationResource is the client for interacting with the AuthorizationResource builders.
+	AuthorizationResource *AuthorizationResourceClient
+	// AuthorizationState is the client for interacting with the AuthorizationState builders.
+	AuthorizationState *AuthorizationStateClient
+	// CasbinRule is the client for interacting with the CasbinRule builders.
+	CasbinRule *CasbinRuleClient
+	// CheckerProfile is the client for interacting with the CheckerProfile builders.
+	CheckerProfile *CheckerProfileClient
+	// CommandReceipt is the client for interacting with the CommandReceipt builders.
+	CommandReceipt *CommandReceiptClient
+	// ContentRenderArtifact is the client for interacting with the ContentRenderArtifact builders.
+	ContentRenderArtifact *ContentRenderArtifactClient
+	// ContentRenderSource is the client for interacting with the ContentRenderSource builders.
+	ContentRenderSource *ContentRenderSourceClient
 	// Contest is the client for interacting with the Contest builders.
 	Contest *ContestClient
+	// ContestAnnouncement is the client for interacting with the ContestAnnouncement builders.
+	ContestAnnouncement *ContestAnnouncementClient
+	// ContestClarification is the client for interacting with the ContestClarification builders.
+	ContestClarification *ContestClarificationClient
+	// ContestContentCommand is the client for interacting with the ContestContentCommand builders.
+	ContestContentCommand *ContestContentCommandClient
+	// ContestContentRevision is the client for interacting with the ContestContentRevision builders.
+	ContestContentRevision *ContestContentRevisionClient
+	// ContestProblem is the client for interacting with the ContestProblem builders.
+	ContestProblem *ContestProblemClient
+	// ContestProblemResult is the client for interacting with the ContestProblemResult builders.
+	ContestProblemResult *ContestProblemResultClient
+	// ContestRatingResult is the client for interacting with the ContestRatingResult builders.
+	ContestRatingResult *ContestRatingResultClient
+	// ContestRatingRun is the client for interacting with the ContestRatingRun builders.
+	ContestRatingRun *ContestRatingRunClient
 	// ContestRegistration is the client for interacting with the ContestRegistration builders.
 	ContestRegistration *ContestRegistrationClient
 	// ContestStanding is the client for interacting with the ContestStanding builders.
 	ContestStanding *ContestStandingClient
+	// ContestUserRating is the client for interacting with the ContestUserRating builders.
+	ContestUserRating *ContestUserRatingClient
 	// Credential is the client for interacting with the Credential builders.
 	Credential *CredentialClient
+	// CultivationCatalogRevision is the client for interacting with the CultivationCatalogRevision builders.
+	CultivationCatalogRevision *CultivationCatalogRevisionClient
 	// Difficulty is the client for interacting with the Difficulty builders.
 	Difficulty *DifficultyClient
 	// Element is the client for interacting with the Element builders.
 	Element *ElementClient
 	// FederatedIdentity is the client for interacting with the FederatedIdentity builders.
 	FederatedIdentity *FederatedIdentityClient
+	// I18nTranslation is the client for interacting with the I18nTranslation builders.
+	I18nTranslation *I18nTranslationClient
+	// JudgeWorkerCapability is the client for interacting with the JudgeWorkerCapability builders.
+	JudgeWorkerCapability *JudgeWorkerCapabilityClient
+	// JudgeWorkerInstance is the client for interacting with the JudgeWorkerInstance builders.
+	JudgeWorkerInstance *JudgeWorkerInstanceClient
 	// Level is the client for interacting with the Level builders.
 	Level *LevelClient
 	// Material is the client for interacting with the Material builders.
 	Material *MaterialClient
-	// MaterialCategory is the client for interacting with the MaterialCategory builders.
-	MaterialCategory *MaterialCategoryClient
-	// Permission is the client for interacting with the Permission builders.
-	Permission *PermissionClient
+	// MaterialStats is the client for interacting with the MaterialStats builders.
+	MaterialStats *MaterialStatsClient
+	// MaterialVersion is the client for interacting with the MaterialVersion builders.
+	MaterialVersion *MaterialVersionClient
+	// Notification is the client for interacting with the Notification builders.
+	Notification *NotificationClient
+	// NotificationCampaign is the client for interacting with the NotificationCampaign builders.
+	NotificationCampaign *NotificationCampaignClient
+	// NotificationCampaignInteraction is the client for interacting with the NotificationCampaignInteraction builders.
+	NotificationCampaignInteraction *NotificationCampaignInteractionClient
+	// NotificationCampaignStats is the client for interacting with the NotificationCampaignStats builders.
+	NotificationCampaignStats *NotificationCampaignStatsClient
+	// NotificationCampaignVersion is the client for interacting with the NotificationCampaignVersion builders.
+	NotificationCampaignVersion *NotificationCampaignVersionClient
+	// NotificationInboxState is the client for interacting with the NotificationInboxState builders.
+	NotificationInboxState *NotificationInboxStateClient
+	// NotificationPreference is the client for interacting with the NotificationPreference builders.
+	NotificationPreference *NotificationPreferenceClient
+	// OAuthFlow is the client for interacting with the OAuthFlow builders.
+	OAuthFlow *OAuthFlowClient
+	// OnboardingTraitOffer is the client for interacting with the OnboardingTraitOffer builders.
+	OnboardingTraitOffer *OnboardingTraitOfferClient
+	// Operation is the client for interacting with the Operation builders.
+	Operation *OperationClient
+	// OperationBatch is the client for interacting with the OperationBatch builders.
+	OperationBatch *OperationBatchClient
+	// Organization is the client for interacting with the Organization builders.
+	Organization *OrganizationClient
+	// OrganizationInvitation is the client for interacting with the OrganizationInvitation builders.
+	OrganizationInvitation *OrganizationInvitationClient
+	// OrganizationMembership is the client for interacting with the OrganizationMembership builders.
+	OrganizationMembership *OrganizationMembershipClient
+	// OutboxEvent is the client for interacting with the OutboxEvent builders.
+	OutboxEvent *OutboxEventClient
 	// Problem is the client for interacting with the Problem builders.
 	Problem *ProblemClient
+	// ProblemStats is the client for interacting with the ProblemStats builders.
+	ProblemStats *ProblemStatsClient
+	// ProblemVersion is the client for interacting with the ProblemVersion builders.
+	ProblemVersion *ProblemVersionClient
+	// ProgressionLedgerEntry is the client for interacting with the ProgressionLedgerEntry builders.
+	ProgressionLedgerEntry *ProgressionLedgerEntryClient
 	// Rank is the client for interacting with the Rank builders.
 	Rank *RankClient
+	// RankingEntry is the client for interacting with the RankingEntry builders.
+	RankingEntry *RankingEntryClient
 	// Rarity is the client for interacting with the Rarity builders.
 	Rarity *RarityClient
 	// RatingHistory is the client for interacting with the RatingHistory builders.
 	RatingHistory *RatingHistoryClient
-	// Resource is the client for interacting with the Resource builders.
-	Resource *ResourceClient
+	// RatingProjectionGeneration is the client for interacting with the RatingProjectionGeneration builders.
+	RatingProjectionGeneration *RatingProjectionGenerationClient
+	// RatingRunChain is the client for interacting with the RatingRunChain builders.
+	RatingRunChain *RatingRunChainClient
+	// RatingRunChainEntry is the client for interacting with the RatingRunChainEntry builders.
+	RatingRunChainEntry *RatingRunChainEntryClient
+	// RatingSequenceSlot is the client for interacting with the RatingSequenceSlot builders.
+	RatingSequenceSlot *RatingSequenceSlotClient
+	// RatingState is the client for interacting with the RatingState builders.
+	RatingState *RatingStateClient
+	// RealtimeEvent is the client for interacting with the RealtimeEvent builders.
+	RealtimeEvent *RealtimeEventClient
+	// RewardRuleRevision is the client for interacting with the RewardRuleRevision builders.
+	RewardRuleRevision *RewardRuleRevisionClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
+	// RuntimeProfile is the client for interacting with the RuntimeProfile builders.
+	RuntimeProfile *RuntimeProfileClient
+	// SolveRewardCursor is the client for interacting with the SolveRewardCursor builders.
+	SolveRewardCursor *SolveRewardCursorClient
+	// SolveRewardInbox is the client for interacting with the SolveRewardInbox builders.
+	SolveRewardInbox *SolveRewardInboxClient
+	// Status is the client for interacting with the Status builders.
+	Status *StatusClient
 	// Submission is the client for interacting with the Submission builders.
 	Submission *SubmissionClient
+	// SubmissionRun is the client for interacting with the SubmissionRun builders.
+	SubmissionRun *SubmissionRunClient
+	// SubmissionTestResult is the client for interacting with the SubmissionTestResult builders.
+	SubmissionTestResult *SubmissionTestResultClient
 	// Tag is the client for interacting with the Tag builders.
 	Tag *TagClient
-	// TestCase is the client for interacting with the TestCase builders.
-	TestCase *TestCaseClient
 	// Trait is the client for interacting with the Trait builders.
 	Trait *TraitClient
+	// TraitEffectRevision is the client for interacting with the TraitEffectRevision builders.
+	TraitEffectRevision *TraitEffectRevisionClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
 	// UserAttributeValue is the client for interacting with the UserAttributeValue builders.
@@ -66,8 +180,10 @@ type Tx struct {
 	UserDifficultyStats *UserDifficultyStatsClient
 	// UserElementExp is the client for interacting with the UserElementExp builders.
 	UserElementExp *UserElementExpClient
-	// UserSolvedProblem is the client for interacting with the UserSolvedProblem builders.
-	UserSolvedProblem *UserSolvedProblemClient
+	// UserProblemSolve is the client for interacting with the UserProblemSolve builders.
+	UserProblemSolve *UserProblemSolveClient
+	// UserRecoveryContact is the client for interacting with the UserRecoveryContact builders.
+	UserRecoveryContact *UserRecoveryContactClient
 	// UserStats is the client for interacting with the UserStats builders.
 	UserStats *UserStatsClient
 	// UserTagStats is the client for interacting with the UserTagStats builders.
@@ -205,33 +321,91 @@ func (tx *Tx) Client() *Client {
 }
 
 func (tx *Tx) init() {
+	tx.ActivatedJudgeCapability = NewActivatedJudgeCapabilityClient(tx.config)
 	tx.AttributeDefinition = NewAttributeDefinitionClient(tx.config)
+	tx.AuditLog = NewAuditLogClient(tx.config)
+	tx.AuthChallenge = NewAuthChallengeClient(tx.config)
+	tx.AuthRefreshToken = NewAuthRefreshTokenClient(tx.config)
+	tx.AuthSession = NewAuthSessionClient(tx.config)
+	tx.AuthorizationAction = NewAuthorizationActionClient(tx.config)
+	tx.AuthorizationResource = NewAuthorizationResourceClient(tx.config)
+	tx.AuthorizationState = NewAuthorizationStateClient(tx.config)
+	tx.CasbinRule = NewCasbinRuleClient(tx.config)
+	tx.CheckerProfile = NewCheckerProfileClient(tx.config)
+	tx.CommandReceipt = NewCommandReceiptClient(tx.config)
+	tx.ContentRenderArtifact = NewContentRenderArtifactClient(tx.config)
+	tx.ContentRenderSource = NewContentRenderSourceClient(tx.config)
 	tx.Contest = NewContestClient(tx.config)
+	tx.ContestAnnouncement = NewContestAnnouncementClient(tx.config)
+	tx.ContestClarification = NewContestClarificationClient(tx.config)
+	tx.ContestContentCommand = NewContestContentCommandClient(tx.config)
+	tx.ContestContentRevision = NewContestContentRevisionClient(tx.config)
+	tx.ContestProblem = NewContestProblemClient(tx.config)
+	tx.ContestProblemResult = NewContestProblemResultClient(tx.config)
+	tx.ContestRatingResult = NewContestRatingResultClient(tx.config)
+	tx.ContestRatingRun = NewContestRatingRunClient(tx.config)
 	tx.ContestRegistration = NewContestRegistrationClient(tx.config)
 	tx.ContestStanding = NewContestStandingClient(tx.config)
+	tx.ContestUserRating = NewContestUserRatingClient(tx.config)
 	tx.Credential = NewCredentialClient(tx.config)
+	tx.CultivationCatalogRevision = NewCultivationCatalogRevisionClient(tx.config)
 	tx.Difficulty = NewDifficultyClient(tx.config)
 	tx.Element = NewElementClient(tx.config)
 	tx.FederatedIdentity = NewFederatedIdentityClient(tx.config)
+	tx.I18nTranslation = NewI18nTranslationClient(tx.config)
+	tx.JudgeWorkerCapability = NewJudgeWorkerCapabilityClient(tx.config)
+	tx.JudgeWorkerInstance = NewJudgeWorkerInstanceClient(tx.config)
 	tx.Level = NewLevelClient(tx.config)
 	tx.Material = NewMaterialClient(tx.config)
-	tx.MaterialCategory = NewMaterialCategoryClient(tx.config)
-	tx.Permission = NewPermissionClient(tx.config)
+	tx.MaterialStats = NewMaterialStatsClient(tx.config)
+	tx.MaterialVersion = NewMaterialVersionClient(tx.config)
+	tx.Notification = NewNotificationClient(tx.config)
+	tx.NotificationCampaign = NewNotificationCampaignClient(tx.config)
+	tx.NotificationCampaignInteraction = NewNotificationCampaignInteractionClient(tx.config)
+	tx.NotificationCampaignStats = NewNotificationCampaignStatsClient(tx.config)
+	tx.NotificationCampaignVersion = NewNotificationCampaignVersionClient(tx.config)
+	tx.NotificationInboxState = NewNotificationInboxStateClient(tx.config)
+	tx.NotificationPreference = NewNotificationPreferenceClient(tx.config)
+	tx.OAuthFlow = NewOAuthFlowClient(tx.config)
+	tx.OnboardingTraitOffer = NewOnboardingTraitOfferClient(tx.config)
+	tx.Operation = NewOperationClient(tx.config)
+	tx.OperationBatch = NewOperationBatchClient(tx.config)
+	tx.Organization = NewOrganizationClient(tx.config)
+	tx.OrganizationInvitation = NewOrganizationInvitationClient(tx.config)
+	tx.OrganizationMembership = NewOrganizationMembershipClient(tx.config)
+	tx.OutboxEvent = NewOutboxEventClient(tx.config)
 	tx.Problem = NewProblemClient(tx.config)
+	tx.ProblemStats = NewProblemStatsClient(tx.config)
+	tx.ProblemVersion = NewProblemVersionClient(tx.config)
+	tx.ProgressionLedgerEntry = NewProgressionLedgerEntryClient(tx.config)
 	tx.Rank = NewRankClient(tx.config)
+	tx.RankingEntry = NewRankingEntryClient(tx.config)
 	tx.Rarity = NewRarityClient(tx.config)
 	tx.RatingHistory = NewRatingHistoryClient(tx.config)
-	tx.Resource = NewResourceClient(tx.config)
+	tx.RatingProjectionGeneration = NewRatingProjectionGenerationClient(tx.config)
+	tx.RatingRunChain = NewRatingRunChainClient(tx.config)
+	tx.RatingRunChainEntry = NewRatingRunChainEntryClient(tx.config)
+	tx.RatingSequenceSlot = NewRatingSequenceSlotClient(tx.config)
+	tx.RatingState = NewRatingStateClient(tx.config)
+	tx.RealtimeEvent = NewRealtimeEventClient(tx.config)
+	tx.RewardRuleRevision = NewRewardRuleRevisionClient(tx.config)
 	tx.Role = NewRoleClient(tx.config)
+	tx.RuntimeProfile = NewRuntimeProfileClient(tx.config)
+	tx.SolveRewardCursor = NewSolveRewardCursorClient(tx.config)
+	tx.SolveRewardInbox = NewSolveRewardInboxClient(tx.config)
+	tx.Status = NewStatusClient(tx.config)
 	tx.Submission = NewSubmissionClient(tx.config)
+	tx.SubmissionRun = NewSubmissionRunClient(tx.config)
+	tx.SubmissionTestResult = NewSubmissionTestResultClient(tx.config)
 	tx.Tag = NewTagClient(tx.config)
-	tx.TestCase = NewTestCaseClient(tx.config)
 	tx.Trait = NewTraitClient(tx.config)
+	tx.TraitEffectRevision = NewTraitEffectRevisionClient(tx.config)
 	tx.User = NewUserClient(tx.config)
 	tx.UserAttributeValue = NewUserAttributeValueClient(tx.config)
 	tx.UserDifficultyStats = NewUserDifficultyStatsClient(tx.config)
 	tx.UserElementExp = NewUserElementExpClient(tx.config)
-	tx.UserSolvedProblem = NewUserSolvedProblemClient(tx.config)
+	tx.UserProblemSolve = NewUserProblemSolveClient(tx.config)
+	tx.UserRecoveryContact = NewUserRecoveryContactClient(tx.config)
 	tx.UserStats = NewUserStatsClient(tx.config)
 	tx.UserTagStats = NewUserTagStatsClient(tx.config)
 	tx.UserTrait = NewUserTraitClient(tx.config)
@@ -244,7 +418,7 @@ func (tx *Tx) init() {
 // of them in order to commit or rollback the transaction.
 //
 // If a closed transaction is embedded in one of the generated entities, and the entity
-// applies a query, for example: AttributeDefinition.QueryXXX(), the query will be executed
+// applies a query, for example: ActivatedJudgeCapability.QueryXXX(), the query will be executed
 // through the driver which created this transaction.
 //
 // Note that txDriver is not goroutine safe.

@@ -9,6 +9,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 )
 
 const (
@@ -20,10 +21,14 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
 	// FieldDeletedBy holds the string denoting the deleted_by field in the database.
 	FieldDeletedBy = "deleted_by"
+	// FieldTenantID holds the string denoting the tenant_id field in the database.
+	FieldTenantID = "tenant_id"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldDescription holds the string denoting the description field in the database.
@@ -32,16 +37,46 @@ const (
 	FieldStartTime = "start_time"
 	// FieldEndTime holds the string denoting the end_time field in the database.
 	FieldEndTime = "end_time"
-	// FieldStatus holds the string denoting the status field in the database.
-	FieldStatus = "status"
+	// FieldStatusID holds the string denoting the status_id field in the database.
+	FieldStatusID = "status_id"
 	// FieldAuthorID holds the string denoting the author_id field in the database.
 	FieldAuthorID = "author_id"
+	// FieldRegistrationMode holds the string denoting the registration_mode field in the database.
+	FieldRegistrationMode = "registration_mode"
+	// FieldRegistrationOpensAt holds the string denoting the registration_opens_at field in the database.
+	FieldRegistrationOpensAt = "registration_opens_at"
+	// FieldRegistrationClosesAt holds the string denoting the registration_closes_at field in the database.
+	FieldRegistrationClosesAt = "registration_closes_at"
 	// FieldMaxParticipants holds the string denoting the max_participants field in the database.
 	FieldMaxParticipants = "max_participants"
+	// FieldNextSubmissionSequence holds the string denoting the next_submission_sequence field in the database.
+	FieldNextSubmissionSequence = "next_submission_sequence"
+	// FieldScoringPolicy holds the string denoting the scoring_policy field in the database.
+	FieldScoringPolicy = "scoring_policy"
+	// FieldScoringPolicyVersion holds the string denoting the scoring_policy_version field in the database.
+	FieldScoringPolicyVersion = "scoring_policy_version"
+	// FieldStandingsProjectionVersion holds the string denoting the standings_projection_version field in the database.
+	FieldStandingsProjectionVersion = "standings_projection_version"
+	// FieldRated holds the string denoting the rated field in the database.
+	FieldRated = "rated"
+	// FieldRatingAlgorithmVersion holds the string denoting the rating_algorithm_version field in the database.
+	FieldRatingAlgorithmVersion = "rating_algorithm_version"
+	// FieldPublishedAt holds the string denoting the published_at field in the database.
+	FieldPublishedAt = "published_at"
+	// FieldStartedAt holds the string denoting the started_at field in the database.
+	FieldStartedAt = "started_at"
+	// FieldEndedAt holds the string denoting the ended_at field in the database.
+	FieldEndedAt = "ended_at"
+	// FieldCancelledAt holds the string denoting the cancelled_at field in the database.
+	FieldCancelledAt = "cancelled_at"
+	// FieldRatingCompletedAt holds the string denoting the rating_completed_at field in the database.
+	FieldRatingCompletedAt = "rating_completed_at"
+	// EdgeStatusEntry holds the string denoting the status_entry edge name in mutations.
+	EdgeStatusEntry = "status_entry"
 	// EdgeAuthor holds the string denoting the author edge name in mutations.
 	EdgeAuthor = "author"
-	// EdgeProblems holds the string denoting the problems edge name in mutations.
-	EdgeProblems = "problems"
+	// EdgeContestProblems holds the string denoting the contest_problems edge name in mutations.
+	EdgeContestProblems = "contest_problems"
 	// EdgeRegistrations holds the string denoting the registrations edge name in mutations.
 	EdgeRegistrations = "registrations"
 	// EdgeStandings holds the string denoting the standings edge name in mutations.
@@ -50,8 +85,29 @@ const (
 	EdgeSubmissions = "submissions"
 	// EdgeRatingHistories holds the string denoting the rating_histories edge name in mutations.
 	EdgeRatingHistories = "rating_histories"
+	// EdgeRatingSequenceSlots holds the string denoting the rating_sequence_slots edge name in mutations.
+	EdgeRatingSequenceSlots = "rating_sequence_slots"
+	// EdgeRatingRuns holds the string denoting the rating_runs edge name in mutations.
+	EdgeRatingRuns = "rating_runs"
+	// EdgeAnnouncements holds the string denoting the announcements edge name in mutations.
+	EdgeAnnouncements = "announcements"
+	// EdgeClarifications holds the string denoting the clarifications edge name in mutations.
+	EdgeClarifications = "clarifications"
+	// EdgeContentRevisions holds the string denoting the content_revisions edge name in mutations.
+	EdgeContentRevisions = "content_revisions"
+	// EdgeContentCommands holds the string denoting the content_commands edge name in mutations.
+	EdgeContentCommands = "content_commands"
+	// EdgeProblemResults holds the string denoting the problem_results edge name in mutations.
+	EdgeProblemResults = "problem_results"
 	// Table holds the table name of the contest in the database.
 	Table = "contests"
+	// StatusEntryTable is the table that holds the status_entry relation/edge.
+	StatusEntryTable = "contests"
+	// StatusEntryInverseTable is the table name for the Status entity.
+	// It exists in this package in order to avoid circular dependency with the "status" package.
+	StatusEntryInverseTable = "status"
+	// StatusEntryColumn is the table column denoting the status_entry relation/edge.
+	StatusEntryColumn = "status_id"
 	// AuthorTable is the table that holds the author relation/edge.
 	AuthorTable = "contests"
 	// AuthorInverseTable is the table name for the User entity.
@@ -59,13 +115,13 @@ const (
 	AuthorInverseTable = "users"
 	// AuthorColumn is the table column denoting the author relation/edge.
 	AuthorColumn = "author_id"
-	// ProblemsTable is the table that holds the problems relation/edge.
-	ProblemsTable = "problems"
-	// ProblemsInverseTable is the table name for the Problem entity.
-	// It exists in this package in order to avoid circular dependency with the "problem" package.
-	ProblemsInverseTable = "problems"
-	// ProblemsColumn is the table column denoting the problems relation/edge.
-	ProblemsColumn = "contest_problems"
+	// ContestProblemsTable is the table that holds the contest_problems relation/edge.
+	ContestProblemsTable = "contest_problems"
+	// ContestProblemsInverseTable is the table name for the ContestProblem entity.
+	// It exists in this package in order to avoid circular dependency with the "contestproblem" package.
+	ContestProblemsInverseTable = "contest_problems"
+	// ContestProblemsColumn is the table column denoting the contest_problems relation/edge.
+	ContestProblemsColumn = "contest_id"
 	// RegistrationsTable is the table that holds the registrations relation/edge.
 	RegistrationsTable = "contest_registrations"
 	// RegistrationsInverseTable is the table name for the ContestRegistration entity.
@@ -94,6 +150,55 @@ const (
 	RatingHistoriesInverseTable = "rating_histories"
 	// RatingHistoriesColumn is the table column denoting the rating_histories relation/edge.
 	RatingHistoriesColumn = "contest_id"
+	// RatingSequenceSlotsTable is the table that holds the rating_sequence_slots relation/edge.
+	RatingSequenceSlotsTable = "rating_sequence_slots"
+	// RatingSequenceSlotsInverseTable is the table name for the RatingSequenceSlot entity.
+	// It exists in this package in order to avoid circular dependency with the "ratingsequenceslot" package.
+	RatingSequenceSlotsInverseTable = "rating_sequence_slots"
+	// RatingSequenceSlotsColumn is the table column denoting the rating_sequence_slots relation/edge.
+	RatingSequenceSlotsColumn = "contest_id"
+	// RatingRunsTable is the table that holds the rating_runs relation/edge.
+	RatingRunsTable = "contest_rating_runs"
+	// RatingRunsInverseTable is the table name for the ContestRatingRun entity.
+	// It exists in this package in order to avoid circular dependency with the "contestratingrun" package.
+	RatingRunsInverseTable = "contest_rating_runs"
+	// RatingRunsColumn is the table column denoting the rating_runs relation/edge.
+	RatingRunsColumn = "contest_id"
+	// AnnouncementsTable is the table that holds the announcements relation/edge.
+	AnnouncementsTable = "contest_announcements"
+	// AnnouncementsInverseTable is the table name for the ContestAnnouncement entity.
+	// It exists in this package in order to avoid circular dependency with the "contestannouncement" package.
+	AnnouncementsInverseTable = "contest_announcements"
+	// AnnouncementsColumn is the table column denoting the announcements relation/edge.
+	AnnouncementsColumn = "contest_id"
+	// ClarificationsTable is the table that holds the clarifications relation/edge.
+	ClarificationsTable = "contest_clarifications"
+	// ClarificationsInverseTable is the table name for the ContestClarification entity.
+	// It exists in this package in order to avoid circular dependency with the "contestclarification" package.
+	ClarificationsInverseTable = "contest_clarifications"
+	// ClarificationsColumn is the table column denoting the clarifications relation/edge.
+	ClarificationsColumn = "contest_id"
+	// ContentRevisionsTable is the table that holds the content_revisions relation/edge.
+	ContentRevisionsTable = "contest_content_revisions"
+	// ContentRevisionsInverseTable is the table name for the ContestContentRevision entity.
+	// It exists in this package in order to avoid circular dependency with the "contestcontentrevision" package.
+	ContentRevisionsInverseTable = "contest_content_revisions"
+	// ContentRevisionsColumn is the table column denoting the content_revisions relation/edge.
+	ContentRevisionsColumn = "contest_id"
+	// ContentCommandsTable is the table that holds the content_commands relation/edge.
+	ContentCommandsTable = "contest_content_commands"
+	// ContentCommandsInverseTable is the table name for the ContestContentCommand entity.
+	// It exists in this package in order to avoid circular dependency with the "contestcontentcommand" package.
+	ContentCommandsInverseTable = "contest_content_commands"
+	// ContentCommandsColumn is the table column denoting the content_commands relation/edge.
+	ContentCommandsColumn = "contest_id"
+	// ProblemResultsTable is the table that holds the problem_results relation/edge.
+	ProblemResultsTable = "contest_problem_results"
+	// ProblemResultsInverseTable is the table name for the ContestProblemResult entity.
+	// It exists in this package in order to avoid circular dependency with the "contestproblemresult" package.
+	ProblemResultsInverseTable = "contest_problem_results"
+	// ProblemResultsColumn is the table column denoting the problem_results relation/edge.
+	ProblemResultsColumn = "contest_id"
 )
 
 // Columns holds all SQL columns for contest fields.
@@ -101,15 +206,31 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldVersion,
 	FieldDeletedAt,
 	FieldDeletedBy,
+	FieldTenantID,
 	FieldTitle,
 	FieldDescription,
 	FieldStartTime,
 	FieldEndTime,
-	FieldStatus,
+	FieldStatusID,
 	FieldAuthorID,
+	FieldRegistrationMode,
+	FieldRegistrationOpensAt,
+	FieldRegistrationClosesAt,
 	FieldMaxParticipants,
+	FieldNextSubmissionSequence,
+	FieldScoringPolicy,
+	FieldScoringPolicyVersion,
+	FieldStandingsProjectionVersion,
+	FieldRated,
+	FieldRatingAlgorithmVersion,
+	FieldPublishedAt,
+	FieldStartedAt,
+	FieldEndedAt,
+	FieldCancelledAt,
+	FieldRatingCompletedAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -128,7 +249,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
-	Hooks        [1]ent.Hook
+	Hooks        [2]ent.Hook
 	Interceptors [1]ent.Interceptor
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
@@ -136,37 +257,88 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
-	// DefaultMaxParticipants holds the default value on creation for the "max_participants" field.
-	DefaultMaxParticipants int
+	// DefaultStatusID holds the default value on creation for the "status_id" field.
+	DefaultStatusID int
+	// StatusIDValidator is a validator for the "status_id" field. It is called by the builders before save.
+	StatusIDValidator func(int) error
+	// MaxParticipantsValidator is a validator for the "max_participants" field. It is called by the builders before save.
+	MaxParticipantsValidator func(int) error
+	// DefaultNextSubmissionSequence holds the default value on creation for the "next_submission_sequence" field.
+	DefaultNextSubmissionSequence int64
+	// NextSubmissionSequenceValidator is a validator for the "next_submission_sequence" field. It is called by the builders before save.
+	NextSubmissionSequenceValidator func(int64) error
+	// DefaultScoringPolicyVersion holds the default value on creation for the "scoring_policy_version" field.
+	DefaultScoringPolicyVersion int64
+	// ScoringPolicyVersionValidator is a validator for the "scoring_policy_version" field. It is called by the builders before save.
+	ScoringPolicyVersionValidator func(int64) error
+	// DefaultStandingsProjectionVersion holds the default value on creation for the "standings_projection_version" field.
+	DefaultStandingsProjectionVersion int64
+	// StandingsProjectionVersionValidator is a validator for the "standings_projection_version" field. It is called by the builders before save.
+	StandingsProjectionVersionValidator func(int64) error
+	// DefaultRated holds the default value on creation for the "rated" field.
+	DefaultRated bool
+	// DefaultRatingAlgorithmVersion holds the default value on creation for the "rating_algorithm_version" field.
+	DefaultRatingAlgorithmVersion string
+	// RatingAlgorithmVersionValidator is a validator for the "rating_algorithm_version" field. It is called by the builders before save.
+	RatingAlgorithmVersionValidator func(string) error
+	// DefaultID holds the default value on creation for the "id" field.
+	DefaultID func() uuid.UUID
 )
 
-// Status defines the type for the "status" enum field.
-type Status string
+// RegistrationMode defines the type for the "registration_mode" enum field.
+type RegistrationMode string
 
-// StatusDraft is the default value of the Status enum.
-const DefaultStatus = StatusDraft
+// RegistrationModeRegistered is the default value of the RegistrationMode enum.
+const DefaultRegistrationMode = RegistrationModeRegistered
 
-// Status values.
+// RegistrationMode values.
 const (
-	StatusDraft    Status = "draft"
-	StatusUpcoming Status = "upcoming"
-	StatusRunning  Status = "running"
-	StatusEnded    Status = "ended"
+	RegistrationModeRegistered RegistrationMode = "registered"
+	RegistrationModeOpen       RegistrationMode = "open"
 )
 
-func (s Status) String() string {
-	return string(s)
+func (rm RegistrationMode) String() string {
+	return string(rm)
 }
 
-// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
-func StatusValidator(s Status) error {
-	switch s {
-	case StatusDraft, StatusUpcoming, StatusRunning, StatusEnded:
+// RegistrationModeValidator is a validator for the "registration_mode" field enum values. It is called by the builders before save.
+func RegistrationModeValidator(rm RegistrationMode) error {
+	switch rm {
+	case RegistrationModeRegistered, RegistrationModeOpen:
 		return nil
 	default:
-		return fmt.Errorf("contest: invalid enum value for status field: %q", s)
+		return fmt.Errorf("contest: invalid enum value for registration_mode field: %q", rm)
+	}
+}
+
+// ScoringPolicy defines the type for the "scoring_policy" enum field.
+type ScoringPolicy string
+
+// ScoringPolicyIcpc is the default value of the ScoringPolicy enum.
+const DefaultScoringPolicy = ScoringPolicyIcpc
+
+// ScoringPolicy values.
+const (
+	ScoringPolicyIcpc ScoringPolicy = "icpc"
+)
+
+func (sp ScoringPolicy) String() string {
+	return string(sp)
+}
+
+// ScoringPolicyValidator is a validator for the "scoring_policy" field enum values. It is called by the builders before save.
+func ScoringPolicyValidator(sp ScoringPolicy) error {
+	switch sp {
+	case ScoringPolicyIcpc:
+		return nil
+	default:
+		return fmt.Errorf("contest: invalid enum value for scoring_policy field: %q", sp)
 	}
 }
 
@@ -188,6 +360,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
+}
+
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
@@ -196,6 +373,11 @@ func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDeletedBy orders the results by the deleted_by field.
 func ByDeletedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedBy, opts...).ToFunc()
+}
+
+// ByTenantID orders the results by the tenant_id field.
+func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.
@@ -218,9 +400,9 @@ func ByEndTime(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldEndTime, opts...).ToFunc()
 }
 
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+// ByStatusID orders the results by the status_id field.
+func ByStatusID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatusID, opts...).ToFunc()
 }
 
 // ByAuthorID orders the results by the author_id field.
@@ -228,9 +410,86 @@ func ByAuthorID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAuthorID, opts...).ToFunc()
 }
 
+// ByRegistrationMode orders the results by the registration_mode field.
+func ByRegistrationMode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRegistrationMode, opts...).ToFunc()
+}
+
+// ByRegistrationOpensAt orders the results by the registration_opens_at field.
+func ByRegistrationOpensAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRegistrationOpensAt, opts...).ToFunc()
+}
+
+// ByRegistrationClosesAt orders the results by the registration_closes_at field.
+func ByRegistrationClosesAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRegistrationClosesAt, opts...).ToFunc()
+}
+
 // ByMaxParticipants orders the results by the max_participants field.
 func ByMaxParticipants(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMaxParticipants, opts...).ToFunc()
+}
+
+// ByNextSubmissionSequence orders the results by the next_submission_sequence field.
+func ByNextSubmissionSequence(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldNextSubmissionSequence, opts...).ToFunc()
+}
+
+// ByScoringPolicy orders the results by the scoring_policy field.
+func ByScoringPolicy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldScoringPolicy, opts...).ToFunc()
+}
+
+// ByScoringPolicyVersion orders the results by the scoring_policy_version field.
+func ByScoringPolicyVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldScoringPolicyVersion, opts...).ToFunc()
+}
+
+// ByStandingsProjectionVersion orders the results by the standings_projection_version field.
+func ByStandingsProjectionVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStandingsProjectionVersion, opts...).ToFunc()
+}
+
+// ByRated orders the results by the rated field.
+func ByRated(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRated, opts...).ToFunc()
+}
+
+// ByRatingAlgorithmVersion orders the results by the rating_algorithm_version field.
+func ByRatingAlgorithmVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRatingAlgorithmVersion, opts...).ToFunc()
+}
+
+// ByPublishedAt orders the results by the published_at field.
+func ByPublishedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPublishedAt, opts...).ToFunc()
+}
+
+// ByStartedAt orders the results by the started_at field.
+func ByStartedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStartedAt, opts...).ToFunc()
+}
+
+// ByEndedAt orders the results by the ended_at field.
+func ByEndedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldEndedAt, opts...).ToFunc()
+}
+
+// ByCancelledAt orders the results by the cancelled_at field.
+func ByCancelledAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCancelledAt, opts...).ToFunc()
+}
+
+// ByRatingCompletedAt orders the results by the rating_completed_at field.
+func ByRatingCompletedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRatingCompletedAt, opts...).ToFunc()
+}
+
+// ByStatusEntryField orders the results by status_entry field.
+func ByStatusEntryField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newStatusEntryStep(), sql.OrderByField(field, opts...))
+	}
 }
 
 // ByAuthorField orders the results by author field.
@@ -240,17 +499,17 @@ func ByAuthorField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
-// ByProblemsCount orders the results by problems count.
-func ByProblemsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByContestProblemsCount orders the results by contest_problems count.
+func ByContestProblemsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newProblemsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newContestProblemsStep(), opts...)
 	}
 }
 
-// ByProblems orders the results by problems terms.
-func ByProblems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByContestProblems orders the results by contest_problems terms.
+func ByContestProblems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newProblemsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newContestProblemsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -309,6 +568,111 @@ func ByRatingHistories(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newRatingHistoriesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByRatingSequenceSlotsCount orders the results by rating_sequence_slots count.
+func ByRatingSequenceSlotsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newRatingSequenceSlotsStep(), opts...)
+	}
+}
+
+// ByRatingSequenceSlots orders the results by rating_sequence_slots terms.
+func ByRatingSequenceSlots(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRatingSequenceSlotsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByRatingRunsCount orders the results by rating_runs count.
+func ByRatingRunsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newRatingRunsStep(), opts...)
+	}
+}
+
+// ByRatingRuns orders the results by rating_runs terms.
+func ByRatingRuns(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRatingRunsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByAnnouncementsCount orders the results by announcements count.
+func ByAnnouncementsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newAnnouncementsStep(), opts...)
+	}
+}
+
+// ByAnnouncements orders the results by announcements terms.
+func ByAnnouncements(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAnnouncementsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByClarificationsCount orders the results by clarifications count.
+func ByClarificationsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newClarificationsStep(), opts...)
+	}
+}
+
+// ByClarifications orders the results by clarifications terms.
+func ByClarifications(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newClarificationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByContentRevisionsCount orders the results by content_revisions count.
+func ByContentRevisionsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newContentRevisionsStep(), opts...)
+	}
+}
+
+// ByContentRevisions orders the results by content_revisions terms.
+func ByContentRevisions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newContentRevisionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByContentCommandsCount orders the results by content_commands count.
+func ByContentCommandsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newContentCommandsStep(), opts...)
+	}
+}
+
+// ByContentCommands orders the results by content_commands terms.
+func ByContentCommands(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newContentCommandsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByProblemResultsCount orders the results by problem_results count.
+func ByProblemResultsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newProblemResultsStep(), opts...)
+	}
+}
+
+// ByProblemResults orders the results by problem_results terms.
+func ByProblemResults(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newProblemResultsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newStatusEntryStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(StatusEntryInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
+	)
+}
 func newAuthorStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -316,11 +680,11 @@ func newAuthorStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, AuthorTable, AuthorColumn),
 	)
 }
-func newProblemsStep() *sqlgraph.Step {
+func newContestProblemsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ProblemsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ProblemsTable, ProblemsColumn),
+		sqlgraph.To(ContestProblemsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ContestProblemsTable, ContestProblemsColumn),
 	)
 }
 func newRegistrationsStep() *sqlgraph.Step {
@@ -349,5 +713,54 @@ func newRatingHistoriesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(RatingHistoriesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, RatingHistoriesTable, RatingHistoriesColumn),
+	)
+}
+func newRatingSequenceSlotsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(RatingSequenceSlotsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, RatingSequenceSlotsTable, RatingSequenceSlotsColumn),
+	)
+}
+func newRatingRunsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(RatingRunsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, RatingRunsTable, RatingRunsColumn),
+	)
+}
+func newAnnouncementsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AnnouncementsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AnnouncementsTable, AnnouncementsColumn),
+	)
+}
+func newClarificationsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ClarificationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ClarificationsTable, ClarificationsColumn),
+	)
+}
+func newContentRevisionsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ContentRevisionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ContentRevisionsTable, ContentRevisionsColumn),
+	)
+}
+func newContentCommandsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ContentCommandsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ContentCommandsTable, ContentCommandsColumn),
+	)
+}
+func newProblemResultsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ProblemResultsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ProblemResultsTable, ProblemResultsColumn),
 	)
 }

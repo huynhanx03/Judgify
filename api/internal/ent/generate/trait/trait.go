@@ -9,6 +9,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 )
 
 const (
@@ -20,10 +21,14 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
 	FieldDeletedAt = "deleted_at"
 	// FieldDeletedBy holds the string denoting the deleted_by field in the database.
 	FieldDeletedBy = "deleted_by"
+	// FieldCode holds the string denoting the code field in the database.
+	FieldCode = "code"
 	// FieldType holds the string denoting the type field in the database.
 	FieldType = "type"
 	// FieldName holds the string denoting the name field in the database.
@@ -32,12 +37,16 @@ const (
 	FieldRarityID = "rarity_id"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
-	// FieldMetadata holds the string denoting the metadata field in the database.
-	FieldMetadata = "metadata"
+	// FieldDisplayOrder holds the string denoting the display_order field in the database.
+	FieldDisplayOrder = "display_order"
+	// FieldActive holds the string denoting the active field in the database.
+	FieldActive = "active"
 	// EdgeRarity holds the string denoting the rarity edge name in mutations.
 	EdgeRarity = "rarity"
 	// EdgeUserTraits holds the string denoting the user_traits edge name in mutations.
 	EdgeUserTraits = "user_traits"
+	// EdgeEffectRevisions holds the string denoting the effect_revisions edge name in mutations.
+	EdgeEffectRevisions = "effect_revisions"
 	// Table holds the table name of the trait in the database.
 	Table = "traits"
 	// RarityTable is the table that holds the rarity relation/edge.
@@ -54,6 +63,13 @@ const (
 	UserTraitsInverseTable = "user_traits"
 	// UserTraitsColumn is the table column denoting the user_traits relation/edge.
 	UserTraitsColumn = "trait_id"
+	// EffectRevisionsTable is the table that holds the effect_revisions relation/edge.
+	EffectRevisionsTable = "trait_effect_revisions"
+	// EffectRevisionsInverseTable is the table name for the TraitEffectRevision entity.
+	// It exists in this package in order to avoid circular dependency with the "traiteffectrevision" package.
+	EffectRevisionsInverseTable = "trait_effect_revisions"
+	// EffectRevisionsColumn is the table column denoting the effect_revisions relation/edge.
+	EffectRevisionsColumn = "trait_id"
 )
 
 // Columns holds all SQL columns for trait fields.
@@ -61,13 +77,16 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldVersion,
 	FieldDeletedAt,
 	FieldDeletedBy,
+	FieldCode,
 	FieldType,
 	FieldName,
 	FieldRarityID,
 	FieldDescription,
-	FieldMetadata,
+	FieldDisplayOrder,
+	FieldActive,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -86,7 +105,7 @@ func ValidColumn(column string) bool {
 //
 //	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
-	Hooks        [1]ent.Hook
+	Hooks        [2]ent.Hook
 	Interceptors [1]ent.Interceptor
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
@@ -94,10 +113,24 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
+	// CodeValidator is a validator for the "code" field. It is called by the builders before save.
+	CodeValidator func(string) error
 	// NameValidator is a validator for the "name" field. It is called by the builders before save.
 	NameValidator func(string) error
 	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	DescriptionValidator func(string) error
+	// DefaultDisplayOrder holds the default value on creation for the "display_order" field.
+	DefaultDisplayOrder int
+	// DisplayOrderValidator is a validator for the "display_order" field. It is called by the builders before save.
+	DisplayOrderValidator func(int) error
+	// DefaultActive holds the default value on creation for the "active" field.
+	DefaultActive bool
+	// DefaultID holds the default value on creation for the "id" field.
+	DefaultID func() uuid.UUID
 )
 
 // Type defines the type for the "type" enum field.
@@ -141,6 +174,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
+}
+
 // ByDeletedAt orders the results by the deleted_at field.
 func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
@@ -149,6 +187,11 @@ func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDeletedBy orders the results by the deleted_by field.
 func ByDeletedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeletedBy, opts...).ToFunc()
+}
+
+// ByCode orders the results by the code field.
+func ByCode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCode, opts...).ToFunc()
 }
 
 // ByType orders the results by the type field.
@@ -171,6 +214,16 @@ func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
 }
 
+// ByDisplayOrder orders the results by the display_order field.
+func ByDisplayOrder(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDisplayOrder, opts...).ToFunc()
+}
+
+// ByActive orders the results by the active field.
+func ByActive(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActive, opts...).ToFunc()
+}
+
 // ByRarityField orders the results by rarity field.
 func ByRarityField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -191,6 +244,20 @@ func ByUserTraits(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newUserTraitsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByEffectRevisionsCount orders the results by effect_revisions count.
+func ByEffectRevisionsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newEffectRevisionsStep(), opts...)
+	}
+}
+
+// ByEffectRevisions orders the results by effect_revisions terms.
+func ByEffectRevisions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newEffectRevisionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newRarityStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -203,5 +270,12 @@ func newUserTraitsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(UserTraitsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, UserTraitsTable, UserTraitsColumn),
+	)
+}
+func newEffectRevisionsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(EffectRevisionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, EffectRevisionsTable, EffectRevisionsColumn),
 	)
 }

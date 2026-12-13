@@ -6,23 +6,38 @@
  * Form fields: name (required), element_ids (optional multi-select).
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription,
   DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { TEXT } from "@/constants/text";
+import { ADMIN_TEXT } from "@/constants/admin-text";
 import type { Tag } from "@/types/tag";
 import type { ElementResponse } from "@/types/cultivation";
+import {
+  CatalogLocalizationFields,
+  useCatalogLocalization,
+} from "@/modules/admin/dialogs/catalog-localization-fields";
+import type { CatalogTranslations } from "@/services/catalog-i18n.service";
+
+type TagCreateInput = {
+  name_key: string;
+  translations: CatalogTranslations;
+  element_ids?: string[];
+};
+
+type TagUpdateInput = {
+  translations: CatalogTranslations;
+  element_ids?: string[];
+};
 
 interface TagDialogProps {
   open: boolean;
   editing: Tag | null;
-  onSave: (input: { name: string; element_ids?: number[] }) => Promise<void>;
+  onSave: (input: TagCreateInput | TagUpdateInput) => Promise<void>;
   onClose: () => void;
   isSaving: boolean;
   /** Elements list loaded by the parent page — avoids a duplicate network request */
@@ -30,29 +45,28 @@ interface TagDialogProps {
 }
 
 export function TagDialog({ open, editing, onSave, onClose, isSaving, elements }: TagDialogProps) {
-  const [name, setName] = useState("");
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const localization = useCatalogLocalization("problem", "tag", editing);
+  const editingElementIDs = editing?.elements?.map((element) => element.id).join(",") ?? "";
+  const [selectedIds, setSelectedIds] = useState<string[]>(
+    editingElementIDs ? editingElementIDs.split(",") : [],
+  );
 
-  // Pre-fill when editing
-  useEffect(() => {
-    if (editing) {
-      setName(editing.name);
-      setSelectedIds(editing.elements?.map((e) => e.id) ?? []);
-    } else {
-      setName("");
-      setSelectedIds([]);
-    }
-  }, [editing, open]);
-
-  function toggleElement(id: number) {
+  function toggleElement(id: string) {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
     );
   }
 
   function handleSubmit() {
-    if (!name.trim()) return;
-    onSave({ name: name.trim(), element_ids: selectedIds.length ? selectedIds : undefined });
+    if (!localization.valid) return;
+    const business = { element_ids: selectedIds.length ? selectedIds : undefined };
+    const translations = localization.draft.translations;
+    if (editing) void onSave({ ...business, translations });
+    else void onSave({
+      ...business,
+      name_key: localization.draft.nameKey,
+      translations,
+    });
   }
 
   return (
@@ -60,22 +74,21 @@ export function TagDialog({ open, editing, onSave, onClose, isSaving, elements }
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {editing ? TEXT.ADMIN.TAGS.DIALOG_EDIT_TITLE : TEXT.ADMIN.TAGS.DIALOG_CREATE_TITLE}
+            {editing ? ADMIN_TEXT.TAGS.DIALOG_EDIT_TITLE : ADMIN_TEXT.TAGS.DIALOG_CREATE_TITLE}
           </DialogTitle>
           <DialogDescription>
-            {editing ? TEXT.ADMIN.TAGS.DIALOG_EDIT_DESC : TEXT.ADMIN.TAGS.DIALOG_CREATE_DESC}
+            {editing ? ADMIN_TEXT.TAGS.DIALOG_EDIT_DESC : ADMIN_TEXT.TAGS.DIALOG_CREATE_DESC}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label>{TEXT.ADMIN.FIELDS.NAME}</Label>
-            <Input placeholder="VD: Quy Hoạch Động" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
+          <CatalogLocalizationFields localization={localization} editing={Boolean(editing)} disabled={isSaving} />
 
           {elements.length > 0 && (
-            <div className="space-y-2">
-              <Label>{TEXT.ADMIN.FIELDS.ELEMENT}</Label>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-foreground">
+                {ADMIN_TEXT.FIELDS.ELEMENT}
+              </legend>
               <div className="grid grid-cols-2 gap-2">
                 {elements.map((el) => (
                   <label
@@ -92,7 +105,7 @@ export function TagDialog({ open, editing, onSave, onClose, isSaving, elements }
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
           )}
         </div>
 
@@ -102,10 +115,10 @@ export function TagDialog({ open, editing, onSave, onClose, isSaving, elements }
           </Button>
           <Button
             className="cursor-pointer"
-            disabled={!name.trim() || isSaving}
+            disabled={!localization.valid || isSaving}
             onClick={handleSubmit}
           >
-            {isSaving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+            {isSaving && <Loader2 className="h-4 w-4 animate-spin mr-2 motion-reduce:animate-none" aria-hidden="true" />}
             {editing ? TEXT.COMMON.SAVE : TEXT.COMMON.CREATE}
           </Button>
         </DialogFooter>

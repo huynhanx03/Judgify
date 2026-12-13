@@ -1,14 +1,14 @@
 /**
- * Main app layout with sidebar and header.
- * All authenticated pages under (main) route group use this layout.
+ * Main product layout for public and authenticated workbench routes.
  */
 
 import { AppShell } from "@/modules/layout/app-shell";
+import { OnboardingRouteGuard } from "@/modules/auth/onboarding-route-guard";
 
 export default function MainLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <AppShell>{children}</AppShell>;
+  return <AppShell><OnboardingRouteGuard>{children}</OnboardingRouteGuard></AppShell>;
 }

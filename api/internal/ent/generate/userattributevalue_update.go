@@ -4,13 +4,16 @@ package generate
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
@@ -37,6 +40,27 @@ func (_u *UserAttributeValueUpdate) SetUpdatedAt(v time.Time) *UserAttributeValu
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *UserAttributeValueUpdate) SetVersion(v int64) *UserAttributeValueUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *UserAttributeValueUpdate) SetNillableVersion(v *int64) *UserAttributeValueUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *UserAttributeValueUpdate) AddVersion(v int64) *UserAttributeValueUpdate {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *UserAttributeValueUpdate) SetDeletedAt(v time.Time) *UserAttributeValueUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -58,23 +82,16 @@ func (_u *UserAttributeValueUpdate) ClearDeletedAt() *UserAttributeValueUpdate {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (_u *UserAttributeValueUpdate) SetDeletedBy(v int) *UserAttributeValueUpdate {
-	_u.mutation.ResetDeletedBy()
+func (_u *UserAttributeValueUpdate) SetDeletedBy(v string) *UserAttributeValueUpdate {
 	_u.mutation.SetDeletedBy(v)
 	return _u
 }
 
 // SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *UserAttributeValueUpdate) SetNillableDeletedBy(v *int) *UserAttributeValueUpdate {
+func (_u *UserAttributeValueUpdate) SetNillableDeletedBy(v *string) *UserAttributeValueUpdate {
 	if v != nil {
 		_u.SetDeletedBy(*v)
 	}
-	return _u
-}
-
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *UserAttributeValueUpdate) AddDeletedBy(v int) *UserAttributeValueUpdate {
-	_u.mutation.AddDeletedBy(v)
 	return _u
 }
 
@@ -85,13 +102,13 @@ func (_u *UserAttributeValueUpdate) ClearDeletedBy() *UserAttributeValueUpdate {
 }
 
 // SetUserID sets the "user_id" field.
-func (_u *UserAttributeValueUpdate) SetUserID(v int) *UserAttributeValueUpdate {
+func (_u *UserAttributeValueUpdate) SetUserID(v uuid.UUID) *UserAttributeValueUpdate {
 	_u.mutation.SetUserID(v)
 	return _u
 }
 
 // SetNillableUserID sets the "user_id" field if the given value is not nil.
-func (_u *UserAttributeValueUpdate) SetNillableUserID(v *int) *UserAttributeValueUpdate {
+func (_u *UserAttributeValueUpdate) SetNillableUserID(v *uuid.UUID) *UserAttributeValueUpdate {
 	if v != nil {
 		_u.SetUserID(*v)
 	}
@@ -99,13 +116,13 @@ func (_u *UserAttributeValueUpdate) SetNillableUserID(v *int) *UserAttributeValu
 }
 
 // SetAttributeID sets the "attribute_id" field.
-func (_u *UserAttributeValueUpdate) SetAttributeID(v int) *UserAttributeValueUpdate {
+func (_u *UserAttributeValueUpdate) SetAttributeID(v uuid.UUID) *UserAttributeValueUpdate {
 	_u.mutation.SetAttributeID(v)
 	return _u
 }
 
 // SetNillableAttributeID sets the "attribute_id" field if the given value is not nil.
-func (_u *UserAttributeValueUpdate) SetNillableAttributeID(v *int) *UserAttributeValueUpdate {
+func (_u *UserAttributeValueUpdate) SetNillableAttributeID(v *uuid.UUID) *UserAttributeValueUpdate {
 	if v != nil {
 		_u.SetAttributeID(*v)
 	}
@@ -113,16 +130,14 @@ func (_u *UserAttributeValueUpdate) SetNillableAttributeID(v *int) *UserAttribut
 }
 
 // SetValue sets the "value" field.
-func (_u *UserAttributeValueUpdate) SetValue(v string) *UserAttributeValueUpdate {
+func (_u *UserAttributeValueUpdate) SetValue(v jsontext.Value) *UserAttributeValueUpdate {
 	_u.mutation.SetValue(v)
 	return _u
 }
 
-// SetNillableValue sets the "value" field if the given value is not nil.
-func (_u *UserAttributeValueUpdate) SetNillableValue(v *string) *UserAttributeValueUpdate {
-	if v != nil {
-		_u.SetValue(*v)
-	}
+// AppendValue appends value to the "value" field.
+func (_u *UserAttributeValueUpdate) AppendValue(v jsontext.Value) *UserAttributeValueUpdate {
+	_u.mutation.AppendValue(v)
 	return _u
 }
 
@@ -132,7 +147,7 @@ func (_u *UserAttributeValueUpdate) SetUser(v *User) *UserAttributeValueUpdate {
 }
 
 // SetDefinitionID sets the "definition" edge to the AttributeDefinition entity by ID.
-func (_u *UserAttributeValueUpdate) SetDefinitionID(id int) *UserAttributeValueUpdate {
+func (_u *UserAttributeValueUpdate) SetDefinitionID(id uuid.UUID) *UserAttributeValueUpdate {
 	_u.mutation.SetDefinitionID(id)
 	return _u
 }
@@ -203,9 +218,9 @@ func (_u *UserAttributeValueUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *UserAttributeValueUpdate) check() error {
-	if v, ok := _u.mutation.Value(); ok {
-		if err := userattributevalue.ValueValidator(v); err != nil {
-			return &ValidationError{Name: "value", err: fmt.Errorf(`generate: validator failed for field "UserAttributeValue.value": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := userattributevalue.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "UserAttributeValue.version": %w`, err)}
 		}
 	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
@@ -227,7 +242,7 @@ func (_u *UserAttributeValueUpdate) sqlSave(ctx context.Context) (_node int, err
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(userattributevalue.Table, userattributevalue.Columns, sqlgraph.NewFieldSpec(userattributevalue.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(userattributevalue.Table, userattributevalue.Columns, sqlgraph.NewFieldSpec(userattributevalue.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -238,6 +253,12 @@ func (_u *UserAttributeValueUpdate) sqlSave(ctx context.Context) (_node int, err
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userattributevalue.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(userattributevalue.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(userattributevalue.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(userattributevalue.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -245,16 +266,18 @@ func (_u *UserAttributeValueUpdate) sqlSave(ctx context.Context) (_node int, err
 		_spec.ClearField(userattributevalue.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(userattributevalue.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(userattributevalue.FieldDeletedBy, field.TypeInt, value)
+		_spec.SetField(userattributevalue.FieldDeletedBy, field.TypeString, value)
 	}
 	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(userattributevalue.FieldDeletedBy, field.TypeInt)
+		_spec.ClearField(userattributevalue.FieldDeletedBy, field.TypeString)
 	}
 	if value, ok := _u.mutation.Value(); ok {
-		_spec.SetField(userattributevalue.FieldValue, field.TypeString, value)
+		_spec.SetField(userattributevalue.FieldValue, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedValue(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, userattributevalue.FieldValue, value)
+		})
 	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -264,7 +287,7 @@ func (_u *UserAttributeValueUpdate) sqlSave(ctx context.Context) (_node int, err
 			Columns: []string{userattributevalue.UserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -277,7 +300,7 @@ func (_u *UserAttributeValueUpdate) sqlSave(ctx context.Context) (_node int, err
 			Columns: []string{userattributevalue.UserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -293,7 +316,7 @@ func (_u *UserAttributeValueUpdate) sqlSave(ctx context.Context) (_node int, err
 			Columns: []string{userattributevalue.DefinitionColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -306,7 +329,7 @@ func (_u *UserAttributeValueUpdate) sqlSave(ctx context.Context) (_node int, err
 			Columns: []string{userattributevalue.DefinitionColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -342,6 +365,27 @@ func (_u *UserAttributeValueUpdateOne) SetUpdatedAt(v time.Time) *UserAttributeV
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *UserAttributeValueUpdateOne) SetVersion(v int64) *UserAttributeValueUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *UserAttributeValueUpdateOne) SetNillableVersion(v *int64) *UserAttributeValueUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *UserAttributeValueUpdateOne) AddVersion(v int64) *UserAttributeValueUpdateOne {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *UserAttributeValueUpdateOne) SetDeletedAt(v time.Time) *UserAttributeValueUpdateOne {
 	_u.mutation.SetDeletedAt(v)
@@ -363,23 +407,16 @@ func (_u *UserAttributeValueUpdateOne) ClearDeletedAt() *UserAttributeValueUpdat
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (_u *UserAttributeValueUpdateOne) SetDeletedBy(v int) *UserAttributeValueUpdateOne {
-	_u.mutation.ResetDeletedBy()
+func (_u *UserAttributeValueUpdateOne) SetDeletedBy(v string) *UserAttributeValueUpdateOne {
 	_u.mutation.SetDeletedBy(v)
 	return _u
 }
 
 // SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *UserAttributeValueUpdateOne) SetNillableDeletedBy(v *int) *UserAttributeValueUpdateOne {
+func (_u *UserAttributeValueUpdateOne) SetNillableDeletedBy(v *string) *UserAttributeValueUpdateOne {
 	if v != nil {
 		_u.SetDeletedBy(*v)
 	}
-	return _u
-}
-
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *UserAttributeValueUpdateOne) AddDeletedBy(v int) *UserAttributeValueUpdateOne {
-	_u.mutation.AddDeletedBy(v)
 	return _u
 }
 
@@ -390,13 +427,13 @@ func (_u *UserAttributeValueUpdateOne) ClearDeletedBy() *UserAttributeValueUpdat
 }
 
 // SetUserID sets the "user_id" field.
-func (_u *UserAttributeValueUpdateOne) SetUserID(v int) *UserAttributeValueUpdateOne {
+func (_u *UserAttributeValueUpdateOne) SetUserID(v uuid.UUID) *UserAttributeValueUpdateOne {
 	_u.mutation.SetUserID(v)
 	return _u
 }
 
 // SetNillableUserID sets the "user_id" field if the given value is not nil.
-func (_u *UserAttributeValueUpdateOne) SetNillableUserID(v *int) *UserAttributeValueUpdateOne {
+func (_u *UserAttributeValueUpdateOne) SetNillableUserID(v *uuid.UUID) *UserAttributeValueUpdateOne {
 	if v != nil {
 		_u.SetUserID(*v)
 	}
@@ -404,13 +441,13 @@ func (_u *UserAttributeValueUpdateOne) SetNillableUserID(v *int) *UserAttributeV
 }
 
 // SetAttributeID sets the "attribute_id" field.
-func (_u *UserAttributeValueUpdateOne) SetAttributeID(v int) *UserAttributeValueUpdateOne {
+func (_u *UserAttributeValueUpdateOne) SetAttributeID(v uuid.UUID) *UserAttributeValueUpdateOne {
 	_u.mutation.SetAttributeID(v)
 	return _u
 }
 
 // SetNillableAttributeID sets the "attribute_id" field if the given value is not nil.
-func (_u *UserAttributeValueUpdateOne) SetNillableAttributeID(v *int) *UserAttributeValueUpdateOne {
+func (_u *UserAttributeValueUpdateOne) SetNillableAttributeID(v *uuid.UUID) *UserAttributeValueUpdateOne {
 	if v != nil {
 		_u.SetAttributeID(*v)
 	}
@@ -418,16 +455,14 @@ func (_u *UserAttributeValueUpdateOne) SetNillableAttributeID(v *int) *UserAttri
 }
 
 // SetValue sets the "value" field.
-func (_u *UserAttributeValueUpdateOne) SetValue(v string) *UserAttributeValueUpdateOne {
+func (_u *UserAttributeValueUpdateOne) SetValue(v jsontext.Value) *UserAttributeValueUpdateOne {
 	_u.mutation.SetValue(v)
 	return _u
 }
 
-// SetNillableValue sets the "value" field if the given value is not nil.
-func (_u *UserAttributeValueUpdateOne) SetNillableValue(v *string) *UserAttributeValueUpdateOne {
-	if v != nil {
-		_u.SetValue(*v)
-	}
+// AppendValue appends value to the "value" field.
+func (_u *UserAttributeValueUpdateOne) AppendValue(v jsontext.Value) *UserAttributeValueUpdateOne {
+	_u.mutation.AppendValue(v)
 	return _u
 }
 
@@ -437,7 +472,7 @@ func (_u *UserAttributeValueUpdateOne) SetUser(v *User) *UserAttributeValueUpdat
 }
 
 // SetDefinitionID sets the "definition" edge to the AttributeDefinition entity by ID.
-func (_u *UserAttributeValueUpdateOne) SetDefinitionID(id int) *UserAttributeValueUpdateOne {
+func (_u *UserAttributeValueUpdateOne) SetDefinitionID(id uuid.UUID) *UserAttributeValueUpdateOne {
 	_u.mutation.SetDefinitionID(id)
 	return _u
 }
@@ -521,9 +556,9 @@ func (_u *UserAttributeValueUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *UserAttributeValueUpdateOne) check() error {
-	if v, ok := _u.mutation.Value(); ok {
-		if err := userattributevalue.ValueValidator(v); err != nil {
-			return &ValidationError{Name: "value", err: fmt.Errorf(`generate: validator failed for field "UserAttributeValue.value": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := userattributevalue.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "UserAttributeValue.version": %w`, err)}
 		}
 	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
@@ -545,7 +580,7 @@ func (_u *UserAttributeValueUpdateOne) sqlSave(ctx context.Context) (_node *User
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(userattributevalue.Table, userattributevalue.Columns, sqlgraph.NewFieldSpec(userattributevalue.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(userattributevalue.Table, userattributevalue.Columns, sqlgraph.NewFieldSpec(userattributevalue.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`generate: missing "UserAttributeValue.id" for update`)}
@@ -573,6 +608,12 @@ func (_u *UserAttributeValueUpdateOne) sqlSave(ctx context.Context) (_node *User
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userattributevalue.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(userattributevalue.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(userattributevalue.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(userattributevalue.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -580,16 +621,18 @@ func (_u *UserAttributeValueUpdateOne) sqlSave(ctx context.Context) (_node *User
 		_spec.ClearField(userattributevalue.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(userattributevalue.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(userattributevalue.FieldDeletedBy, field.TypeInt, value)
+		_spec.SetField(userattributevalue.FieldDeletedBy, field.TypeString, value)
 	}
 	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(userattributevalue.FieldDeletedBy, field.TypeInt)
+		_spec.ClearField(userattributevalue.FieldDeletedBy, field.TypeString)
 	}
 	if value, ok := _u.mutation.Value(); ok {
-		_spec.SetField(userattributevalue.FieldValue, field.TypeString, value)
+		_spec.SetField(userattributevalue.FieldValue, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedValue(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, userattributevalue.FieldValue, value)
+		})
 	}
 	if _u.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -599,7 +642,7 @@ func (_u *UserAttributeValueUpdateOne) sqlSave(ctx context.Context) (_node *User
 			Columns: []string{userattributevalue.UserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -612,7 +655,7 @@ func (_u *UserAttributeValueUpdateOne) sqlSave(ctx context.Context) (_node *User
 			Columns: []string{userattributevalue.UserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -628,7 +671,7 @@ func (_u *UserAttributeValueUpdateOne) sqlSave(ctx context.Context) (_node *User
 			Columns: []string{userattributevalue.DefinitionColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -641,7 +684,7 @@ func (_u *UserAttributeValueUpdateOne) sqlSave(ctx context.Context) (_node *User
 			Columns: []string{userattributevalue.DefinitionColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

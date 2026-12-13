@@ -4,6 +4,7 @@ package generate
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -12,6 +13,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/credential"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
@@ -20,12 +23,13 @@ import (
 // CredentialQuery is the builder for querying Credential entities.
 type CredentialQuery struct {
 	config
-	ctx        *QueryContext
-	order      []credential.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Credential
-	withUser   *UserQuery
-	modifiers  []func(*sql.Selector)
+	ctx                *QueryContext
+	order              []credential.OrderOption
+	inters             []Interceptor
+	predicates         []predicate.Credential
+	withUser           *UserQuery
+	withAuthChallenges *AuthChallengeQuery
+	modifiers          []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -84,6 +88,28 @@ func (_q *CredentialQuery) QueryUser() *UserQuery {
 	return query
 }
 
+// QueryAuthChallenges chains the current query on the "auth_challenges" edge.
+func (_q *CredentialQuery) QueryAuthChallenges() *AuthChallengeQuery {
+	query := (&AuthChallengeClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(credential.Table, credential.FieldID, selector),
+			sqlgraph.To(authchallenge.Table, authchallenge.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, credential.AuthChallengesTable, credential.AuthChallengesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first Credential entity from the query.
 // Returns a *NotFoundError when no Credential was found.
 func (_q *CredentialQuery) First(ctx context.Context) (*Credential, error) {
@@ -108,8 +134,8 @@ func (_q *CredentialQuery) FirstX(ctx context.Context) *Credential {
 
 // FirstID returns the first Credential ID from the query.
 // Returns a *NotFoundError when no Credential ID was found.
-func (_q *CredentialQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *CredentialQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
@@ -121,7 +147,7 @@ func (_q *CredentialQuery) FirstID(ctx context.Context) (id int, err error) {
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *CredentialQuery) FirstIDX(ctx context.Context) int {
+func (_q *CredentialQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -159,8 +185,8 @@ func (_q *CredentialQuery) OnlyX(ctx context.Context) *Credential {
 // OnlyID is like Only, but returns the only Credential ID in the query.
 // Returns a *NotSingularError when more than one Credential ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *CredentialQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *CredentialQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
 	}
@@ -176,7 +202,7 @@ func (_q *CredentialQuery) OnlyID(ctx context.Context) (id int, err error) {
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *CredentialQuery) OnlyIDX(ctx context.Context) int {
+func (_q *CredentialQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -204,7 +230,7 @@ func (_q *CredentialQuery) AllX(ctx context.Context) []*Credential {
 }
 
 // IDs executes the query and returns a list of Credential IDs.
-func (_q *CredentialQuery) IDs(ctx context.Context) (ids []int, err error) {
+func (_q *CredentialQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -216,7 +242,7 @@ func (_q *CredentialQuery) IDs(ctx context.Context) (ids []int, err error) {
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *CredentialQuery) IDsX(ctx context.Context) []int {
+func (_q *CredentialQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -271,12 +297,13 @@ func (_q *CredentialQuery) Clone() *CredentialQuery {
 		return nil
 	}
 	return &CredentialQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]credential.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.Credential{}, _q.predicates...),
-		withUser:   _q.withUser.Clone(),
+		config:             _q.config,
+		ctx:                _q.ctx.Clone(),
+		order:              append([]credential.OrderOption{}, _q.order...),
+		inters:             append([]Interceptor{}, _q.inters...),
+		predicates:         append([]predicate.Credential{}, _q.predicates...),
+		withUser:           _q.withUser.Clone(),
+		withAuthChallenges: _q.withAuthChallenges.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -292,6 +319,17 @@ func (_q *CredentialQuery) WithUser(opts ...func(*UserQuery)) *CredentialQuery {
 		opt(query)
 	}
 	_q.withUser = query
+	return _q
+}
+
+// WithAuthChallenges tells the query-builder to eager-load the nodes that are connected to
+// the "auth_challenges" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *CredentialQuery) WithAuthChallenges(opts ...func(*AuthChallengeQuery)) *CredentialQuery {
+	query := (&AuthChallengeClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAuthChallenges = query
 	return _q
 }
 
@@ -373,8 +411,9 @@ func (_q *CredentialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*C
 	var (
 		nodes       = []*Credential{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withUser != nil,
+			_q.withAuthChallenges != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -404,12 +443,24 @@ func (_q *CredentialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*C
 			return nil, err
 		}
 	}
+	if query := _q.withAuthChallenges; query != nil {
+		if err := _q.loadAuthChallenges(ctx, query, nodes,
+			func(n *Credential) { n.Edges.AuthChallenges = []*AuthChallenge{} },
+			func(n *Credential, e *AuthChallenge) {
+				n.Edges.AuthChallenges = append(n.Edges.AuthChallenges, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.Credential = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
 func (_q *CredentialQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*Credential, init func(*Credential), assign func(*Credential, *User)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Credential)
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Credential)
 	for i := range nodes {
 		fk := nodes[i].UserID
 		if _, ok := nodeids[fk]; !ok {
@@ -436,6 +487,39 @@ func (_q *CredentialQuery) loadUser(ctx context.Context, query *UserQuery, nodes
 	}
 	return nil
 }
+func (_q *CredentialQuery) loadAuthChallenges(ctx context.Context, query *AuthChallengeQuery, nodes []*Credential, init func(*Credential), assign func(*Credential, *AuthChallenge)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Credential)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(authchallenge.FieldCredentialID)
+	}
+	query.Where(predicate.AuthChallenge(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(credential.AuthChallengesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CredentialID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "credential_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "credential_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 
 func (_q *CredentialQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -450,7 +534,7 @@ func (_q *CredentialQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *CredentialQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(credential.Table, credential.Columns, sqlgraph.NewFieldSpec(credential.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(credential.Table, credential.Columns, sqlgraph.NewFieldSpec(credential.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique

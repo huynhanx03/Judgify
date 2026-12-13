@@ -7,51 +7,52 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
 
 // ID filters vertices based on their ID field.
-func ID(id int) predicate.User {
+func ID(id uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldID, id))
 }
 
 // IDEQ applies the EQ predicate on the ID field.
-func IDEQ(id int) predicate.User {
+func IDEQ(id uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldID, id))
 }
 
 // IDNEQ applies the NEQ predicate on the ID field.
-func IDNEQ(id int) predicate.User {
+func IDNEQ(id uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldNEQ(FieldID, id))
 }
 
 // IDIn applies the In predicate on the ID field.
-func IDIn(ids ...int) predicate.User {
+func IDIn(ids ...uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldIn(FieldID, ids...))
 }
 
 // IDNotIn applies the NotIn predicate on the ID field.
-func IDNotIn(ids ...int) predicate.User {
+func IDNotIn(ids ...uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldNotIn(FieldID, ids...))
 }
 
 // IDGT applies the GT predicate on the ID field.
-func IDGT(id int) predicate.User {
+func IDGT(id uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldGT(FieldID, id))
 }
 
 // IDGTE applies the GTE predicate on the ID field.
-func IDGTE(id int) predicate.User {
+func IDGTE(id uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldGTE(FieldID, id))
 }
 
 // IDLT applies the LT predicate on the ID field.
-func IDLT(id int) predicate.User {
+func IDLT(id uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldLT(FieldID, id))
 }
 
 // IDLTE applies the LTE predicate on the ID field.
-func IDLTE(id int) predicate.User {
+func IDLTE(id uuid.UUID) predicate.User {
 	return predicate.User(sql.FieldLTE(FieldID, id))
 }
 
@@ -71,7 +72,7 @@ func DeletedAt(v time.Time) predicate.User {
 }
 
 // DeletedBy applies equality check predicate on the "deleted_by" field. It's identical to DeletedByEQ.
-func DeletedBy(v int) predicate.User {
+func DeletedBy(v string) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldDeletedBy, v))
 }
 
@@ -80,9 +81,19 @@ func Username(v string) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldUsername, v))
 }
 
-// RoleID applies equality check predicate on the "role_id" field. It's identical to RoleIDEQ.
-func RoleID(v int) predicate.User {
-	return predicate.User(sql.FieldEQ(FieldRoleID, v))
+// StatusID applies equality check predicate on the "status_id" field. It's identical to StatusIDEQ.
+func StatusID(v int) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldStatusID, v))
+}
+
+// SecurityVersion applies equality check predicate on the "security_version" field. It's identical to SecurityVersionEQ.
+func SecurityVersion(v int64) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldSecurityVersion, v))
+}
+
+// ProfilePublic applies equality check predicate on the "profile_public" field. It's identical to ProfilePublicEQ.
+func ProfilePublic(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldProfilePublic, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -216,43 +227,58 @@ func DeletedAtNotNil() predicate.User {
 }
 
 // DeletedByEQ applies the EQ predicate on the "deleted_by" field.
-func DeletedByEQ(v int) predicate.User {
+func DeletedByEQ(v string) predicate.User {
 	return predicate.User(sql.FieldEQ(FieldDeletedBy, v))
 }
 
 // DeletedByNEQ applies the NEQ predicate on the "deleted_by" field.
-func DeletedByNEQ(v int) predicate.User {
+func DeletedByNEQ(v string) predicate.User {
 	return predicate.User(sql.FieldNEQ(FieldDeletedBy, v))
 }
 
 // DeletedByIn applies the In predicate on the "deleted_by" field.
-func DeletedByIn(vs ...int) predicate.User {
+func DeletedByIn(vs ...string) predicate.User {
 	return predicate.User(sql.FieldIn(FieldDeletedBy, vs...))
 }
 
 // DeletedByNotIn applies the NotIn predicate on the "deleted_by" field.
-func DeletedByNotIn(vs ...int) predicate.User {
+func DeletedByNotIn(vs ...string) predicate.User {
 	return predicate.User(sql.FieldNotIn(FieldDeletedBy, vs...))
 }
 
 // DeletedByGT applies the GT predicate on the "deleted_by" field.
-func DeletedByGT(v int) predicate.User {
+func DeletedByGT(v string) predicate.User {
 	return predicate.User(sql.FieldGT(FieldDeletedBy, v))
 }
 
 // DeletedByGTE applies the GTE predicate on the "deleted_by" field.
-func DeletedByGTE(v int) predicate.User {
+func DeletedByGTE(v string) predicate.User {
 	return predicate.User(sql.FieldGTE(FieldDeletedBy, v))
 }
 
 // DeletedByLT applies the LT predicate on the "deleted_by" field.
-func DeletedByLT(v int) predicate.User {
+func DeletedByLT(v string) predicate.User {
 	return predicate.User(sql.FieldLT(FieldDeletedBy, v))
 }
 
 // DeletedByLTE applies the LTE predicate on the "deleted_by" field.
-func DeletedByLTE(v int) predicate.User {
+func DeletedByLTE(v string) predicate.User {
 	return predicate.User(sql.FieldLTE(FieldDeletedBy, v))
+}
+
+// DeletedByContains applies the Contains predicate on the "deleted_by" field.
+func DeletedByContains(v string) predicate.User {
+	return predicate.User(sql.FieldContains(FieldDeletedBy, v))
+}
+
+// DeletedByHasPrefix applies the HasPrefix predicate on the "deleted_by" field.
+func DeletedByHasPrefix(v string) predicate.User {
+	return predicate.User(sql.FieldHasPrefix(FieldDeletedBy, v))
+}
+
+// DeletedByHasSuffix applies the HasSuffix predicate on the "deleted_by" field.
+func DeletedByHasSuffix(v string) predicate.User {
+	return predicate.User(sql.FieldHasSuffix(FieldDeletedBy, v))
 }
 
 // DeletedByIsNil applies the IsNil predicate on the "deleted_by" field.
@@ -263,6 +289,16 @@ func DeletedByIsNil() predicate.User {
 // DeletedByNotNil applies the NotNil predicate on the "deleted_by" field.
 func DeletedByNotNil() predicate.User {
 	return predicate.User(sql.FieldNotNull(FieldDeletedBy))
+}
+
+// DeletedByEqualFold applies the EqualFold predicate on the "deleted_by" field.
+func DeletedByEqualFold(v string) predicate.User {
+	return predicate.User(sql.FieldEqualFold(FieldDeletedBy, v))
+}
+
+// DeletedByContainsFold applies the ContainsFold predicate on the "deleted_by" field.
+func DeletedByContainsFold(v string) predicate.User {
+	return predicate.User(sql.FieldContainsFold(FieldDeletedBy, v))
 }
 
 // UsernameEQ applies the EQ predicate on the "username" field.
@@ -330,41 +366,91 @@ func UsernameContainsFold(v string) predicate.User {
 	return predicate.User(sql.FieldContainsFold(FieldUsername, v))
 }
 
-// RoleIDEQ applies the EQ predicate on the "role_id" field.
-func RoleIDEQ(v int) predicate.User {
-	return predicate.User(sql.FieldEQ(FieldRoleID, v))
+// StatusIDEQ applies the EQ predicate on the "status_id" field.
+func StatusIDEQ(v int) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldStatusID, v))
 }
 
-// RoleIDNEQ applies the NEQ predicate on the "role_id" field.
-func RoleIDNEQ(v int) predicate.User {
-	return predicate.User(sql.FieldNEQ(FieldRoleID, v))
+// StatusIDNEQ applies the NEQ predicate on the "status_id" field.
+func StatusIDNEQ(v int) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldStatusID, v))
 }
 
-// RoleIDIn applies the In predicate on the "role_id" field.
-func RoleIDIn(vs ...int) predicate.User {
-	return predicate.User(sql.FieldIn(FieldRoleID, vs...))
+// StatusIDIn applies the In predicate on the "status_id" field.
+func StatusIDIn(vs ...int) predicate.User {
+	return predicate.User(sql.FieldIn(FieldStatusID, vs...))
 }
 
-// RoleIDNotIn applies the NotIn predicate on the "role_id" field.
-func RoleIDNotIn(vs ...int) predicate.User {
-	return predicate.User(sql.FieldNotIn(FieldRoleID, vs...))
+// StatusIDNotIn applies the NotIn predicate on the "status_id" field.
+func StatusIDNotIn(vs ...int) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldStatusID, vs...))
 }
 
-// HasRole applies the HasEdge predicate on the "role" edge.
-func HasRole() predicate.User {
+// SecurityVersionEQ applies the EQ predicate on the "security_version" field.
+func SecurityVersionEQ(v int64) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldSecurityVersion, v))
+}
+
+// SecurityVersionNEQ applies the NEQ predicate on the "security_version" field.
+func SecurityVersionNEQ(v int64) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldSecurityVersion, v))
+}
+
+// SecurityVersionIn applies the In predicate on the "security_version" field.
+func SecurityVersionIn(vs ...int64) predicate.User {
+	return predicate.User(sql.FieldIn(FieldSecurityVersion, vs...))
+}
+
+// SecurityVersionNotIn applies the NotIn predicate on the "security_version" field.
+func SecurityVersionNotIn(vs ...int64) predicate.User {
+	return predicate.User(sql.FieldNotIn(FieldSecurityVersion, vs...))
+}
+
+// SecurityVersionGT applies the GT predicate on the "security_version" field.
+func SecurityVersionGT(v int64) predicate.User {
+	return predicate.User(sql.FieldGT(FieldSecurityVersion, v))
+}
+
+// SecurityVersionGTE applies the GTE predicate on the "security_version" field.
+func SecurityVersionGTE(v int64) predicate.User {
+	return predicate.User(sql.FieldGTE(FieldSecurityVersion, v))
+}
+
+// SecurityVersionLT applies the LT predicate on the "security_version" field.
+func SecurityVersionLT(v int64) predicate.User {
+	return predicate.User(sql.FieldLT(FieldSecurityVersion, v))
+}
+
+// SecurityVersionLTE applies the LTE predicate on the "security_version" field.
+func SecurityVersionLTE(v int64) predicate.User {
+	return predicate.User(sql.FieldLTE(FieldSecurityVersion, v))
+}
+
+// ProfilePublicEQ applies the EQ predicate on the "profile_public" field.
+func ProfilePublicEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldEQ(FieldProfilePublic, v))
+}
+
+// ProfilePublicNEQ applies the NEQ predicate on the "profile_public" field.
+func ProfilePublicNEQ(v bool) predicate.User {
+	return predicate.User(sql.FieldNEQ(FieldProfilePublic, v))
+}
+
+// HasStatusEntry applies the HasEdge predicate on the "status_entry" edge.
+func HasStatusEntry() predicate.User {
 	return predicate.User(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, RoleTable, RoleColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasRoleWith applies the HasEdge predicate on the "role" edge with a given conditions (other predicates).
-func HasRoleWith(preds ...predicate.Role) predicate.User {
+// HasStatusEntryWith applies the HasEdge predicate on the "status_entry" edge with a given conditions (other predicates).
+func HasStatusEntryWith(preds ...predicate.Status) predicate.User {
 	return predicate.User(func(s *sql.Selector) {
-		step := newRoleStep()
+		step := newStatusEntryStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -388,6 +474,29 @@ func HasCredentials() predicate.User {
 func HasCredentialsWith(preds ...predicate.Credential) predicate.User {
 	return predicate.User(func(s *sql.Selector) {
 		step := newCredentialsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasAuthChallenges applies the HasEdge predicate on the "auth_challenges" edge.
+func HasAuthChallenges() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, AuthChallengesTable, AuthChallengesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAuthChallengesWith applies the HasEdge predicate on the "auth_challenges" edge with a given conditions (other predicates).
+func HasAuthChallengesWith(preds ...predicate.AuthChallenge) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newAuthChallengesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -434,6 +543,121 @@ func HasFederatedIdentities() predicate.User {
 func HasFederatedIdentitiesWith(preds ...predicate.FederatedIdentity) predicate.User {
 	return predicate.User(func(s *sql.Selector) {
 		step := newFederatedIdentitiesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasAuthSessions applies the HasEdge predicate on the "auth_sessions" edge.
+func HasAuthSessions() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, AuthSessionsTable, AuthSessionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAuthSessionsWith applies the HasEdge predicate on the "auth_sessions" edge with a given conditions (other predicates).
+func HasAuthSessionsWith(preds ...predicate.AuthSession) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newAuthSessionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRecoveryContacts applies the HasEdge predicate on the "recovery_contacts" edge.
+func HasRecoveryContacts() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, RecoveryContactsTable, RecoveryContactsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRecoveryContactsWith applies the HasEdge predicate on the "recovery_contacts" edge with a given conditions (other predicates).
+func HasRecoveryContactsWith(preds ...predicate.UserRecoveryContact) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newRecoveryContactsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasTraitOffers applies the HasEdge predicate on the "trait_offers" edge.
+func HasTraitOffers() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, TraitOffersTable, TraitOffersColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasTraitOffersWith applies the HasEdge predicate on the "trait_offers" edge with a given conditions (other predicates).
+func HasTraitOffersWith(preds ...predicate.OnboardingTraitOffer) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newTraitOffersStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasOauthFlows applies the HasEdge predicate on the "oauth_flows" edge.
+func HasOauthFlows() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, OauthFlowsTable, OauthFlowsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasOauthFlowsWith applies the HasEdge predicate on the "oauth_flows" edge with a given conditions (other predicates).
+func HasOauthFlowsWith(preds ...predicate.OAuthFlow) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newOauthFlowsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasAuthorizationUpdates applies the HasEdge predicate on the "authorization_updates" edge.
+func HasAuthorizationUpdates() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, AuthorizationUpdatesTable, AuthorizationUpdatesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAuthorizationUpdatesWith applies the HasEdge predicate on the "authorization_updates" edge with a given conditions (other predicates).
+func HasAuthorizationUpdatesWith(preds ...predicate.AuthorizationState) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newAuthorizationUpdatesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -557,21 +781,21 @@ func HasUserStatsWith(preds ...predicate.UserStats) predicate.User {
 	})
 }
 
-// HasSolvedProblems applies the HasEdge predicate on the "solved_problems" edge.
-func HasSolvedProblems() predicate.User {
+// HasDailyRankings applies the HasEdge predicate on the "daily_rankings" edge.
+func HasDailyRankings() predicate.User {
 	return predicate.User(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, SolvedProblemsTable, SolvedProblemsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, DailyRankingsTable, DailyRankingsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasSolvedProblemsWith applies the HasEdge predicate on the "solved_problems" edge with a given conditions (other predicates).
-func HasSolvedProblemsWith(preds ...predicate.UserSolvedProblem) predicate.User {
+// HasDailyRankingsWith applies the HasEdge predicate on the "daily_rankings" edge with a given conditions (other predicates).
+func HasDailyRankingsWith(preds ...predicate.RankingEntry) predicate.User {
 	return predicate.User(func(s *sql.Selector) {
-		step := newSolvedProblemsStep()
+		step := newDailyRankingsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -718,6 +942,75 @@ func HasRatingHistoriesWith(preds ...predicate.RatingHistory) predicate.User {
 	})
 }
 
+// HasContestRatingResults applies the HasEdge predicate on the "contest_rating_results" edge.
+func HasContestRatingResults() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ContestRatingResultsTable, ContestRatingResultsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasContestRatingResultsWith applies the HasEdge predicate on the "contest_rating_results" edge with a given conditions (other predicates).
+func HasContestRatingResultsWith(preds ...predicate.ContestRatingResult) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newContestRatingResultsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasContestUserRatings applies the HasEdge predicate on the "contest_user_ratings" edge.
+func HasContestUserRatings() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ContestUserRatingsTable, ContestUserRatingsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasContestUserRatingsWith applies the HasEdge predicate on the "contest_user_ratings" edge with a given conditions (other predicates).
+func HasContestUserRatingsWith(preds ...predicate.ContestUserRating) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newContestUserRatingsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasContestProblemResults applies the HasEdge predicate on the "contest_problem_results" edge.
+func HasContestProblemResults() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ContestProblemResultsTable, ContestProblemResultsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasContestProblemResultsWith applies the HasEdge predicate on the "contest_problem_results" edge with a given conditions (other predicates).
+func HasContestProblemResultsWith(preds ...predicate.ContestProblemResult) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newContestProblemResultsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasMaterials applies the HasEdge predicate on the "materials" edge.
 func HasMaterials() predicate.User {
 	return predicate.User(func(s *sql.Selector) {
@@ -733,6 +1026,282 @@ func HasMaterials() predicate.User {
 func HasMaterialsWith(preds ...predicate.Material) predicate.User {
 	return predicate.User(func(s *sql.Selector) {
 		step := newMaterialsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCreatedMaterialVersions applies the HasEdge predicate on the "created_material_versions" edge.
+func HasCreatedMaterialVersions() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CreatedMaterialVersionsTable, CreatedMaterialVersionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCreatedMaterialVersionsWith applies the HasEdge predicate on the "created_material_versions" edge with a given conditions (other predicates).
+func HasCreatedMaterialVersionsWith(preds ...predicate.MaterialVersion) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newCreatedMaterialVersionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasNotifications applies the HasEdge predicate on the "notifications" edge.
+func HasNotifications() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, NotificationsTable, NotificationsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasNotificationsWith applies the HasEdge predicate on the "notifications" edge with a given conditions (other predicates).
+func HasNotificationsWith(preds ...predicate.Notification) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newNotificationsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasNotificationPreferences applies the HasEdge predicate on the "notification_preferences" edge.
+func HasNotificationPreferences() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, NotificationPreferencesTable, NotificationPreferencesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasNotificationPreferencesWith applies the HasEdge predicate on the "notification_preferences" edge with a given conditions (other predicates).
+func HasNotificationPreferencesWith(preds ...predicate.NotificationPreference) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newNotificationPreferencesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasCreatedNotificationCampaigns applies the HasEdge predicate on the "created_notification_campaigns" edge.
+func HasCreatedNotificationCampaigns() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, CreatedNotificationCampaignsTable, CreatedNotificationCampaignsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasCreatedNotificationCampaignsWith applies the HasEdge predicate on the "created_notification_campaigns" edge with a given conditions (other predicates).
+func HasCreatedNotificationCampaignsWith(preds ...predicate.NotificationCampaign) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newCreatedNotificationCampaignsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasNotificationCampaignVersions applies the HasEdge predicate on the "notification_campaign_versions" edge.
+func HasNotificationCampaignVersions() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, NotificationCampaignVersionsTable, NotificationCampaignVersionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasNotificationCampaignVersionsWith applies the HasEdge predicate on the "notification_campaign_versions" edge with a given conditions (other predicates).
+func HasNotificationCampaignVersionsWith(preds ...predicate.NotificationCampaignVersion) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newNotificationCampaignVersionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasNotificationCampaignInteractions applies the HasEdge predicate on the "notification_campaign_interactions" edge.
+func HasNotificationCampaignInteractions() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, NotificationCampaignInteractionsTable, NotificationCampaignInteractionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasNotificationCampaignInteractionsWith applies the HasEdge predicate on the "notification_campaign_interactions" edge with a given conditions (other predicates).
+func HasNotificationCampaignInteractionsWith(preds ...predicate.NotificationCampaignInteraction) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newNotificationCampaignInteractionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasContestContentRevisions applies the HasEdge predicate on the "contest_content_revisions" edge.
+func HasContestContentRevisions() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ContestContentRevisionsTable, ContestContentRevisionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasContestContentRevisionsWith applies the HasEdge predicate on the "contest_content_revisions" edge with a given conditions (other predicates).
+func HasContestContentRevisionsWith(preds ...predicate.ContestContentRevision) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newContestContentRevisionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasContestClarifications applies the HasEdge predicate on the "contest_clarifications" edge.
+func HasContestClarifications() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ContestClarificationsTable, ContestClarificationsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasContestClarificationsWith applies the HasEdge predicate on the "contest_clarifications" edge with a given conditions (other predicates).
+func HasContestClarificationsWith(preds ...predicate.ContestClarification) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newContestClarificationsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasContestContentCommands applies the HasEdge predicate on the "contest_content_commands" edge.
+func HasContestContentCommands() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ContestContentCommandsTable, ContestContentCommandsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasContestContentCommandsWith applies the HasEdge predicate on the "contest_content_commands" edge with a given conditions (other predicates).
+func HasContestContentCommandsWith(preds ...predicate.ContestContentCommand) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newContestContentCommandsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasOrganizationMemberships applies the HasEdge predicate on the "organization_memberships" edge.
+func HasOrganizationMemberships() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, OrganizationMembershipsTable, OrganizationMembershipsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasOrganizationMembershipsWith applies the HasEdge predicate on the "organization_memberships" edge with a given conditions (other predicates).
+func HasOrganizationMembershipsWith(preds ...predicate.OrganizationMembership) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newOrganizationMembershipsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasOrganizationInvitations applies the HasEdge predicate on the "organization_invitations" edge.
+func HasOrganizationInvitations() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, OrganizationInvitationsTable, OrganizationInvitationsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasOrganizationInvitationsWith applies the HasEdge predicate on the "organization_invitations" edge with a given conditions (other predicates).
+func HasOrganizationInvitationsWith(preds ...predicate.OrganizationInvitation) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newOrganizationInvitationsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasSentOrganizationInvitations applies the HasEdge predicate on the "sent_organization_invitations" edge.
+func HasSentOrganizationInvitations() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SentOrganizationInvitationsTable, SentOrganizationInvitationsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSentOrganizationInvitationsWith applies the HasEdge predicate on the "sent_organization_invitations" edge with a given conditions (other predicates).
+func HasSentOrganizationInvitationsWith(preds ...predicate.OrganizationInvitation) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newSentOrganizationInvitationsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

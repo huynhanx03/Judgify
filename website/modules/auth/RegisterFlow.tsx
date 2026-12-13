@@ -1,189 +1,148 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { register } from "@/services/auth.service";
-import { findAllTraits, gachaRoll } from "@/services/cultivation.service";
-import { ApiError } from "@/lib/api-client";
+import { useAuth } from "@/contexts/auth-context";
 import { notify } from "@/lib/toast";
-import { TEXT } from "@/constants/text";
+import { ApiError } from "@/lib/api/error";
+import { useLocale } from "@/contexts/locale-context";
+import {
+  isPasswordValid,
+  isUsernameValid,
+  normalizeUsername,
+} from "@/lib/auth/credentials";
 import { PersonalInfoSection } from "@/modules/auth/sections/personal-info-section";
-import { TraitSelectionSection } from "@/modules/auth/sections/trait-selection-section";
-import { TraitCodexModal } from "@/modules/cultivation/trait-codex-modal";
-import type { TraitResponse } from "@/types/cultivation";
+import { OnboardingProfileFields } from "@/modules/auth/onboarding-profile-fields";
+import { useOnboardingProfileForm } from "@/modules/auth/hooks/use-onboarding-profile-form";
+import { OnboardingStepper } from "@/modules/auth/onboarding-stepper";
+import { APP_ROUTES } from "@/constants/routes";
 
 export default function RegisterFlow() {
-  const router = useRouter();
+  const { register, retryBootstrap } = useAuth();
+  const { t } = useLocale();
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [activeStep, setActiveStep] = useState(0);
+  const [form, setForm] = useState({ username: "", password: "" });
+  const profileForm = useOnboardingProfileForm();
 
-  // Basic Info
-  const [form, setForm] = useState({
-    username: "", password: "", first_name: "", last_name: "", gender: 0, birthday: "",
-  });
-
-  // Traits
-  const [allTraits, setAllTraits] = useState<TraitResponse[]>([]);
-  const [traitsLoading, setTraitsLoading] = useState(false);
-  const [rolledRootBone, setRolledRootBone] = useState<TraitResponse | null>(null);
-  const [rolledTalents, setRolledTalents] = useState<TraitResponse[]>([]);
-  const [selectedTalents, setSelectedTalents] = useState<number[]>([]);
-  const [isRolling, setIsRolling] = useState(false);
-  const [showCodex, setShowCodex] = useState(false);
-
-  function updateField(field: string, value: string | number) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-  }
-
-  // Fetch all traits when opening codex
-  const openCodex = useCallback(async () => {
-    setShowCodex(true);
-    if (allTraits.length > 0) return;
-    setTraitsLoading(true);
-    try {
-      const data = await findAllTraits();
-      setAllTraits(data);
-    } catch {
-      notify.error(TEXT.AUTH.TRAIT_FETCH_ERROR);
-    } finally {
-      setTraitsLoading(false);
-    }
-  }, [allTraits.length]);
-
-  // Roll traits — 1 root bone (auto-selected), 6 talents
-  const rollTraits = useCallback(async () => {
-    if (isRolling) return;
-    setIsRolling(true);
-    setSelectedTalents([]);
-
-    try {
-      const result = await gachaRoll();
-      // Only 1 root bone — auto-select
-      setRolledRootBone(result.root_bones[0] ?? null);
-      setRolledTalents(result.talents);
-    } catch {
-      notify.error(TEXT.AUTH.TRAIT_FETCH_ERROR);
-    } finally {
-      setIsRolling(false);
-    }
-  }, [isRolling]);
-
-  // Auto-roll on mount
-  const [hasAutoRolled, setHasAutoRolled] = useState(false);
-  useEffect(() => {
-    if (!hasAutoRolled) {
-      setHasAutoRolled(true);
-      rollTraits();
-    }
-  }, [hasAutoRolled, rollTraits]);
-
-  const toggleTalent = (id: number) => {
-    if (selectedTalents.includes(id)) {
-      setSelectedTalents(selectedTalents.filter((t) => t !== id));
-    } else {
-      if (selectedTalents.length >= 3) {
-        notify.warning(TEXT.AUTH.TRAIT_MAX_TALENTS);
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (activeStep === 0) {
+      if (!isUsernameValid(form.username) || !isPasswordValid(form.password)) {
+        notify.warning(t("AUTH.REGISTER_MISSING_INFO"));
         return;
       }
-      setSelectedTalents([...selectedTalents, id]);
+      setActiveStep(1);
+      return;
     }
-  };
 
-  const handleSubmit = async () => {
-    if (!form.username || !form.password || !form.first_name || !form.last_name || !form.birthday) {
-      notify.warning(TEXT.AUTH.REGISTER_MISSING_INFO);
-      return;
-    }
-    if (!rolledRootBone) {
-      notify.warning(TEXT.AUTH.TRAIT_ROOT_BONE_REQUIRED);
-      return;
-    }
-    if (selectedTalents.length !== 3) {
-      notify.warning(TEXT.AUTH.TRAIT_TALENTS_REQUIRED);
+    const profileEvidence = profileForm.buildEvidence();
+    if (!profileEvidence) {
+      notify.warning(t("ONBOARDING_PROFILE.COMPLETE_REQUIRED"));
       return;
     }
 
     setIsLoading(true);
     try {
       await register({
-        username: form.username,
+        username: normalizeUsername(form.username),
         password: form.password,
-        first_name: form.first_name,
-        last_name: form.last_name,
-        gender: form.gender,
-        birthday: form.birthday,
-        root_bone_id: rolledRootBone.id,
-        talent_ids: selectedTalents,
-      });
-      notify.success(TEXT.AUTH.REGISTER_SUCCESS);
-      router.push("/login");
-    } catch (err) {
-      if (err instanceof ApiError) {
-        notify.error(err.message);
-      } else {
-        notify.error(TEXT.COMMON.ERROR);
+        ...profileEvidence,
+      }, APP_ROUTES.ONBOARDING);
+      notify.success(t("AUTH.REGISTER_SUCCESS"));
+    } catch (error) {
+      if (error instanceof ApiError && !error.retryable && error.status < 500) {
+        retryBootstrap();
       }
+      if (profileForm.handleSubmissionError(error)) {
+        notify.warning(t("ONBOARDING_PROFILE.SUBMISSION_REVIEW_REQUIRED"));
+        return;
+      }
+      notify.error(t("AUTH.REGISTER_ERROR"));
     } finally {
       setIsLoading(false);
     }
   };
 
-  const canSubmit = form.username && form.password && form.first_name && form.last_name && form.birthday && rolledRootBone && selectedTalents.length === 3;
-
   return (
-    <div className="w-full relative">
-      {/* Header */}
-      <div className="text-center space-y-1 mb-6">
-        <h2 className="text-2xl md:text-3xl font-black tracking-[0.15em] text-primary uppercase font-serif drop-shadow-[0_0_10px_rgba(245,158,11,0.3)]">
-          {TEXT.AUTH.REGISTER_TITLE}
-        </h2>
-        <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-medium">
-          {TEXT.AUTH.REGISTER_SUBTITLE}
+    <form className="relative w-full" onSubmit={handleSubmit} aria-busy={isLoading}>
+      <div className="mb-6 space-y-1 text-center">
+        <h1 className="font-heading text-2xl font-black tracking-[0.12em] text-primary uppercase text-shadow-brand md:text-3xl">
+          {t("AUTH.REGISTER_TITLE")}
+        </h1>
+        <p className="text-[10px] font-medium tracking-widest text-muted-foreground uppercase">
+          {t("AUTH.REGISTER_SUBTITLE")}
         </p>
       </div>
 
-      <PersonalInfoSection
-        form={form}
-        updateField={updateField}
-        showPassword={showPassword}
-        onTogglePassword={() => setShowPassword((p) => !p)}
-      />
+      <OnboardingStepper
+        steps={[
+          { id: "account", label: t("AUTH.ONBOARDING_ACCOUNT") },
+          { id: "profile", label: t("AUTH.ONBOARDING_PROFILE") },
+        ]}
+        activeStep={activeStep}
+        title={activeStep === 0
+          ? t("AUTH.ONBOARDING_ACCOUNT_TITLE")
+          : t("AUTH.ONBOARDING_PROFILE_TITLE")}
+      >
+        {activeStep === 0 ? (
+          <PersonalInfoSection
+            form={form}
+            updateField={(field, value) =>
+              setForm((current) => ({ ...current, [field]: value }))
+            }
+            showPassword={showPassword}
+            onTogglePassword={() => setShowPassword((visible) => !visible)}
+            disabled={isLoading}
+          />
+        ) : (
+          <OnboardingProfileFields form={profileForm} disabled={isLoading} />
+        )}
+      </OnboardingStepper>
 
-      <TraitSelectionSection
-        rolledRootBone={rolledRootBone}
-        rolledTalents={rolledTalents}
-        selectedTalents={selectedTalents}
-        isRolling={isRolling}
-        traitsLoading={traitsLoading}
-        onRoll={rollTraits}
-        onToggleTalent={toggleTalent}
-        onOpenCodex={openCodex}
-      />
-
-      {/* Submit + Link to login */}
       <div className="mt-6 space-y-4">
-        <Button
-          onClick={handleSubmit}
-          className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-md tracking-[0.2em] uppercase shadow-[0_0_20px_rgba(245,158,11,0.2)] hover:shadow-[0_0_25px_rgba(245,158,11,0.4)] transition-all"
-          disabled={isLoading || !canSubmit}
-        >
-          {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-          {isLoading ? TEXT.COMMON.LOADING : TEXT.AUTH.REGISTER_SUBMIT}
-        </Button>
+        {activeStep === 0 ? (
+          <Button
+            type="button"
+            size="lg"
+            className="button-brand-elevation w-full text-base font-bold tracking-[0.16em] uppercase motion-reduce:transition-none"
+            disabled={isLoading || !isUsernameValid(form.username) || !isPasswordValid(form.password)}
+            onClick={() => setActiveStep(1)}
+          >
+            {t("AUTH.ONBOARDING_CONTINUE")}
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            size="lg"
+            className="button-brand-elevation w-full text-base font-bold tracking-[0.16em] uppercase motion-reduce:transition-none"
+            disabled={isLoading || profileForm.status !== "ready"}
+          >
+            {isLoading ? t("COMMON.LOADING") : t("AUTH.REGISTER_SUBMIT")}
+          </Button>
+        )}
+
+        {activeStep > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={isLoading}
+            onClick={() => setActiveStep(0)}
+          >
+            {t("AUTH.ONBOARDING_BACK")}
+          </Button>
+        ) : null}
 
         <p className="text-center text-sm text-muted-foreground">
-          {TEXT.AUTH.HAS_ACCOUNT}{" "}
-          <Link href="/login" className="font-semibold text-primary hover:text-primary/80 transition-colors">
-            {TEXT.AUTH.TAB_LOGIN}
+          {t("AUTH.HAS_ACCOUNT")} {" "}
+          <Link href={APP_ROUTES.LOGIN} className="font-semibold text-primary transition-colors hover:text-primary/80">
+            {t("AUTH.TAB_LOGIN")}
           </Link>
         </p>
       </div>
-
-      {/* Codex Modal */}
-      <TraitCodexModal open={showCodex} onClose={() => setShowCodex(false)} traits={allTraits} loading={traitsLoading} />
-    </div>
+    </form>
   );
 }

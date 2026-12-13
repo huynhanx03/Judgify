@@ -1,0 +1,25 @@
+services:
+  envoy:
+    image: envoyproxy/envoy@sha256:6bf0d37dd5e8eac4b37effe89a1aec4760f7f2ce860d1fd6af22147eb87a5058
+    user: "101:101"
+    command: ["envoy", "-c", "/etc/envoy/envoy.yaml", "--base-id", "1"]
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    ports:
+      - "127.0.0.1:${JUDGIFY_HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./envoy.local.yaml:/etc/envoy/envoy.yaml:ro
+    healthcheck:
+      test: ["CMD", "envoy", "--mode", "validate", "-c", "/etc/envoy/envoy.yaml"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -56,43 +56,22 @@ func (_u *LevelUpdate) ClearDeletedAt() *LevelUpdate {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (_u *LevelUpdate) SetDeletedBy(v int) *LevelUpdate {
-	_u.mutation.ResetDeletedBy()
+func (_u *LevelUpdate) SetDeletedBy(v string) *LevelUpdate {
 	_u.mutation.SetDeletedBy(v)
 	return _u
 }
 
 // SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *LevelUpdate) SetNillableDeletedBy(v *int) *LevelUpdate {
+func (_u *LevelUpdate) SetNillableDeletedBy(v *string) *LevelUpdate {
 	if v != nil {
 		_u.SetDeletedBy(*v)
 	}
 	return _u
 }
 
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *LevelUpdate) AddDeletedBy(v int) *LevelUpdate {
-	_u.mutation.AddDeletedBy(v)
-	return _u
-}
-
 // ClearDeletedBy clears the value of the "deleted_by" field.
 func (_u *LevelUpdate) ClearDeletedBy() *LevelUpdate {
 	_u.mutation.ClearDeletedBy()
-	return _u
-}
-
-// SetName sets the "name" field.
-func (_u *LevelUpdate) SetName(v string) *LevelUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *LevelUpdate) SetNillableName(v *string) *LevelUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
 	return _u
 }
 
@@ -114,26 +93,6 @@ func (_u *LevelUpdate) SetNillableMinExp(v *int64) *LevelUpdate {
 // AddMinExp adds value to the "min_exp" field.
 func (_u *LevelUpdate) AddMinExp(v int64) *LevelUpdate {
 	_u.mutation.AddMinExp(v)
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *LevelUpdate) SetDescription(v string) *LevelUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *LevelUpdate) SetNillableDescription(v *string) *LevelUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *LevelUpdate) ClearDescription() *LevelUpdate {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -186,19 +145,9 @@ func (_u *LevelUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *LevelUpdate) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := level.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Level.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.MinExp(); ok {
 		if err := level.MinExpValidator(v); err != nil {
 			return &ValidationError{Name: "min_exp", err: fmt.Errorf(`generate: validator failed for field "Level.min_exp": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := level.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Level.description": %w`, err)}
 		}
 	}
 	return nil
@@ -214,7 +163,7 @@ func (_u *LevelUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(level.Table, level.Columns, sqlgraph.NewFieldSpec(level.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(level.Table, level.Columns, sqlgraph.NewFieldSpec(level.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -232,25 +181,16 @@ func (_u *LevelUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.ClearField(level.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(level.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(level.FieldDeletedBy, field.TypeInt, value)
+		_spec.SetField(level.FieldDeletedBy, field.TypeString, value)
 	}
 	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(level.FieldDeletedBy, field.TypeInt)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(level.FieldName, field.TypeString, value)
+		_spec.ClearField(level.FieldDeletedBy, field.TypeString)
 	}
 	if value, ok := _u.mutation.MinExp(); ok {
 		_spec.SetField(level.FieldMinExp, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedMinExp(); ok {
 		_spec.AddField(level.FieldMinExp, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(level.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(level.FieldDescription, field.TypeString)
@@ -304,43 +244,22 @@ func (_u *LevelUpdateOne) ClearDeletedAt() *LevelUpdateOne {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (_u *LevelUpdateOne) SetDeletedBy(v int) *LevelUpdateOne {
-	_u.mutation.ResetDeletedBy()
+func (_u *LevelUpdateOne) SetDeletedBy(v string) *LevelUpdateOne {
 	_u.mutation.SetDeletedBy(v)
 	return _u
 }
 
 // SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *LevelUpdateOne) SetNillableDeletedBy(v *int) *LevelUpdateOne {
+func (_u *LevelUpdateOne) SetNillableDeletedBy(v *string) *LevelUpdateOne {
 	if v != nil {
 		_u.SetDeletedBy(*v)
 	}
 	return _u
 }
 
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *LevelUpdateOne) AddDeletedBy(v int) *LevelUpdateOne {
-	_u.mutation.AddDeletedBy(v)
-	return _u
-}
-
 // ClearDeletedBy clears the value of the "deleted_by" field.
 func (_u *LevelUpdateOne) ClearDeletedBy() *LevelUpdateOne {
 	_u.mutation.ClearDeletedBy()
-	return _u
-}
-
-// SetName sets the "name" field.
-func (_u *LevelUpdateOne) SetName(v string) *LevelUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *LevelUpdateOne) SetNillableName(v *string) *LevelUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
 	return _u
 }
 
@@ -362,26 +281,6 @@ func (_u *LevelUpdateOne) SetNillableMinExp(v *int64) *LevelUpdateOne {
 // AddMinExp adds value to the "min_exp" field.
 func (_u *LevelUpdateOne) AddMinExp(v int64) *LevelUpdateOne {
 	_u.mutation.AddMinExp(v)
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *LevelUpdateOne) SetDescription(v string) *LevelUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *LevelUpdateOne) SetNillableDescription(v *string) *LevelUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *LevelUpdateOne) ClearDescription() *LevelUpdateOne {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -447,19 +346,9 @@ func (_u *LevelUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *LevelUpdateOne) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := level.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Level.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.MinExp(); ok {
 		if err := level.MinExpValidator(v); err != nil {
 			return &ValidationError{Name: "min_exp", err: fmt.Errorf(`generate: validator failed for field "Level.min_exp": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := level.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Level.description": %w`, err)}
 		}
 	}
 	return nil
@@ -475,7 +364,7 @@ func (_u *LevelUpdateOne) sqlSave(ctx context.Context) (_node *Level, err error)
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(level.Table, level.Columns, sqlgraph.NewFieldSpec(level.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(level.Table, level.Columns, sqlgraph.NewFieldSpec(level.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`generate: missing "Level.id" for update`)}
@@ -510,25 +399,16 @@ func (_u *LevelUpdateOne) sqlSave(ctx context.Context) (_node *Level, err error)
 		_spec.ClearField(level.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(level.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(level.FieldDeletedBy, field.TypeInt, value)
+		_spec.SetField(level.FieldDeletedBy, field.TypeString, value)
 	}
 	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(level.FieldDeletedBy, field.TypeInt)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(level.FieldName, field.TypeString, value)
+		_spec.ClearField(level.FieldDeletedBy, field.TypeString)
 	}
 	if value, ok := _u.mutation.MinExp(); ok {
 		_spec.SetField(level.FieldMinExp, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedMinExp(); ok {
 		_spec.AddField(level.FieldMinExp, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(level.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(level.FieldDescription, field.TypeString)

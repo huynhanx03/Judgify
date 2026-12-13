@@ -3,8 +3,10 @@
 package conteststanding
 
 import (
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 )
 
 const (
@@ -12,16 +14,18 @@ const (
 	Label = "contest_standing"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldContestID holds the string denoting the contest_id field in the database.
 	FieldContestID = "contest_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
-	// FieldSolvedCount holds the string denoting the solved_count field in the database.
-	FieldSolvedCount = "solved_count"
-	// FieldPenalty holds the string denoting the penalty field in the database.
-	FieldPenalty = "penalty"
-	// FieldProblemResults holds the string denoting the problem_results field in the database.
-	FieldProblemResults = "problem_results"
+	// FieldScore holds the string denoting the score field in the database.
+	FieldScore = "score"
+	// FieldPenaltySeconds holds the string denoting the penalty_seconds field in the database.
+	FieldPenaltySeconds = "penalty_seconds"
+	// FieldLastAcceptedElapsedMs holds the string denoting the last_accepted_elapsed_ms field in the database.
+	FieldLastAcceptedElapsedMs = "last_accepted_elapsed_ms"
 	// EdgeContest holds the string denoting the contest edge name in mutations.
 	EdgeContest = "contest"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -47,11 +51,12 @@ const (
 // Columns holds all SQL columns for conteststanding fields.
 var Columns = []string{
 	FieldID,
+	FieldVersion,
 	FieldContestID,
 	FieldUserID,
-	FieldSolvedCount,
-	FieldPenalty,
-	FieldProblemResults,
+	FieldScore,
+	FieldPenaltySeconds,
+	FieldLastAcceptedElapsedMs,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -64,11 +69,29 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
-	// DefaultSolvedCount holds the default value on creation for the "solved_count" field.
-	DefaultSolvedCount int
-	// DefaultPenalty holds the default value on creation for the "penalty" field.
-	DefaultPenalty int
+	Hooks [1]ent.Hook
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
+	// DefaultScore holds the default value on creation for the "score" field.
+	DefaultScore int
+	// ScoreValidator is a validator for the "score" field. It is called by the builders before save.
+	ScoreValidator func(int) error
+	// DefaultPenaltySeconds holds the default value on creation for the "penalty_seconds" field.
+	DefaultPenaltySeconds int
+	// PenaltySecondsValidator is a validator for the "penalty_seconds" field. It is called by the builders before save.
+	PenaltySecondsValidator func(int) error
+	// LastAcceptedElapsedMsValidator is a validator for the "last_accepted_elapsed_ms" field. It is called by the builders before save.
+	LastAcceptedElapsedMsValidator func(int64) error
+	// DefaultID holds the default value on creation for the "id" field.
+	DefaultID func() uuid.UUID
 )
 
 // OrderOption defines the ordering options for the ContestStanding queries.
@@ -77,6 +100,11 @@ type OrderOption func(*sql.Selector)
 // ByID orders the results by the id field.
 func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
+}
+
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByContestID orders the results by the contest_id field.
@@ -89,14 +117,19 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
 }
 
-// BySolvedCount orders the results by the solved_count field.
-func BySolvedCount(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSolvedCount, opts...).ToFunc()
+// ByScore orders the results by the score field.
+func ByScore(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldScore, opts...).ToFunc()
 }
 
-// ByPenalty orders the results by the penalty field.
-func ByPenalty(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPenalty, opts...).ToFunc()
+// ByPenaltySeconds orders the results by the penalty_seconds field.
+func ByPenaltySeconds(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPenaltySeconds, opts...).ToFunc()
+}
+
+// ByLastAcceptedElapsedMs orders the results by the last_accepted_elapsed_ms field.
+func ByLastAcceptedElapsedMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastAcceptedElapsedMs, opts...).ToFunc()
 }
 
 // ByContestField orders the results by contest field.

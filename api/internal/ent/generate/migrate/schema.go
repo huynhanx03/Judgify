@@ -3,42 +3,734 @@
 package migrate
 
 import (
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/dialect/sql/schema"
 	"entgo.io/ent/schema/field"
 )
 
 var (
+	// ActivatedJudgeCapabilitiesColumns holds the columns for the "activated_judge_capabilities" table.
+	ActivatedJudgeCapabilitiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "release_id", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "approved_release_manifest_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "actor_id", Type: field.TypeUUID},
+		{Name: "audit_id", Type: field.TypeUUID},
+		{Name: "reason", Type: field.TypeString, Size: 500, SchemaType: map[string]string{"postgres": "character varying(500)"}},
+		{Name: "run_execution_protocol", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "runtime_key", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "runtime_profile_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "compiler_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "runtime_bootstrap_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "compile_command_id", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "run_command_id", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "image_digest", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "manifest_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "manifest_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "supervisor_protocol", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "checker_key", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "checker_version", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "capability_profile_hash", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "checker_implementation_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "smoke_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "golden_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "proof_worker_instance_id", Type: field.TypeUUID},
+		{Name: "proof_boot_id", Type: field.TypeUUID},
+		{Name: "state", Type: field.TypeEnum, Enums: []string{"active", "retired"}, Default: "active", SchemaType: map[string]string{"postgres": "character varying(16)"}},
+		{Name: "activated_at", Type: field.TypeTime},
+		{Name: "retired_at", Type: field.TypeTime, Nullable: true},
+		{Name: "retired_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "retirement_audit_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "retirement_reason", Type: field.TypeString, Nullable: true, Size: 500, SchemaType: map[string]string{"postgres": "character varying(500)"}},
+		{Name: "proof_evidence_id", Type: field.TypeUUID},
+	}
+	// ActivatedJudgeCapabilitiesTable holds the schema information for the "activated_judge_capabilities" table.
+	ActivatedJudgeCapabilitiesTable = &schema.Table{
+		Name:       "activated_judge_capabilities",
+		Columns:    ActivatedJudgeCapabilitiesColumns,
+		PrimaryKey: []*schema.Column{ActivatedJudgeCapabilitiesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "activated_judge_capabilities_judge_worker_capabilities_activations",
+				Columns:    []*schema.Column{ActivatedJudgeCapabilitiesColumns[33]},
+				RefColumns: []*schema.Column{JudgeWorkerCapabilitiesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "activatedjudgecapability_release_id_capability_profile_hash",
+				Unique:  true,
+				Columns: []*schema.Column{ActivatedJudgeCapabilitiesColumns[3], ActivatedJudgeCapabilitiesColumns[21]},
+			},
+			{
+				Name:    "activatedjudgecapability_release_id_runtime_key_checker_key_checker_version",
+				Unique:  true,
+				Columns: []*schema.Column{ActivatedJudgeCapabilitiesColumns[3], ActivatedJudgeCapabilitiesColumns[9], ActivatedJudgeCapabilitiesColumns[19], ActivatedJudgeCapabilitiesColumns[20]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "state = 'active'",
+				},
+			},
+			{
+				Name:    "activatedjudgecapability_state_release_id_capability_profile_hash_activated_at",
+				Unique:  false,
+				Columns: []*schema.Column{ActivatedJudgeCapabilitiesColumns[27], ActivatedJudgeCapabilitiesColumns[3], ActivatedJudgeCapabilitiesColumns[21], ActivatedJudgeCapabilitiesColumns[28]},
+			},
+			{
+				Name:    "activatedjudgecapability_proof_worker_instance_id_proof_boot_id",
+				Unique:  false,
+				Columns: []*schema.Column{ActivatedJudgeCapabilitiesColumns[25], ActivatedJudgeCapabilitiesColumns[26]},
+			},
+		},
+	}
 	// AttributeDefinitionsColumns holds the columns for the "attribute_definitions" table.
 	AttributeDefinitionsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "key", Type: field.TypeString, Unique: true},
-		{Name: "data_type", Type: field.TypeString, Default: "string"},
-		{Name: "description", Type: field.TypeString, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"system", "custom"}, Default: "custom"},
+		{Name: "required", Type: field.TypeBool, Default: false},
+		{Name: "data_type", Type: field.TypeEnum, Enums: []string{"string", "number", "boolean", "date"}},
+		{Name: "label", Type: field.TypeString, Size: 128},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 1024},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"public", "private", "admin"}},
+		{Name: "user_editable", Type: field.TypeBool, Default: false},
+		{Name: "display_order", Type: field.TypeInt, Default: 0},
+		{Name: "validation", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "status_id", Type: field.TypeInt, Default: 40},
 	}
 	// AttributeDefinitionsTable holds the schema information for the "attribute_definitions" table.
 	AttributeDefinitionsTable = &schema.Table{
 		Name:       "attribute_definitions",
 		Columns:    AttributeDefinitionsColumns,
 		PrimaryKey: []*schema.Column{AttributeDefinitionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "attribute_definitions_status_attribute_definitions",
+				Columns:    []*schema.Column{AttributeDefinitionsColumns[15]},
+				RefColumns: []*schema.Column{StatusColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "attribute_definition_status_order_label_id_idx",
+				Unique:  false,
+				Columns: []*schema.Column{AttributeDefinitionsColumns[15], AttributeDefinitionsColumns[13], AttributeDefinitionsColumns[9], AttributeDefinitionsColumns[0]},
+			},
+		},
+	}
+	// AuditLogsColumns holds the columns for the "audit_logs" table.
+	AuditLogsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "actor_user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "actor_session_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "action", Type: field.TypeString, Size: 128},
+		{Name: "resource", Type: field.TypeString, Size: 128},
+		{Name: "resource_id", Type: field.TypeString, Size: 256},
+		{Name: "reason", Type: field.TypeString, Size: 1024},
+		{Name: "before_data", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "after_data", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "correlation_id", Type: field.TypeString, Size: 128},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "tenant_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// AuditLogsTable holds the schema information for the "audit_logs" table.
+	AuditLogsTable = &schema.Table{
+		Name:       "audit_logs",
+		Columns:    AuditLogsColumns,
+		PrimaryKey: []*schema.Column{AuditLogsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "audit_logs_organizations_audit_logs",
+				Columns:    []*schema.Column{AuditLogsColumns[12]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "auditlog_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[10], AuditLogsColumns[0]},
+			},
+			{
+				Name:    "auditlog_action_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[3], AuditLogsColumns[10], AuditLogsColumns[0]},
+			},
+			{
+				Name:    "auditlog_resource_resource_id_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[4], AuditLogsColumns[5], AuditLogsColumns[10], AuditLogsColumns[0]},
+			},
+			{
+				Name:    "auditlog_resource_id_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[5], AuditLogsColumns[10], AuditLogsColumns[0]},
+			},
+			{
+				Name:    "auditlog_actor_user_id_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[1], AuditLogsColumns[10], AuditLogsColumns[0]},
+			},
+			{
+				Name:    "auditlog_correlation_id_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[9], AuditLogsColumns[10], AuditLogsColumns[0]},
+			},
+			{
+				Name:    "auditlog_tenant_id_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuditLogsColumns[12], AuditLogsColumns[10], AuditLogsColumns[0]},
+			},
+		},
+	}
+	// AuthChallengesColumns holds the columns for the "auth_challenges" table.
+	AuthChallengesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "purpose", Type: field.TypeEnum, Enums: []string{"mfa_login", "password_reset", "recovery_contact_verification"}},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "consumed", "superseded", "expired", "exhausted"}, Default: "pending"},
+		{Name: "proof_format", Type: field.TypeEnum, Nullable: true, Enums: []string{"totp", "recovery_code", "link", "email_code"}},
+		{Name: "login_method", Type: field.TypeEnum, Nullable: true, Enums: []string{"password", "oauth"}},
+		{Name: "contact_action", Type: field.TypeEnum, Nullable: true, Enums: []string{"registration", "replacement"}},
+		{Name: "credential_generation", Type: field.TypeInt64, Nullable: true},
+		{Name: "user_security_version", Type: field.TypeInt64, Nullable: true},
+		{Name: "request_or_ticket_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "pre_session_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "idempotency_key", Type: field.TypeUUID, Nullable: true},
+		{Name: "request_fingerprint", Type: field.TypeBytes, Nullable: true, Size: 16384},
+		{Name: "user_agent", Type: field.TypeString, Nullable: true, Size: 512},
+		{Name: "ip_hash", Type: field.TypeBytes, Nullable: true, Size: 32},
+		{Name: "contact_version", Type: field.TypeInt64, Nullable: true},
+		{Name: "hash_key_id", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "token_hash", Type: field.TypeBytes, Nullable: true, Size: 32},
+		{Name: "attempt_count", Type: field.TypeUint32, Default: 0},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "consumed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "superseded_at", Type: field.TypeTime, Nullable: true},
+		{Name: "expired_at", Type: field.TypeTime, Nullable: true},
+		{Name: "exhausted_at", Type: field.TypeTime, Nullable: true},
+		{Name: "last_attempt_at", Type: field.TypeTime, Nullable: true},
+		{Name: "credential_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "contact_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// AuthChallengesTable holds the schema information for the "auth_challenges" table.
+	AuthChallengesTable = &schema.Table{
+		Name:       "auth_challenges",
+		Columns:    AuthChallengesColumns,
+		PrimaryKey: []*schema.Column{AuthChallengesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "auth_challenges_credentials_auth_challenges",
+				Columns:    []*schema.Column{AuthChallengesColumns[26]},
+				RefColumns: []*schema.Column{CredentialsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "auth_challenges_users_auth_challenges",
+				Columns:    []*schema.Column{AuthChallengesColumns[27]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "auth_challenges_user_recovery_contacts_auth_challenges",
+				Columns:    []*schema.Column{AuthChallengesColumns[28]},
+				RefColumns: []*schema.Column{UserRecoveryContactsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "authchallenge_hash_key_id_token_hash",
+				Unique:  true,
+				Columns: []*schema.Column{AuthChallengesColumns[17], AuthChallengesColumns[18]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "token_hash IS NOT NULL",
+				},
+			},
+			{
+				Name:    "authchallenge_user_id_pre_session_id_idempotency_key",
+				Unique:  true,
+				Columns: []*schema.Column{AuthChallengesColumns[27], AuthChallengesColumns[11], AuthChallengesColumns[12]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "purpose = 'mfa_login' AND login_method = 'password'",
+				},
+			},
+			{
+				Name:    "authchallenge_request_or_ticket_id_idempotency_key",
+				Unique:  true,
+				Columns: []*schema.Column{AuthChallengesColumns[10], AuthChallengesColumns[12]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "purpose = 'mfa_login' AND login_method = 'oauth'",
+				},
+			},
+			{
+				Name:    "authchallenge_user_id_purpose_status_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuthChallengesColumns[27], AuthChallengesColumns[3], AuthChallengesColumns[4], AuthChallengesColumns[1]},
+			},
+			{
+				Name:    "authchallenge_contact_id_contact_version_purpose_status_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuthChallengesColumns[28], AuthChallengesColumns[16], AuthChallengesColumns[3], AuthChallengesColumns[4], AuthChallengesColumns[1]},
+			},
+			{
+				Name:    "authchallenge_credential_id_credential_generation_status_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuthChallengesColumns[26], AuthChallengesColumns[8], AuthChallengesColumns[4], AuthChallengesColumns[20]},
+			},
+			{
+				Name:    "authchallenge_status_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuthChallengesColumns[4], AuthChallengesColumns[20]},
+			},
+		},
+	}
+	// AuthRefreshTokensColumns holds the columns for the "auth_refresh_tokens" table.
+	AuthRefreshTokensColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "token_hash", Type: field.TypeBytes, Unique: true, Size: 32},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"issued", "consumed", "revoked"}, Default: "issued"},
+		{Name: "issued_at", Type: field.TypeTime},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "consumed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "parent_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "replaced_by_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "session_id", Type: field.TypeUUID},
+	}
+	// AuthRefreshTokensTable holds the schema information for the "auth_refresh_tokens" table.
+	AuthRefreshTokensTable = &schema.Table{
+		Name:       "auth_refresh_tokens",
+		Columns:    AuthRefreshTokensColumns,
+		PrimaryKey: []*schema.Column{AuthRefreshTokensColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "auth_refresh_tokens_auth_refresh_tokens_parent",
+				Columns:    []*schema.Column{AuthRefreshTokensColumns[9]},
+				RefColumns: []*schema.Column{AuthRefreshTokensColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "auth_refresh_tokens_auth_refresh_tokens_replacement",
+				Columns:    []*schema.Column{AuthRefreshTokensColumns[10]},
+				RefColumns: []*schema.Column{AuthRefreshTokensColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "auth_refresh_tokens_auth_sessions_refresh_tokens",
+				Columns:    []*schema.Column{AuthRefreshTokensColumns[11]},
+				RefColumns: []*schema.Column{AuthSessionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "authrefreshtoken_session_id_status_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuthRefreshTokensColumns[11], AuthRefreshTokensColumns[4], AuthRefreshTokensColumns[6]},
+			},
+			{
+				Name:    "authrefreshtoken_parent_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuthRefreshTokensColumns[9]},
+			},
+			{
+				Name:    "authrefreshtoken_replaced_by_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuthRefreshTokensColumns[10]},
+			},
+			{
+				Name:    "authrefreshtoken_status_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuthRefreshTokensColumns[4], AuthRefreshTokensColumns[6]},
+			},
+		},
+	}
+	// AuthSessionsColumns holds the columns for the "auth_sessions" table.
+	AuthSessionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "family_id", Type: field.TypeUUID},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "revoked", "expired"}, Default: "active"},
+		{Name: "user_security_version", Type: field.TypeInt64},
+		{Name: "last_seen_at", Type: field.TypeTime},
+		{Name: "last_reauthenticated_at", Type: field.TypeTime},
+		{Name: "idle_expires_at", Type: field.TypeTime},
+		{Name: "absolute_expires_at", Type: field.TypeTime},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "revoke_reason", Type: field.TypeString, Nullable: true, Size: 256},
+		{Name: "ip_hash", Type: field.TypeBytes, Nullable: true, Size: 32},
+		{Name: "user_agent", Type: field.TypeString, Nullable: true, Size: 512},
+		{Name: "created_cid", Type: field.TypeString, Size: 128},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// AuthSessionsTable holds the schema information for the "auth_sessions" table.
+	AuthSessionsTable = &schema.Table{
+		Name:       "auth_sessions",
+		Columns:    AuthSessionsColumns,
+		PrimaryKey: []*schema.Column{AuthSessionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "auth_sessions_users_auth_sessions",
+				Columns:    []*schema.Column{AuthSessionsColumns[15]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "authsession_user_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{AuthSessionsColumns[15], AuthSessionsColumns[4]},
+			},
+			{
+				Name:    "authsession_family_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuthSessionsColumns[3]},
+			},
+			{
+				Name:    "authsession_status_idle_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuthSessionsColumns[4], AuthSessionsColumns[8]},
+			},
+			{
+				Name:    "authsession_status_absolute_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{AuthSessionsColumns[4], AuthSessionsColumns[9]},
+			},
+			{
+				Name:    "authsession_user_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{AuthSessionsColumns[15], AuthSessionsColumns[1], AuthSessionsColumns[0]},
+			},
+		},
+	}
+	// AuthorizationActionsColumns holds the columns for the "authorization_actions" table.
+	AuthorizationActionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "key", Type: field.TypeString, Size: 64},
+		{Name: "label", Type: field.TypeString, Size: 128},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 1024},
+		{Name: "display_order", Type: field.TypeInt, Default: 0},
+		{Name: "catalog_revision", Type: field.TypeInt64, Default: 1},
+		{Name: "active", Type: field.TypeBool, Default: true},
+		{Name: "resource_id", Type: field.TypeUUID},
+	}
+	// AuthorizationActionsTable holds the schema information for the "authorization_actions" table.
+	AuthorizationActionsTable = &schema.Table{
+		Name:       "authorization_actions",
+		Columns:    AuthorizationActionsColumns,
+		PrimaryKey: []*schema.Column{AuthorizationActionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "authorization_actions_authorization_resources_actions",
+				Columns:    []*schema.Column{AuthorizationActionsColumns[9]},
+				RefColumns: []*schema.Column{AuthorizationResourcesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "authorizationaction_resource_id_key",
+				Unique:  true,
+				Columns: []*schema.Column{AuthorizationActionsColumns[9], AuthorizationActionsColumns[3]},
+			},
+			{
+				Name:    "authorizationaction_resource_id_display_order_key",
+				Unique:  false,
+				Columns: []*schema.Column{AuthorizationActionsColumns[9], AuthorizationActionsColumns[6], AuthorizationActionsColumns[3]},
+			},
+		},
+	}
+	// AuthorizationResourcesColumns holds the columns for the "authorization_resources" table.
+	AuthorizationResourcesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "key", Type: field.TypeString, Unique: true, Size: 64},
+		{Name: "label", Type: field.TypeString, Size: 128},
+		{Name: "description", Type: field.TypeString, Nullable: true, Size: 1024},
+		{Name: "display_order", Type: field.TypeInt, Default: 0},
+		{Name: "catalog_revision", Type: field.TypeInt64, Default: 1},
+		{Name: "active", Type: field.TypeBool, Default: true},
+	}
+	// AuthorizationResourcesTable holds the schema information for the "authorization_resources" table.
+	AuthorizationResourcesTable = &schema.Table{
+		Name:       "authorization_resources",
+		Columns:    AuthorizationResourcesColumns,
+		PrimaryKey: []*schema.Column{AuthorizationResourcesColumns[0]},
+	}
+	// AuthorizationStatesColumns holds the columns for the "authorization_states" table.
+	AuthorizationStatesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "desired_revision", Type: field.TypeInt64, Default: 0},
+		{Name: "updated_by", Type: field.TypeUUID, Nullable: true},
+	}
+	// AuthorizationStatesTable holds the schema information for the "authorization_states" table.
+	AuthorizationStatesTable = &schema.Table{
+		Name:       "authorization_states",
+		Columns:    AuthorizationStatesColumns,
+		PrimaryKey: []*schema.Column{AuthorizationStatesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "authorization_states_users_authorization_updates",
+				Columns:    []*schema.Column{AuthorizationStatesColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+	}
+	// CasbinRulesColumns holds the columns for the "casbin_rules" table.
+	CasbinRulesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "ptype", Type: field.TypeString, Default: ""},
+		{Name: "v0", Type: field.TypeString, Default: ""},
+		{Name: "v1", Type: field.TypeString, Default: ""},
+		{Name: "v2", Type: field.TypeString, Default: ""},
+		{Name: "v3", Type: field.TypeString, Default: ""},
+		{Name: "v4", Type: field.TypeString, Default: ""},
+		{Name: "v5", Type: field.TypeString, Default: ""},
+	}
+	// CasbinRulesTable holds the schema information for the "casbin_rules" table.
+	CasbinRulesTable = &schema.Table{
+		Name:       "casbin_rules",
+		Columns:    CasbinRulesColumns,
+		PrimaryKey: []*schema.Column{CasbinRulesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "casbinrule_ptype_v0_v1_v2_v3_v4_v5",
+				Unique:  true,
+				Columns: []*schema.Column{CasbinRulesColumns[1], CasbinRulesColumns[2], CasbinRulesColumns[3], CasbinRulesColumns[4], CasbinRulesColumns[5], CasbinRulesColumns[6], CasbinRulesColumns[7]},
+			},
+			{
+				Name:    "casbinrule_ptype_v1",
+				Unique:  false,
+				Columns: []*schema.Column{CasbinRulesColumns[1], CasbinRulesColumns[3]},
+			},
+			{
+				Name:    "casbinrule_ptype_v2",
+				Unique:  false,
+				Columns: []*schema.Column{CasbinRulesColumns[1], CasbinRulesColumns[4]},
+			},
+		},
+	}
+	// CheckerProfilesColumns holds the columns for the "checker_profiles" table.
+	CheckerProfilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "checker_key", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "checker_version", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "implementation_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "config_kind", Type: field.TypeEnum, Enums: []string{"none", "float_tolerance"}},
+		{Name: "active", Type: field.TypeBool, Default: false},
+	}
+	// CheckerProfilesTable holds the schema information for the "checker_profiles" table.
+	CheckerProfilesTable = &schema.Table{
+		Name:       "checker_profiles",
+		Columns:    CheckerProfilesColumns,
+		PrimaryKey: []*schema.Column{CheckerProfilesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "checkerprofile_checker_key_checker_version",
+				Unique:  true,
+				Columns: []*schema.Column{CheckerProfilesColumns[3], CheckerProfilesColumns[4]},
+			},
+			{
+				Name:    "checkerprofile_checker_key_active_checker_version",
+				Unique:  false,
+				Columns: []*schema.Column{CheckerProfilesColumns[3], CheckerProfilesColumns[7], CheckerProfilesColumns[4]},
+			},
+		},
+	}
+	// CommandReceiptsColumns holds the columns for the "command_receipts" table.
+	CommandReceiptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "receipt_type", Type: field.TypeString, Size: 64},
+		{Name: "scope_type", Type: field.TypeString, Size: 64},
+		{Name: "scope_id", Type: field.TypeString, Size: 128},
+		{Name: "tenant_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "idempotency_key", Type: field.TypeUUID},
+		{Name: "request_fingerprint", Type: field.TypeBytes, Nullable: true, Size: 32},
+		{Name: "fingerprint_key_id", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "result_payload", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "result_metadata", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "response_ciphertext", Type: field.TypeBytes, Nullable: true},
+		{Name: "encryption_key_id", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "recovered_at", Type: field.TypeTime, Nullable: true},
+		{Name: "erased_at", Type: field.TypeTime, Nullable: true},
+		{Name: "audit_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// CommandReceiptsTable holds the schema information for the "command_receipts" table.
+	CommandReceiptsTable = &schema.Table{
+		Name:       "command_receipts",
+		Columns:    CommandReceiptsColumns,
+		PrimaryKey: []*schema.Column{CommandReceiptsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "command_receipts_scope_key",
+				Unique:  true,
+				Columns: []*schema.Column{CommandReceiptsColumns[3], CommandReceiptsColumns[4], CommandReceiptsColumns[5], CommandReceiptsColumns[7]},
+			},
+			{
+				Name:    "command_receipts_expiry",
+				Unique:  false,
+				Columns: []*schema.Column{CommandReceiptsColumns[3], CommandReceiptsColumns[14], CommandReceiptsColumns[0]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "expires_at IS NOT NULL",
+				},
+			},
+			{
+				Name:    "command_receipts_audit_id_key",
+				Unique:  true,
+				Columns: []*schema.Column{CommandReceiptsColumns[17]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "audit_id IS NOT NULL",
+				},
+			},
+		},
+	}
+	// ContentRenderArtifactsColumns holds the columns for the "content_render_artifacts" table.
+	ContentRenderArtifactsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "render_source_kind", Type: field.TypeEnum, Enums: []string{"problem_statement", "contest_description", "contest_announcement", "contest_clarification", "material_body", "notification_campaign_body"}},
+		{Name: "source_checksum", Type: field.TypeBytes},
+		{Name: "renderer_version", Type: field.TypeString, Size: 64},
+		{Name: "sanitizer_policy_version", Type: field.TypeString, Size: 64},
+		{Name: "sanitized_html", Type: field.TypeString, Nullable: true, Size: 2147483647},
+		{Name: "artifact_checksum", Type: field.TypeBytes, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"ready", "rejected"}},
+		{Name: "diagnostics", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "render_source_id", Type: field.TypeUUID},
+	}
+	// ContentRenderArtifactsTable holds the schema information for the "content_render_artifacts" table.
+	ContentRenderArtifactsTable = &schema.Table{
+		Name:       "content_render_artifacts",
+		Columns:    ContentRenderArtifactsColumns,
+		PrimaryKey: []*schema.Column{ContentRenderArtifactsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "content_render_artifacts_content_render_sources_artifacts",
+				Columns:    []*schema.Column{ContentRenderArtifactsColumns[12]},
+				RefColumns: []*schema.Column{ContentRenderSourcesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contentrenderartifact_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContentRenderArtifactsColumns[1]},
+			},
+			{
+				Name:    "contentrenderartifact_id_render_source_id_render_source_kind_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContentRenderArtifactsColumns[0], ContentRenderArtifactsColumns[12], ContentRenderArtifactsColumns[2], ContentRenderArtifactsColumns[3]},
+			},
+			{
+				Name:    "contentrenderartifact_render_source_id_renderer_version_sanitizer_policy_version",
+				Unique:  true,
+				Columns: []*schema.Column{ContentRenderArtifactsColumns[12], ContentRenderArtifactsColumns[4], ContentRenderArtifactsColumns[5]},
+			},
+			{
+				Name:    "contentrenderartifact_render_source_id_render_source_kind_source_checksum",
+				Unique:  false,
+				Columns: []*schema.Column{ContentRenderArtifactsColumns[12], ContentRenderArtifactsColumns[2], ContentRenderArtifactsColumns[3]},
+			},
+		},
+	}
+	// ContentRenderSourcesColumns holds the columns for the "content_render_sources" table.
+	ContentRenderSourcesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "owner_content_id", Type: field.TypeUUID},
+		{Name: "source_kind", Type: field.TypeEnum, Enums: []string{"problem_statement", "contest_description", "contest_announcement", "contest_clarification", "material_body", "notification_campaign_body"}},
+		{Name: "source_checksum", Type: field.TypeBytes},
+		{Name: "created_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+	}
+	// ContentRenderSourcesTable holds the schema information for the "content_render_sources" table.
+	ContentRenderSourcesTable = &schema.Table{
+		Name:       "content_render_sources",
+		Columns:    ContentRenderSourcesColumns,
+		PrimaryKey: []*schema.Column{ContentRenderSourcesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contentrendersource_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContentRenderSourcesColumns[1]},
+			},
+			{
+				Name:    "contentrendersource_source_kind_owner_content_id",
+				Unique:  true,
+				Columns: []*schema.Column{ContentRenderSourcesColumns[3], ContentRenderSourcesColumns[2]},
+			},
+			{
+				Name:    "contentrendersource_id_source_kind_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContentRenderSourcesColumns[0], ContentRenderSourcesColumns[3], ContentRenderSourcesColumns[4]},
+			},
+			{
+				Name:    "contentrendersource_id_owner_content_id_source_kind_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContentRenderSourcesColumns[0], ContentRenderSourcesColumns[2], ContentRenderSourcesColumns[3], ContentRenderSourcesColumns[4]},
+			},
+		},
 	}
 	// ContestsColumns holds the columns for the "contests" table.
 	ContestsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "tenant_id", Type: field.TypeUUID},
 		{Name: "title", Type: field.TypeString, Size: 300},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 2147483647},
 		{Name: "start_time", Type: field.TypeTime},
 		{Name: "end_time", Type: field.TypeTime},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"draft", "upcoming", "running", "ended"}, Default: "draft"},
-		{Name: "max_participants", Type: field.TypeInt, Default: 0},
-		{Name: "author_id", Type: field.TypeInt},
+		{Name: "registration_mode", Type: field.TypeEnum, Enums: []string{"registered", "open"}, Default: "registered"},
+		{Name: "registration_opens_at", Type: field.TypeTime, Nullable: true},
+		{Name: "registration_closes_at", Type: field.TypeTime, Nullable: true},
+		{Name: "max_participants", Type: field.TypeInt, Nullable: true},
+		{Name: "next_submission_sequence", Type: field.TypeInt64, Default: 1},
+		{Name: "scoring_policy", Type: field.TypeEnum, Enums: []string{"icpc"}, Default: "icpc"},
+		{Name: "scoring_policy_version", Type: field.TypeInt64, Default: 1},
+		{Name: "standings_projection_version", Type: field.TypeInt64, Default: 1},
+		{Name: "rated", Type: field.TypeBool, Default: true},
+		{Name: "rating_algorithm_version", Type: field.TypeString, Size: 64, Default: "expected-score-v2"},
+		{Name: "published_at", Type: field.TypeTime, Nullable: true},
+		{Name: "started_at", Type: field.TypeTime, Nullable: true},
+		{Name: "ended_at", Type: field.TypeTime, Nullable: true},
+		{Name: "cancelled_at", Type: field.TypeTime, Nullable: true},
+		{Name: "rating_completed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "status_id", Type: field.TypeInt, Default: 50},
+		{Name: "author_id", Type: field.TypeUUID},
 	}
 	// ContestsTable holds the schema information for the "contests" table.
 	ContestsTable = &schema.Table{
@@ -47,30 +739,578 @@ var (
 		PrimaryKey: []*schema.Column{ContestsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
+				Symbol:     "contests_status_contests",
+				Columns:    []*schema.Column{ContestsColumns[26]},
+				RefColumns: []*schema.Column{StatusColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
 				Symbol:     "contests_users_contests",
-				Columns:    []*schema.Column{ContestsColumns[11]},
+				Columns:    []*schema.Column{ContestsColumns[27]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "contest_status",
+				Name:    "contest_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{ContestsColumns[9]},
+				Columns: []*schema.Column{ContestsColumns[6]},
+			},
+			{
+				Name:    "contest_status_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestsColumns[26]},
 			},
 			{
 				Name:    "contest_start_time",
 				Unique:  false,
-				Columns: []*schema.Column{ContestsColumns[7]},
+				Columns: []*schema.Column{ContestsColumns[9]},
+			},
+			{
+				Name:    "contest_status_id_start_time_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestsColumns[26], ContestsColumns[9], ContestsColumns[0]},
+			},
+			{
+				Name:    "contest_status_id_rating_completed_at_end_time_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestsColumns[26], ContestsColumns[25], ContestsColumns[10], ContestsColumns[0]},
+			},
+			{
+				Name:    "contest_status_id_rated_rating_completed_at_end_time_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestsColumns[26], ContestsColumns[19], ContestsColumns[25], ContestsColumns[10], ContestsColumns[0]},
+			},
+		},
+	}
+	// ContestAnnouncementsColumns holds the columns for the "contest_announcements" table.
+	ContestAnnouncementsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"draft", "published", "withdrawn"}, Default: "draft"},
+		{Name: "audience", Type: field.TypeEnum, Enums: []string{"public", "participants", "jury"}},
+		{Name: "current_draft_revision_id", Type: field.TypeUUID},
+		{Name: "current_draft_owner_type", Type: field.TypeEnum, Enums: []string{"announcement"}, Default: "announcement"},
+		{Name: "current_draft_content_kind", Type: field.TypeEnum, Enums: []string{"announcement_body"}, Default: "announcement_body"},
+		{Name: "current_draft_render_source_id", Type: field.TypeUUID},
+		{Name: "current_draft_render_source_kind", Type: field.TypeEnum, Enums: []string{"contest_announcement"}},
+		{Name: "current_draft_normalized_source_checksum", Type: field.TypeBytes},
+		{Name: "current_draft_render_artifact_id", Type: field.TypeUUID},
+		{Name: "published_revision_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "published_owner_type", Type: field.TypeEnum, Nullable: true, Enums: []string{"announcement"}},
+		{Name: "published_content_kind", Type: field.TypeEnum, Nullable: true, Enums: []string{"announcement_body"}},
+		{Name: "published_render_source_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "published_render_source_kind", Type: field.TypeEnum, Nullable: true, Enums: []string{"contest_announcement"}},
+		{Name: "published_normalized_source_checksum", Type: field.TypeBytes, Nullable: true},
+		{Name: "published_render_artifact_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "scheduled_for", Type: field.TypeTime, Nullable: true},
+		{Name: "published_at", Type: field.TypeTime, Nullable: true},
+		{Name: "withdrawn_at", Type: field.TypeTime, Nullable: true},
+		{Name: "contest_id", Type: field.TypeUUID},
+	}
+	// ContestAnnouncementsTable holds the schema information for the "contest_announcements" table.
+	ContestAnnouncementsTable = &schema.Table{
+		Name:       "contest_announcements",
+		Columns:    ContestAnnouncementsColumns,
+		PrimaryKey: []*schema.Column{ContestAnnouncementsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "contest_announcements_contests_announcements",
+				Columns:    []*schema.Column{ContestAnnouncementsColumns[23]},
+				RefColumns: []*schema.Column{ContestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contestannouncement_contest_id_status_published_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestAnnouncementsColumns[23], ContestAnnouncementsColumns[4], ContestAnnouncementsColumns[21], ContestAnnouncementsColumns[0]},
+			},
+			{
+				Name:    "contestannouncement_contest_id_audience_status_published_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestAnnouncementsColumns[23], ContestAnnouncementsColumns[5], ContestAnnouncementsColumns[4], ContestAnnouncementsColumns[21], ContestAnnouncementsColumns[0]},
+			},
+			{
+				Name:    "contestannouncement_status_scheduled_for_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestAnnouncementsColumns[4], ContestAnnouncementsColumns[20], ContestAnnouncementsColumns[0]},
+			},
+			{
+				Name:    "contestannouncement_current_draft_revision_id_id_current_draft_owner_type_current_draft_content_kind_current_draft_render_source_id_current_draft_render_source_kind_current_draft_normalized_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContestAnnouncementsColumns[6], ContestAnnouncementsColumns[0], ContestAnnouncementsColumns[7], ContestAnnouncementsColumns[8], ContestAnnouncementsColumns[9], ContestAnnouncementsColumns[10], ContestAnnouncementsColumns[11]},
+			},
+			{
+				Name:    "contestannouncement_published_revision_id_id_published_owner_type_published_content_kind_published_render_source_id_published_render_source_kind_published_normalized_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContestAnnouncementsColumns[13], ContestAnnouncementsColumns[0], ContestAnnouncementsColumns[14], ContestAnnouncementsColumns[15], ContestAnnouncementsColumns[16], ContestAnnouncementsColumns[17], ContestAnnouncementsColumns[18]},
+			},
+		},
+	}
+	// ContestClarificationsColumns holds the columns for the "contest_clarifications" table.
+	ContestClarificationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"open", "answered", "closed", "withdrawn"}, Default: "open"},
+		{Name: "answer_audience", Type: field.TypeEnum, Enums: []string{"requester", "participants"}, Default: "requester"},
+		{Name: "question_revision_id", Type: field.TypeUUID},
+		{Name: "question_owner_type", Type: field.TypeEnum, Enums: []string{"clarification"}, Default: "clarification"},
+		{Name: "question_content_kind", Type: field.TypeEnum, Enums: []string{"question"}, Default: "question"},
+		{Name: "question_render_source_id", Type: field.TypeUUID},
+		{Name: "question_render_source_kind", Type: field.TypeEnum, Enums: []string{"contest_clarification"}},
+		{Name: "question_normalized_source_checksum", Type: field.TypeBytes},
+		{Name: "question_render_artifact_id", Type: field.TypeUUID},
+		{Name: "current_public_question_revision_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "current_public_question_owner_type", Type: field.TypeEnum, Nullable: true, Enums: []string{"clarification"}},
+		{Name: "current_public_question_content_kind", Type: field.TypeEnum, Nullable: true, Enums: []string{"public_question_summary"}},
+		{Name: "current_public_question_render_source_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "current_public_question_render_source_kind", Type: field.TypeEnum, Nullable: true, Enums: []string{"contest_clarification"}},
+		{Name: "current_public_question_normalized_source_checksum", Type: field.TypeBytes, Nullable: true},
+		{Name: "current_public_question_render_artifact_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "current_answer_revision_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "current_answer_owner_type", Type: field.TypeEnum, Nullable: true, Enums: []string{"clarification"}},
+		{Name: "current_answer_content_kind", Type: field.TypeEnum, Nullable: true, Enums: []string{"answer"}},
+		{Name: "current_answer_render_source_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "current_answer_render_source_kind", Type: field.TypeEnum, Nullable: true, Enums: []string{"contest_clarification"}},
+		{Name: "current_answer_normalized_source_checksum", Type: field.TypeBytes, Nullable: true},
+		{Name: "current_answer_render_artifact_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "answered_at", Type: field.TypeTime, Nullable: true},
+		{Name: "closed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "withdrawn_at", Type: field.TypeTime, Nullable: true},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "contest_problem_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "requester_id", Type: field.TypeUUID},
+	}
+	// ContestClarificationsTable holds the schema information for the "contest_clarifications" table.
+	ContestClarificationsTable = &schema.Table{
+		Name:       "contest_clarifications",
+		Columns:    ContestClarificationsColumns,
+		PrimaryKey: []*schema.Column{ContestClarificationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "contest_clarifications_contests_clarifications",
+				Columns:    []*schema.Column{ContestClarificationsColumns[30]},
+				RefColumns: []*schema.Column{ContestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "contest_clarifications_contest_problems_clarifications",
+				Columns:    []*schema.Column{ContestClarificationsColumns[31]},
+				RefColumns: []*schema.Column{ContestProblemsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "contest_clarifications_users_contest_clarifications",
+				Columns:    []*schema.Column{ContestClarificationsColumns[32]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contestclarification_contest_id_status_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestClarificationsColumns[30], ContestClarificationsColumns[4], ContestClarificationsColumns[1], ContestClarificationsColumns[0]},
+			},
+			{
+				Name:    "contestclarification_contest_id_requester_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestClarificationsColumns[30], ContestClarificationsColumns[32], ContestClarificationsColumns[1], ContestClarificationsColumns[0]},
+			},
+			{
+				Name:    "contestclarification_contest_id_answer_audience_status_answered_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestClarificationsColumns[30], ContestClarificationsColumns[5], ContestClarificationsColumns[4], ContestClarificationsColumns[27], ContestClarificationsColumns[0]},
+			},
+			{
+				Name:    "contestclarification_question_revision_id_id_question_owner_type_question_content_kind_question_render_source_id_question_render_source_kind_question_normalized_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContestClarificationsColumns[6], ContestClarificationsColumns[0], ContestClarificationsColumns[7], ContestClarificationsColumns[8], ContestClarificationsColumns[9], ContestClarificationsColumns[10], ContestClarificationsColumns[11]},
+			},
+			{
+				Name:    "contestclarification_current_public_question_revision_id_id_current_public_question_owner_type_current_public_question_content_kind_current_public_question_render_source_id_current_public_question_render_source_kind_current_public_question_normalized_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContestClarificationsColumns[13], ContestClarificationsColumns[0], ContestClarificationsColumns[14], ContestClarificationsColumns[15], ContestClarificationsColumns[16], ContestClarificationsColumns[17], ContestClarificationsColumns[18]},
+			},
+			{
+				Name:    "contestclarification_current_answer_revision_id_id_current_answer_owner_type_current_answer_content_kind_current_answer_render_source_id_current_answer_render_source_kind_current_answer_normalized_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContestClarificationsColumns[20], ContestClarificationsColumns[0], ContestClarificationsColumns[21], ContestClarificationsColumns[22], ContestClarificationsColumns[23], ContestClarificationsColumns[24], ContestClarificationsColumns[25]},
+			},
+		},
+	}
+	// ContestContentCommandsColumns holds the columns for the "contest_content_commands" table.
+	ContestContentCommandsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "command_kind", Type: field.TypeEnum, Enums: []string{"announcement_create", "announcement_edit", "announcement_publish", "announcement_withdraw", "clarification_submit", "clarification_answer", "clarification_close", "clarification_withdraw"}},
+		{Name: "idempotency_key", Type: field.TypeUUID},
+		{Name: "request_hash", Type: field.TypeBytes},
+		{Name: "actor_session_id", Type: field.TypeUUID},
+		{Name: "result_owner_type", Type: field.TypeEnum, Nullable: true, Enums: []string{"announcement", "clarification"}},
+		{Name: "result_content_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "result_revision_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "result_version", Type: field.TypeInt64, Nullable: true},
+		{Name: "result_projection", Type: field.TypeBytes, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "actor_user_id", Type: field.TypeUUID},
+	}
+	// ContestContentCommandsTable holds the schema information for the "contest_content_commands" table.
+	ContestContentCommandsTable = &schema.Table{
+		Name:       "contest_content_commands",
+		Columns:    ContestContentCommandsColumns,
+		PrimaryKey: []*schema.Column{ContestContentCommandsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "contest_content_commands_contests_content_commands",
+				Columns:    []*schema.Column{ContestContentCommandsColumns[11]},
+				RefColumns: []*schema.Column{ContestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "contest_content_commands_users_contest_content_commands",
+				Columns:    []*schema.Column{ContestContentCommandsColumns[12]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contestcontentcommand_command_kind_idempotency_key",
+				Unique:  true,
+				Columns: []*schema.Column{ContestContentCommandsColumns[1], ContestContentCommandsColumns[2]},
+			},
+			{
+				Name:    "contestcontentcommand_contest_id_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{ContestContentCommandsColumns[11], ContestContentCommandsColumns[10]},
+			},
+		},
+	}
+	// ContestContentRevisionsColumns holds the columns for the "contest_content_revisions" table.
+	ContestContentRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "owner_type", Type: field.TypeEnum, Enums: []string{"announcement", "clarification"}},
+		{Name: "owner_id", Type: field.TypeUUID},
+		{Name: "content_kind", Type: field.TypeEnum, Enums: []string{"announcement_body", "question", "public_question_summary", "answer"}},
+		{Name: "revision_number", Type: field.TypeInt64},
+		{Name: "title", Type: field.TypeString, Nullable: true, Size: 200},
+		{Name: "markdown", Type: field.TypeString, Size: 2147483647},
+		{Name: "render_source_id", Type: field.TypeUUID},
+		{Name: "render_source_kind", Type: field.TypeEnum, Enums: []string{"contest_announcement", "contest_clarification"}},
+		{Name: "normalized_source_checksum", Type: field.TypeBytes},
+		{Name: "render_artifact_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "author_id", Type: field.TypeUUID},
+	}
+	// ContestContentRevisionsTable holds the schema information for the "contest_content_revisions" table.
+	ContestContentRevisionsTable = &schema.Table{
+		Name:       "contest_content_revisions",
+		Columns:    ContestContentRevisionsColumns,
+		PrimaryKey: []*schema.Column{ContestContentRevisionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "contest_content_revisions_contests_content_revisions",
+				Columns:    []*schema.Column{ContestContentRevisionsColumns[12]},
+				RefColumns: []*schema.Column{ContestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "contest_content_revisions_users_contest_content_revisions",
+				Columns:    []*schema.Column{ContestContentRevisionsColumns[13]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contestcontentrevision_contest_id_owner_type_owner_id_content_kind_revision_number",
+				Unique:  true,
+				Columns: []*schema.Column{ContestContentRevisionsColumns[12], ContestContentRevisionsColumns[1], ContestContentRevisionsColumns[2], ContestContentRevisionsColumns[3], ContestContentRevisionsColumns[4]},
+			},
+			{
+				Name:    "contestcontentrevision_id_render_source_id_render_source_kind_normalized_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContestContentRevisionsColumns[0], ContestContentRevisionsColumns[7], ContestContentRevisionsColumns[8], ContestContentRevisionsColumns[9]},
+			},
+			{
+				Name:    "contestcontentrevision_id_owner_type_owner_id_content_kind_render_source_id_render_source_kind_normalized_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContestContentRevisionsColumns[0], ContestContentRevisionsColumns[1], ContestContentRevisionsColumns[2], ContestContentRevisionsColumns[3], ContestContentRevisionsColumns[7], ContestContentRevisionsColumns[8], ContestContentRevisionsColumns[9]},
+			},
+			{
+				Name:    "contestcontentrevision_render_artifact_id_render_source_id_render_source_kind_normalized_source_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{ContestContentRevisionsColumns[10], ContestContentRevisionsColumns[7], ContestContentRevisionsColumns[8], ContestContentRevisionsColumns[9]},
+			},
+			{
+				Name:    "contestcontentrevision_contest_id_owner_type_owner_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestContentRevisionsColumns[12], ContestContentRevisionsColumns[1], ContestContentRevisionsColumns[2], ContestContentRevisionsColumns[11], ContestContentRevisionsColumns[0]},
+			},
+		},
+	}
+	// ContestProblemsColumns holds the columns for the "contest_problems" table.
+	ContestProblemsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "display_order", Type: field.TypeInt},
+		{Name: "alias", Type: field.TypeString, Size: 16},
+		{Name: "points", Type: field.TypeInt, Nullable: true},
+		{Name: "penalty_policy", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "visible_before_start", Type: field.TypeBool, Default: false},
+		{Name: "problem_version_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "testset_revision_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "problem_snapshot", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "checker_key", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "checker_version", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "checker_config", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "allowed_runtime_keys", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "snapshot_checksum", Type: field.TypeBytes, Nullable: true},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "problem_id", Type: field.TypeUUID},
+	}
+	// ContestProblemsTable holds the schema information for the "contest_problems" table.
+	ContestProblemsTable = &schema.Table{
+		Name:       "contest_problems",
+		Columns:    ContestProblemsColumns,
+		PrimaryKey: []*schema.Column{ContestProblemsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "contest_problems_contests_contest_problems",
+				Columns:    []*schema.Column{ContestProblemsColumns[16]},
+				RefColumns: []*schema.Column{ContestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "contest_problems_problems_contest_memberships",
+				Columns:    []*schema.Column{ContestProblemsColumns[17]},
+				RefColumns: []*schema.Column{ProblemsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contestproblem_contest_id_alias",
+				Unique:  true,
+				Columns: []*schema.Column{ContestProblemsColumns[16], ContestProblemsColumns[4]},
+			},
+			{
+				Name:    "contestproblem_contest_id_display_order",
+				Unique:  true,
+				Columns: []*schema.Column{ContestProblemsColumns[16], ContestProblemsColumns[3]},
+			},
+			{
+				Name:    "contestproblem_contest_id_problem_id",
+				Unique:  true,
+				Columns: []*schema.Column{ContestProblemsColumns[16], ContestProblemsColumns[17]},
+			},
+			{
+				Name:    "contestproblem_id_contest_id_problem_id",
+				Unique:  true,
+				Columns: []*schema.Column{ContestProblemsColumns[0], ContestProblemsColumns[16], ContestProblemsColumns[17]},
+			},
+			{
+				Name:    "contestproblem_id_contest_id",
+				Unique:  true,
+				Columns: []*schema.Column{ContestProblemsColumns[0], ContestProblemsColumns[16]},
+			},
+			{
+				Name:    "contestproblem_problem_version_id_problem_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestProblemsColumns[8], ContestProblemsColumns[17]},
+			},
+			{
+				Name:    "contestproblem_testset_revision_id_problem_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestProblemsColumns[9], ContestProblemsColumns[17]},
+			},
+		},
+	}
+	// ContestProblemResultsColumns holds the columns for the "contest_problem_results" table.
+	ContestProblemResultsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "score", Type: field.TypeInt, Default: 0},
+		{Name: "accepted_elapsed_ms", Type: field.TypeInt64, Nullable: true},
+		{Name: "wrong_attempts_before_accept", Type: field.TypeInt, Default: 0},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "contest_problem_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// ContestProblemResultsTable holds the schema information for the "contest_problem_results" table.
+	ContestProblemResultsTable = &schema.Table{
+		Name:       "contest_problem_results",
+		Columns:    ContestProblemResultsColumns,
+		PrimaryKey: []*schema.Column{ContestProblemResultsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "contest_problem_results_contests_problem_results",
+				Columns:    []*schema.Column{ContestProblemResultsColumns[7]},
+				RefColumns: []*schema.Column{ContestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "contest_problem_results_contest_problems_scoring_results",
+				Columns:    []*schema.Column{ContestProblemResultsColumns[8]},
+				RefColumns: []*schema.Column{ContestProblemsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "contest_problem_results_users_contest_problem_results",
+				Columns:    []*schema.Column{ContestProblemResultsColumns[9]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contestproblemresult_contest_id_user_id_contest_problem_id",
+				Unique:  true,
+				Columns: []*schema.Column{ContestProblemResultsColumns[7], ContestProblemResultsColumns[9], ContestProblemResultsColumns[8]},
+			},
+		},
+	}
+	// ContestRatingResultsColumns holds the columns for the "contest_rating_results" table.
+	ContestRatingResultsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "prior_rating", Type: field.TypeInt},
+		{Name: "prior_rated_contest_count", Type: field.TypeInt},
+		{Name: "rank_position", Type: field.TypeInt},
+		{Name: "actual_rank", Type: field.TypeFloat64},
+		{Name: "expected_rank", Type: field.TypeFloat64},
+		{Name: "delta", Type: field.TypeInt},
+		{Name: "new_rating", Type: field.TypeInt},
+		{Name: "rating_run_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// ContestRatingResultsTable holds the schema information for the "contest_rating_results" table.
+	ContestRatingResultsTable = &schema.Table{
+		Name:       "contest_rating_results",
+		Columns:    ContestRatingResultsColumns,
+		PrimaryKey: []*schema.Column{ContestRatingResultsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "contest_rating_results_contest_rating_runs_results",
+				Columns:    []*schema.Column{ContestRatingResultsColumns[10]},
+				RefColumns: []*schema.Column{ContestRatingRunsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "contest_rating_results_users_contest_rating_results",
+				Columns:    []*schema.Column{ContestRatingResultsColumns[11]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contestratingresult_rating_run_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{ContestRatingResultsColumns[10], ContestRatingResultsColumns[11]},
+			},
+			{
+				Name:    "contestratingresult_user_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestRatingResultsColumns[11], ContestRatingResultsColumns[1], ContestRatingResultsColumns[0]},
+			},
+		},
+	}
+	// ContestRatingRunsColumns holds the columns for the "contest_rating_runs" table.
+	ContestRatingRunsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "rating_sequence", Type: field.TypeInt64},
+		{Name: "run_version", Type: field.TypeInt64},
+		{Name: "standings_projection_version", Type: field.TypeInt64},
+		{Name: "algorithm_version", Type: field.TypeString, Size: 64},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"waiting", "running", "applied", "skipped", "superseded", "failed"}, Default: "waiting"},
+		{Name: "skip_code", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "actor_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "reason", Type: field.TypeString, Nullable: true, Size: 1024},
+		{Name: "input_checksum", Type: field.TypeBytes, Size: 32},
+		{Name: "participant_count", Type: field.TypeInt},
+		{Name: "failure_code", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "applied_at", Type: field.TypeTime, Nullable: true},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "rating_sequence_slot_id", Type: field.TypeUUID},
+	}
+	// ContestRatingRunsTable holds the schema information for the "contest_rating_runs" table.
+	ContestRatingRunsTable = &schema.Table{
+		Name:       "contest_rating_runs",
+		Columns:    ContestRatingRunsColumns,
+		PrimaryKey: []*schema.Column{ContestRatingRunsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "contest_rating_runs_contests_rating_runs",
+				Columns:    []*schema.Column{ContestRatingRunsColumns[15]},
+				RefColumns: []*schema.Column{ContestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "contest_rating_runs_rating_sequence_slots_runs",
+				Columns:    []*schema.Column{ContestRatingRunsColumns[16]},
+				RefColumns: []*schema.Column{RatingSequenceSlotsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contestratingrun_contest_id_run_version",
+				Unique:  true,
+				Columns: []*schema.Column{ContestRatingRunsColumns[15], ContestRatingRunsColumns[4]},
+			},
+			{
+				Name:    "contestratingrun_rating_sequence_run_version",
+				Unique:  true,
+				Columns: []*schema.Column{ContestRatingRunsColumns[3], ContestRatingRunsColumns[4]},
+			},
+			{
+				Name:    "contestratingrun_rating_sequence_slot_id_run_version",
+				Unique:  true,
+				Columns: []*schema.Column{ContestRatingRunsColumns[16], ContestRatingRunsColumns[4]},
+			},
+			{
+				Name:    "contestratingrun_status_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestRatingRunsColumns[7], ContestRatingRunsColumns[1], ContestRatingRunsColumns[0]},
+			},
+			{
+				Name:    "contestratingrun_contest_id_status_run_version",
+				Unique:  false,
+				Columns: []*schema.Column{ContestRatingRunsColumns[15], ContestRatingRunsColumns[7], ContestRatingRunsColumns[4]},
 			},
 		},
 	}
 	// ContestRegistrationsColumns holds the columns for the "contest_registrations" table.
 	ContestRegistrationsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "contest_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "source", Type: field.TypeEnum, Enums: []string{"explicit", "implicit_open", "admin"}},
+		{Name: "official_submission_count", Type: field.TypeInt64, Default: 0},
+		{Name: "registered_at", Type: field.TypeTime, Nullable: true},
+		{Name: "withdrawn_at", Type: field.TypeTime, Nullable: true},
+		{Name: "banned_at", Type: field.TypeTime, Nullable: true},
+		{Name: "reason", Type: field.TypeString, Nullable: true, Size: 1024},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "status_id", Type: field.TypeInt, Default: 60},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// ContestRegistrationsTable holds the schema information for the "contest_registrations" table.
 	ContestRegistrationsTable = &schema.Table{
@@ -80,13 +1320,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "contest_registrations_contests_registrations",
-				Columns:    []*schema.Column{ContestRegistrationsColumns[1]},
+				Columns:    []*schema.Column{ContestRegistrationsColumns[10]},
 				RefColumns: []*schema.Column{ContestsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
+				Symbol:     "contest_registrations_status_contest_registrations",
+				Columns:    []*schema.Column{ContestRegistrationsColumns[11]},
+				RefColumns: []*schema.Column{StatusColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
 				Symbol:     "contest_registrations_users_contest_registrations",
-				Columns:    []*schema.Column{ContestRegistrationsColumns[2]},
+				Columns:    []*schema.Column{ContestRegistrationsColumns[12]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -95,23 +1341,34 @@ var (
 			{
 				Name:    "contestregistration_contest_id_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{ContestRegistrationsColumns[1], ContestRegistrationsColumns[2]},
+				Columns: []*schema.Column{ContestRegistrationsColumns[10], ContestRegistrationsColumns[12]},
+			},
+			{
+				Name:    "contestregistration_id_contest_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{ContestRegistrationsColumns[0], ContestRegistrationsColumns[10], ContestRegistrationsColumns[12]},
 			},
 			{
 				Name:    "contestregistration_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{ContestRegistrationsColumns[2]},
+				Columns: []*schema.Column{ContestRegistrationsColumns[12]},
+			},
+			{
+				Name:    "contestregistration_contest_id_status_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestRegistrationsColumns[10], ContestRegistrationsColumns[11], ContestRegistrationsColumns[0]},
 			},
 		},
 	}
 	// ContestStandingsColumns holds the columns for the "contest_standings" table.
 	ContestStandingsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "solved_count", Type: field.TypeInt, Default: 0},
-		{Name: "penalty", Type: field.TypeInt, Default: 0},
-		{Name: "problem_results", Type: field.TypeJSON, Nullable: true},
-		{Name: "contest_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "score", Type: field.TypeInt, Default: 0},
+		{Name: "penalty_seconds", Type: field.TypeInt, Default: 0},
+		{Name: "last_accepted_elapsed_ms", Type: field.TypeInt64, Nullable: true},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// ContestStandingsTable holds the schema information for the "contest_standings" table.
 	ContestStandingsTable = &schema.Table{
@@ -121,13 +1378,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "contest_standings_contests_standings",
-				Columns:    []*schema.Column{ContestStandingsColumns[4]},
+				Columns:    []*schema.Column{ContestStandingsColumns[5]},
 				RefColumns: []*schema.Column{ContestsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "contest_standings_users_contest_standings",
-				Columns:    []*schema.Column{ContestStandingsColumns[5]},
+				Columns:    []*schema.Column{ContestStandingsColumns[6]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -136,20 +1393,82 @@ var (
 			{
 				Name:    "conteststanding_contest_id_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{ContestStandingsColumns[4], ContestStandingsColumns[5]},
+				Columns: []*schema.Column{ContestStandingsColumns[5], ContestStandingsColumns[6]},
+			},
+			{
+				Name:    "conteststanding_contest_id_score_penalty_seconds_last_accepted_elapsed_ms_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestStandingsColumns[5], ContestStandingsColumns[2], ContestStandingsColumns[3], ContestStandingsColumns[4], ContestStandingsColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					DescColumns: map[string]bool{
+						ContestStandingsColumns[2].Name: true,
+					},
+				},
+			},
+		},
+	}
+	// ContestUserRatingsColumns holds the columns for the "contest_user_ratings" table.
+	ContestUserRatingsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "rating", Type: field.TypeInt},
+		{Name: "rated_contest_count", Type: field.TypeInt},
+		{Name: "applied_sequence", Type: field.TypeInt64},
+		{Name: "revision", Type: field.TypeInt64},
+		{Name: "projection_generation_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// ContestUserRatingsTable holds the schema information for the "contest_user_ratings" table.
+	ContestUserRatingsTable = &schema.Table{
+		Name:       "contest_user_ratings",
+		Columns:    ContestUserRatingsColumns,
+		PrimaryKey: []*schema.Column{ContestUserRatingsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "contest_user_ratings_rating_projection_generations_ratings",
+				Columns:    []*schema.Column{ContestUserRatingsColumns[7]},
+				RefColumns: []*schema.Column{RatingProjectionGenerationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "contest_user_ratings_users_contest_user_ratings",
+				Columns:    []*schema.Column{ContestUserRatingsColumns[8]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "contestuserrating_projection_generation_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{ContestUserRatingsColumns[7], ContestUserRatingsColumns[8]},
+			},
+			{
+				Name:    "contestuserrating_projection_generation_id_rating_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{ContestUserRatingsColumns[7], ContestUserRatingsColumns[3], ContestUserRatingsColumns[8]},
+			},
+			{
+				Name:    "contestuserrating_user_id_applied_sequence",
+				Unique:  false,
+				Columns: []*schema.Column{ContestUserRatingsColumns[8], ContestUserRatingsColumns[5]},
 			},
 		},
 	}
 	// CredentialsColumns holds the columns for the "credentials" table.
 	CredentialsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "type", Type: field.TypeString},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "type", Type: field.TypeString, Size: 32},
 		{Name: "credential_data", Type: field.TypeJSON},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "active", Type: field.TypeBool, Default: true},
+		{Name: "last_used_at", Type: field.TypeTime, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// CredentialsTable holds the schema information for the "credentials" table.
 	CredentialsTable = &schema.Table{
@@ -159,21 +1478,59 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "credentials_users_credentials",
-				Columns:    []*schema.Column{CredentialsColumns[7]},
+				Columns:    []*schema.Column{CredentialsColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "credential_user_id_type",
+				Unique:  true,
+				Columns: []*schema.Column{CredentialsColumns[10], CredentialsColumns[6]},
+			},
+		},
+	}
+	// CultivationCatalogRevisionsColumns holds the columns for the "cultivation_catalog_revisions" table.
+	CultivationCatalogRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "revision", Type: field.TypeInt64},
+		{Name: "algorithm_version", Type: field.TypeString, Size: 64},
+		{Name: "catalog_checksum", Type: field.TypeBytes},
+		{Name: "root_pool", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "talent_pool", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "maximum_offers", Type: field.TypeInt},
+		{Name: "offer_ttl_seconds", Type: field.TypeInt64},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+	}
+	// CultivationCatalogRevisionsTable holds the schema information for the "cultivation_catalog_revisions" table.
+	CultivationCatalogRevisionsTable = &schema.Table{
+		Name:       "cultivation_catalog_revisions",
+		Columns:    CultivationCatalogRevisionsColumns,
+		PrimaryKey: []*schema.Column{CultivationCatalogRevisionsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "cultivationcatalogrevision_revision",
+				Unique:  true,
+				Columns: []*schema.Column{CultivationCatalogRevisionsColumns[1]},
+			},
+			{
+				Name:    "cultivationcatalogrevision_catalog_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{CultivationCatalogRevisionsColumns[3]},
 			},
 		},
 	}
 	// DifficultiesColumns holds the columns for the "difficulties" table.
 	DifficultiesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 50},
-		{Name: "level", Type: field.TypeInt, Unique: true},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "name", Type: field.TypeString, Size: 50},
+		{Name: "level", Type: field.TypeInt},
 		{Name: "exp_reward", Type: field.TypeInt64, Default: 0},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 255},
 	}
@@ -182,16 +1539,29 @@ var (
 		Name:       "difficulties",
 		Columns:    DifficultiesColumns,
 		PrimaryKey: []*schema.Column{DifficultiesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "difficulty_name",
+				Unique:  true,
+				Columns: []*schema.Column{DifficultiesColumns[6]},
+			},
+			{
+				Name:    "difficulty_level",
+				Unique:  true,
+				Columns: []*schema.Column{DifficultiesColumns[7]},
+			},
+		},
 	}
 	// ElementsColumns holds the columns for the "elements" table.
 	ElementsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 50},
-		{Name: "code", Type: field.TypeString, Unique: true, Size: 20},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "name", Type: field.TypeString, Size: 50},
+		{Name: "code", Type: field.TypeString, Size: 20},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 255},
 	}
 	// ElementsTable holds the schema information for the "elements" table.
@@ -199,17 +1569,32 @@ var (
 		Name:       "elements",
 		Columns:    ElementsColumns,
 		PrimaryKey: []*schema.Column{ElementsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "element_name",
+				Unique:  true,
+				Columns: []*schema.Column{ElementsColumns[6]},
+			},
+			{
+				Name:    "element_code",
+				Unique:  true,
+				Columns: []*schema.Column{ElementsColumns[7]},
+			},
+		},
 	}
 	// FederatedIdentitiesColumns holds the columns for the "federated_identities" table.
 	FederatedIdentitiesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "provider", Type: field.TypeString},
-		{Name: "external_id", Type: field.TypeString},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "provider", Type: field.TypeString, Size: 64},
+		{Name: "provider_subject", Type: field.TypeString, Size: 256},
+		{Name: "display_name", Type: field.TypeString, Nullable: true, Size: 256},
+		{Name: "avatar_url", Type: field.TypeString, Nullable: true, Size: 2048},
+		{Name: "last_authenticated_at", Type: field.TypeTime, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// FederatedIdentitiesTable holds the schema information for the "federated_identities" table.
 	FederatedIdentitiesTable = &schema.Table{
@@ -219,7 +1604,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "federated_identities_users_federated_identities",
-				Columns:    []*schema.Column{FederatedIdentitiesColumns[7]},
+				Columns:    []*schema.Column{FederatedIdentitiesColumns[10]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -228,23 +1613,154 @@ var (
 			{
 				Name:    "federatedidentity_user_id_provider",
 				Unique:  true,
-				Columns: []*schema.Column{FederatedIdentitiesColumns[7], FederatedIdentitiesColumns[5]},
+				Columns: []*schema.Column{FederatedIdentitiesColumns[10], FederatedIdentitiesColumns[5]},
 			},
 			{
-				Name:    "federatedidentity_provider_external_id",
+				Name:    "federatedidentity_provider_provider_subject",
 				Unique:  true,
 				Columns: []*schema.Column{FederatedIdentitiesColumns[5], FederatedIdentitiesColumns[6]},
 			},
 		},
 	}
+	// I18nTranslationsColumns holds the columns for the "i18n_translations" table.
+	I18nTranslationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "domain", Type: field.TypeString, Size: 128},
+		{Name: "key", Type: field.TypeString, Size: 128},
+		{Name: "locale", Type: field.TypeString, Size: 64},
+		{Name: "form", Type: field.TypeString, Size: 8},
+		{Name: "value", Type: field.TypeString, Size: 2147483647},
+		{Name: "created_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+		{Name: "updated_at", Type: field.TypeTime, Default: schema.Expr("CURRENT_TIMESTAMP")},
+	}
+	// I18nTranslationsTable holds the schema information for the "i18n_translations" table.
+	I18nTranslationsTable = &schema.Table{
+		Name:       "i18n_translations",
+		Columns:    I18nTranslationsColumns,
+		PrimaryKey: []*schema.Column{I18nTranslationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "i18ntranslation_domain_key_locale_form",
+				Unique:  true,
+				Columns: []*schema.Column{I18nTranslationsColumns[1], I18nTranslationsColumns[2], I18nTranslationsColumns[3], I18nTranslationsColumns[4]},
+			},
+		},
+	}
+	// JudgeWorkerCapabilitiesColumns holds the columns for the "judge_worker_capabilities" table.
+	JudgeWorkerCapabilitiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "boot_id", Type: field.TypeUUID},
+		{Name: "run_execution_protocol", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "runtime_key", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "runtime_profile_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "compiler_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "runtime_bootstrap_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "compile_command_id", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "run_command_id", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "image_digest", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "manifest_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "manifest_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "supervisor_protocol", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "checker_key", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "checker_version", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "capability_profile_hash", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "smoke_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "checker_implementation_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "golden_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "probed_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "worker_instance_id", Type: field.TypeUUID},
+	}
+	// JudgeWorkerCapabilitiesTable holds the schema information for the "judge_worker_capabilities" table.
+	JudgeWorkerCapabilitiesTable = &schema.Table{
+		Name:       "judge_worker_capabilities",
+		Columns:    JudgeWorkerCapabilitiesColumns,
+		PrimaryKey: []*schema.Column{JudgeWorkerCapabilitiesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "judge_worker_capabilities_judge_worker_instances_capabilities",
+				Columns:    []*schema.Column{JudgeWorkerCapabilitiesColumns[21]},
+				RefColumns: []*schema.Column{JudgeWorkerInstancesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "judgeworkercapability_id_worker_instance_id_boot_id",
+				Unique:  true,
+				Columns: []*schema.Column{JudgeWorkerCapabilitiesColumns[0], JudgeWorkerCapabilitiesColumns[21], JudgeWorkerCapabilitiesColumns[1]},
+			},
+			{
+				Name:    "judge_worker_capabilities_activation_proof_identity",
+				Unique:  true,
+				Columns: []*schema.Column{JudgeWorkerCapabilitiesColumns[0], JudgeWorkerCapabilitiesColumns[21], JudgeWorkerCapabilitiesColumns[1], JudgeWorkerCapabilitiesColumns[2], JudgeWorkerCapabilitiesColumns[3], JudgeWorkerCapabilitiesColumns[4], JudgeWorkerCapabilitiesColumns[5], JudgeWorkerCapabilitiesColumns[6], JudgeWorkerCapabilitiesColumns[7], JudgeWorkerCapabilitiesColumns[8], JudgeWorkerCapabilitiesColumns[9], JudgeWorkerCapabilitiesColumns[10], JudgeWorkerCapabilitiesColumns[11], JudgeWorkerCapabilitiesColumns[12], JudgeWorkerCapabilitiesColumns[13], JudgeWorkerCapabilitiesColumns[14], JudgeWorkerCapabilitiesColumns[15], JudgeWorkerCapabilitiesColumns[17], JudgeWorkerCapabilitiesColumns[16], JudgeWorkerCapabilitiesColumns[18]},
+			},
+			{
+				Name:    "judgeworkercapability_worker_instance_id_boot_id_capability_profile_hash",
+				Unique:  true,
+				Columns: []*schema.Column{JudgeWorkerCapabilitiesColumns[21], JudgeWorkerCapabilitiesColumns[1], JudgeWorkerCapabilitiesColumns[15]},
+			},
+			{
+				Name:    "judgeworkercapability_capability_profile_hash_probed_at",
+				Unique:  false,
+				Columns: []*schema.Column{JudgeWorkerCapabilitiesColumns[15], JudgeWorkerCapabilitiesColumns[19]},
+			},
+			{
+				Name:    "judgeworkercapability_worker_instance_id_probed_at",
+				Unique:  false,
+				Columns: []*schema.Column{JudgeWorkerCapabilitiesColumns[21], JudgeWorkerCapabilitiesColumns[19]},
+			},
+		},
+	}
+	// JudgeWorkerInstancesColumns holds the columns for the "judge_worker_instances" table.
+	JudgeWorkerInstancesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "worker_key", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "boot_id", Type: field.TypeUUID},
+		{Name: "boot_started_at", Type: field.TypeTime},
+		{Name: "heartbeat_at", Type: field.TypeTime},
+		{Name: "claims_enabled", Type: field.TypeBool, Default: false},
+		{Name: "total_capacity", Type: field.TypeInt, Default: 1},
+		{Name: "free_capacity", Type: field.TypeInt, Default: 0},
+	}
+	// JudgeWorkerInstancesTable holds the schema information for the "judge_worker_instances" table.
+	JudgeWorkerInstancesTable = &schema.Table{
+		Name:       "judge_worker_instances",
+		Columns:    JudgeWorkerInstancesColumns,
+		PrimaryKey: []*schema.Column{JudgeWorkerInstancesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "judgeworkerinstance_boot_id",
+				Unique:  true,
+				Columns: []*schema.Column{JudgeWorkerInstancesColumns[4]},
+			},
+			{
+				Name:    "judgeworkerinstance_worker_key_boot_id",
+				Unique:  true,
+				Columns: []*schema.Column{JudgeWorkerInstancesColumns[3], JudgeWorkerInstancesColumns[4]},
+			},
+			{
+				Name:    "judgeworkerinstance_claims_enabled_heartbeat_at",
+				Unique:  false,
+				Columns: []*schema.Column{JudgeWorkerInstancesColumns[7], JudgeWorkerInstancesColumns[6]},
+			},
+			{
+				Name:    "judgeworkerinstance_id_boot_id",
+				Unique:  true,
+				Columns: []*schema.Column{JudgeWorkerInstancesColumns[0], JudgeWorkerInstancesColumns[4]},
+			},
+		},
+	}
 	// LevelsColumns holds the columns for the "levels" table.
 	LevelsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "name", Type: field.TypeString, Size: 100},
 		{Name: "min_exp", Type: field.TypeInt64, Default: 0},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
 	}
@@ -253,25 +1769,33 @@ var (
 		Name:       "levels",
 		Columns:    LevelsColumns,
 		PrimaryKey: []*schema.Column{LevelsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "level_name",
+				Unique:  true,
+				Columns: []*schema.Column{LevelsColumns[5]},
+			},
+		},
 	}
 	// MaterialsColumns holds the columns for the "materials" table.
 	MaterialsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "tenant_id", Type: field.TypeUUID},
 		{Name: "title", Type: field.TypeString, Size: 255},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 1000},
-		{Name: "content", Type: field.TypeString, Nullable: true, Size: 2147483647},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"draft", "published"}, Default: "draft"},
-		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"public", "group"}, Default: "public"},
-		{Name: "group_id", Type: field.TypeInt, Nullable: true},
-		{Name: "view_count", Type: field.TypeInt, Default: 0},
-		{Name: "estimated_read_time", Type: field.TypeInt, Default: 0},
-		{Name: "difficulty_id", Type: field.TypeInt},
-		{Name: "category_id", Type: field.TypeInt},
-		{Name: "author_id", Type: field.TypeInt},
+		{Name: "description", Type: field.TypeString, Size: 1000},
+		{Name: "content", Type: field.TypeString, Size: 1048576},
+		{Name: "visibility", Type: field.TypeEnum, Enums: []string{"public", "authenticated"}, Default: "public"},
+		{Name: "estimated_read_minutes", Type: field.TypeInt},
+		{Name: "render_source_id", Type: field.TypeUUID},
+		{Name: "render_source_kind", Type: field.TypeEnum, Enums: []string{"material_body"}},
+		{Name: "source_checksum", Type: field.TypeBytes},
+		{Name: "render_artifact_id", Type: field.TypeUUID},
+		{Name: "difficulty_id", Type: field.TypeUUID},
+		{Name: "status_id", Type: field.TypeInt, Default: 1},
+		{Name: "author_id", Type: field.TypeUUID},
 	}
 	// MaterialsTable holds the schema information for the "materials" table.
 	MaterialsTable = &schema.Table{
@@ -281,113 +1805,932 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "materials_difficulties_materials",
-				Columns:    []*schema.Column{MaterialsColumns[13]},
+				Columns:    []*schema.Column{MaterialsColumns[14]},
 				RefColumns: []*schema.Column{DifficultiesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
-				Symbol:     "materials_material_categories_materials",
-				Columns:    []*schema.Column{MaterialsColumns[14]},
-				RefColumns: []*schema.Column{MaterialCategoriesColumns[0]},
+				Symbol:     "materials_status_materials",
+				Columns:    []*schema.Column{MaterialsColumns[15]},
+				RefColumns: []*schema.Column{StatusColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "materials_users_materials",
-				Columns:    []*schema.Column{MaterialsColumns[15]},
+				Columns:    []*schema.Column{MaterialsColumns[16]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "material_status",
+				Name:    "material_tenant_id",
 				Unique:  false,
-				Columns: []*schema.Column{MaterialsColumns[8]},
+				Columns: []*schema.Column{MaterialsColumns[4]},
 			},
 			{
-				Name:    "material_category_id",
+				Name:    "material_status_id_created_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{MaterialsColumns[14]},
+				Columns: []*schema.Column{MaterialsColumns[15], MaterialsColumns[1], MaterialsColumns[0]},
 			},
 			{
-				Name:    "material_difficulty_id",
+				Name:    "material_author_id_status_id_created_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{MaterialsColumns[13]},
+				Columns: []*schema.Column{MaterialsColumns[16], MaterialsColumns[15], MaterialsColumns[1], MaterialsColumns[0]},
 			},
 		},
 	}
-	// MaterialCategoriesColumns holds the columns for the "material_categories" table.
-	MaterialCategoriesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
-		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
+	// MaterialStatsColumns holds the columns for the "material_stats" table.
+	MaterialStatsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "view_count", Type: field.TypeInt64, Default: 0},
+		{Name: "material_id", Type: field.TypeUUID, Unique: true},
 	}
-	// MaterialCategoriesTable holds the schema information for the "material_categories" table.
-	MaterialCategoriesTable = &schema.Table{
-		Name:       "material_categories",
-		Columns:    MaterialCategoriesColumns,
-		PrimaryKey: []*schema.Column{MaterialCategoriesColumns[0]},
-	}
-	// PermissionsColumns holds the columns for the "permissions" table.
-	PermissionsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "description", Type: field.TypeString, Nullable: true},
-		{Name: "scopes", Type: field.TypeInt, Default: 0},
-		{Name: "resource_id", Type: field.TypeInt},
-		{Name: "role_id", Type: field.TypeInt},
-	}
-	// PermissionsTable holds the schema information for the "permissions" table.
-	PermissionsTable = &schema.Table{
-		Name:       "permissions",
-		Columns:    PermissionsColumns,
-		PrimaryKey: []*schema.Column{PermissionsColumns[0]},
+	// MaterialStatsTable holds the schema information for the "material_stats" table.
+	MaterialStatsTable = &schema.Table{
+		Name:       "material_stats",
+		Columns:    MaterialStatsColumns,
+		PrimaryKey: []*schema.Column{MaterialStatsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "permissions_resources_permissions",
-				Columns:    []*schema.Column{PermissionsColumns[7]},
-				RefColumns: []*schema.Column{ResourcesColumns[0]},
-				OnDelete:   schema.NoAction,
-			},
-			{
-				Symbol:     "permissions_roles_permissions",
-				Columns:    []*schema.Column{PermissionsColumns[8]},
-				RefColumns: []*schema.Column{RolesColumns[0]},
+				Symbol:     "material_stats_materials_stats",
+				Columns:    []*schema.Column{MaterialStatsColumns[2]},
+				RefColumns: []*schema.Column{MaterialsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "permission_role_id_resource_id",
+				Name:    "materialstats_material_id",
 				Unique:  true,
-				Columns: []*schema.Column{PermissionsColumns[8], PermissionsColumns[7]},
+				Columns: []*schema.Column{MaterialStatsColumns[2]},
+			},
+		},
+	}
+	// MaterialVersionsColumns holds the columns for the "material_versions" table.
+	MaterialVersionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version", Type: field.TypeInt64},
+		{Name: "snapshot", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "snapshot_checksum", Type: field.TypeBytes},
+		{Name: "render_source_id", Type: field.TypeUUID},
+		{Name: "render_source_kind", Type: field.TypeEnum, Enums: []string{"material_body"}},
+		{Name: "source_checksum", Type: field.TypeBytes},
+		{Name: "render_artifact_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "material_id", Type: field.TypeUUID},
+		{Name: "created_by", Type: field.TypeUUID},
+	}
+	// MaterialVersionsTable holds the schema information for the "material_versions" table.
+	MaterialVersionsTable = &schema.Table{
+		Name:       "material_versions",
+		Columns:    MaterialVersionsColumns,
+		PrimaryKey: []*schema.Column{MaterialVersionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "material_versions_materials_versions",
+				Columns:    []*schema.Column{MaterialVersionsColumns[9]},
+				RefColumns: []*schema.Column{MaterialsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "material_versions_users_created_material_versions",
+				Columns:    []*schema.Column{MaterialVersionsColumns[10]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "materialversion_material_id_version",
+				Unique:  true,
+				Columns: []*schema.Column{MaterialVersionsColumns[9], MaterialVersionsColumns[1]},
+			},
+		},
+	}
+	// NotificationsColumns holds the columns for the "notifications" table.
+	NotificationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "type", Type: field.TypeString, Size: 128},
+		{Name: "category", Type: field.TypeEnum, Enums: []string{"authorization", "campaign", "contest", "material", "operation", "security", "submission"}},
+		{Name: "title_key", Type: field.TypeString, Size: 128},
+		{Name: "body_key", Type: field.TypeString, Size: 128},
+		{Name: "params", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "action_path", Type: field.TypeString, Nullable: true, Size: 512},
+		{Name: "source_event_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "read_at", Type: field.TypeTime, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// NotificationsTable holds the schema information for the "notifications" table.
+	NotificationsTable = &schema.Table{
+		Name:       "notifications",
+		Columns:    NotificationsColumns,
+		PrimaryKey: []*schema.Column{NotificationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "notifications_users_notifications",
+				Columns:    []*schema.Column{NotificationsColumns[11]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "notification_user_id_source_event_id_type",
+				Unique:  true,
+				Columns: []*schema.Column{NotificationsColumns[11], NotificationsColumns[8], NotificationsColumns[2]},
+			},
+			{
+				Name:    "notification_user_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationsColumns[11], NotificationsColumns[9], NotificationsColumns[0]},
+			},
+			{
+				Name:    "notification_user_id_read_at_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationsColumns[11], NotificationsColumns[10], NotificationsColumns[9], NotificationsColumns[0]},
+			},
+		},
+	}
+	// NotificationCampaignsColumns holds the columns for the "notification_campaigns" table.
+	NotificationCampaignsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "current_version_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "status", Type: field.TypeInt8, Default: 0},
+		{Name: "scheduled_for", Type: field.TypeTime, Nullable: true},
+		{Name: "published_at", Type: field.TypeTime, Nullable: true},
+		{Name: "created_by", Type: field.TypeUUID},
+	}
+	// NotificationCampaignsTable holds the schema information for the "notification_campaigns" table.
+	NotificationCampaignsTable = &schema.Table{
+		Name:       "notification_campaigns",
+		Columns:    NotificationCampaignsColumns,
+		PrimaryKey: []*schema.Column{NotificationCampaignsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "notification_campaigns_users_created_notification_campaigns",
+				Columns:    []*schema.Column{NotificationCampaignsColumns[9]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "notificationcampaign_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationCampaignsColumns[4]},
+			},
+			{
+				Name:    "notificationcampaign_status_scheduled_for_id",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationCampaignsColumns[6], NotificationCampaignsColumns[7], NotificationCampaignsColumns[0]},
+			},
+			{
+				Name:    "notificationcampaign_created_by_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationCampaignsColumns[9], NotificationCampaignsColumns[1], NotificationCampaignsColumns[0]},
+			},
+		},
+	}
+	// NotificationCampaignInteractionsColumns holds the columns for the "notification_campaign_interactions" table.
+	NotificationCampaignInteractionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "type", Type: field.TypeInt8},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "campaign_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// NotificationCampaignInteractionsTable holds the schema information for the "notification_campaign_interactions" table.
+	NotificationCampaignInteractionsTable = &schema.Table{
+		Name:       "notification_campaign_interactions",
+		Columns:    NotificationCampaignInteractionsColumns,
+		PrimaryKey: []*schema.Column{NotificationCampaignInteractionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "notification_campaign_interactions_notification_campaigns_interactions",
+				Columns:    []*schema.Column{NotificationCampaignInteractionsColumns[3]},
+				RefColumns: []*schema.Column{NotificationCampaignsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "notification_campaign_interactions_users_notification_campaign_interactions",
+				Columns:    []*schema.Column{NotificationCampaignInteractionsColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "notificationcampaigninteraction_campaign_id_user_id_type",
+				Unique:  true,
+				Columns: []*schema.Column{NotificationCampaignInteractionsColumns[3], NotificationCampaignInteractionsColumns[4], NotificationCampaignInteractionsColumns[1]},
+			},
+			{
+				Name:    "notificationcampaigninteraction_campaign_id_type_occurred_at_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationCampaignInteractionsColumns[3], NotificationCampaignInteractionsColumns[1], NotificationCampaignInteractionsColumns[2], NotificationCampaignInteractionsColumns[4]},
+			},
+		},
+	}
+	// NotificationCampaignStatsColumns holds the columns for the "notification_campaign_stats" table.
+	NotificationCampaignStatsColumns = []*schema.Column{
+		{Name: "campaign_id", Type: field.TypeUUID},
+		{Name: "viewer_count", Type: field.TypeInt64, Default: 0},
+		{Name: "clicker_count", Type: field.TypeInt64, Default: 0},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// NotificationCampaignStatsTable holds the schema information for the "notification_campaign_stats" table.
+	NotificationCampaignStatsTable = &schema.Table{
+		Name:       "notification_campaign_stats",
+		Columns:    NotificationCampaignStatsColumns,
+		PrimaryKey: []*schema.Column{NotificationCampaignStatsColumns[0]},
+	}
+	// NotificationCampaignVersionsColumns holds the columns for the "notification_campaign_versions" table.
+	NotificationCampaignVersionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "number", Type: field.TypeInt64},
+		{Name: "title", Type: field.TypeString, Size: 160},
+		{Name: "body_markdown", Type: field.TypeString, Size: 2147483647},
+		{Name: "category", Type: field.TypeEnum, Enums: []string{"authorization", "campaign", "contest", "material", "operation", "security", "submission"}},
+		{Name: "action_path", Type: field.TypeString, Nullable: true, Size: 512},
+		{Name: "audience_kind", Type: field.TypeInt8},
+		{Name: "experiment_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "cohort", Type: field.TypeInt8, Nullable: true},
+		{Name: "cohort_percent", Type: field.TypeInt8, Nullable: true},
+		{Name: "render_source_id", Type: field.TypeUUID},
+		{Name: "render_source_kind", Type: field.TypeEnum, Enums: []string{"notification_campaign_body"}},
+		{Name: "normalized_source_checksum", Type: field.TypeBytes},
+		{Name: "render_artifact_id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "campaign_id", Type: field.TypeUUID},
+		{Name: "author_id", Type: field.TypeUUID},
+	}
+	// NotificationCampaignVersionsTable holds the schema information for the "notification_campaign_versions" table.
+	NotificationCampaignVersionsTable = &schema.Table{
+		Name:       "notification_campaign_versions",
+		Columns:    NotificationCampaignVersionsColumns,
+		PrimaryKey: []*schema.Column{NotificationCampaignVersionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "notification_campaign_versions_notification_campaigns_versions",
+				Columns:    []*schema.Column{NotificationCampaignVersionsColumns[15]},
+				RefColumns: []*schema.Column{NotificationCampaignsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "notification_campaign_versions_users_notification_campaign_versions",
+				Columns:    []*schema.Column{NotificationCampaignVersionsColumns[16]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "notificationcampaignversion_campaign_id_number",
+				Unique:  true,
+				Columns: []*schema.Column{NotificationCampaignVersionsColumns[15], NotificationCampaignVersionsColumns[1]},
+			},
+			{
+				Name:    "notificationcampaignversion_id_campaign_id",
+				Unique:  true,
+				Columns: []*schema.Column{NotificationCampaignVersionsColumns[0], NotificationCampaignVersionsColumns[15]},
+			},
+			{
+				Name:    "notificationcampaignversion_campaign_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationCampaignVersionsColumns[15], NotificationCampaignVersionsColumns[14], NotificationCampaignVersionsColumns[0]},
+			},
+		},
+	}
+	// NotificationInboxStatesColumns holds the columns for the "notification_inbox_states" table.
+	NotificationInboxStatesColumns = []*schema.Column{
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "version", Type: field.TypeInt64, Default: 0},
+		{Name: "unread_count", Type: field.TypeInt64, Default: 0},
+		{Name: "campaign_read_through_at", Type: field.TypeTime, Nullable: true},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// NotificationInboxStatesTable holds the schema information for the "notification_inbox_states" table.
+	NotificationInboxStatesTable = &schema.Table{
+		Name:       "notification_inbox_states",
+		Columns:    NotificationInboxStatesColumns,
+		PrimaryKey: []*schema.Column{NotificationInboxStatesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "notificationinboxstate_updated_at_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{NotificationInboxStatesColumns[4], NotificationInboxStatesColumns[0]},
+			},
+		},
+	}
+	// NotificationPreferencesColumns holds the columns for the "notification_preferences" table.
+	NotificationPreferencesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "category", Type: field.TypeEnum, Enums: []string{"authorization", "campaign", "contest", "material", "operation", "security", "submission"}},
+		{Name: "in_app", Type: field.TypeBool, Default: true},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// NotificationPreferencesTable holds the schema information for the "notification_preferences" table.
+	NotificationPreferencesTable = &schema.Table{
+		Name:       "notification_preferences",
+		Columns:    NotificationPreferencesColumns,
+		PrimaryKey: []*schema.Column{NotificationPreferencesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "notification_preferences_users_notification_preferences",
+				Columns:    []*schema.Column{NotificationPreferencesColumns[5]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "notificationpreference_user_id_category",
+				Unique:  true,
+				Columns: []*schema.Column{NotificationPreferencesColumns[5], NotificationPreferencesColumns[2]},
+			},
+		},
+	}
+	// OauthFlowsColumns holds the columns for the "oauth_flows" table.
+	OauthFlowsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "provider", Type: field.TypeString, Size: 64},
+		{Name: "purpose", Type: field.TypeEnum, Enums: []string{"login", "link"}},
+		{Name: "state_hash", Type: field.TypeBytes, Unique: true, Size: 32},
+		{Name: "pre_session_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "redirect_uri", Type: field.TypeString, Size: 2048},
+		{Name: "pkce_verifier_ciphertext", Type: field.TypeBytes},
+		{Name: "key_id", Type: field.TypeString, Size: 128},
+		{Name: "completion_ticket_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "ticket_hash", Type: field.TypeBytes, Nullable: true, Size: 32},
+		{Name: "provider_subject", Type: field.TypeString, Nullable: true, Size: 256},
+		{Name: "provider_profile_ciphertext", Type: field.TypeBytes, Nullable: true},
+		{Name: "completion_expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "completion_consumed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "consumed", "expired"}, Default: "pending"},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "consumed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "session_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "bound_user_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// OauthFlowsTable holds the schema information for the "oauth_flows" table.
+	OauthFlowsTable = &schema.Table{
+		Name:       "oauth_flows",
+		Columns:    OauthFlowsColumns,
+		PrimaryKey: []*schema.Column{OauthFlowsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "oauth_flows_auth_sessions_oauth_flows",
+				Columns:    []*schema.Column{OauthFlowsColumns[19]},
+				RefColumns: []*schema.Column{AuthSessionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "oauth_flows_users_oauth_flows",
+				Columns:    []*schema.Column{OauthFlowsColumns[20]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "oauthflow_provider_status_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{OauthFlowsColumns[3], OauthFlowsColumns[16], OauthFlowsColumns[17]},
+			},
+			{
+				Name:    "oauthflow_session_id_purpose_status",
+				Unique:  false,
+				Columns: []*schema.Column{OauthFlowsColumns[19], OauthFlowsColumns[4], OauthFlowsColumns[16]},
+			},
+			{
+				Name:    "oauthflow_pre_session_id_purpose_status",
+				Unique:  false,
+				Columns: []*schema.Column{OauthFlowsColumns[6], OauthFlowsColumns[4], OauthFlowsColumns[16]},
+			},
+			{
+				Name:    "oauthflow_status_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{OauthFlowsColumns[16], OauthFlowsColumns[17]},
+			},
+			{
+				Name:    "oauthflow_completion_ticket_id",
+				Unique:  true,
+				Columns: []*schema.Column{OauthFlowsColumns[10]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "completion_ticket_id IS NOT NULL",
+				},
+			},
+			{
+				Name:    "oauthflow_ticket_hash",
+				Unique:  true,
+				Columns: []*schema.Column{OauthFlowsColumns[11]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "ticket_hash IS NOT NULL",
+				},
+			},
+			{
+				Name:    "oauthflow_status_completion_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{OauthFlowsColumns[16], OauthFlowsColumns[14]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "completion_ticket_id IS NOT NULL",
+				},
+			},
+		},
+	}
+	// OnboardingTraitOffersColumns holds the columns for the "onboarding_trait_offers" table.
+	OnboardingTraitOffersColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "idempotency_key", Type: field.TypeUUID},
+		{Name: "offer_sequence", Type: field.TypeInt64},
+		{Name: "algorithm_version", Type: field.TypeString, Size: 64},
+		{Name: "root_bone_trait_id", Type: field.TypeUUID},
+		{Name: "root_bone_trait_revision", Type: field.TypeInt64},
+		{Name: "talent_snapshot", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "offer_checksum", Type: field.TypeBytes},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"issued", "consumed", "expired", "superseded"}, Default: "issued"},
+		{Name: "issued_at", Type: field.TypeTime},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "consumed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "catalog_revision_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// OnboardingTraitOffersTable holds the schema information for the "onboarding_trait_offers" table.
+	OnboardingTraitOffersTable = &schema.Table{
+		Name:       "onboarding_trait_offers",
+		Columns:    OnboardingTraitOffersColumns,
+		PrimaryKey: []*schema.Column{OnboardingTraitOffersColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "onboarding_trait_offers_cultivation_catalog_revisions_offers",
+				Columns:    []*schema.Column{OnboardingTraitOffersColumns[12]},
+				RefColumns: []*schema.Column{CultivationCatalogRevisionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "onboarding_trait_offers_users_trait_offers",
+				Columns:    []*schema.Column{OnboardingTraitOffersColumns[13]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "onboardingtraitoffer_user_id_idempotency_key",
+				Unique:  true,
+				Columns: []*schema.Column{OnboardingTraitOffersColumns[13], OnboardingTraitOffersColumns[1]},
+			},
+			{
+				Name:    "onboardingtraitoffer_user_id_offer_sequence",
+				Unique:  true,
+				Columns: []*schema.Column{OnboardingTraitOffersColumns[13], OnboardingTraitOffersColumns[2]},
+			},
+			{
+				Name:    "onboardingtraitoffer_user_id_status_offer_sequence",
+				Unique:  false,
+				Columns: []*schema.Column{OnboardingTraitOffersColumns[13], OnboardingTraitOffersColumns[8], OnboardingTraitOffersColumns[2]},
+			},
+			{
+				Name:    "onboardingtraitoffer_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{OnboardingTraitOffersColumns[13]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "status = 'issued'",
+				},
+			},
+		},
+	}
+	// OperationsColumns holds the columns for the "operations" table.
+	OperationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "tenant_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "kind", Type: field.TypeString, Size: 128},
+		{Name: "idempotency_key", Type: field.TypeUUID},
+		{Name: "request_hash", Type: field.TypeBytes, Size: 32},
+		{Name: "request_payload", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "actor_user_id", Type: field.TypeUUID},
+		{Name: "actor_session_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "audit_id", Type: field.TypeUUID},
+		{Name: "reason", Type: field.TypeString, Size: 1024},
+		{Name: "correlation_id", Type: field.TypeString, Size: 128},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "running", "paused", "completed", "failed", "cancelled"}, Default: "pending"},
+		{Name: "requested_action", Type: field.TypeEnum, Enums: []string{"none", "pause", "cancel"}, Default: "none"},
+		{Name: "total_count", Type: field.TypeInt64},
+		{Name: "processed_count", Type: field.TypeInt64, Default: 0},
+		{Name: "succeeded_count", Type: field.TypeInt64, Default: 0},
+		{Name: "failed_count", Type: field.TypeInt64, Default: 0},
+		{Name: "next_batch_sequence", Type: field.TypeInt64, Default: 1},
+		{Name: "batch_size", Type: field.TypeInt},
+		{Name: "checkpoint", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "lease_owner", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "lease_token", Type: field.TypeUUID, Nullable: true},
+		{Name: "leased_until", Type: field.TypeTime, Nullable: true},
+		{Name: "not_before", Type: field.TypeTime, Nullable: true},
+		{Name: "available_at", Type: field.TypeTime},
+		{Name: "attempt_count", Type: field.TypeUint32, Default: 0},
+		{Name: "last_error_code", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "started_at", Type: field.TypeTime, Nullable: true},
+		{Name: "finished_at", Type: field.TypeTime, Nullable: true},
+	}
+	// OperationsTable holds the schema information for the "operations" table.
+	OperationsTable = &schema.Table{
+		Name:       "operations",
+		Columns:    OperationsColumns,
+		PrimaryKey: []*schema.Column{OperationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "operation_tenant_id_id",
+				Unique:  true,
+				Columns: []*schema.Column{OperationsColumns[4], OperationsColumns[0]},
+			},
+			{
+				Name:    "operation_kind_idempotency_key",
+				Unique:  true,
+				Columns: []*schema.Column{OperationsColumns[5], OperationsColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "tenant_id IS NULL",
+				},
+			},
+			{
+				Name:    "operation_tenant_id_kind_idempotency_key",
+				Unique:  true,
+				Columns: []*schema.Column{OperationsColumns[4], OperationsColumns[5], OperationsColumns[6]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "tenant_id IS NOT NULL",
+				},
+			},
+			{
+				Name:    "operation_not_before_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OperationsColumns[26], OperationsColumns[1], OperationsColumns[0]},
+			},
+			{
+				Name:    "operation_tenant_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OperationsColumns[4], OperationsColumns[1], OperationsColumns[0]},
+			},
+			{
+				Name:    "operation_status_available_at_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OperationsColumns[14], OperationsColumns[27], OperationsColumns[1], OperationsColumns[0]},
+			},
+			{
+				Name:    "operation_status_leased_until",
+				Unique:  false,
+				Columns: []*schema.Column{OperationsColumns[14], OperationsColumns[25]},
+			},
+			{
+				Name:    "operation_actor_user_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OperationsColumns[9], OperationsColumns[1], OperationsColumns[0]},
+			},
+			{
+				Name:    "operation_correlation_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OperationsColumns[13], OperationsColumns[1], OperationsColumns[0]},
+			},
+			{
+				Name:    "operation_audit_id",
+				Unique:  true,
+				Columns: []*schema.Column{OperationsColumns[11]},
+			},
+		},
+	}
+	// OperationBatchesColumns holds the columns for the "operation_batches" table.
+	OperationBatchesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "sequence", Type: field.TypeInt64},
+		{Name: "lease_token", Type: field.TypeUUID},
+		{Name: "input_checkpoint", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "output_checkpoint", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "processed_count", Type: field.TypeInt64},
+		{Name: "succeeded_count", Type: field.TypeInt64},
+		{Name: "failed_count", Type: field.TypeInt64},
+		{Name: "failure_summary", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "started_at", Type: field.TypeTime},
+		{Name: "completed_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "operation_id", Type: field.TypeUUID},
+	}
+	// OperationBatchesTable holds the schema information for the "operation_batches" table.
+	OperationBatchesTable = &schema.Table{
+		Name:       "operation_batches",
+		Columns:    OperationBatchesColumns,
+		PrimaryKey: []*schema.Column{OperationBatchesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "operation_batches_operations_batches",
+				Columns:    []*schema.Column{OperationBatchesColumns[13]},
+				RefColumns: []*schema.Column{OperationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "operationbatch_operation_id_sequence",
+				Unique:  true,
+				Columns: []*schema.Column{OperationBatchesColumns[13], OperationBatchesColumns[2]},
+			},
+			{
+				Name:    "operationbatch_operation_id_completed_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OperationBatchesColumns[13], OperationBatchesColumns[11], OperationBatchesColumns[0]},
+			},
+		},
+	}
+	// OrganizationsColumns holds the columns for the "organizations" table.
+	OrganizationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "type", Type: field.TypeEnum, Enums: []string{"tenant", "team"}, Default: "tenant"},
+		{Name: "name", Type: field.TypeString, Size: 120},
+		{Name: "slug", Type: field.TypeString, Size: 80},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "suspended", "archived"}, Default: "active"},
+		{Name: "name_changed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "parent_tenant_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// OrganizationsTable holds the schema information for the "organizations" table.
+	OrganizationsTable = &schema.Table{
+		Name:       "organizations",
+		Columns:    OrganizationsColumns,
+		PrimaryKey: []*schema.Column{OrganizationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "organizations_organizations_teams",
+				Columns:    []*schema.Column{OrganizationsColumns[8]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "organization_tenant_slug",
+				Unique:  true,
+				Columns: []*schema.Column{OrganizationsColumns[5]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "type = 'tenant'",
+				},
+			},
+			{
+				Name:    "organization_team_parent_slug",
+				Unique:  true,
+				Columns: []*schema.Column{OrganizationsColumns[8], OrganizationsColumns[5]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "type = 'team'",
+				},
+			},
+			{
+				Name:    "organization_type_status",
+				Unique:  false,
+				Columns: []*schema.Column{OrganizationsColumns[3], OrganizationsColumns[6]},
+			},
+		},
+	}
+	// OrganizationInvitationsColumns holds the columns for the "organization_invitations" table.
+	OrganizationInvitationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "accepted", "declined", "revoked", "expired"}, Default: "pending"},
+		{Name: "expires_at", Type: field.TypeTime},
+		{Name: "responded_at", Type: field.TypeTime, Nullable: true},
+		{Name: "organization_id", Type: field.TypeUUID},
+		{Name: "invited_user_id", Type: field.TypeUUID},
+		{Name: "invited_by", Type: field.TypeUUID},
+	}
+	// OrganizationInvitationsTable holds the schema information for the "organization_invitations" table.
+	OrganizationInvitationsTable = &schema.Table{
+		Name:       "organization_invitations",
+		Columns:    OrganizationInvitationsColumns,
+		PrimaryKey: []*schema.Column{OrganizationInvitationsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "organization_invitations_organizations_invitations",
+				Columns:    []*schema.Column{OrganizationInvitationsColumns[6]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "organization_invitations_users_organization_invitations",
+				Columns:    []*schema.Column{OrganizationInvitationsColumns[7]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "organization_invitations_users_sent_organization_invitations",
+				Columns:    []*schema.Column{OrganizationInvitationsColumns[8]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "organizationinvitation_organization_id_invited_user_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{OrganizationInvitationsColumns[6], OrganizationInvitationsColumns[7], OrganizationInvitationsColumns[3]},
+			},
+			{
+				Name:    "organizationinvitation_invited_user_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{OrganizationInvitationsColumns[7], OrganizationInvitationsColumns[3]},
+			},
+			{
+				Name:    "organizationinvitation_pending_invitee",
+				Unique:  true,
+				Columns: []*schema.Column{OrganizationInvitationsColumns[6], OrganizationInvitationsColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "status = 'pending'",
+				},
+			},
+		},
+	}
+	// OrganizationMembershipsColumns holds the columns for the "organization_memberships" table.
+	OrganizationMembershipsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "suspended", "left"}, Default: "active"},
+		{Name: "joined_at", Type: field.TypeTime},
+		{Name: "left_at", Type: field.TypeTime, Nullable: true},
+		{Name: "organization_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// OrganizationMembershipsTable holds the schema information for the "organization_memberships" table.
+	OrganizationMembershipsTable = &schema.Table{
+		Name:       "organization_memberships",
+		Columns:    OrganizationMembershipsColumns,
+		PrimaryKey: []*schema.Column{OrganizationMembershipsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "organization_memberships_organizations_memberships",
+				Columns:    []*schema.Column{OrganizationMembershipsColumns[6]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "organization_memberships_users_organization_memberships",
+				Columns:    []*schema.Column{OrganizationMembershipsColumns[7]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "organizationmembership_organization_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{OrganizationMembershipsColumns[6], OrganizationMembershipsColumns[7]},
+			},
+			{
+				Name:    "organizationmembership_user_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{OrganizationMembershipsColumns[7], OrganizationMembershipsColumns[3]},
+			},
+			{
+				Name:    "organizationmembership_organization_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{OrganizationMembershipsColumns[6], OrganizationMembershipsColumns[3]},
+			},
+		},
+	}
+	// OutboxEventsColumns holds the columns for the "outbox_events" table.
+	OutboxEventsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "event_type", Type: field.TypeString, Size: 128},
+		{Name: "aggregate_type", Type: field.TypeString, Size: 64},
+		{Name: "aggregate_id", Type: field.TypeUUID},
+		{Name: "aggregate_version", Type: field.TypeInt64},
+		{Name: "correlation_id", Type: field.TypeString, Size: 128},
+		{Name: "traceparent", Type: field.TypeString, Nullable: true, Size: 55},
+		{Name: "causation_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "payload", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "payload_expires_at", Type: field.TypeTime, Nullable: true},
+		{Name: "payload_erased_at", Type: field.TypeTime, Nullable: true},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "state", Type: field.TypeEnum, Enums: []string{"pending", "leased", "published", "dead", "cancelled"}, Default: "pending"},
+		{Name: "attempt_count", Type: field.TypeUint32, Default: 0},
+		{Name: "lease_owner", Type: field.TypeString, Nullable: true, Size: 256},
+		{Name: "lease_token", Type: field.TypeString, Nullable: true, Size: 256},
+		{Name: "leased_until", Type: field.TypeTime, Nullable: true},
+		{Name: "next_attempt_at", Type: field.TypeTime},
+		{Name: "last_attempt_at", Type: field.TypeTime, Nullable: true},
+		{Name: "published_at", Type: field.TypeTime, Nullable: true},
+		{Name: "dead_at", Type: field.TypeTime, Nullable: true},
+		{Name: "cancelled_at", Type: field.TypeTime, Nullable: true},
+		{Name: "publish_reference", Type: field.TypeString, Nullable: true, Size: 256},
+		{Name: "last_error_code", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "ambiguous", Type: field.TypeBool, Default: false},
+		{Name: "tenant_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// OutboxEventsTable holds the schema information for the "outbox_events" table.
+	OutboxEventsTable = &schema.Table{
+		Name:       "outbox_events",
+		Columns:    OutboxEventsColumns,
+		PrimaryKey: []*schema.Column{OutboxEventsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "outbox_events_organizations_outbox_events",
+				Columns:    []*schema.Column{OutboxEventsColumns[26]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "outboxevent_event_type_aggregate_type_aggregate_id_aggregate_version",
+				Unique:  true,
+				Columns: []*schema.Column{OutboxEventsColumns[1], OutboxEventsColumns[2], OutboxEventsColumns[3], OutboxEventsColumns[4]},
+			},
+			{
+				Name:    "outboxevent_state_next_attempt_at_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OutboxEventsColumns[13], OutboxEventsColumns[18], OutboxEventsColumns[11], OutboxEventsColumns[0]},
+			},
+			{
+				Name:    "outboxevent_state_leased_until",
+				Unique:  false,
+				Columns: []*schema.Column{OutboxEventsColumns[13], OutboxEventsColumns[17]},
+			},
+			{
+				Name:    "outboxevent_state_published_at",
+				Unique:  false,
+				Columns: []*schema.Column{OutboxEventsColumns[13], OutboxEventsColumns[20]},
+			},
+			{
+				Name:    "outboxevent_state_dead_at",
+				Unique:  false,
+				Columns: []*schema.Column{OutboxEventsColumns[13], OutboxEventsColumns[21]},
+			},
+			{
+				Name:    "outboxevent_state_cancelled_at",
+				Unique:  false,
+				Columns: []*schema.Column{OutboxEventsColumns[13], OutboxEventsColumns[22]},
+			},
+			{
+				Name:    "outboxevent_payload_expires_at",
+				Unique:  false,
+				Columns: []*schema.Column{OutboxEventsColumns[9]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "payload_expires_at IS NOT NULL",
+				},
+			},
+			{
+				Name:    "outboxevent_aggregate_type_aggregate_id_aggregate_version",
+				Unique:  false,
+				Columns: []*schema.Column{OutboxEventsColumns[2], OutboxEventsColumns[3], OutboxEventsColumns[4]},
+			},
+			{
+				Name:    "outboxevent_correlation_id_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OutboxEventsColumns[5], OutboxEventsColumns[11], OutboxEventsColumns[0]},
+			},
+			{
+				Name:    "outboxevent_tenant_id_state_next_attempt_at_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{OutboxEventsColumns[26], OutboxEventsColumns[13], OutboxEventsColumns[18], OutboxEventsColumns[11], OutboxEventsColumns[0]},
 			},
 		},
 	}
 	// ProblemsColumns holds the columns for the "problems" table.
 	ProblemsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "tenant_id", Type: field.TypeUUID},
 		{Name: "title", Type: field.TypeString, Size: 300},
 		{Name: "description", Type: field.TypeString, Size: 2147483647},
-		{Name: "time_limit_ms", Type: field.TypeInt, Default: 1000},
-		{Name: "memory_limit_kb", Type: field.TypeInt, Default: 262144},
-		{Name: "is_published", Type: field.TypeBool, Default: false},
-		{Name: "submission_count", Type: field.TypeInt, Default: 0},
-		{Name: "accepted_count", Type: field.TypeInt, Default: 0},
-		{Name: "contest_problems", Type: field.TypeInt, Nullable: true},
-		{Name: "difficulty_id", Type: field.TypeInt},
-		{Name: "author_id", Type: field.TypeInt},
+		{Name: "cpu_time_limit_ms", Type: field.TypeInt},
+		{Name: "wall_time_limit_ms", Type: field.TypeInt},
+		{Name: "memory_limit_kb", Type: field.TypeInt},
+		{Name: "output_limit_bytes", Type: field.TypeInt},
+		{Name: "process_limit", Type: field.TypeInt},
+		{Name: "checker_key", Type: field.TypeString, Size: 64, Default: "exact"},
+		{Name: "checker_version", Type: field.TypeString, Size: 64, Default: "v1"},
+		{Name: "checker_config", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "allowed_runtime_keys", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "test_package_sha256", Type: field.TypeBytes, Nullable: true},
+		{Name: "test_count", Type: field.TypeInt, Default: 0},
+		{Name: "render_artifact_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "difficulty_id", Type: field.TypeUUID},
+		{Name: "status_id", Type: field.TypeInt},
+		{Name: "author_id", Type: field.TypeUUID},
 	}
 	// ProblemsTable holds the schema information for the "problems" table.
 	ProblemsTable = &schema.Table{
@@ -396,33 +2739,193 @@ var (
 		PrimaryKey: []*schema.Column{ProblemsColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "problems_contests_problems",
-				Columns:    []*schema.Column{ProblemsColumns[12]},
-				RefColumns: []*schema.Column{ContestsColumns[0]},
-				OnDelete:   schema.SetNull,
-			},
-			{
 				Symbol:     "problems_difficulties_problems",
-				Columns:    []*schema.Column{ProblemsColumns[13]},
+				Columns:    []*schema.Column{ProblemsColumns[19]},
 				RefColumns: []*schema.Column{DifficultiesColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
+				Symbol:     "problems_status_problems",
+				Columns:    []*schema.Column{ProblemsColumns[20]},
+				RefColumns: []*schema.Column{StatusColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
 				Symbol:     "problems_users_problems",
-				Columns:    []*schema.Column{ProblemsColumns[14]},
+				Columns:    []*schema.Column{ProblemsColumns[21]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "problem_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{ProblemsColumns[4]},
+			},
+			{
+				Name:    "problem_status_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ProblemsColumns[20], ProblemsColumns[1], ProblemsColumns[0]},
+			},
+			{
+				Name:    "problem_author_id_status_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ProblemsColumns[21], ProblemsColumns[20], ProblemsColumns[1], ProblemsColumns[0]},
+			},
+		},
+	}
+	// ProblemStatsColumns holds the columns for the "problem_stats" table.
+	ProblemStatsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "submission_count", Type: field.TypeInt64, Default: 0},
+		{Name: "accepted_count", Type: field.TypeInt64, Default: 0},
+		{Name: "problem_id", Type: field.TypeUUID, Unique: true},
+	}
+	// ProblemStatsTable holds the schema information for the "problem_stats" table.
+	ProblemStatsTable = &schema.Table{
+		Name:       "problem_stats",
+		Columns:    ProblemStatsColumns,
+		PrimaryKey: []*schema.Column{ProblemStatsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "problem_stats_problems_stats",
+				Columns:    []*schema.Column{ProblemStatsColumns[3]},
+				RefColumns: []*schema.Column{ProblemsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// ProblemVersionsColumns holds the columns for the "problem_versions" table.
+	ProblemVersionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "version", Type: field.TypeInt64},
+		{Name: "snapshot", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "snapshot_checksum", Type: field.TypeBytes},
+		{Name: "created_by", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "problem_id", Type: field.TypeUUID},
+	}
+	// ProblemVersionsTable holds the schema information for the "problem_versions" table.
+	ProblemVersionsTable = &schema.Table{
+		Name:       "problem_versions",
+		Columns:    ProblemVersionsColumns,
+		PrimaryKey: []*schema.Column{ProblemVersionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "problem_versions_problems_versions",
+				Columns:    []*schema.Column{ProblemVersionsColumns[6]},
+				RefColumns: []*schema.Column{ProblemsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "problemversion_problem_id_version",
+				Unique:  true,
+				Columns: []*schema.Column{ProblemVersionsColumns[6], ProblemVersionsColumns[1]},
+			},
+			{
+				Name:    "problemversion_id_problem_id",
+				Unique:  true,
+				Columns: []*schema.Column{ProblemVersionsColumns[0], ProblemVersionsColumns[6]},
+			},
+		},
+	}
+	// ProgressionLedgerEntriesColumns holds the columns for the "progression_ledger_entries" table.
+	ProgressionLedgerEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"grant", "reversal", "manual_adjustment", "manual_reversal", "legacy_reconstructed"}},
+		{Name: "source_type", Type: field.TypeString, Size: 64},
+		{Name: "source_aggregate_id", Type: field.TypeUUID},
+		{Name: "source_aggregate_version", Type: field.TypeInt64},
+		{Name: "source_event_id", Type: field.TypeUUID},
+		{Name: "total_exp_delta", Type: field.TypeInt64},
+		{Name: "balance_before", Type: field.TypeInt64},
+		{Name: "balance_after", Type: field.TypeInt64},
+		{Name: "progression_version", Type: field.TypeInt64},
+		{Name: "element_deltas", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "difficulty_deltas", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "tag_deltas", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "source_checksum", Type: field.TypeBytes},
+		{Name: "provenance", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "correlation_id", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "reversed_entry_id", Type: field.TypeUUID, Unique: true, Nullable: true},
+		{Name: "reward_rule_revision_id", Type: field.TypeUUID, Nullable: true},
+	}
+	// ProgressionLedgerEntriesTable holds the schema information for the "progression_ledger_entries" table.
+	ProgressionLedgerEntriesTable = &schema.Table{
+		Name:       "progression_ledger_entries",
+		Columns:    ProgressionLedgerEntriesColumns,
+		PrimaryKey: []*schema.Column{ProgressionLedgerEntriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "progression_ledger_entries_progression_ledger_entries_reversal",
+				Columns:    []*schema.Column{ProgressionLedgerEntriesColumns[19]},
+				RefColumns: []*schema.Column{ProgressionLedgerEntriesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "progression_ledger_entries_reward_rule_revisions_ledger_entries",
+				Columns:    []*schema.Column{ProgressionLedgerEntriesColumns[20]},
+				RefColumns: []*schema.Column{RewardRuleRevisionsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "progressionledgerentry_source_type_source_aggregate_id_source_aggregate_version",
+				Unique:  true,
+				Columns: []*schema.Column{ProgressionLedgerEntriesColumns[3], ProgressionLedgerEntriesColumns[4], ProgressionLedgerEntriesColumns[5]},
+			},
+			{
+				Name:    "progressionledgerentry_source_event_id",
+				Unique:  true,
+				Columns: []*schema.Column{ProgressionLedgerEntriesColumns[6]},
+			},
+			{
+				Name:    "progressionledgerentry_reversed_entry_id",
+				Unique:  true,
+				Columns: []*schema.Column{ProgressionLedgerEntriesColumns[19]},
+			},
+			{
+				Name:    "progressionledgerentry_id_source_aggregate_id_user_id",
+				Unique:  true,
+				Columns: []*schema.Column{ProgressionLedgerEntriesColumns[0], ProgressionLedgerEntriesColumns[4], ProgressionLedgerEntriesColumns[1]},
+			},
+			{
+				Name:    "progressionledgerentry_id_source_event_id_source_aggregate_id_user_id_source_aggregate_version_kind",
+				Unique:  true,
+				Columns: []*schema.Column{ProgressionLedgerEntriesColumns[0], ProgressionLedgerEntriesColumns[6], ProgressionLedgerEntriesColumns[4], ProgressionLedgerEntriesColumns[1], ProgressionLedgerEntriesColumns[5], ProgressionLedgerEntriesColumns[2]},
+			},
+			{
+				Name:    "progressionledgerentry_user_id_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ProgressionLedgerEntriesColumns[1], ProgressionLedgerEntriesColumns[17], ProgressionLedgerEntriesColumns[0]},
+			},
+			{
+				Name:    "progressionledgerentry_user_id_progression_version",
+				Unique:  true,
+				Columns: []*schema.Column{ProgressionLedgerEntriesColumns[1], ProgressionLedgerEntriesColumns[10]},
+			},
+			{
+				Name:    "progressionledgerentry_source_type_source_aggregate_id_occurred_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{ProgressionLedgerEntriesColumns[3], ProgressionLedgerEntriesColumns[4], ProgressionLedgerEntriesColumns[17], ProgressionLedgerEntriesColumns[0]},
 			},
 		},
 	}
 	// RanksColumns holds the columns for the "ranks" table.
 	RanksColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "name", Type: field.TypeString, Size: 100},
 		{Name: "min_rating", Type: field.TypeInt, Default: 0},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
 	}
@@ -431,16 +2934,59 @@ var (
 		Name:       "ranks",
 		Columns:    RanksColumns,
 		PrimaryKey: []*schema.Column{RanksColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "rank_name",
+				Unique:  true,
+				Columns: []*schema.Column{RanksColumns[5]},
+			},
+		},
+	}
+	// RankingEntriesColumns holds the columns for the "ranking_entries" table.
+	RankingEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "board", Type: field.TypeInt16},
+		{Name: "position", Type: field.TypeInt16},
+		{Name: "score", Type: field.TypeInt64},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// RankingEntriesTable holds the schema information for the "ranking_entries" table.
+	RankingEntriesTable = &schema.Table{
+		Name:       "ranking_entries",
+		Columns:    RankingEntriesColumns,
+		PrimaryKey: []*schema.Column{RankingEntriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "ranking_entries_users_daily_rankings",
+				Columns:    []*schema.Column{RankingEntriesColumns[6]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "ranking_entries_board_position_key",
+				Unique:  true,
+				Columns: []*schema.Column{RankingEntriesColumns[3], RankingEntriesColumns[4]},
+			},
+			{
+				Name:    "ranking_entries_board_user_key",
+				Unique:  true,
+				Columns: []*schema.Column{RankingEntriesColumns[3], RankingEntriesColumns[6]},
+			},
+		},
 	}
 	// RaritiesColumns holds the columns for the "rarities" table.
 	RaritiesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 50},
-		{Name: "code", Type: field.TypeString, Unique: true, Size: 20},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "name", Type: field.TypeString, Size: 50},
+		{Name: "code", Type: field.TypeString, Size: 20},
 		{Name: "weight", Type: field.TypeInt, Default: 100},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 255},
 	}
@@ -449,15 +2995,35 @@ var (
 		Name:       "rarities",
 		Columns:    RaritiesColumns,
 		PrimaryKey: []*schema.Column{RaritiesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "rarity_name",
+				Unique:  true,
+				Columns: []*schema.Column{RaritiesColumns[5]},
+			},
+			{
+				Name:    "rarity_code",
+				Unique:  true,
+				Columns: []*schema.Column{RaritiesColumns[6]},
+			},
+		},
 	}
 	// RatingHistoriesColumns holds the columns for the "rating_histories" table.
 	RatingHistoriesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "old_rating", Type: field.TypeInt, Default: 0},
-		{Name: "new_rating", Type: field.TypeInt, Default: 0},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "rating_sequence", Type: field.TypeInt64, Nullable: true},
+		{Name: "run_version", Type: field.TypeInt64, Nullable: true},
+		{Name: "old_rating", Type: field.TypeInt, Default: 1200},
+		{Name: "new_rating", Type: field.TypeInt, Default: 1200},
 		{Name: "rank_position", Type: field.TypeInt, Default: 0},
-		{Name: "contest_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "prior_rated_contest_count", Type: field.TypeInt, Default: 0},
+		{Name: "actual_rank", Type: field.TypeFloat64, Nullable: true},
+		{Name: "expected_rank", Type: field.TypeFloat64, Nullable: true},
+		{Name: "delta", Type: field.TypeInt, Default: 0},
+		{Name: "algorithm_version", Type: field.TypeString, Nullable: true, Size: 64},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "rating_run_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// RatingHistoriesTable holds the schema information for the "rating_histories" table.
 	RatingHistoriesTable = &schema.Table{
@@ -467,13 +3033,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "rating_histories_contests_rating_histories",
-				Columns:    []*schema.Column{RatingHistoriesColumns[4]},
+				Columns:    []*schema.Column{RatingHistoriesColumns[11]},
 				RefColumns: []*schema.Column{ContestsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
+				Symbol:     "rating_histories_contest_rating_runs_compatibility_histories",
+				Columns:    []*schema.Column{RatingHistoriesColumns[12]},
+				RefColumns: []*schema.Column{ContestRatingRunsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
 				Symbol:     "rating_histories_users_rating_histories",
-				Columns:    []*schema.Column{RatingHistoriesColumns[5]},
+				Columns:    []*schema.Column{RatingHistoriesColumns[13]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -482,73 +3054,509 @@ var (
 			{
 				Name:    "ratinghistory_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{RatingHistoriesColumns[5]},
+				Columns: []*schema.Column{RatingHistoriesColumns[13]},
 			},
 			{
 				Name:    "ratinghistory_contest_id",
 				Unique:  false,
-				Columns: []*schema.Column{RatingHistoriesColumns[4]},
+				Columns: []*schema.Column{RatingHistoriesColumns[11]},
 			},
 			{
 				Name:    "ratinghistory_user_id_contest_id",
+				Unique:  false,
+				Columns: []*schema.Column{RatingHistoriesColumns[13], RatingHistoriesColumns[11]},
+			},
+			{
+				Name:    "ratinghistory_rating_run_id_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{RatingHistoriesColumns[5], RatingHistoriesColumns[4]},
+				Columns: []*schema.Column{RatingHistoriesColumns[12], RatingHistoriesColumns[13]},
+			},
+			{
+				Name:    "ratinghistory_rating_sequence_user_id",
+				Unique:  false,
+				Columns: []*schema.Column{RatingHistoriesColumns[1], RatingHistoriesColumns[13]},
 			},
 		},
 	}
-	// ResourcesColumns holds the columns for the "resources" table.
-	ResourcesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "key", Type: field.TypeString, Unique: true},
-		{Name: "description", Type: field.TypeString, Nullable: true},
+	// RatingProjectionGenerationsColumns holds the columns for the "rating_projection_generations" table.
+	RatingProjectionGenerationsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"building", "verified", "active", "retired"}, Default: "building"},
+		{Name: "based_on_projection_revision", Type: field.TypeInt64},
+		{Name: "through_sequence", Type: field.TypeInt64, Default: 0},
+		{Name: "checksum", Type: field.TypeBytes, Nullable: true, Size: 32},
+		{Name: "verified_at", Type: field.TypeTime, Nullable: true},
+		{Name: "activated_at", Type: field.TypeTime, Nullable: true},
 	}
-	// ResourcesTable holds the schema information for the "resources" table.
-	ResourcesTable = &schema.Table{
-		Name:       "resources",
-		Columns:    ResourcesColumns,
-		PrimaryKey: []*schema.Column{ResourcesColumns[0]},
+	// RatingProjectionGenerationsTable holds the schema information for the "rating_projection_generations" table.
+	RatingProjectionGenerationsTable = &schema.Table{
+		Name:       "rating_projection_generations",
+		Columns:    RatingProjectionGenerationsColumns,
+		PrimaryKey: []*schema.Column{RatingProjectionGenerationsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "ratingprojectiongeneration_status_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{RatingProjectionGenerationsColumns[3], RatingProjectionGenerationsColumns[1], RatingProjectionGenerationsColumns[0]},
+			},
+			{
+				Name:    "ratingprojectiongeneration_through_sequence_id",
+				Unique:  false,
+				Columns: []*schema.Column{RatingProjectionGenerationsColumns[5], RatingProjectionGenerationsColumns[0]},
+			},
+		},
+	}
+	// RatingRunChainsColumns holds the columns for the "rating_run_chains" table.
+	RatingRunChainsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"building", "verified", "active", "retired"}, Default: "building"},
+		{Name: "based_on_chain_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "through_sequence", Type: field.TypeInt64, Default: 0},
+		{Name: "checksum", Type: field.TypeBytes, Nullable: true, Size: 32},
+		{Name: "verified_at", Type: field.TypeTime, Nullable: true},
+		{Name: "activated_at", Type: field.TypeTime, Nullable: true},
+	}
+	// RatingRunChainsTable holds the schema information for the "rating_run_chains" table.
+	RatingRunChainsTable = &schema.Table{
+		Name:       "rating_run_chains",
+		Columns:    RatingRunChainsColumns,
+		PrimaryKey: []*schema.Column{RatingRunChainsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "ratingrunchain_status_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{RatingRunChainsColumns[3], RatingRunChainsColumns[1], RatingRunChainsColumns[0]},
+			},
+			{
+				Name:    "ratingrunchain_based_on_chain_id",
+				Unique:  false,
+				Columns: []*schema.Column{RatingRunChainsColumns[4]},
+			},
+			{
+				Name:    "ratingrunchain_through_sequence_id",
+				Unique:  false,
+				Columns: []*schema.Column{RatingRunChainsColumns[5], RatingRunChainsColumns[0]},
+			},
+		},
+	}
+	// RatingRunChainEntriesColumns holds the columns for the "rating_run_chain_entries" table.
+	RatingRunChainEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "rating_sequence", Type: field.TypeInt64},
+		{Name: "rating_run_id", Type: field.TypeUUID},
+		{Name: "chain_id", Type: field.TypeUUID},
+	}
+	// RatingRunChainEntriesTable holds the schema information for the "rating_run_chain_entries" table.
+	RatingRunChainEntriesTable = &schema.Table{
+		Name:       "rating_run_chain_entries",
+		Columns:    RatingRunChainEntriesColumns,
+		PrimaryKey: []*schema.Column{RatingRunChainEntriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "rating_run_chain_entries_contest_rating_runs_chain_entries",
+				Columns:    []*schema.Column{RatingRunChainEntriesColumns[4]},
+				RefColumns: []*schema.Column{ContestRatingRunsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "rating_run_chain_entries_rating_run_chains_entries",
+				Columns:    []*schema.Column{RatingRunChainEntriesColumns[5]},
+				RefColumns: []*schema.Column{RatingRunChainsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "ratingrunchainentry_chain_id_rating_sequence",
+				Unique:  true,
+				Columns: []*schema.Column{RatingRunChainEntriesColumns[5], RatingRunChainEntriesColumns[3]},
+			},
+			{
+				Name:    "ratingrunchainentry_chain_id_rating_run_id",
+				Unique:  true,
+				Columns: []*schema.Column{RatingRunChainEntriesColumns[5], RatingRunChainEntriesColumns[4]},
+			},
+			{
+				Name:    "ratingrunchainentry_rating_run_id",
+				Unique:  false,
+				Columns: []*schema.Column{RatingRunChainEntriesColumns[4]},
+			},
+		},
+	}
+	// RatingSequenceSlotsColumns holds the columns for the "rating_sequence_slots" table.
+	RatingSequenceSlotsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "rating_sequence", Type: field.TypeInt64},
+		{Name: "effective_end_at", Type: field.TypeTime},
+		{Name: "assigned_at", Type: field.TypeTime},
+		{Name: "contest_id", Type: field.TypeUUID},
+		{Name: "organization_rating_sequence_slots", Type: field.TypeUUID, Nullable: true},
+	}
+	// RatingSequenceSlotsTable holds the schema information for the "rating_sequence_slots" table.
+	RatingSequenceSlotsTable = &schema.Table{
+		Name:       "rating_sequence_slots",
+		Columns:    RatingSequenceSlotsColumns,
+		PrimaryKey: []*schema.Column{RatingSequenceSlotsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "rating_sequence_slots_contests_rating_sequence_slots",
+				Columns:    []*schema.Column{RatingSequenceSlotsColumns[6]},
+				RefColumns: []*schema.Column{ContestsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "rating_sequence_slots_organizations_rating_sequence_slots",
+				Columns:    []*schema.Column{RatingSequenceSlotsColumns[7]},
+				RefColumns: []*schema.Column{OrganizationsColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "ratingsequenceslot_rating_sequence",
+				Unique:  true,
+				Columns: []*schema.Column{RatingSequenceSlotsColumns[3]},
+			},
+			{
+				Name:    "ratingsequenceslot_contest_id",
+				Unique:  true,
+				Columns: []*schema.Column{RatingSequenceSlotsColumns[6]},
+			},
+			{
+				Name:    "ratingsequenceslot_effective_end_at_contest_id",
+				Unique:  true,
+				Columns: []*schema.Column{RatingSequenceSlotsColumns[4], RatingSequenceSlotsColumns[6]},
+			},
+		},
+	}
+	// RatingStatesColumns holds the columns for the "rating_states" table.
+	RatingStatesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "next_sequence", Type: field.TypeInt64, Default: 1},
+		{Name: "applied_sequence", Type: field.TypeInt64, Default: 0},
+		{Name: "projection_revision", Type: field.TypeInt64, Default: 1},
+		{Name: "active_projection_generation_id", Type: field.TypeUUID},
+		{Name: "active_run_chain_id", Type: field.TypeUUID},
+	}
+	// RatingStatesTable holds the schema information for the "rating_states" table.
+	RatingStatesTable = &schema.Table{
+		Name:       "rating_states",
+		Columns:    RatingStatesColumns,
+		PrimaryKey: []*schema.Column{RatingStatesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "rating_states_rating_projection_generations_active_states",
+				Columns:    []*schema.Column{RatingStatesColumns[6]},
+				RefColumns: []*schema.Column{RatingProjectionGenerationsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "rating_states_rating_run_chains_active_states",
+				Columns:    []*schema.Column{RatingStatesColumns[7]},
+				RefColumns: []*schema.Column{RatingRunChainsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+	}
+	// RealtimeEventsColumns holds the columns for the "realtime_events" table.
+	RealtimeEventsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "event_id", Type: field.TypeString, Size: 128},
+		{Name: "topic", Type: field.TypeString, Size: 256},
+		{Name: "sequence", Type: field.TypeInt64},
+		{Name: "type", Type: field.TypeString, Size: 128},
+		{Name: "aggregate_version", Type: field.TypeInt64},
+		{Name: "occurred_at", Type: field.TypeTime},
+		{Name: "data", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "delivery_class", Type: field.TypeEnum, Enums: []string{"latest_state", "ephemeral", "critical"}},
+		{Name: "coalesce_key", Type: field.TypeString, Nullable: true, Size: 256},
+		{Name: "evidence_hash", Type: field.TypeBytes, Size: 32},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+	}
+	// RealtimeEventsTable holds the schema information for the "realtime_events" table.
+	RealtimeEventsTable = &schema.Table{
+		Name:       "realtime_events",
+		Columns:    RealtimeEventsColumns,
+		PrimaryKey: []*schema.Column{RealtimeEventsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "realtimeevent_sequence",
+				Unique:  true,
+				Columns: []*schema.Column{RealtimeEventsColumns[3]},
+			},
+			{
+				Name:    "realtimeevent_topic_event_id",
+				Unique:  true,
+				Columns: []*schema.Column{RealtimeEventsColumns[2], RealtimeEventsColumns[1]},
+			},
+			{
+				Name:    "realtimeevent_topic_sequence",
+				Unique:  false,
+				Columns: []*schema.Column{RealtimeEventsColumns[2], RealtimeEventsColumns[3]},
+			},
+			{
+				Name:    "realtimeevent_created_at_sequence",
+				Unique:  false,
+				Columns: []*schema.Column{RealtimeEventsColumns[11], RealtimeEventsColumns[3]},
+			},
+			{
+				Name:    "realtimeevent_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{RealtimeEventsColumns[11], RealtimeEventsColumns[0]},
+			},
+		},
+	}
+	// RewardRuleRevisionsColumns holds the columns for the "reward_rule_revisions" table.
+	RewardRuleRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "tenant_id", Type: field.TypeUUID},
+		{Name: "rule_key", Type: field.TypeString, Size: 64},
+		{Name: "revision", Type: field.TypeInt64},
+		{Name: "algorithm_version", Type: field.TypeString, Size: 64},
+		{Name: "configuration", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "checksum", Type: field.TypeBytes},
+		{Name: "request_checksum", Type: field.TypeBytes},
+		{Name: "effective_from", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+	}
+	// RewardRuleRevisionsTable holds the schema information for the "reward_rule_revisions" table.
+	RewardRuleRevisionsTable = &schema.Table{
+		Name:       "reward_rule_revisions",
+		Columns:    RewardRuleRevisionsColumns,
+		PrimaryKey: []*schema.Column{RewardRuleRevisionsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "rewardrulerevision_tenant_id",
+				Unique:  false,
+				Columns: []*schema.Column{RewardRuleRevisionsColumns[1]},
+			},
+			{
+				Name:    "rewardrulerevision_tenant_id_rule_key_revision",
+				Unique:  true,
+				Columns: []*schema.Column{RewardRuleRevisionsColumns[1], RewardRuleRevisionsColumns[2], RewardRuleRevisionsColumns[3]},
+			},
+			{
+				Name:    "rewardrulerevision_tenant_id_rule_key_effective_from",
+				Unique:  false,
+				Columns: []*schema.Column{RewardRuleRevisionsColumns[1], RewardRuleRevisionsColumns[2], RewardRuleRevisionsColumns[8]},
+			},
+			{
+				Name:    "rewardrulerevision_tenant_id_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{RewardRuleRevisionsColumns[1], RewardRuleRevisionsColumns[6]},
+			},
+			{
+				Name:    "rewardrulerevision_tenant_id_request_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{RewardRuleRevisionsColumns[1], RewardRuleRevisionsColumns[7]},
+			},
+		},
 	}
 	// RolesColumns holds the columns for the "roles" table.
 	RolesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "name", Type: field.TypeString, Unique: true},
-		{Name: "level", Type: field.TypeInt, Default: 0},
-		{Name: "parent_id", Type: field.TypeInt, Default: -1},
-		{Name: "lft", Type: field.TypeInt, Default: 0},
-		{Name: "rgt", Type: field.TypeInt, Default: 0},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "type", Type: field.TypeInt8},
+		{Name: "key", Type: field.TypeString},
+		{Name: "name", Type: field.TypeString},
+		{Name: "description", Type: field.TypeString, Nullable: true},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"active", "archived"}, Default: "active"},
 	}
 	// RolesTable holds the schema information for the "roles" table.
 	RolesTable = &schema.Table{
 		Name:       "roles",
 		Columns:    RolesColumns,
 		PrimaryKey: []*schema.Column{RolesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "role_type_key",
+				Unique:  true,
+				Columns: []*schema.Column{RolesColumns[6], RolesColumns[7]},
+			},
+			{
+				Name:    "role_type_status",
+				Unique:  false,
+				Columns: []*schema.Column{RolesColumns[6], RolesColumns[10]},
+			},
+		},
+	}
+	// RuntimeProfilesColumns holds the columns for the "runtime_profiles" table.
+	RuntimeProfilesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "runtime_key", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "language", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
+		{Name: "display_name", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "profile_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "compiler_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "runtime_bootstrap_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "sandbox_image_digest", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "compile_command_id", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "run_command_id", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "default_compile_timeout_ms", Type: field.TypeInt, SchemaType: map[string]string{"postgres": "integer"}},
+		{Name: "manifest_version", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "manifest_checksum", Type: field.TypeString, Size: 71, SchemaType: map[string]string{"postgres": "character varying(71)"}},
+		{Name: "artifact_manifest", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "active", Type: field.TypeBool, Default: false},
+	}
+	// RuntimeProfilesTable holds the schema information for the "runtime_profiles" table.
+	RuntimeProfilesTable = &schema.Table{
+		Name:       "runtime_profiles",
+		Columns:    RuntimeProfilesColumns,
+		PrimaryKey: []*schema.Column{RuntimeProfilesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "runtimeprofile_runtime_key_profile_version",
+				Unique:  true,
+				Columns: []*schema.Column{RuntimeProfilesColumns[3], RuntimeProfilesColumns[6]},
+			},
+			{
+				Name:    "runtimeprofile_runtime_key_active_profile_version",
+				Unique:  false,
+				Columns: []*schema.Column{RuntimeProfilesColumns[3], RuntimeProfilesColumns[16], RuntimeProfilesColumns[6]},
+			},
+			{
+				Name:    "runtimeprofile_sandbox_image_digest",
+				Unique:  false,
+				Columns: []*schema.Column{RuntimeProfilesColumns[9]},
+			},
+		},
+	}
+	// SolveRewardCursorsColumns holds the columns for the "solve_reward_cursors" table.
+	SolveRewardCursorsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "solve_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "problem_id", Type: field.TypeUUID},
+		{Name: "last_applied_version", Type: field.TypeInt64, Default: 0},
+		{Name: "current_status", Type: field.TypeEnum, Enums: []string{"solved", "unsolved"}, Default: "unsolved"},
+		{Name: "active_ledger_entry_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "last_event_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "last_event_hash", Type: field.TypeBytes, Nullable: true},
+		{Name: "reconciliation_state", Type: field.TypeEnum, Enums: []string{"ready", "blocked_gap"}, Default: "ready"},
+		{Name: "missing_from_version", Type: field.TypeInt64, Nullable: true},
+		{Name: "missing_to_version", Type: field.TypeInt64, Nullable: true},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+	}
+	// SolveRewardCursorsTable holds the schema information for the "solve_reward_cursors" table.
+	SolveRewardCursorsTable = &schema.Table{
+		Name:       "solve_reward_cursors",
+		Columns:    SolveRewardCursorsColumns,
+		PrimaryKey: []*schema.Column{SolveRewardCursorsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "solverewardcursor_solve_id",
+				Unique:  true,
+				Columns: []*schema.Column{SolveRewardCursorsColumns[1]},
+			},
+			{
+				Name:    "solverewardcursor_user_id_problem_id",
+				Unique:  true,
+				Columns: []*schema.Column{SolveRewardCursorsColumns[2], SolveRewardCursorsColumns[3]},
+			},
+			{
+				Name:    "solverewardcursor_reconciliation_state_updated_at_solve_id",
+				Unique:  false,
+				Columns: []*schema.Column{SolveRewardCursorsColumns[9], SolveRewardCursorsColumns[13], SolveRewardCursorsColumns[1]},
+			},
+			{
+				Name:    "solverewardcursor_last_event_id",
+				Unique:  false,
+				Columns: []*schema.Column{SolveRewardCursorsColumns[7]},
+			},
+			{
+				Name:    "solverewardcursor_active_ledger_entry_id",
+				Unique:  false,
+				Columns: []*schema.Column{SolveRewardCursorsColumns[6]},
+			},
+		},
+	}
+	// MqInboxColumns holds the columns for the "mq_inbox" table.
+	MqInboxColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "consumer", Type: field.TypeString},
+		{Name: "message_id", Type: field.TypeString},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+	}
+	// MqInboxTable holds the schema information for the "mq_inbox" table.
+	MqInboxTable = &schema.Table{
+		Name:       "mq_inbox",
+		Columns:    MqInboxColumns,
+		PrimaryKey: []*schema.Column{MqInboxColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "solverewardinbox_consumer_message_id",
+				Unique:  true,
+				Columns: []*schema.Column{MqInboxColumns[1], MqInboxColumns[2]},
+			},
+			{
+				Name:    "solverewardinbox_created_at",
+				Unique:  false,
+				Columns: []*schema.Column{MqInboxColumns[3]},
+			},
+		},
+	}
+	// StatusColumns holds the columns for the "status" table.
+	StatusColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "name", Type: field.TypeString, Size: 128},
+		{Name: "description", Type: field.TypeString, Size: 128},
+	}
+	// StatusTable holds the schema information for the "status" table.
+	StatusTable = &schema.Table{
+		Name:       "status",
+		Columns:    StatusColumns,
+		PrimaryKey: []*schema.Column{StatusColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "status_name",
+				Unique:  true,
+				Columns: []*schema.Column{StatusColumns[1]},
+			},
+			{
+				Name:    "status_description",
+				Unique:  true,
+				Columns: []*schema.Column{StatusColumns[2]},
+			},
+		},
 	}
 	// SubmissionsColumns holds the columns for the "submissions" table.
 	SubmissionsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "contest_problem_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "contest_scoring_policy_version", Type: field.TypeInt64, Nullable: true},
+		{Name: "contest_elapsed_ms", Type: field.TypeInt64, Nullable: true},
+		{Name: "contest_submission_sequence", Type: field.TypeInt64, Nullable: true},
 		{Name: "language", Type: field.TypeEnum, Enums: []string{"cpp", "python", "java", "go"}},
+		{Name: "runtime_key", Type: field.TypeString, Size: 64, SchemaType: map[string]string{"postgres": "character varying(64)"}},
 		{Name: "source_code", Type: field.TypeString, Size: 2147483647},
-		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "judging", "accepted", "wrong_answer", "time_limit_exceeded", "memory_limit_exceeded", "runtime_error", "compile_error"}, Default: "pending"},
-		{Name: "passed_count", Type: field.TypeInt, Default: 0},
-		{Name: "total_count", Type: field.TypeInt, Default: 0},
-		{Name: "time_ms", Type: field.TypeInt, Nullable: true},
-		{Name: "memory_kb", Type: field.TypeInt, Nullable: true},
-		{Name: "error_message", Type: field.TypeString, Nullable: true, Size: 2147483647},
-		{Name: "contest_id", Type: field.TypeInt, Nullable: true},
-		{Name: "problem_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "idempotency_key", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "request_hash", Type: field.TypeBytes},
+		{Name: "origin_cid", Type: field.TypeString, Size: 128, SchemaType: map[string]string{"postgres": "character varying(128)"}},
+		{Name: "contest_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "problem_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// SubmissionsTable holds the schema information for the "submissions" table.
 	SubmissionsTable = &schema.Table{
@@ -558,100 +3566,273 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "submissions_contests_submissions",
-				Columns:    []*schema.Column{SubmissionsColumns[13]},
+				Columns:    []*schema.Column{SubmissionsColumns[16]},
 				RefColumns: []*schema.Column{ContestsColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "submissions_problems_submissions",
-				Columns:    []*schema.Column{SubmissionsColumns[14]},
+				Columns:    []*schema.Column{SubmissionsColumns[17]},
 				RefColumns: []*schema.Column{ProblemsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "submissions_users_submissions",
-				Columns:    []*schema.Column{SubmissionsColumns[15]},
+				Columns:    []*schema.Column{SubmissionsColumns[18]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "submission_user_id_problem_id",
+				Name:    "submission_user_id_problem_id_created_at_id",
 				Unique:  false,
-				Columns: []*schema.Column{SubmissionsColumns[15], SubmissionsColumns[14]},
+				Columns: []*schema.Column{SubmissionsColumns[18], SubmissionsColumns[17], SubmissionsColumns[1], SubmissionsColumns[0]},
+			},
+			{
+				Name:    "submission_user_id_problem_id_contest_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionsColumns[18], SubmissionsColumns[17], SubmissionsColumns[16], SubmissionsColumns[1], SubmissionsColumns[0]},
+			},
+			{
+				Name:    "submission_id_user_id_problem_id",
+				Unique:  true,
+				Columns: []*schema.Column{SubmissionsColumns[0], SubmissionsColumns[18], SubmissionsColumns[17]},
+			},
+			{
+				Name:    "submission_user_id_idempotency_key",
+				Unique:  true,
+				Columns: []*schema.Column{SubmissionsColumns[18], SubmissionsColumns[13]},
 			},
 			{
 				Name:    "submission_user_id",
 				Unique:  false,
-				Columns: []*schema.Column{SubmissionsColumns[15]},
+				Columns: []*schema.Column{SubmissionsColumns[18]},
 			},
 			{
 				Name:    "submission_problem_id",
 				Unique:  false,
-				Columns: []*schema.Column{SubmissionsColumns[14]},
+				Columns: []*schema.Column{SubmissionsColumns[17]},
 			},
 			{
 				Name:    "submission_contest_id",
 				Unique:  false,
-				Columns: []*schema.Column{SubmissionsColumns[13]},
+				Columns: []*schema.Column{SubmissionsColumns[16]},
+			},
+			{
+				Name:    "submission_user_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionsColumns[18], SubmissionsColumns[1], SubmissionsColumns[0]},
+			},
+			{
+				Name:    "submission_problem_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionsColumns[17], SubmissionsColumns[1], SubmissionsColumns[0]},
+			},
+			{
+				Name:    "submission_contest_id_contest_submission_sequence",
+				Unique:  true,
+				Columns: []*schema.Column{SubmissionsColumns[16], SubmissionsColumns[9]},
+			},
+			{
+				Name:    "submission_contest_id_user_id_problem_id_contest_submission_sequence",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionsColumns[16], SubmissionsColumns[18], SubmissionsColumns[17], SubmissionsColumns[9]},
+			},
+		},
+	}
+	// SubmissionRunsColumns holds the columns for the "submission_runs" table.
+	SubmissionRunsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "run_number", Type: field.TypeInt},
+		{Name: "execution_checksum", Type: field.TypeBytes},
+		{Name: "lane", Type: field.TypeEnum, Enums: []string{"contest", "regular", "maintenance"}, Default: "regular"},
+		{Name: "base_priority", Type: field.TypeInt, Default: 0},
+		{Name: "max_attempts", Type: field.TypeInt, Default: 5},
+		{Name: "origin_cid", Type: field.TypeString, Size: 128},
+		{Name: "origin_traceparent", Type: field.TypeString, Nullable: true, Size: 55},
+		{Name: "attempt_count", Type: field.TypeInt, Default: 0},
+		{Name: "lease_epoch", Type: field.TypeInt64, Default: 0},
+		{Name: "lease_until", Type: field.TypeTime, Nullable: true},
+		{Name: "retry_at", Type: field.TypeTime, Nullable: true},
+		{Name: "lease_owner", Type: field.TypeString, Nullable: true, Size: 128},
+		{Name: "lease_token_hash", Type: field.TypeBytes, Nullable: true},
+		{Name: "worker_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "worker_boot_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "heartbeat_at", Type: field.TypeTime, Nullable: true},
+		{Name: "started_at", Type: field.TypeTime, Nullable: true},
+		{Name: "completed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "passed_count", Type: field.TypeInt, Default: 0},
+		{Name: "compile_diagnostic_summary", Type: field.TypeString, Nullable: true, Size: 16384},
+		{Name: "activated_capability_id", Type: field.TypeUUID},
+		{Name: "problem_version_id", Type: field.TypeUUID},
+		{Name: "runtime_profile_id", Type: field.TypeUUID},
+		{Name: "status_id", Type: field.TypeInt},
+		{Name: "submission_id", Type: field.TypeUUID},
+	}
+	// SubmissionRunsTable holds the schema information for the "submission_runs" table.
+	SubmissionRunsTable = &schema.Table{
+		Name:       "submission_runs",
+		Columns:    SubmissionRunsColumns,
+		PrimaryKey: []*schema.Column{SubmissionRunsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "submission_runs_activated_judge_capabilities_submission_runs",
+				Columns:    []*schema.Column{SubmissionRunsColumns[23]},
+				RefColumns: []*schema.Column{ActivatedJudgeCapabilitiesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "submission_runs_problem_versions_submission_runs",
+				Columns:    []*schema.Column{SubmissionRunsColumns[24]},
+				RefColumns: []*schema.Column{ProblemVersionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "submission_runs_runtime_profiles_submission_runs",
+				Columns:    []*schema.Column{SubmissionRunsColumns[25]},
+				RefColumns: []*schema.Column{RuntimeProfilesColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "submission_runs_status_submission_runs",
+				Columns:    []*schema.Column{SubmissionRunsColumns[26]},
+				RefColumns: []*schema.Column{StatusColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "submission_runs_submissions_runs",
+				Columns:    []*schema.Column{SubmissionRunsColumns[27]},
+				RefColumns: []*schema.Column{SubmissionsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "submissionrun_submission_id_run_number",
+				Unique:  true,
+				Columns: []*schema.Column{SubmissionRunsColumns[27], SubmissionRunsColumns[3]},
+			},
+			{
+				Name:    "submission_runs_id_submission_identity",
+				Unique:  true,
+				Columns: []*schema.Column{SubmissionRunsColumns[0], SubmissionRunsColumns[27]},
+			},
+			{
+				Name:    "submission_runs_active_identity",
+				Unique:  true,
+				Columns: []*schema.Column{SubmissionRunsColumns[0], SubmissionRunsColumns[27], SubmissionRunsColumns[3]},
+			},
+			{
+				Name:    "submissionrun_status_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionRunsColumns[26], SubmissionRunsColumns[1], SubmissionRunsColumns[0]},
+			},
+			{
+				Name:    "submissionrun_status_id_lane_retry_at_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionRunsColumns[26], SubmissionRunsColumns[5], SubmissionRunsColumns[13], SubmissionRunsColumns[1], SubmissionRunsColumns[0]},
+			},
+			{
+				Name:    "submissionrun_status_id_lease_until",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionRunsColumns[26], SubmissionRunsColumns[12]},
+			},
+			{
+				Name:    "submissionrun_worker_id_worker_boot_id_status_id",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionRunsColumns[16], SubmissionRunsColumns[17], SubmissionRunsColumns[26]},
+			},
+			{
+				Name:    "submissionrun_submission_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionRunsColumns[27], SubmissionRunsColumns[1], SubmissionRunsColumns[0]},
+			},
+		},
+	}
+	// SubmissionTestResultsColumns holds the columns for the "submission_test_results" table.
+	SubmissionTestResultsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "test_number", Type: field.TypeInt},
+		{Name: "time_ms", Type: field.TypeInt},
+		{Name: "memory_kb", Type: field.TypeInt},
+		{Name: "status_id", Type: field.TypeInt},
+		{Name: "run_id", Type: field.TypeUUID},
+	}
+	// SubmissionTestResultsTable holds the schema information for the "submission_test_results" table.
+	SubmissionTestResultsTable = &schema.Table{
+		Name:       "submission_test_results",
+		Columns:    SubmissionTestResultsColumns,
+		PrimaryKey: []*schema.Column{SubmissionTestResultsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "submission_test_results_status_submission_test_results",
+				Columns:    []*schema.Column{SubmissionTestResultsColumns[6]},
+				RefColumns: []*schema.Column{StatusColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "submission_test_results_submission_runs_test_results",
+				Columns:    []*schema.Column{SubmissionTestResultsColumns[7]},
+				RefColumns: []*schema.Column{SubmissionRunsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "submissiontestresult_run_id_test_number",
+				Unique:  true,
+				Columns: []*schema.Column{SubmissionTestResultsColumns[7], SubmissionTestResultsColumns[3]},
+			},
+			{
+				Name:    "submissiontestresult_status_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{SubmissionTestResultsColumns[6], SubmissionTestResultsColumns[1], SubmissionTestResultsColumns[0]},
 			},
 		},
 	}
 	// TagsColumns holds the columns for the "tags" table.
 	TagsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 50},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "name", Type: field.TypeString, Size: 50},
 	}
 	// TagsTable holds the schema information for the "tags" table.
 	TagsTable = &schema.Table{
 		Name:       "tags",
 		Columns:    TagsColumns,
 		PrimaryKey: []*schema.Column{TagsColumns[0]},
-	}
-	// TestCasesColumns holds the columns for the "test_cases" table.
-	TestCasesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
-		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "input", Type: field.TypeString, Size: 2147483647},
-		{Name: "expected_output", Type: field.TypeString, Size: 2147483647},
-		{Name: "is_hidden", Type: field.TypeBool, Default: false},
-		{Name: "order_index", Type: field.TypeInt},
-		{Name: "problem_id", Type: field.TypeInt},
-	}
-	// TestCasesTable holds the schema information for the "test_cases" table.
-	TestCasesTable = &schema.Table{
-		Name:       "test_cases",
-		Columns:    TestCasesColumns,
-		PrimaryKey: []*schema.Column{TestCasesColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
+		Indexes: []*schema.Index{
 			{
-				Symbol:     "test_cases_problems_test_cases",
-				Columns:    []*schema.Column{TestCasesColumns[9]},
-				RefColumns: []*schema.Column{ProblemsColumns[0]},
-				OnDelete:   schema.NoAction,
+				Name:    "tag_name",
+				Unique:  true,
+				Columns: []*schema.Column{TagsColumns[6]},
 			},
 		},
 	}
 	// TraitsColumns holds the columns for the "traits" table.
 	TraitsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "code", Type: field.TypeString, Size: 64},
 		{Name: "type", Type: field.TypeEnum, Enums: []string{"root_bone", "talent"}},
-		{Name: "name", Type: field.TypeString, Unique: true, Size: 100},
+		{Name: "name", Type: field.TypeString, Size: 100},
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 500},
-		{Name: "metadata", Type: field.TypeJSON, Nullable: true, SchemaType: map[string]string{"postgres": "jsonb"}},
-		{Name: "rarity_id", Type: field.TypeInt},
+		{Name: "display_order", Type: field.TypeInt, Default: 0},
+		{Name: "active", Type: field.TypeBool, Default: true},
+		{Name: "rarity_id", Type: field.TypeUUID},
 	}
 	// TraitsTable holds the schema information for the "traits" table.
 	TraitsTable = &schema.Table{
@@ -661,21 +3842,78 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "traits_rarities_traits",
-				Columns:    []*schema.Column{TraitsColumns[9]},
+				Columns:    []*schema.Column{TraitsColumns[12]},
 				RefColumns: []*schema.Column{RaritiesColumns[0]},
 				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "trait_code",
+				Unique:  true,
+				Columns: []*schema.Column{TraitsColumns[6]},
+			},
+			{
+				Name:    "trait_name",
+				Unique:  true,
+				Columns: []*schema.Column{TraitsColumns[8]},
+			},
+		},
+	}
+	// TraitEffectRevisionsColumns holds the columns for the "trait_effect_revisions" table.
+	TraitEffectRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "revision", Type: field.TypeInt64},
+		{Name: "schema_version", Type: field.TypeInt},
+		{Name: "effect", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "target_element_ids", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "checksum", Type: field.TypeBytes},
+		{Name: "effective_at", Type: field.TypeTime},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "trait_id", Type: field.TypeUUID},
+	}
+	// TraitEffectRevisionsTable holds the schema information for the "trait_effect_revisions" table.
+	TraitEffectRevisionsTable = &schema.Table{
+		Name:       "trait_effect_revisions",
+		Columns:    TraitEffectRevisionsColumns,
+		PrimaryKey: []*schema.Column{TraitEffectRevisionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "trait_effect_revisions_traits_effect_revisions",
+				Columns:    []*schema.Column{TraitEffectRevisionsColumns[8]},
+				RefColumns: []*schema.Column{TraitsColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "traiteffectrevision_trait_id_revision",
+				Unique:  true,
+				Columns: []*schema.Column{TraitEffectRevisionsColumns[8], TraitEffectRevisionsColumns[1]},
+			},
+			{
+				Name:    "traiteffectrevision_trait_id_effective_at_revision_id",
+				Unique:  true,
+				Columns: []*schema.Column{TraitEffectRevisionsColumns[8], TraitEffectRevisionsColumns[6], TraitEffectRevisionsColumns[1], TraitEffectRevisionsColumns[0]},
+			},
+			{
+				Name:    "traiteffectrevision_checksum",
+				Unique:  true,
+				Columns: []*schema.Column{TraitEffectRevisionsColumns[5]},
 			},
 		},
 	}
 	// UsersColumns holds the columns for the "users" table.
 	UsersColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "username", Type: field.TypeString, Unique: true},
-		{Name: "role_id", Type: field.TypeInt},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "username", Type: field.TypeString, Unique: true, Size: 50},
+		{Name: "security_version", Type: field.TypeInt64, Default: 1},
+		{Name: "profile_public", Type: field.TypeBool, Default: false},
+		{Name: "status_id", Type: field.TypeInt, Default: 31},
 	}
 	// UsersTable holds the schema information for the "users" table.
 	UsersTable = &schema.Table{
@@ -684,23 +3922,31 @@ var (
 		PrimaryKey: []*schema.Column{UsersColumns[0]},
 		ForeignKeys: []*schema.ForeignKey{
 			{
-				Symbol:     "users_roles_users",
-				Columns:    []*schema.Column{UsersColumns[6]},
-				RefColumns: []*schema.Column{RolesColumns[0]},
+				Symbol:     "users_status_users",
+				Columns:    []*schema.Column{UsersColumns[8]},
+				RefColumns: []*schema.Column{StatusColumns[0]},
 				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "user_status_id_id",
+				Unique:  false,
+				Columns: []*schema.Column{UsersColumns[8], UsersColumns[0]},
 			},
 		},
 	}
 	// UserAttributeValuesColumns holds the columns for the "user_attribute_values" table.
 	UserAttributeValuesColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "value", Type: field.TypeString, Size: 2147483647},
-		{Name: "attribute_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "value", Type: field.TypeJSON, SchemaType: map[string]string{"postgres": "jsonb"}},
+		{Name: "attribute_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// UserAttributeValuesTable holds the schema information for the "user_attribute_values" table.
 	UserAttributeValuesTable = &schema.Table{
@@ -710,13 +3956,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_attribute_values_attribute_definitions_values",
-				Columns:    []*schema.Column{UserAttributeValuesColumns[6]},
+				Columns:    []*schema.Column{UserAttributeValuesColumns[7]},
 				RefColumns: []*schema.Column{AttributeDefinitionsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "user_attribute_values_users_attributes",
-				Columns:    []*schema.Column{UserAttributeValuesColumns[7]},
+				Columns:    []*schema.Column{UserAttributeValuesColumns[8]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -725,16 +3971,19 @@ var (
 			{
 				Name:    "userattributevalue_user_id_attribute_id",
 				Unique:  true,
-				Columns: []*schema.Column{UserAttributeValuesColumns[7], UserAttributeValuesColumns[6]},
+				Columns: []*schema.Column{UserAttributeValuesColumns[8], UserAttributeValuesColumns[7]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "deleted_at IS NULL",
+				},
 			},
 		},
 	}
 	// UserDifficultyStatsColumns holds the columns for the "user_difficulty_stats" table.
 	UserDifficultyStatsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "id", Type: field.TypeUUID},
 		{Name: "solved_count", Type: field.TypeInt, Default: 0},
-		{Name: "difficulty_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "difficulty_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// UserDifficultyStatsTable holds the schema information for the "user_difficulty_stats" table.
 	UserDifficultyStatsTable = &schema.Table{
@@ -770,14 +4019,14 @@ var (
 	}
 	// UserElementExpsColumns holds the columns for the "user_element_exps" table.
 	UserElementExpsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
 		{Name: "exp", Type: field.TypeInt64, Default: 0},
-		{Name: "element_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "element_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// UserElementExpsTable holds the schema information for the "user_element_exps" table.
 	UserElementExpsTable = &schema.Table{
@@ -806,57 +4055,152 @@ var (
 			},
 		},
 	}
-	// UserSolvedProblemsColumns holds the columns for the "user_solved_problems" table.
-	UserSolvedProblemsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "solved_at", Type: field.TypeTime},
-		{Name: "problem_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+	// UserProblemSolvesColumns holds the columns for the "user_problem_solves" table.
+	UserProblemSolvesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "user_id", Type: field.TypeUUID},
+		{Name: "problem_id", Type: field.TypeUUID},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"solved", "unsolved"}, Default: "unsolved"},
+		{Name: "active_submission_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "active_run_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "reward_grant_source_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "reward_provenance", Type: field.TypeEnum, Nullable: true, Enums: []string{"live"}},
+		{Name: "solved_at", Type: field.TypeTime, Nullable: true},
+		{Name: "version", Type: field.TypeInt64, Default: 0},
 	}
-	// UserSolvedProblemsTable holds the schema information for the "user_solved_problems" table.
-	UserSolvedProblemsTable = &schema.Table{
-		Name:       "user_solved_problems",
-		Columns:    UserSolvedProblemsColumns,
-		PrimaryKey: []*schema.Column{UserSolvedProblemsColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
+	// UserProblemSolvesTable holds the schema information for the "user_problem_solves" table.
+	UserProblemSolvesTable = &schema.Table{
+		Name:       "user_problem_solves",
+		Columns:    UserProblemSolvesColumns,
+		PrimaryKey: []*schema.Column{UserProblemSolvesColumns[0]},
+		Indexes: []*schema.Index{
 			{
-				Symbol:     "user_solved_problems_problems_solvers",
-				Columns:    []*schema.Column{UserSolvedProblemsColumns[2]},
-				RefColumns: []*schema.Column{ProblemsColumns[0]},
-				OnDelete:   schema.NoAction,
+				Name:    "userproblemsolve_user_id_problem_id",
+				Unique:  true,
+				Columns: []*schema.Column{UserProblemSolvesColumns[3], UserProblemSolvesColumns[4]},
 			},
 			{
-				Symbol:     "user_solved_problems_users_solved_problems",
-				Columns:    []*schema.Column{UserSolvedProblemsColumns[3]},
+				Name:    "userproblemsolve_id_user_id_problem_id",
+				Unique:  true,
+				Columns: []*schema.Column{UserProblemSolvesColumns[0], UserProblemSolvesColumns[3], UserProblemSolvesColumns[4]},
+			},
+			{
+				Name:    "userproblemsolve_status_problem_id_solved_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{UserProblemSolvesColumns[5], UserProblemSolvesColumns[4], UserProblemSolvesColumns[10], UserProblemSolvesColumns[0]},
+			},
+			{
+				Name:    "userproblemsolve_active_submission_id",
+				Unique:  false,
+				Columns: []*schema.Column{UserProblemSolvesColumns[6]},
+			},
+			{
+				Name:    "user_problem_solves_active_run_id_key",
+				Unique:  true,
+				Columns: []*schema.Column{UserProblemSolvesColumns[7]},
+			},
+			{
+				Name:    "userproblemsolve_reward_grant_source_id",
+				Unique:  true,
+				Columns: []*schema.Column{UserProblemSolvesColumns[8]},
+			},
+		},
+	}
+	// UserRecoveryContactsColumns holds the columns for the "user_recovery_contacts" table.
+	UserRecoveryContactsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "version", Type: field.TypeInt64, Default: 1},
+		{Name: "kind", Type: field.TypeEnum, Enums: []string{"email"}},
+		{Name: "purpose", Type: field.TypeEnum, Enums: []string{"registration", "replacement", "oauth_link"}},
+		{Name: "lookup_hash", Type: field.TypeBytes, Size: 32},
+		{Name: "fingerprint_hash", Type: field.TypeBytes, Size: 32},
+		{Name: "address_ciphertext", Type: field.TypeBytes},
+		{Name: "key_id", Type: field.TypeString, Size: 128},
+		{Name: "status", Type: field.TypeEnum, Enums: []string{"pending", "verified", "revoked"}, Default: "pending"},
+		{Name: "verified_at", Type: field.TypeTime, Nullable: true},
+		{Name: "revoked_at", Type: field.TypeTime, Nullable: true},
+		{Name: "replaced_contact_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "source_federated_identity_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
+	}
+	// UserRecoveryContactsTable holds the schema information for the "user_recovery_contacts" table.
+	UserRecoveryContactsTable = &schema.Table{
+		Name:       "user_recovery_contacts",
+		Columns:    UserRecoveryContactsColumns,
+		PrimaryKey: []*schema.Column{UserRecoveryContactsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "user_recovery_contacts_federated_identities_recovery_contacts",
+				Columns:    []*schema.Column{UserRecoveryContactsColumns[14]},
+				RefColumns: []*schema.Column{FederatedIdentitiesColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+			{
+				Symbol:     "user_recovery_contacts_users_recovery_contacts",
+				Columns:    []*schema.Column{UserRecoveryContactsColumns[15]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 		},
 		Indexes: []*schema.Index{
 			{
-				Name:    "usersolvedproblem_user_id_problem_id",
-				Unique:  true,
-				Columns: []*schema.Column{UserSolvedProblemsColumns[3], UserSolvedProblemsColumns[2]},
+				Name:    "userrecoverycontact_lookup_hash",
+				Unique:  false,
+				Columns: []*schema.Column{UserRecoveryContactsColumns[6]},
 			},
 			{
-				Name:    "usersolvedproblem_user_id",
+				Name:    "userrecoverycontact_fingerprint_hash",
 				Unique:  false,
-				Columns: []*schema.Column{UserSolvedProblemsColumns[3]},
+				Columns: []*schema.Column{UserRecoveryContactsColumns[7]},
+			},
+			{
+				Name:    "userrecoverycontact_source_federated_identity_id",
+				Unique:  true,
+				Columns: []*schema.Column{UserRecoveryContactsColumns[14]},
+			},
+			{
+				Name:    "userrecoverycontact_user_kind_verified",
+				Unique:  true,
+				Columns: []*schema.Column{UserRecoveryContactsColumns[15], UserRecoveryContactsColumns[4]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "status = 'verified'",
+				},
+			},
+			{
+				Name:    "userrecoverycontact_user_kind_pending",
+				Unique:  true,
+				Columns: []*schema.Column{UserRecoveryContactsColumns[15], UserRecoveryContactsColumns[4]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "status = 'pending'",
+				},
+			},
+			{
+				Name:    "userrecoverycontact_user_id_status",
+				Unique:  false,
+				Columns: []*schema.Column{UserRecoveryContactsColumns[15], UserRecoveryContactsColumns[10]},
 			},
 		},
 	}
 	// UserStatsColumns holds the columns for the "user_stats" table.
 	UserStatsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
 		{Name: "total_exp", Type: field.TypeInt64, Default: 0},
-		{Name: "rating", Type: field.TypeInt, Default: 0},
+		{Name: "rating", Type: field.TypeInt, Default: 1200},
 		{Name: "total_submissions", Type: field.TypeInt, Default: 0},
 		{Name: "accepted_count", Type: field.TypeInt, Default: 0},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "progression_version", Type: field.TypeInt64, Default: 0},
+		{Name: "rating_version", Type: field.TypeInt64, Default: 0},
+		{Name: "progression_updated_at", Type: field.TypeTime, Nullable: true},
+		{Name: "rating_updated_at", Type: field.TypeTime, Nullable: true},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// UserStatsTable holds the schema information for the "user_stats" table.
 	UserStatsTable = &schema.Table{
@@ -866,7 +4210,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "user_stats_users_user_stats",
-				Columns:    []*schema.Column{UserStatsColumns[9]},
+				Columns:    []*schema.Column{UserStatsColumns[13]},
 				RefColumns: []*schema.Column{UsersColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -875,16 +4219,16 @@ var (
 			{
 				Name:    "userstats_user_id",
 				Unique:  true,
-				Columns: []*schema.Column{UserStatsColumns[9]},
+				Columns: []*schema.Column{UserStatsColumns[13]},
 			},
 		},
 	}
 	// UserTagStatsColumns holds the columns for the "user_tag_stats" table.
 	UserTagStatsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "id", Type: field.TypeUUID},
 		{Name: "solved_count", Type: field.TypeInt, Default: 0},
-		{Name: "tag_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "tag_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// UserTagStatsTable holds the schema information for the "user_tag_stats" table.
 	UserTagStatsTable = &schema.Table{
@@ -920,13 +4264,13 @@ var (
 	}
 	// UserTraitsColumns holds the columns for the "user_traits" table.
 	UserTraitsColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeInt, Increment: true},
-		{Name: "created_at", Type: field.TypeTime},
-		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
+		{Name: "updated_at", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true},
-		{Name: "deleted_by", Type: field.TypeInt, Nullable: true},
-		{Name: "trait_id", Type: field.TypeInt},
-		{Name: "user_id", Type: field.TypeInt},
+		{Name: "deleted_by", Type: field.TypeString, Nullable: true},
+		{Name: "trait_id", Type: field.TypeUUID},
+		{Name: "user_id", Type: field.TypeUUID},
 	}
 	// UserTraitsTable holds the schema information for the "user_traits" table.
 	UserTraitsTable = &schema.Table{
@@ -957,8 +4301,8 @@ var (
 	}
 	// MaterialTagsColumns holds the columns for the "material_tags" table.
 	MaterialTagsColumns = []*schema.Column{
-		{Name: "material_id", Type: field.TypeInt},
-		{Name: "tag_id", Type: field.TypeInt},
+		{Name: "material_id", Type: field.TypeUUID},
+		{Name: "tag_id", Type: field.TypeUUID},
 	}
 	// MaterialTagsTable holds the schema information for the "material_tags" table.
 	MaterialTagsTable = &schema.Table{
@@ -982,8 +4326,8 @@ var (
 	}
 	// ProblemTagsColumns holds the columns for the "problem_tags" table.
 	ProblemTagsColumns = []*schema.Column{
-		{Name: "problem_id", Type: field.TypeInt},
-		{Name: "tag_id", Type: field.TypeInt},
+		{Name: "problem_id", Type: field.TypeUUID},
+		{Name: "tag_id", Type: field.TypeUUID},
 	}
 	// ProblemTagsTable holds the schema information for the "problem_tags" table.
 	ProblemTagsTable = &schema.Table{
@@ -1007,8 +4351,8 @@ var (
 	}
 	// TagElementsColumns holds the columns for the "tag_elements" table.
 	TagElementsColumns = []*schema.Column{
-		{Name: "tag_id", Type: field.TypeInt},
-		{Name: "element_id", Type: field.TypeInt},
+		{Name: "tag_id", Type: field.TypeUUID},
+		{Name: "element_id", Type: field.TypeUUID},
 	}
 	// TagElementsTable holds the schema information for the "tag_elements" table.
 	TagElementsTable = &schema.Table{
@@ -1032,33 +4376,91 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		ActivatedJudgeCapabilitiesTable,
 		AttributeDefinitionsTable,
+		AuditLogsTable,
+		AuthChallengesTable,
+		AuthRefreshTokensTable,
+		AuthSessionsTable,
+		AuthorizationActionsTable,
+		AuthorizationResourcesTable,
+		AuthorizationStatesTable,
+		CasbinRulesTable,
+		CheckerProfilesTable,
+		CommandReceiptsTable,
+		ContentRenderArtifactsTable,
+		ContentRenderSourcesTable,
 		ContestsTable,
+		ContestAnnouncementsTable,
+		ContestClarificationsTable,
+		ContestContentCommandsTable,
+		ContestContentRevisionsTable,
+		ContestProblemsTable,
+		ContestProblemResultsTable,
+		ContestRatingResultsTable,
+		ContestRatingRunsTable,
 		ContestRegistrationsTable,
 		ContestStandingsTable,
+		ContestUserRatingsTable,
 		CredentialsTable,
+		CultivationCatalogRevisionsTable,
 		DifficultiesTable,
 		ElementsTable,
 		FederatedIdentitiesTable,
+		I18nTranslationsTable,
+		JudgeWorkerCapabilitiesTable,
+		JudgeWorkerInstancesTable,
 		LevelsTable,
 		MaterialsTable,
-		MaterialCategoriesTable,
-		PermissionsTable,
+		MaterialStatsTable,
+		MaterialVersionsTable,
+		NotificationsTable,
+		NotificationCampaignsTable,
+		NotificationCampaignInteractionsTable,
+		NotificationCampaignStatsTable,
+		NotificationCampaignVersionsTable,
+		NotificationInboxStatesTable,
+		NotificationPreferencesTable,
+		OauthFlowsTable,
+		OnboardingTraitOffersTable,
+		OperationsTable,
+		OperationBatchesTable,
+		OrganizationsTable,
+		OrganizationInvitationsTable,
+		OrganizationMembershipsTable,
+		OutboxEventsTable,
 		ProblemsTable,
+		ProblemStatsTable,
+		ProblemVersionsTable,
+		ProgressionLedgerEntriesTable,
 		RanksTable,
+		RankingEntriesTable,
 		RaritiesTable,
 		RatingHistoriesTable,
-		ResourcesTable,
+		RatingProjectionGenerationsTable,
+		RatingRunChainsTable,
+		RatingRunChainEntriesTable,
+		RatingSequenceSlotsTable,
+		RatingStatesTable,
+		RealtimeEventsTable,
+		RewardRuleRevisionsTable,
 		RolesTable,
+		RuntimeProfilesTable,
+		SolveRewardCursorsTable,
+		MqInboxTable,
+		StatusTable,
 		SubmissionsTable,
+		SubmissionRunsTable,
+		SubmissionTestResultsTable,
 		TagsTable,
-		TestCasesTable,
 		TraitsTable,
+		TraitEffectRevisionsTable,
 		UsersTable,
 		UserAttributeValuesTable,
 		UserDifficultyStatsTable,
 		UserElementExpsTable,
-		UserSolvedProblemsTable,
+		UserProblemSolvesTable,
+		UserRecoveryContactsTable,
 		UserStatsTable,
 		UserTagStatsTable,
 		UserTraitsTable,
@@ -1069,37 +4471,563 @@ var (
 )
 
 func init() {
-	ContestsTable.ForeignKeys[0].RefTable = UsersTable
+	ActivatedJudgeCapabilitiesTable.ForeignKeys[0].RefTable = JudgeWorkerCapabilitiesTable
+	ActivatedJudgeCapabilitiesTable.Annotation = &entsql.Annotation{}
+	ActivatedJudgeCapabilitiesTable.Annotation.Checks = map[string]string{
+		"activated_judge_capability_identifiers":      "release_id ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND run_execution_protocol ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND runtime_key ~ '^[a-z0-9][a-z0-9._-]{0,63}$'\n\t\t\t\tAND runtime_profile_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND compiler_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND runtime_bootstrap_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND compile_command_id ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND run_command_id ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND manifest_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND supervisor_protocol ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND checker_key ~ '^[a-z0-9][a-z0-9._-]{0,63}$'\n\t\t\t\tAND checker_version ~ '^[a-z0-9][a-z0-9._-]{0,63}$'",
+		"activated_judge_capability_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid AND actor_id <> '00000000-0000-0000-0000-000000000000'::uuid AND audit_id <> '00000000-0000-0000-0000-000000000000'::uuid AND proof_worker_instance_id <> '00000000-0000-0000-0000-000000000000'::uuid AND proof_boot_id <> '00000000-0000-0000-0000-000000000000'::uuid AND proof_evidence_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"activated_judge_capability_pinned_digests":   "image_digest ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND manifest_checksum ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND approved_release_manifest_checksum ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND capability_profile_hash ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND checker_implementation_checksum ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND smoke_checksum ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND golden_checksum ~ '^sha256:[0-9a-f]{64}$'",
+		"activated_judge_capability_state_times":      "(state = 'active' AND retired_at IS NULL AND retired_by IS NULL AND retirement_audit_id IS NULL AND retirement_reason IS NULL)\n\t\t\t\tOR (state = 'retired' AND retired_at IS NOT NULL AND retired_by IS NOT NULL AND retirement_audit_id IS NOT NULL AND retirement_reason IS NOT NULL\n\t\t\t\t\tAND retired_at >= activated_at)",
+	}
+	AttributeDefinitionsTable.ForeignKeys[0].RefTable = StatusTable
+	AttributeDefinitionsTable.Annotation = &entsql.Annotation{}
+	AttributeDefinitionsTable.Annotation.Checks = map[string]string{
+		"attribute_definition_data_type_closed":  "data_type IN ('string', 'number', 'boolean', 'date')",
+		"attribute_definition_kind_closed":       "kind IN ('system', 'custom')",
+		"attribute_definition_status_closed":     "status_id IN (40, 41)",
+		"attribute_definition_visibility_closed": "visibility IN ('public', 'private', 'admin')",
+	}
+	AuditLogsTable.ForeignKeys[0].RefTable = OrganizationsTable
+	AuthChallengesTable.ForeignKeys[0].RefTable = CredentialsTable
+	AuthChallengesTable.ForeignKeys[1].RefTable = UsersTable
+	AuthChallengesTable.ForeignKeys[2].RefTable = UserRecoveryContactsTable
+	AuthChallengesTable.Annotation = &entsql.Annotation{}
+	AuthChallengesTable.Annotation.Checks = map[string]string{
+		"auth_challenge_attempt_limit":  "attempt_count >= 0 AND attempt_count <= 5",
+		"auth_challenge_ip_hash_shape":  "ip_hash IS NULL OR octet_length(ip_hash) IN (0, 32)",
+		"auth_challenge_proof_shape":    "(\n\t\t\t\tpurpose = 'mfa_login' AND user_id IS NOT NULL AND credential_id IS NOT NULL AND credential_generation IS NOT NULL AND credential_generation > 0 AND\n\t\t\t\tuser_security_version IS NOT NULL AND user_security_version > 0 AND login_method IS NOT NULL AND pre_session_id IS NOT NULL AND idempotency_key IS NOT NULL AND\n\t\t\t\trequest_fingerprint IS NOT NULL AND octet_length(request_fingerprint) BETWEEN 1 AND 16384 AND user_agent IS NOT NULL AND\n\t\t\t\tcontact_id IS NULL AND contact_version IS NULL AND contact_action IS NULL AND hash_key_id IS NULL AND token_hash IS NULL AND\n\t\t\t\t((login_method = 'password' AND request_or_ticket_id IS NULL) OR (login_method = 'oauth' AND request_or_ticket_id IS NOT NULL)) AND\n\t\t\t\t(proof_format IS NULL OR proof_format IN ('totp', 'recovery_code'))\n\t\t\t) OR (\n\t\t\t\tpurpose = 'password_reset' AND user_id IS NOT NULL AND contact_id IS NOT NULL AND contact_version IS NOT NULL AND contact_version > 0 AND\n\t\t\t\tuser_security_version IS NOT NULL AND user_security_version > 0 AND proof_format IS NOT NULL AND proof_format IN ('link', 'email_code') AND\n\t\t\t\thash_key_id IS NOT NULL AND length(hash_key_id) BETWEEN 1 AND 128 AND\n\t\t\t\ttoken_hash IS NOT NULL AND octet_length(token_hash) = 32 AND credential_id IS NULL AND credential_generation IS NULL AND\n\t\t\t\tlogin_method IS NULL AND request_or_ticket_id IS NULL AND pre_session_id IS NULL AND idempotency_key IS NULL AND\n\t\t\t\trequest_fingerprint IS NULL AND user_agent IS NULL AND ip_hash IS NULL AND contact_action IS NULL\n\t\t\t) OR (\n\t\t\t\tpurpose = 'recovery_contact_verification' AND user_id IS NULL AND contact_id IS NOT NULL AND contact_version IS NOT NULL AND contact_version > 0 AND\n\t\t\t\tcontact_action IS NOT NULL AND contact_action IN ('registration', 'replacement') AND proof_format IS NOT NULL AND proof_format IN ('link', 'email_code') AND\n\t\t\t\thash_key_id IS NOT NULL AND length(hash_key_id) BETWEEN 1 AND 128 AND token_hash IS NOT NULL AND octet_length(token_hash) = 32 AND\n\t\t\t\tcredential_id IS NULL AND credential_generation IS NULL AND user_security_version IS NULL AND login_method IS NULL AND\n\t\t\t\trequest_or_ticket_id IS NULL AND pre_session_id IS NULL AND idempotency_key IS NULL AND request_fingerprint IS NULL AND\n\t\t\t\tuser_agent IS NULL AND ip_hash IS NULL\n\t\t\t)",
+		"auth_challenge_purpose_closed": "purpose IN ('mfa_login', 'password_reset', 'recovery_contact_verification')",
+		"auth_challenge_state_shape":    "(\n\t\t\t\t(status = 'pending' AND consumed_at IS NULL AND superseded_at IS NULL AND expired_at IS NULL AND exhausted_at IS NULL) OR\n\t\t\t\t(status = 'consumed' AND consumed_at IS NOT NULL AND superseded_at IS NULL AND expired_at IS NULL AND exhausted_at IS NULL) OR\n\t\t\t\t(status = 'superseded' AND consumed_at IS NULL AND superseded_at IS NOT NULL AND expired_at IS NULL AND exhausted_at IS NULL) OR\n\t\t\t\t(status = 'expired' AND consumed_at IS NULL AND superseded_at IS NULL AND expired_at IS NOT NULL AND exhausted_at IS NULL) OR\n\t\t\t\t(status = 'exhausted' AND consumed_at IS NULL AND superseded_at IS NULL AND expired_at IS NULL AND exhausted_at IS NOT NULL)\n\t\t\t)",
+		"auth_challenge_status_closed":  "status IN ('pending', 'consumed', 'superseded', 'expired', 'exhausted')",
+	}
+	AuthRefreshTokensTable.ForeignKeys[0].RefTable = AuthRefreshTokensTable
+	AuthRefreshTokensTable.ForeignKeys[1].RefTable = AuthRefreshTokensTable
+	AuthRefreshTokensTable.ForeignKeys[2].RefTable = AuthSessionsTable
+	AuthRefreshTokensTable.Annotation = &entsql.Annotation{}
+	AuthRefreshTokensTable.Annotation.Checks = map[string]string{
+		"auth_refresh_consumed_complete":  "(status = 'consumed' AND consumed_at IS NOT NULL AND replaced_by_id IS NOT NULL) OR (status <> 'consumed')",
+		"auth_refresh_expiry_after_issue": "expires_at > issued_at",
+		"auth_refresh_revoked_complete":   "(status = 'revoked' AND revoked_at IS NOT NULL) OR (status <> 'revoked')",
+		"auth_refresh_status_closed":      "status IN ('issued', 'consumed', 'revoked')",
+	}
+	AuthSessionsTable.ForeignKeys[0].RefTable = UsersTable
+	AuthSessionsTable.Annotation = &entsql.Annotation{}
+	AuthSessionsTable.Annotation.Checks = map[string]string{
+		"auth_session_expiry_order":        "idle_expires_at <= absolute_expires_at",
+		"auth_session_revocation_complete": "(status = 'revoked' AND revoked_at IS NOT NULL AND revoke_reason IS NOT NULL) OR (status <> 'revoked')",
+		"auth_session_status_closed":       "status IN ('active', 'revoked', 'expired')",
+	}
+	AuthorizationActionsTable.ForeignKeys[0].RefTable = AuthorizationResourcesTable
+	AuthorizationStatesTable.ForeignKeys[0].RefTable = UsersTable
+	AuthorizationStatesTable.Annotation = &entsql.Annotation{
+		Check: "id = 'default'",
+	}
+	CheckerProfilesTable.Annotation = &entsql.Annotation{}
+	CheckerProfilesTable.Annotation.Checks = map[string]string{
+		"checker_profile_config_kind_closed":    "config_kind IN ('none', 'float_tolerance')",
+		"checker_profile_identity_closed_shape": "checker_key ~ '^[a-z0-9][a-z0-9._-]*$'\n\t\t\t\tAND checker_version ~ '^[a-z0-9][a-z0-9._-]*$'",
+		"checker_profile_implementation_digest": "implementation_checksum ~ '^sha256:[0-9a-f]{64}$'",
+	}
+	CommandReceiptsTable.Annotation = &entsql.Annotation{}
+	CommandReceiptsTable.Annotation.Checks = map[string]string{
+		"command_receipt_audit_type":        "(receipt_type = 'operation.control.v1' AND audit_id IS NOT NULL) OR (receipt_type <> 'operation.control.v1' AND audit_id IS NULL)",
+		"command_receipt_ciphertext_size":   "response_ciphertext IS NULL OR octet_length(response_ciphertext) > 0",
+		"command_receipt_encryption_key":    "encryption_key_id IS NULL OR length(encryption_key_id) > 0",
+		"command_receipt_expiry_policy":     "(receipt_type IN ('operation.control.v1', 'material.command.v1', 'cultivation.ranking.refresh.v1', 'contest.lifecycle.v1', 'contest.registration.v1') AND expires_at IS NULL) OR (receipt_type NOT IN ('operation.control.v1', 'material.command.v1', 'cultivation.ranking.refresh.v1', 'contest.lifecycle.v1', 'contest.registration.v1') AND expires_at IS NOT NULL)",
+		"command_receipt_fingerprint_key":   "fingerprint_key_id IS NULL OR request_fingerprint IS NOT NULL",
+		"command_receipt_fingerprint_size":  "request_fingerprint IS NULL OR octet_length(request_fingerprint) = 32",
+		"command_receipt_issuance_metadata": "receipt_type NOT IN ('auth.refresh.v1', 'auth.session_issuance.v1') OR (result_metadata IS NOT NULL AND jsonb_typeof(result_metadata) = 'object')",
+		"command_receipt_metadata_shape":    "result_metadata IS NULL OR jsonb_typeof(result_metadata) = 'object'",
+		"command_receipt_payload_shape":     "result_payload IS NULL OR jsonb_typeof(result_payload) = 'object'",
+		"command_receipt_result_shape":      "(\n\t\t\t\t(result_payload IS NOT NULL AND response_ciphertext IS NULL AND encryption_key_id IS NULL) OR\n\t\t\t\t(result_payload IS NULL AND response_ciphertext IS NOT NULL AND encryption_key_id IS NOT NULL)\n\t\t\t)",
+		"command_receipt_sensitive_result":  "(receipt_type IN ('auth.refresh.v1', 'auth.session_issuance.v1') AND response_ciphertext IS NOT NULL) OR (receipt_type NOT IN ('auth.refresh.v1', 'auth.session_issuance.v1') AND result_payload IS NOT NULL)",
+		"command_receipt_type_closed":       "receipt_type IN ('auth.refresh.v1', 'auth.session_issuance.v1', 'auth.session_command.v1', 'auth.recovery_contact.v1', 'operation.control.v1', 'material.command.v1', 'cultivation.ranking.refresh.v1', 'contest.lifecycle.v1', 'contest.registration.v1')",
+	}
+	ContentRenderArtifactsTable.ForeignKeys[0].RefTable = ContentRenderSourcesTable
+	ContentRenderArtifactsTable.Annotation = &entsql.Annotation{}
+	ContentRenderArtifactsTable.Annotation.Checks = map[string]string{
+		"content_render_artifact_diagnostics_bound":              "jsonb_typeof(diagnostics) = 'array' AND\n\t\t\t\tjsonb_array_length(diagnostics) <= 8 AND\n\t\t\t\toctet_length(diagnostics::text) <= 2048",
+		"content_render_artifact_diagnostics_safe_codes":         "diagnostics <@ '[{\"code\":\"invalid_utf8\"},{\"code\":\"ambiguous_encoding\"},{\"code\":\"source_too_large\"},{\"code\":\"output_too_large\"},{\"code\":\"nesting_too_deep\"},{\"code\":\"render_rejected\"}]'::jsonb AND NOT (diagnostics @? '$[*] ? (!(exists(@.code)))')",
+		"content_render_artifact_html_bound":                     "sanitized_html IS NULL OR octet_length(sanitized_html) <= 2097152",
+		"content_render_artifact_nonzero_checksums":              "source_checksum <> decode(repeat('00', 32), 'hex') AND (artifact_checksum IS NULL OR artifact_checksum <> decode(repeat('00', 32), 'hex'))",
+		"content_render_artifact_nonzero_identity":               "id <> '00000000-0000-0000-0000-000000000000'::uuid AND render_source_id <> '00000000-0000-0000-0000-000000000000'::uuid AND (created_by IS NULL OR created_by <> '00000000-0000-0000-0000-000000000000'::uuid)",
+		"content_render_artifact_ready_shape":                    "status <> 'ready' OR (\n\t\t\t\tsanitized_html IS NOT NULL AND\n\t\t\t\tartifact_checksum IS NOT NULL AND\n\t\t\t\toctet_length(artifact_checksum) = 32 AND\n\t\t\t\tjsonb_array_length(diagnostics) = 0\n\t\t\t)",
+		"content_render_artifact_rejected_shape":                 "status <> 'rejected' OR (\n\t\t\t\tsanitized_html IS NULL AND\n\t\t\t\tartifact_checksum IS NULL AND\n\t\t\t\tjsonb_array_length(diagnostics) BETWEEN 1 AND 8\n\t\t\t)",
+		"content_render_artifact_renderer_version_bound":         "octet_length(renderer_version) BETWEEN 1 AND 64 AND renderer_version ~ '^[a-z0-9._-]+$'",
+		"content_render_artifact_sanitizer_policy_version_bound": "octet_length(sanitizer_policy_version) BETWEEN 1 AND 64 AND sanitizer_policy_version ~ '^[a-z0-9._-]+$'",
+		"content_render_artifact_source_checksum_length":         "octet_length(source_checksum) = 32",
+		"content_render_artifact_source_kind_closed":             "render_source_kind IN ('problem_statement', 'contest_description', 'contest_announcement', 'contest_clarification', 'material_body', 'notification_campaign_body')",
+		"content_render_artifact_status_closed":                  "status IN ('ready', 'rejected')",
+	}
+	ContentRenderSourcesTable.Annotation = &entsql.Annotation{}
+	ContentRenderSourcesTable.Annotation.Checks = map[string]string{
+		"content_render_source_checksum_length":  "octet_length(source_checksum) = 32",
+		"content_render_source_kind_closed":      "source_kind IN ('problem_statement', 'contest_description', 'contest_announcement', 'contest_clarification', 'material_body', 'notification_campaign_body')",
+		"content_render_source_nonzero_checksum": "source_checksum <> decode(repeat('00', 32), 'hex')",
+		"content_render_source_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid AND owner_content_id <> '00000000-0000-0000-0000-000000000000'::uuid AND (created_by IS NULL OR created_by <> '00000000-0000-0000-0000-000000000000'::uuid)",
+	}
+	ContestsTable.ForeignKeys[0].RefTable = StatusTable
+	ContestsTable.ForeignKeys[1].RefTable = UsersTable
+	ContestsTable.Annotation = &entsql.Annotation{}
+	ContestsTable.Annotation.Checks = map[string]string{
+		"contest_lifecycle_timestamps":         "(\n\t\t\t\tstatus_id = 50 AND published_at IS NULL AND started_at IS NULL AND ended_at IS NULL AND cancelled_at IS NULL\n\t\t\t) OR (\n\t\t\t\tstatus_id = 51 AND published_at IS NOT NULL AND started_at IS NULL AND ended_at IS NULL AND cancelled_at IS NULL\n\t\t\t) OR (\n\t\t\t\tstatus_id = 52 AND published_at IS NOT NULL AND started_at IS NOT NULL AND ended_at IS NULL AND cancelled_at IS NULL\n\t\t\t) OR (\n\t\t\t\tstatus_id = 53 AND published_at IS NOT NULL AND started_at IS NOT NULL AND ended_at IS NOT NULL AND cancelled_at IS NULL\n\t\t\t) OR (\n\t\t\t\tstatus_id = 54 AND cancelled_at IS NOT NULL AND ended_at IS NULL\n\t\t\t)",
+		"contest_positive_capacity":            "max_participants IS NULL OR max_participants > 0",
+		"contest_positive_scoring_version":     "scoring_policy_version >= 1",
+		"contest_positive_standings_version":   "standings_projection_version >= 1",
+		"contest_positive_submission_sequence": "next_submission_sequence >= 1",
+		"contest_positive_version":             "version >= 1",
+		"contest_rating_algorithm":             "rating_algorithm_version IN ('expected-rank-v1', 'expected-score-v2')",
+		"contest_rating_completion":            "rating_completed_at IS NULL OR (rated AND status_id = 53 AND ended_at IS NOT NULL AND rating_completed_at >= ended_at)",
+		"contest_registration_policy":          "status_id IN (50, 54) OR ((\n\t\t\t\tregistration_mode = 'registered'\n\t\t\t\tAND registration_opens_at IS NOT NULL\n\t\t\t\tAND registration_closes_at IS NOT NULL\n\t\t\t\tAND registration_opens_at <= registration_closes_at\n\t\t\t\tAND registration_closes_at <= start_time\n\t\t\t) OR (\n\t\t\t\tregistration_mode = 'open'\n\t\t\t\tAND registration_opens_at IS NULL\n\t\t\t\tAND registration_closes_at IS NULL\n\t\t\t))",
+		"contest_status_closed":                "status_id IN (50, 51, 52, 53, 54)",
+		"contest_valid_window":                 "start_time < end_time",
+	}
+	ContestAnnouncementsTable.ForeignKeys[0].RefTable = ContestsTable
+	ContestAnnouncementsTable.Annotation = &entsql.Annotation{}
+	ContestAnnouncementsTable.Annotation.Checks = map[string]string{
+		"contest_announcement_draft_checksum":    "octet_length(current_draft_normalized_source_checksum) = 32 AND current_draft_normalized_source_checksum <> decode(repeat('00', 32), 'hex')",
+		"contest_announcement_nonzero_identity":  "id <> '00000000-0000-0000-0000-000000000000'::uuid AND contest_id <> '00000000-0000-0000-0000-000000000000'::uuid AND current_draft_revision_id <> '00000000-0000-0000-0000-000000000000'::uuid AND current_draft_render_source_id <> '00000000-0000-0000-0000-000000000000'::uuid AND current_draft_render_artifact_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"contest_announcement_published_pointer": "(\n\t\t\tpublished_revision_id IS NULL AND published_owner_type IS NULL AND published_content_kind IS NULL\n\t\t\tAND published_render_source_id IS NULL AND published_render_source_kind IS NULL\n\t\t\tAND published_normalized_source_checksum IS NULL AND published_render_artifact_id IS NULL\n\t\t) OR (\n\t\t\tpublished_revision_id IS NOT NULL AND published_revision_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\tAND published_owner_type = 'announcement' AND published_content_kind = 'announcement_body'\n\t\t\tAND published_render_source_id IS NOT NULL AND published_render_source_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\tAND published_render_source_kind = 'contest_announcement'\n\t\t\tAND octet_length(published_normalized_source_checksum) = 32\n\t\t\tAND published_normalized_source_checksum <> decode(repeat('00', 32), 'hex')\n\t\t\tAND published_render_artifact_id IS NOT NULL AND published_render_artifact_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t)",
+		"contest_announcement_state":             "(\n\t\t\tstatus = 'draft' AND published_at IS NULL AND withdrawn_at IS NULL\n\t\t) OR (\n\t\t\tstatus = 'published' AND published_at IS NOT NULL AND withdrawn_at IS NULL AND published_revision_id IS NOT NULL\n\t\t) OR (\n\t\t\tstatus = 'withdrawn' AND withdrawn_at IS NOT NULL\n\t\t)",
+	}
+	ContestClarificationsTable.ForeignKeys[0].RefTable = ContestsTable
+	ContestClarificationsTable.ForeignKeys[1].RefTable = ContestProblemsTable
+	ContestClarificationsTable.ForeignKeys[2].RefTable = UsersTable
+	ContestClarificationsTable.Annotation = &entsql.Annotation{}
+	ContestClarificationsTable.Annotation.Checks = map[string]string{
+		"contest_clarification_answer_pointer":    "(\n\t\tcurrent_answer_revision_id IS NULL AND current_answer_owner_type IS NULL AND current_answer_content_kind IS NULL\n\t\tAND current_answer_render_source_id IS NULL AND current_answer_render_source_kind IS NULL\n\t\tAND current_answer_normalized_source_checksum IS NULL AND current_answer_render_artifact_id IS NULL\n\t) OR (\n\t\tcurrent_answer_revision_id IS NOT NULL AND current_answer_revision_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\tAND current_answer_owner_type = 'clarification' AND current_answer_content_kind = 'answer'\n\t\tAND current_answer_render_source_id IS NOT NULL AND current_answer_render_source_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\tAND current_answer_render_source_kind = 'contest_clarification'\n\t\tAND octet_length(current_answer_normalized_source_checksum) = 32\n\t\tAND current_answer_normalized_source_checksum <> decode(repeat('00', 32), 'hex')\n\t\tAND current_answer_render_artifact_id IS NOT NULL AND current_answer_render_artifact_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t)",
+		"contest_clarification_audience":          "answer_audience <> 'participants' OR (\n\t\t\tcurrent_public_question_revision_id IS NOT NULL AND current_answer_revision_id IS NOT NULL\n\t\t)",
+		"contest_clarification_nonzero_identity":  "id <> '00000000-0000-0000-0000-000000000000'::uuid AND contest_id <> '00000000-0000-0000-0000-000000000000'::uuid AND requester_id <> '00000000-0000-0000-0000-000000000000'::uuid AND (contest_problem_id IS NULL OR contest_problem_id <> '00000000-0000-0000-0000-000000000000'::uuid) AND question_revision_id <> '00000000-0000-0000-0000-000000000000'::uuid AND question_render_source_id <> '00000000-0000-0000-0000-000000000000'::uuid AND question_render_artifact_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"contest_clarification_public_pointer":    "(\n\t\tcurrent_public_question_revision_id IS NULL AND current_public_question_owner_type IS NULL AND current_public_question_content_kind IS NULL\n\t\tAND current_public_question_render_source_id IS NULL AND current_public_question_render_source_kind IS NULL\n\t\tAND current_public_question_normalized_source_checksum IS NULL AND current_public_question_render_artifact_id IS NULL\n\t) OR (\n\t\tcurrent_public_question_revision_id IS NOT NULL AND current_public_question_revision_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\tAND current_public_question_owner_type = 'clarification' AND current_public_question_content_kind = 'public_question_summary'\n\t\tAND current_public_question_render_source_id IS NOT NULL AND current_public_question_render_source_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\tAND current_public_question_render_source_kind = 'contest_clarification'\n\t\tAND octet_length(current_public_question_normalized_source_checksum) = 32\n\t\tAND current_public_question_normalized_source_checksum <> decode(repeat('00', 32), 'hex')\n\t\tAND current_public_question_render_artifact_id IS NOT NULL AND current_public_question_render_artifact_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t)",
+		"contest_clarification_question_checksum": "octet_length(question_normalized_source_checksum) = 32 AND question_normalized_source_checksum <> decode(repeat('00', 32), 'hex')",
+		"contest_clarification_state":             "(\n\t\t\tstatus = 'open' AND answered_at IS NULL AND closed_at IS NULL AND withdrawn_at IS NULL AND current_answer_revision_id IS NULL\n\t\t) OR (\n\t\t\tstatus = 'answered' AND answered_at IS NOT NULL AND closed_at IS NULL AND withdrawn_at IS NULL AND current_answer_revision_id IS NOT NULL\n\t\t) OR (\n\t\t\tstatus = 'closed' AND closed_at IS NOT NULL AND withdrawn_at IS NULL\n\t\t) OR (\n\t\t\tstatus = 'withdrawn' AND withdrawn_at IS NOT NULL AND answered_at IS NULL AND closed_at IS NULL AND current_answer_revision_id IS NULL\n\t\t)",
+	}
+	ContestContentCommandsTable.ForeignKeys[0].RefTable = ContestsTable
+	ContestContentCommandsTable.ForeignKeys[1].RefTable = UsersTable
+	ContestContentCommandsTable.Annotation = &entsql.Annotation{}
+	ContestContentCommandsTable.Annotation.Checks = map[string]string{
+		"contest_content_command_hash":     "octet_length(request_hash) = 32 AND request_hash <> decode(repeat('00', 32), 'hex')",
+		"contest_content_command_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid AND contest_id <> '00000000-0000-0000-0000-000000000000'::uuid AND idempotency_key <> '00000000-0000-0000-0000-000000000000'::uuid AND actor_user_id <> '00000000-0000-0000-0000-000000000000'::uuid AND actor_session_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"contest_content_command_result":   "(result_owner_type IS NULL AND result_content_id IS NULL AND result_revision_id IS NULL AND result_version IS NULL AND result_projection IS NULL) OR (result_owner_type IS NOT NULL AND result_content_id IS NOT NULL AND result_content_id <> '00000000-0000-0000-0000-000000000000'::uuid AND result_version IS NOT NULL AND result_version >= 1 AND result_projection IS NOT NULL AND octet_length(result_projection) BETWEEN 2 AND 1048576)",
+	}
+	ContestContentRevisionsTable.ForeignKeys[0].RefTable = ContestsTable
+	ContestContentRevisionsTable.ForeignKeys[1].RefTable = UsersTable
+	ContestContentRevisionsTable.Annotation = &entsql.Annotation{}
+	ContestContentRevisionsTable.Annotation.Checks = map[string]string{
+		"contest_content_revision_checksum":         "octet_length(normalized_source_checksum) = 32 AND normalized_source_checksum <> decode(repeat('00', 32), 'hex')",
+		"contest_content_revision_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid AND owner_id <> '00000000-0000-0000-0000-000000000000'::uuid AND contest_id <> '00000000-0000-0000-0000-000000000000'::uuid AND author_id <> '00000000-0000-0000-0000-000000000000'::uuid AND render_source_id <> '00000000-0000-0000-0000-000000000000'::uuid AND render_artifact_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"contest_content_revision_shape":            "(\n\t\t\towner_type = 'announcement' AND content_kind = 'announcement_body'\n\t\t\tAND render_source_kind = 'contest_announcement'\n\t\t\tAND title IS NOT NULL\n\t\t\tAND octet_length(title) BETWEEN 1 AND 200\n\t\t\tAND octet_length(markdown) BETWEEN 1 AND 65536\n\t\t) OR (\n\t\t\towner_type = 'clarification' AND content_kind IN ('question', 'public_question_summary', 'answer')\n\t\t\tAND render_source_kind = 'contest_clarification'\n\t\t\tAND title IS NULL\n\t\t\tAND octet_length(markdown) BETWEEN 1 AND CASE content_kind\n\t\t\t\tWHEN 'question' THEN 16384\n\t\t\t\tWHEN 'public_question_summary' THEN 16384\n\t\t\t\tELSE 32768 END\n\t\t)",
+	}
+	ContestProblemsTable.ForeignKeys[0].RefTable = ContestsTable
+	ContestProblemsTable.ForeignKeys[1].RefTable = ProblemsTable
+	ContestProblemsTable.Annotation = &entsql.Annotation{}
+	ContestProblemsTable.Annotation.Checks = map[string]string{
+		"contest_problem_alias":          "alias ~ '^[A-Z][A-Z0-9]{0,15}$'",
+		"contest_problem_json_bounds":    "jsonb_typeof(penalty_policy) = 'object' AND octet_length(penalty_policy::text) <= 4096 AND (snapshot_checksum IS NULL OR (jsonb_typeof(checker_config) = 'object' AND octet_length(checker_config::text) <= 4096 AND jsonb_typeof(allowed_runtime_keys) = 'array' AND jsonb_array_length(allowed_runtime_keys) BETWEEN 1 AND 32 AND jsonb_typeof(problem_snapshot) = 'object' AND octet_length(problem_snapshot::text) <= 524288))",
+		"contest_problem_snapshot_state": "(\n\t\t\t\tproblem_version_id IS NULL AND testset_revision_id IS NULL AND problem_snapshot IS NULL\n\t\t\t\tAND checker_key IS NULL AND checker_version IS NULL AND checker_config IS NULL\n\t\t\t\tAND allowed_runtime_keys IS NULL AND snapshot_checksum IS NULL\n\t\t\t) OR (\n\t\t\t\tproblem_version_id IS NOT NULL AND testset_revision_id IS NOT NULL AND problem_snapshot IS NOT NULL\n\t\t\t\tAND checker_key IS NOT NULL AND checker_key <> '' AND checker_version IS NOT NULL AND checker_version <> ''\n\t\t\t\tAND checker_config IS NOT NULL AND allowed_runtime_keys IS NOT NULL\n\t\t\t\tAND octet_length(snapshot_checksum) = 32\n\t\t\t\tAND snapshot_checksum <> decode(repeat('00', 32), 'hex')\n\t\t\t)",
+	}
+	ContestProblemResultsTable.ForeignKeys[0].RefTable = ContestsTable
+	ContestProblemResultsTable.ForeignKeys[1].RefTable = ContestProblemsTable
+	ContestProblemResultsTable.ForeignKeys[2].RefTable = UsersTable
+	ContestProblemResultsTable.Annotation = &entsql.Annotation{}
+	ContestProblemResultsTable.Annotation.Checks = map[string]string{
+		"contest_problem_result_acceptance":       "(score = 0 AND accepted_elapsed_ms IS NULL) OR (score > 0 AND accepted_elapsed_ms IS NOT NULL)",
+		"contest_problem_result_nonnegative":      "score >= 0 AND wrong_attempts_before_accept >= 0 AND (accepted_elapsed_ms IS NULL OR accepted_elapsed_ms >= 0)",
+		"contest_problem_result_nonzero_ids":      "contest_id <> '00000000-0000-0000-0000-000000000000'::uuid AND user_id <> '00000000-0000-0000-0000-000000000000'::uuid AND contest_problem_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"contest_problem_result_positive_version": "version >= 1",
+	}
+	ContestRatingResultsTable.ForeignKeys[0].RefTable = ContestRatingRunsTable
+	ContestRatingResultsTable.ForeignKeys[1].RefTable = UsersTable
+	ContestRatingResultsTable.Annotation = &entsql.Annotation{}
+	ContestRatingResultsTable.Annotation.Checks = map[string]string{
+		"contest_rating_result_math":        "new_rating = GREATEST(0, prior_rating + delta)",
+		"contest_rating_result_nonzero_ids": "rating_run_id <> '00000000-0000-0000-0000-000000000000'::uuid AND user_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+	}
+	ContestRatingRunsTable.ForeignKeys[0].RefTable = ContestsTable
+	ContestRatingRunsTable.ForeignKeys[1].RefTable = RatingSequenceSlotsTable
+	ContestRatingRunsTable.Annotation = &entsql.Annotation{}
+	ContestRatingRunsTable.Annotation.Checks = map[string]string{
+		"contest_rating_run_applied_shape":   "(status IN ('applied', 'skipped') AND applied_at IS NOT NULL AND failure_code IS NULL) OR (status NOT IN ('applied', 'skipped') AND applied_at IS NULL)",
+		"contest_rating_run_checksum":        "octet_length(input_checksum) = 32",
+		"contest_rating_run_failed_shape":    "(status = 'failed' AND failure_code IS NOT NULL) OR (status <> 'failed' AND failure_code IS NULL)",
+		"contest_rating_run_nonzero_contest": "contest_id <> '00000000-0000-0000-0000-000000000000'::uuid AND rating_sequence_slot_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"contest_rating_run_skip_shape":      "(status = 'skipped' AND skip_code IS NOT NULL AND reason IS NOT NULL AND applied_at IS NOT NULL) OR (status <> 'skipped' AND skip_code IS NULL)",
+	}
 	ContestRegistrationsTable.ForeignKeys[0].RefTable = ContestsTable
-	ContestRegistrationsTable.ForeignKeys[1].RefTable = UsersTable
+	ContestRegistrationsTable.ForeignKeys[1].RefTable = StatusTable
+	ContestRegistrationsTable.ForeignKeys[2].RefTable = UsersTable
+	ContestRegistrationsTable.Annotation = &entsql.Annotation{}
+	ContestRegistrationsTable.Annotation.Checks = map[string]string{
+		"contest_registration_positive_version":              "version >= 1",
+		"contest_registration_reason_bound":                  "reason IS NULL OR octet_length(reason) BETWEEN 1 AND 1024",
+		"contest_registration_state_complete":                "(\n\t\t\tstatus_id = 60 AND registered_at IS NOT NULL AND withdrawn_at IS NULL AND banned_at IS NULL\n\t\t\t) OR (\n\t\t\tstatus_id = 61 AND registered_at IS NOT NULL AND withdrawn_at IS NOT NULL AND banned_at IS NULL\n\t\t\t) OR (\n\t\t\tstatus_id = 62 AND banned_at IS NOT NULL\n\t\t)",
+		"contest_registration_status_closed":                 "status_id IN (60, 61, 62)",
+		"contest_registration_submission_count":              "official_submission_count >= 0",
+		"contest_registration_withdrawal_has_no_submissions": "status_id <> 61 OR official_submission_count = 0",
+	}
 	ContestStandingsTable.ForeignKeys[0].RefTable = ContestsTable
 	ContestStandingsTable.ForeignKeys[1].RefTable = UsersTable
+	ContestStandingsTable.Annotation = &entsql.Annotation{}
+	ContestStandingsTable.Annotation.Checks = map[string]string{
+		"contest_standing_nonnegative":      "score >= 0 AND penalty_seconds >= 0 AND (last_accepted_elapsed_ms IS NULL OR last_accepted_elapsed_ms >= 0)",
+		"contest_standing_nonzero_ids":      "contest_id <> '00000000-0000-0000-0000-000000000000'::uuid AND user_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"contest_standing_positive_version": "version >= 1",
+	}
+	ContestUserRatingsTable.ForeignKeys[0].RefTable = RatingProjectionGenerationsTable
+	ContestUserRatingsTable.ForeignKeys[1].RefTable = UsersTable
+	ContestUserRatingsTable.Annotation = &entsql.Annotation{
+		Check: "projection_generation_id <> '00000000-0000-0000-0000-000000000000'::uuid AND user_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+	}
 	CredentialsTable.ForeignKeys[0].RefTable = UsersTable
+	CultivationCatalogRevisionsTable.Annotation = &entsql.Annotation{}
+	CultivationCatalogRevisionsTable.Annotation.Checks = map[string]string{
+		"cultivation_catalog_algorithm_bound": "octet_length(algorithm_version) BETWEEN 1 AND 64",
+		"cultivation_catalog_checksum_shape":  "octet_length(catalog_checksum) = 32 AND catalog_checksum <> decode(repeat('00', 32), 'hex')",
+		"cultivation_catalog_pool_shape":      "jsonb_typeof(root_pool) = 'array' AND jsonb_array_length(root_pool) >= 1 AND jsonb_typeof(talent_pool) = 'array' AND jsonb_array_length(talent_pool) >= 6",
+	}
+	DifficultiesTable.Annotation = &entsql.Annotation{}
+	DifficultiesTable.Annotation.Checks = map[string]string{
+		"difficulty_exp_reward_bound": "exp_reward BETWEEN 0 AND 1000000000",
+		"difficulty_positive_version": "version >= 1",
+	}
+	ElementsTable.Annotation = &entsql.Annotation{}
+	ElementsTable.Annotation.Checks = map[string]string{
+		"element_positive_version": "version >= 1",
+	}
 	FederatedIdentitiesTable.ForeignKeys[0].RefTable = UsersTable
+	I18nTranslationsTable.Annotation = &entsql.Annotation{
+		Table: "i18n_translations",
+	}
+	I18nTranslationsTable.Annotation.Checks = map[string]string{
+		"i18n_translation_form": "form IN ('zero', 'one', 'two', 'few', 'many', 'other')",
+	}
+	JudgeWorkerCapabilitiesTable.ForeignKeys[0].RefTable = JudgeWorkerInstancesTable
+	JudgeWorkerCapabilitiesTable.Annotation = &entsql.Annotation{}
+	JudgeWorkerCapabilitiesTable.Annotation.Checks = map[string]string{
+		"judge_worker_capability_identifiers":      "run_execution_protocol ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND runtime_key ~ '^[a-z0-9][a-z0-9._-]{0,63}$'\n\t\t\t\tAND runtime_profile_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND compiler_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND runtime_bootstrap_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND compile_command_id ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND run_command_id ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND manifest_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND supervisor_protocol ~ '^[a-z0-9][a-z0-9._-]{0,127}$'\n\t\t\t\tAND checker_key ~ '^[a-z0-9][a-z0-9._-]{0,63}$'\n\t\t\t\tAND checker_version ~ '^[a-z0-9][a-z0-9._-]{0,63}$'",
+		"judge_worker_capability_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid AND worker_instance_id <> '00000000-0000-0000-0000-000000000000'::uuid AND boot_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"judge_worker_capability_pinned_digests":   "image_digest ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND manifest_checksum ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND capability_profile_hash ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND smoke_checksum ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND checker_implementation_checksum ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND golden_checksum ~ '^sha256:[0-9a-f]{64}$'",
+	}
+	JudgeWorkerInstancesTable.Annotation = &entsql.Annotation{}
+	JudgeWorkerInstancesTable.Annotation.Checks = map[string]string{
+		"judge_worker_instance_capacity_bound":   "total_capacity >= 1 AND free_capacity BETWEEN 0 AND total_capacity",
+		"judge_worker_instance_heartbeat_order":  "heartbeat_at >= boot_started_at",
+		"judge_worker_instance_key_shape":        "worker_key ~ '^[a-z0-9][a-z0-9._-]{0,127}$'",
+		"judge_worker_instance_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid AND boot_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+	}
 	MaterialsTable.ForeignKeys[0].RefTable = DifficultiesTable
-	MaterialsTable.ForeignKeys[1].RefTable = MaterialCategoriesTable
+	MaterialsTable.ForeignKeys[1].RefTable = StatusTable
 	MaterialsTable.ForeignKeys[2].RefTable = UsersTable
-	PermissionsTable.ForeignKeys[0].RefTable = ResourcesTable
-	PermissionsTable.ForeignKeys[1].RefTable = RolesTable
-	ProblemsTable.ForeignKeys[0].RefTable = ContestsTable
-	ProblemsTable.ForeignKeys[1].RefTable = DifficultiesTable
+	MaterialsTable.Annotation = &entsql.Annotation{}
+	MaterialsTable.Annotation.Checks = map[string]string{
+		"material_content_complete":      "octet_length(title) > 0 AND octet_length(description) > 0 AND octet_length(content) > 0 AND estimated_read_minutes > 0",
+		"material_nonzero_identity":      "id <> '00000000-0000-0000-0000-000000000000'::uuid AND author_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"material_positive_version":      "version >= 1",
+		"material_source_checksum_shape": "octet_length(source_checksum) = 32",
+		"material_status_closed":         "status_id IN (1, 2)",
+	}
+	MaterialStatsTable.ForeignKeys[0].RefTable = MaterialsTable
+	MaterialStatsTable.Annotation = &entsql.Annotation{}
+	MaterialStatsTable.Annotation.Checks = map[string]string{
+		"material_stats_identity":   "id <> '00000000-0000-0000-0000-000000000000'::uuid AND material_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"material_stats_view_count": "view_count >= 0",
+	}
+	MaterialVersionsTable.ForeignKeys[0].RefTable = MaterialsTable
+	MaterialVersionsTable.ForeignKeys[1].RefTable = UsersTable
+	MaterialVersionsTable.Annotation = &entsql.Annotation{}
+	MaterialVersionsTable.Annotation.Checks = map[string]string{
+		"material_version_checksum_shape": "octet_length(snapshot_checksum) = 32 AND octet_length(source_checksum) = 32",
+		"material_version_identity":       "id <> '00000000-0000-0000-0000-000000000000'::uuid AND material_id <> '00000000-0000-0000-0000-000000000000'::uuid AND created_by <> '00000000-0000-0000-0000-000000000000'::uuid AND render_source_id <> '00000000-0000-0000-0000-000000000000'::uuid AND render_artifact_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"material_version_positive":       "version >= 1",
+	}
+	NotificationsTable.ForeignKeys[0].RefTable = UsersTable
+	NotificationsTable.Annotation = &entsql.Annotation{}
+	NotificationsTable.Annotation.Checks = map[string]string{
+		"notification_params_bound":     "params IS NULL OR octet_length(params::text) <= 16384",
+		"notification_positive_version": "version >= 1",
+	}
+	NotificationCampaignsTable.ForeignKeys[0].RefTable = UsersTable
+	NotificationCampaignsTable.Annotation = &entsql.Annotation{}
+	NotificationCampaignsTable.Annotation.Checks = map[string]string{
+		"notification_campaign_status_range": "status BETWEEN 0 AND 3",
+	}
+	NotificationCampaignInteractionsTable.ForeignKeys[0].RefTable = NotificationCampaignsTable
+	NotificationCampaignInteractionsTable.ForeignKeys[1].RefTable = UsersTable
+	NotificationCampaignInteractionsTable.Annotation = &entsql.Annotation{}
+	NotificationCampaignInteractionsTable.Annotation.Checks = map[string]string{
+		"notification_campaign_interaction_type": "type IN (0, 1)",
+	}
+	NotificationCampaignStatsTable.Annotation = &entsql.Annotation{}
+	NotificationCampaignStatsTable.Annotation.Checks = map[string]string{
+		"notification_campaign_stats_nonnegative": "viewer_count >= 0 AND clicker_count >= 0",
+	}
+	NotificationCampaignVersionsTable.ForeignKeys[0].RefTable = NotificationCampaignsTable
+	NotificationCampaignVersionsTable.ForeignKeys[1].RefTable = UsersTable
+	NotificationCampaignVersionsTable.Annotation = &entsql.Annotation{}
+	NotificationCampaignVersionsTable.Annotation.Checks = map[string]string{
+		"notification_campaign_version_audience_shape": "(\n\t\t\t\taudience_kind = 0 AND experiment_id IS NULL AND cohort IS NULL AND cohort_percent IS NULL\n\t\t\t) OR (\n\t\t\t\taudience_kind = 1 AND experiment_id IS NOT NULL AND cohort IN (0, 1)\n\t\t\t\tAND cohort_percent BETWEEN 1 AND 99\n\t\t\t)",
+		"notification_campaign_version_body_bound":     "octet_length(body_markdown) BETWEEN 1 AND 65536",
+		"notification_campaign_version_checksum_size":  "octet_length(normalized_source_checksum) = 32",
+		"notification_campaign_version_source_kind":    "render_source_kind = 'notification_campaign_body'",
+	}
+	NotificationInboxStatesTable.Annotation = &entsql.Annotation{}
+	NotificationInboxStatesTable.Annotation.Checks = map[string]string{
+		"notification_inbox_state_nonnegative": "version >= 0 AND unread_count >= 0",
+	}
+	NotificationPreferencesTable.ForeignKeys[0].RefTable = UsersTable
+	NotificationPreferencesTable.Annotation = &entsql.Annotation{}
+	NotificationPreferencesTable.Annotation.Checks = map[string]string{
+		"notification_preference_positive_version":    "version >= 1",
+		"notification_preference_required_categories": "category NOT IN ('security', 'authorization', 'operation') OR in_app",
+	}
+	OauthFlowsTable.ForeignKeys[0].RefTable = AuthSessionsTable
+	OauthFlowsTable.ForeignKeys[1].RefTable = UsersTable
+	OauthFlowsTable.Annotation = &entsql.Annotation{
+		Table: "oauth_flows",
+	}
+	OauthFlowsTable.Annotation.Checks = map[string]string{
+		"oauth_flow_completion_shape": "(completion_ticket_id IS NULL AND ticket_hash IS NULL AND provider_subject IS NULL AND provider_profile_ciphertext IS NULL AND bound_user_id IS NULL AND completion_expires_at IS NULL AND completion_consumed_at IS NULL) OR (completion_ticket_id IS NOT NULL AND ticket_hash IS NOT NULL AND octet_length(ticket_hash) = 32 AND provider_subject IS NOT NULL AND length(provider_subject) > 0 AND provider_profile_ciphertext IS NOT NULL AND octet_length(provider_profile_ciphertext) > 1 AND completion_expires_at IS NOT NULL AND consumed_at IS NOT NULL AND status = 'consumed' AND completion_expires_at > consumed_at AND ((purpose = 'login' AND bound_user_id IS NULL) OR (purpose = 'link' AND bound_user_id IS NOT NULL)) AND (completion_consumed_at IS NULL OR (completion_consumed_at >= consumed_at AND completion_expires_at > completion_consumed_at)))",
+		"oauth_flow_purpose_binding":  "(purpose = 'login' AND pre_session_id IS NOT NULL AND session_id IS NULL) OR (purpose = 'link' AND session_id IS NOT NULL)",
+		"oauth_flow_purpose_closed":   "purpose IN ('login', 'link')",
+		"oauth_flow_status_closed":    "status IN ('pending', 'consumed', 'expired')",
+	}
+	OnboardingTraitOffersTable.ForeignKeys[0].RefTable = CultivationCatalogRevisionsTable
+	OnboardingTraitOffersTable.ForeignKeys[1].RefTable = UsersTable
+	OnboardingTraitOffersTable.Annotation = &entsql.Annotation{}
+	OnboardingTraitOffersTable.Annotation.Checks = map[string]string{
+		"onboarding_trait_offer_checksum_shape":        "octet_length(offer_checksum) = 32 AND offer_checksum <> decode(repeat('00', 32), 'hex')",
+		"onboarding_trait_offer_consumption_shape":     "(status = 'consumed' AND consumed_at IS NOT NULL) OR (status <> 'consumed' AND consumed_at IS NULL)",
+		"onboarding_trait_offer_nonzero_identity":      "id <> '00000000-0000-0000-0000-000000000000'::uuid AND user_id <> '00000000-0000-0000-0000-000000000000'::uuid AND idempotency_key <> '00000000-0000-0000-0000-000000000000'::uuid AND root_bone_trait_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"onboarding_trait_offer_talent_snapshot_shape": "jsonb_typeof(talent_snapshot) = 'array' AND jsonb_array_length(talent_snapshot) = 6",
+		"onboarding_trait_offer_time_shape":            "expires_at > issued_at",
+	}
+	OperationsTable.Annotation = &entsql.Annotation{}
+	OperationsTable.Annotation.Checks = map[string]string{
+		"operation_cancelled_state":   "status <> 'cancelled' OR (lease_owner IS NULL AND requested_action = 'none' AND finished_at IS NOT NULL)",
+		"operation_completed_state":   "status <> 'completed' OR (processed_count = total_count AND lease_owner IS NULL AND requested_action = 'none' AND finished_at IS NOT NULL AND last_error_code IS NULL)",
+		"operation_failed_state":      "status <> 'failed' OR (lease_owner IS NULL AND requested_action = 'none' AND finished_at IS NOT NULL AND last_error_code IS NOT NULL)",
+		"operation_lease_complete":    "(lease_owner IS NULL AND lease_token IS NULL AND leased_until IS NULL) OR (lease_owner IS NOT NULL AND lease_token IS NOT NULL AND leased_until IS NOT NULL)",
+		"operation_lease_state":       "(lease_owner IS NULL) OR status = 'running'",
+		"operation_nonterminal_state": "status IN ('completed', 'failed', 'cancelled') OR finished_at IS NULL",
+		"operation_paused_state":      "status <> 'paused' OR (lease_owner IS NULL AND requested_action = 'none' AND finished_at IS NULL)",
+		"operation_pending_state":     "status <> 'pending' OR (processed_count = 0 AND lease_owner IS NULL AND started_at IS NULL AND finished_at IS NULL)",
+		"operation_progress_exact":    "processed_count = succeeded_count + failed_count AND processed_count <= total_count",
+		"operation_request_hash_size": "octet_length(request_hash) = 32",
+		"operation_schedule_floor":    "not_before IS NULL OR available_at >= not_before",
+	}
+	OperationBatchesTable.ForeignKeys[0].RefTable = OperationsTable
+	OperationBatchesTable.Annotation = &entsql.Annotation{}
+	OperationBatchesTable.Annotation.Checks = map[string]string{
+		"operation_batch_progress_exact": "processed_count = succeeded_count + failed_count",
+		"operation_batch_time_order":     "completed_at >= started_at",
+	}
+	OrganizationsTable.ForeignKeys[0].RefTable = OrganizationsTable
+	OrganizationsTable.Annotation = &entsql.Annotation{}
+	OrganizationsTable.Annotation.Checks = map[string]string{
+		"organization_name_nonempty":       "length(btrim(name)) > 0",
+		"organization_parent_matches_type": "(type = 'tenant' AND parent_tenant_id IS NULL) OR (type = 'team' AND parent_tenant_id IS NOT NULL)",
+		"organization_rename_not_future":   "name_changed_at IS NULL OR name_changed_at <= CURRENT_TIMESTAMP",
+		"organization_slug_nonempty":       "length(btrim(slug)) > 0",
+		"organization_type_closed":         "type IN ('tenant', 'team')",
+	}
+	OrganizationInvitationsTable.ForeignKeys[0].RefTable = OrganizationsTable
+	OrganizationInvitationsTable.ForeignKeys[1].RefTable = UsersTable
+	OrganizationInvitationsTable.ForeignKeys[2].RefTable = UsersTable
+	OrganizationInvitationsTable.Annotation = &entsql.Annotation{
+		Check: "status IN ('pending', 'accepted', 'declined', 'revoked', 'expired')",
+	}
+	OrganizationMembershipsTable.ForeignKeys[0].RefTable = OrganizationsTable
+	OrganizationMembershipsTable.ForeignKeys[1].RefTable = UsersTable
+	OrganizationMembershipsTable.Annotation = &entsql.Annotation{}
+	OrganizationMembershipsTable.Annotation.Checks = map[string]string{
+		"organization_membership_lifecycle":     "(status = 'left' AND left_at IS NOT NULL) OR (status <> 'left' AND left_at IS NULL)",
+		"organization_membership_status_closed": "status IN ('active', 'suspended', 'left')",
+	}
+	OutboxEventsTable.ForeignKeys[0].RefTable = OrganizationsTable
+	OutboxEventsTable.Annotation = &entsql.Annotation{}
+	OutboxEventsTable.Annotation.Checks = map[string]string{
+		"outbox_lease_fields_complete":   "(\n\t\t\t\t(lease_owner IS NULL AND lease_token IS NULL AND leased_until IS NULL) OR\n\t\t\t\t(lease_owner IS NOT NULL AND lease_token IS NOT NULL AND leased_until IS NOT NULL)\n\t\t\t)",
+		"outbox_payload_retention_shape": "(\n\t\t\t\t(event_type IN ('identity.security_email.password_reset.v1', 'identity.security_email.recovery_contact_verification.v1') AND\n\t\t\t\t payload_expires_at IS NOT NULL AND (\n\t\t\t\t\t(payload IS NOT NULL AND payload_erased_at IS NULL AND state IN ('pending', 'leased')) OR\n\t\t\t\t\t(payload IS NULL AND payload_erased_at IS NOT NULL AND state IN ('published', 'dead', 'cancelled'))\n\t\t\t\t)) OR (\n\t\t\t\t event_type NOT IN ('identity.security_email.password_reset.v1', 'identity.security_email.recovery_contact_verification.v1') AND\n\t\t\t\t payload IS NOT NULL AND payload_expires_at IS NULL AND payload_erased_at IS NULL AND cancelled_at IS NULL\n\t\t\t\t)\n\t\t\t)",
+		"outbox_state_timestamps":        "(\n\t\t\t\t(state = 'pending' AND lease_owner IS NULL AND published_at IS NULL AND dead_at IS NULL AND cancelled_at IS NULL) OR\n\t\t\t\t(state = 'leased' AND lease_owner IS NOT NULL AND published_at IS NULL AND dead_at IS NULL AND cancelled_at IS NULL) OR\n\t\t\t\t(state = 'published' AND lease_owner IS NULL AND published_at IS NOT NULL AND dead_at IS NULL AND cancelled_at IS NULL) OR\n\t\t\t\t(state = 'dead' AND lease_owner IS NULL AND published_at IS NULL AND dead_at IS NOT NULL AND cancelled_at IS NULL) OR\n\t\t\t\t(state = 'cancelled' AND lease_owner IS NULL AND published_at IS NULL AND dead_at IS NULL AND cancelled_at IS NOT NULL)\n\t\t\t)",
+	}
+	ProblemsTable.ForeignKeys[0].RefTable = DifficultiesTable
+	ProblemsTable.ForeignKeys[1].RefTable = StatusTable
 	ProblemsTable.ForeignKeys[2].RefTable = UsersTable
+	ProblemsTable.Annotation = &entsql.Annotation{}
+	ProblemsTable.Annotation.Checks = map[string]string{
+		"problem_positive_version":           "version >= 1",
+		"problem_published_content_complete": "status_id <> 1 OR (test_package_sha256 IS NOT NULL AND test_count > 0 AND render_artifact_id IS NOT NULL)",
+		"problem_status_closed":              "status_id IN (1, 2)",
+		"problem_test_package_identity":      "(test_package_sha256 IS NULL AND test_count = 0) OR (octet_length(test_package_sha256) = 32 AND test_count > 0)",
+	}
+	ProblemStatsTable.ForeignKeys[0].RefTable = ProblemsTable
+	ProblemStatsTable.Annotation = &entsql.Annotation{}
+	ProblemStatsTable.Annotation.Checks = map[string]string{
+		"problem_stats_nonnegative_counts": "submission_count >= 0 AND accepted_count >= 0 AND accepted_count <= submission_count",
+	}
+	ProblemVersionsTable.ForeignKeys[0].RefTable = ProblemsTable
+	ProgressionLedgerEntriesTable.ForeignKeys[0].RefTable = ProgressionLedgerEntriesTable
+	ProgressionLedgerEntriesTable.ForeignKeys[1].RefTable = RewardRuleRevisionsTable
+	ProgressionLedgerEntriesTable.Annotation = &entsql.Annotation{}
+	ProgressionLedgerEntriesTable.Annotation.Checks = map[string]string{
+		"progression_ledger_balance":          "balance_before <= 9007199254740991\n\t\t\t\tAND balance_after <= 9007199254740991\n\t\t\t\tAND balance_after - balance_before = total_exp_delta",
+		"progression_ledger_json_shape":       "\n\t\t\t\tjsonb_typeof(element_deltas) = 'array'\n\t\t\t\tAND jsonb_typeof(difficulty_deltas) = 'array'\n\t\t\t\tAND jsonb_typeof(tag_deltas) = 'array'\n\t\t\t\tAND jsonb_typeof(provenance) = 'object'\n\t\t\t\tAND octet_length(element_deltas::text) <= 65536\n\t\t\t\tAND octet_length(difficulty_deltas::text) <= 65536\n\t\t\t\tAND octet_length(tag_deltas::text) <= 65536\n\t\t\t\tAND octet_length(provenance::text) <= 65536",
+		"progression_ledger_kind_shape":       "(\n\t\t\t\tkind IN ('grant', 'legacy_reconstructed')\n\t\t\t\tAND reversed_entry_id IS NULL\n\t\t\t\tAND total_exp_delta > 0\n\t\t\t) OR (\n\t\t\t\tkind = 'reversal'\n\t\t\t\tAND reversed_entry_id IS NOT NULL\n\t\t\t\tAND total_exp_delta < 0\n\t\t\t) OR (\n\t\t\t\tkind = 'manual_adjustment'\n\t\t\t\tAND reversed_entry_id IS NULL\n\t\t\t\tAND total_exp_delta <> 0\n\t\t\t) OR (\n\t\t\t\tkind = 'manual_reversal'\n\t\t\t\tAND reversed_entry_id IS NOT NULL\n\t\t\t\tAND total_exp_delta <> 0\n\t\t\t)",
+		"progression_ledger_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND user_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND source_aggregate_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND source_event_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND (reversed_entry_id IS NULL OR (\n\t\t\t\t\treversed_entry_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\t\tAND reversed_entry_id <> id\n\t\t\t\t))",
+		"progression_ledger_rule_shape":       "(\n\t\t\t\tkind IN ('grant', 'reversal')\n\t\t\t\tAND reward_rule_revision_id IS NOT NULL\n\t\t\t) OR (\n\t\t\t\tkind NOT IN ('grant', 'reversal')\n\t\t\t\tAND reward_rule_revision_id IS NULL\n\t\t\t)",
+		"progression_ledger_source_checksum":  "octet_length(source_checksum) = 32\n\t\t\t\tAND source_checksum <> decode(repeat('00', 32), 'hex')",
+	}
+	RankingEntriesTable.ForeignKeys[0].RefTable = UsersTable
+	RankingEntriesTable.Annotation = &entsql.Annotation{}
+	RankingEntriesTable.Annotation.Checks = map[string]string{
+		"ranking_entry_board_range":       "board BETWEEN 1 AND 7",
+		"ranking_entry_position_range":    "position BETWEEN 1 AND 10",
+		"ranking_entry_score_nonnegative": "score >= 0",
+	}
 	RatingHistoriesTable.ForeignKeys[0].RefTable = ContestsTable
-	RatingHistoriesTable.ForeignKeys[1].RefTable = UsersTable
+	RatingHistoriesTable.ForeignKeys[1].RefTable = ContestRatingRunsTable
+	RatingHistoriesTable.ForeignKeys[2].RefTable = UsersTable
+	RatingProjectionGenerationsTable.Annotation = &entsql.Annotation{}
+	RatingProjectionGenerationsTable.Annotation.Checks = map[string]string{
+		"rating_projection_checksum": "checksum IS NULL OR octet_length(checksum) = 32",
+		"rating_projection_verified": "(status = 'building' AND checksum IS NULL AND verified_at IS NULL AND activated_at IS NULL) OR (status = 'verified' AND checksum IS NOT NULL AND verified_at IS NOT NULL AND activated_at IS NULL) OR (status IN ('active', 'retired') AND checksum IS NOT NULL AND verified_at IS NOT NULL AND activated_at IS NOT NULL)",
+	}
+	RatingRunChainsTable.Annotation = &entsql.Annotation{}
+	RatingRunChainsTable.Annotation.Checks = map[string]string{
+		"rating_chain_checksum": "checksum IS NULL OR octet_length(checksum) = 32",
+		"rating_chain_verified": "(status = 'building' AND checksum IS NULL AND verified_at IS NULL AND activated_at IS NULL) OR (status = 'verified' AND checksum IS NOT NULL AND verified_at IS NOT NULL AND activated_at IS NULL) OR (status IN ('active', 'retired') AND checksum IS NOT NULL AND verified_at IS NOT NULL AND activated_at IS NOT NULL)",
+	}
+	RatingRunChainEntriesTable.ForeignKeys[0].RefTable = ContestRatingRunsTable
+	RatingRunChainEntriesTable.ForeignKeys[1].RefTable = RatingRunChainsTable
+	RatingRunChainEntriesTable.Annotation = &entsql.Annotation{
+		Check: "chain_id <> '00000000-0000-0000-0000-000000000000'::uuid AND rating_run_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+	}
+	RatingSequenceSlotsTable.ForeignKeys[0].RefTable = ContestsTable
+	RatingSequenceSlotsTable.ForeignKeys[1].RefTable = OrganizationsTable
+	RatingSequenceSlotsTable.Annotation = &entsql.Annotation{
+		Check: "contest_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+	}
+	RatingStatesTable.ForeignKeys[0].RefTable = RatingProjectionGenerationsTable
+	RatingStatesTable.ForeignKeys[1].RefTable = RatingRunChainsTable
+	RatingStatesTable.Annotation = &entsql.Annotation{}
+	RatingStatesTable.Annotation.Checks = map[string]string{
+		"rating_state_pointers":  "active_projection_generation_id <> '00000000-0000-0000-0000-000000000000'::uuid AND active_run_chain_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"rating_state_sequence":  "next_sequence > applied_sequence",
+		"rating_state_singleton": "id = 'global'",
+	}
+	RealtimeEventsTable.Annotation = &entsql.Annotation{}
+	RealtimeEventsTable.Annotation.Checks = map[string]string{
+		"realtime_event_hash_length":       "octet_length(evidence_hash) = 32",
+		"realtime_event_sequence_positive": "sequence > 0",
+	}
+	RewardRuleRevisionsTable.Annotation = &entsql.Annotation{}
+	RewardRuleRevisionsTable.Annotation.Checks = map[string]string{
+		"reward_rule_revision_checksum":      "octet_length(checksum) = 32\n\t\t\t\tAND checksum <> decode(repeat('00', 32), 'hex')\n\t\t\t\tAND octet_length(request_checksum) = 32\n\t\t\t\tAND request_checksum <> decode(repeat('00', 32), 'hex')",
+		"reward_rule_revision_configuration": "jsonb_typeof(configuration) = 'object'\n\t\t\t\tAND octet_length(configuration::text) <= 16384",
+		"reward_rule_revision_identity":      "id <> '00000000-0000-0000-0000-000000000000'::uuid",
+	}
+	RolesTable.Annotation = &entsql.Annotation{}
+	RolesTable.Annotation.Checks = map[string]string{
+		"role_status_closed": "status IN ('active', 'archived')",
+		"role_type_closed":   "type IN (1, 2, 3)",
+	}
+	RuntimeProfilesTable.Annotation = &entsql.Annotation{}
+	RuntimeProfilesTable.Annotation.Checks = map[string]string{
+		"runtime_profile_artifact_manifest_bound":     "jsonb_typeof(artifact_manifest) = 'array' AND jsonb_array_length(artifact_manifest) > 0 AND octet_length(artifact_manifest::text) <= 32768",
+		"runtime_profile_command_ids_closed_shape":    "compile_command_id ~ '^[a-z0-9][a-z0-9._-]*$'\n\t\t\t\tAND run_command_id ~ '^[a-z0-9][a-z0-9._-]*$'",
+		"runtime_profile_key_closed_shape":            "octet_length(runtime_key) BETWEEN 1 AND 64 AND runtime_key ~ '^[a-z0-9][a-z0-9._-]*$'",
+		"runtime_profile_pinned_digests":              "sandbox_image_digest ~ '^sha256:[0-9a-f]{64}$'\n\t\t\t\tAND manifest_checksum ~ '^sha256:[0-9a-f]{64}$'",
+		"runtime_profile_version_closed_shape":        "profile_version ~ '^[a-z0-9][a-z0-9._-]*$'\n\t\t\t\tAND manifest_version ~ '^[a-z0-9][a-z0-9._-]*$'",
+		"runtime_profiles_default_compile_timeout_ms": "default_compile_timeout_ms BETWEEN 1 AND 60000",
+	}
+	SolveRewardCursorsTable.Annotation = &entsql.Annotation{}
+	SolveRewardCursorsTable.Annotation.Checks = map[string]string{
+		"solve_reward_cursor_active_entry":     "(\n\t\t\t\tcurrent_status = 'unsolved' AND active_ledger_entry_id IS NULL\n\t\t\t) OR (\n\t\t\t\tcurrent_status = 'solved' AND active_ledger_entry_id IS NOT NULL\n\t\t\t)",
+		"solve_reward_cursor_gap":              "(\n\t\t\t\treconciliation_state = 'ready'\n\t\t\t\tAND missing_from_version IS NULL\n\t\t\t\tAND missing_to_version IS NULL\n\t\t\t) OR (\n\t\t\t\treconciliation_state = 'blocked_gap'\n\t\t\t\tAND missing_from_version = last_applied_version + 1\n\t\t\t\tAND missing_to_version >= missing_from_version\n\t\t\t)",
+		"solve_reward_cursor_last_identity":    "(\n\t\t\t\tlast_applied_version = 0\n\t\t\t\tAND last_event_id IS NULL\n\t\t\t\tAND last_event_hash IS NULL\n\t\t\t) OR (\n\t\t\t\tlast_applied_version > 0\n\t\t\t\tAND last_event_id IS NOT NULL\n\t\t\t\tAND last_event_hash IS NOT NULL\n\t\t\t\tAND octet_length(last_event_hash) = 32\n\t\t\t\tAND last_event_hash <> decode(repeat('00', 32), 'hex')\n\t\t\t)",
+		"solve_reward_cursor_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND solve_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND user_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND problem_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+	}
+	MqInboxTable.Annotation = &entsql.Annotation{
+		Table: "mq_inbox",
+	}
 	SubmissionsTable.ForeignKeys[0].RefTable = ContestsTable
 	SubmissionsTable.ForeignKeys[1].RefTable = ProblemsTable
 	SubmissionsTable.ForeignKeys[2].RefTable = UsersTable
-	TestCasesTable.ForeignKeys[0].RefTable = ProblemsTable
+	SubmissionsTable.Annotation = &entsql.Annotation{}
+	SubmissionsTable.Annotation.Checks = map[string]string{
+		"submission_contest_snapshot_complete": "(\n\t\t\t\tcontest_id IS NULL AND contest_problem_id IS NULL\n\t\t\t\tAND contest_scoring_policy_version IS NULL\n\t\t\t\tAND contest_elapsed_ms IS NULL\n\t\t\t\tAND contest_submission_sequence IS NULL\n\t\t\t) OR (\n\t\t\t\tcontest_id IS NOT NULL AND contest_problem_id IS NOT NULL\n\t\t\t\tAND contest_scoring_policy_version >= 1\n\t\t\t\tAND contest_elapsed_ms >= 0\n\t\t\t\tAND contest_submission_sequence >= 1\n\t\t\t)",
+		"submission_idempotency_key_bound":     "octet_length(idempotency_key) BETWEEN 1 AND 128 AND idempotency_key ~ '^[ -~]+$'",
+		"submission_nonzero_durable_identity":  "id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND user_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND problem_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"submission_origin_cid_bound":          "octet_length(origin_cid) BETWEEN 1 AND 128",
+		"submission_positive_version":          "version >= 1",
+		"submission_request_hash":              "octet_length(request_hash) = 32\n\t\t\t\tAND request_hash <> decode(repeat('00', 32), 'hex')",
+		"submission_runtime_key_bound":         "octet_length(runtime_key) BETWEEN 1 AND 64 AND runtime_key ~ '^[a-z0-9][a-z0-9._-]*$'",
+		"submission_source_code_bytes":         "octet_length(source_code) BETWEEN 1 AND 262144",
+	}
+	SubmissionRunsTable.ForeignKeys[0].RefTable = ActivatedJudgeCapabilitiesTable
+	SubmissionRunsTable.ForeignKeys[1].RefTable = ProblemVersionsTable
+	SubmissionRunsTable.ForeignKeys[2].RefTable = RuntimeProfilesTable
+	SubmissionRunsTable.ForeignKeys[3].RefTable = StatusTable
+	SubmissionRunsTable.ForeignKeys[4].RefTable = SubmissionsTable
+	SubmissionRunsTable.Annotation = &entsql.Annotation{}
+	SubmissionRunsTable.Annotation.Checks = map[string]string{
+		"submission_run_diagnostic_bound":   "compile_diagnostic_summary IS NULL OR octet_length(compile_diagnostic_summary) BETWEEN 1 AND 16384",
+		"submission_run_execution_bounds":   "run_number >= 1 AND attempt_count BETWEEN 0 AND 100 AND lease_epoch >= 0 AND passed_count >= 0 AND max_attempts BETWEEN 1 AND 100",
+		"submission_run_execution_checksum": "octet_length(execution_checksum) = 32 AND execution_checksum <> decode(repeat('00', 32), 'hex')",
+		"submission_run_lease_identity":     "(\n\t\t\tlease_token_hash IS NULL AND lease_owner IS NULL AND worker_id IS NULL AND worker_boot_id IS NULL AND heartbeat_at IS NULL\n\t\t) OR (\n\t\t\tlease_token_hash IS NOT NULL AND octet_length(lease_token_hash) = 32 AND lease_owner IS NOT NULL AND worker_id IS NOT NULL AND worker_boot_id IS NOT NULL AND heartbeat_at IS NOT NULL\n\t\t)",
+		"submission_run_lifecycle":          "(\n\t\t\tstatus_id = 10 AND completed_at IS NULL AND lease_until IS NULL AND lease_owner IS NULL AND lease_token_hash IS NULL AND worker_id IS NULL AND worker_boot_id IS NULL AND passed_count = 0\n\t\t) OR (\n\t\t\tstatus_id = 11 AND started_at IS NOT NULL AND completed_at IS NULL AND lease_until IS NOT NULL AND lease_owner IS NOT NULL AND lease_token_hash IS NOT NULL AND worker_id IS NOT NULL AND worker_boot_id IS NOT NULL\n\t\t) OR (\n\t\t\tstatus_id BETWEEN 12 AND 20 AND completed_at IS NOT NULL AND lease_until IS NULL AND lease_owner IS NULL AND lease_token_hash IS NULL AND worker_id IS NULL AND worker_boot_id IS NULL\n\t\t\tAND (status_id = 21 OR started_at IS NOT NULL)\n\t\t) OR (\n\t\t\tstatus_id = 21 AND completed_at IS NOT NULL AND (\n\t\t\t\t(lease_until IS NULL AND lease_owner IS NULL AND lease_token_hash IS NULL AND worker_id IS NULL AND worker_boot_id IS NULL)\n\t\t\t\tOR (lease_until IS NOT NULL AND lease_owner IS NOT NULL AND lease_token_hash IS NOT NULL AND worker_id IS NOT NULL AND worker_boot_id IS NOT NULL)\n\t\t\t)\n\t\t)",
+		"submission_run_origin_cid":         "octet_length(origin_cid) BETWEEN 1 AND 128",
+		"submission_run_origin_traceparent": "origin_traceparent IS NULL OR (octet_length(origin_traceparent) = 55 AND origin_traceparent ~ '^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$')",
+		"submission_run_positive_identity":  "submission_id <> '00000000-0000-0000-0000-000000000000'::uuid AND problem_version_id <> '00000000-0000-0000-0000-000000000000'::uuid AND runtime_profile_id <> '00000000-0000-0000-0000-000000000000'::uuid AND activated_capability_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"submission_run_retry_schedule":     "retry_at IS NULL OR (status_id = 10 AND lease_until IS NULL)",
+	}
+	SubmissionTestResultsTable.ForeignKeys[0].RefTable = StatusTable
+	SubmissionTestResultsTable.ForeignKeys[1].RefTable = SubmissionRunsTable
+	SubmissionTestResultsTable.Annotation = &entsql.Annotation{}
+	SubmissionTestResultsTable.Annotation.Checks = map[string]string{
+		"submission_test_result_measurements": "test_number >= 1 AND time_ms >= 0 AND memory_kb >= 0 AND status_id BETWEEN 12 AND 19",
+		"submission_test_result_nonzero_run":  "run_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+	}
+	TagsTable.Annotation = &entsql.Annotation{}
+	TagsTable.Annotation.Checks = map[string]string{
+		"tag_positive_version": "version >= 1",
+	}
 	TraitsTable.ForeignKeys[0].RefTable = RaritiesTable
-	UsersTable.ForeignKeys[0].RefTable = RolesTable
+	TraitEffectRevisionsTable.ForeignKeys[0].RefTable = TraitsTable
+	TraitEffectRevisionsTable.Annotation = &entsql.Annotation{}
+	TraitEffectRevisionsTable.Annotation.Checks = map[string]string{
+		"trait_effect_revision_checksum_shape":   "octet_length(checksum) = 32\n\t\t\tAND checksum <> decode(repeat('00', 32), 'hex')",
+		"trait_effect_revision_document_shape":   "schema_version = 1\n\t\t\tAND jsonb_typeof(effect) = 'object'\n\t\t\tAND jsonb_typeof(target_element_ids) = 'array'\n\t\t\tAND octet_length(effect::text) <= 8192\n\t\t\tAND octet_length(target_element_ids::text) <= 8192",
+		"trait_effect_revision_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\tAND trait_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+	}
+	UsersTable.ForeignKeys[0].RefTable = StatusTable
+	UsersTable.Annotation = &entsql.Annotation{}
+	UsersTable.Annotation.Checks = map[string]string{
+		"user_status_closed": "status_id BETWEEN 30 AND 33",
+	}
 	UserAttributeValuesTable.ForeignKeys[0].RefTable = AttributeDefinitionsTable
 	UserAttributeValuesTable.ForeignKeys[1].RefTable = UsersTable
 	UserDifficultyStatsTable.ForeignKeys[0].RefTable = DifficultiesTable
 	UserDifficultyStatsTable.ForeignKeys[1].RefTable = UsersTable
 	UserElementExpsTable.ForeignKeys[0].RefTable = ElementsTable
 	UserElementExpsTable.ForeignKeys[1].RefTable = UsersTable
-	UserSolvedProblemsTable.ForeignKeys[0].RefTable = ProblemsTable
-	UserSolvedProblemsTable.ForeignKeys[1].RefTable = UsersTable
+	UserProblemSolvesTable.Annotation = &entsql.Annotation{}
+	UserProblemSolvesTable.Annotation.Checks = map[string]string{
+		"user_problem_solve_nonzero_identity":  "id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND user_id <> '00000000-0000-0000-0000-000000000000'::uuid\n\t\t\t\tAND problem_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+		"user_problem_solve_pointer_invariant": "(\n\t\t\t\tstatus = 'unsolved'\n\t\t\t\tAND active_submission_id IS NULL\n\t\t\t\tAND active_run_id IS NULL\n\t\t\t\tAND reward_grant_source_id IS NULL\n\t\t\t\tAND reward_provenance IS NULL\n\t\t\t\tAND solved_at IS NULL\n\t\t\t) OR (\n\t\t\t\tstatus = 'solved'\n\t\t\t\tAND active_submission_id IS NOT NULL\n\t\t\t\tAND active_run_id IS NOT NULL\n\t\t\t\tAND reward_grant_source_id IS NOT NULL\n\t\t\t\tAND reward_provenance IS NOT NULL\n\t\t\t\tAND solved_at IS NOT NULL\n\t\t\t)",
+		"user_problem_solve_version_bound":     "version >= 0 AND (status = 'unsolved' OR version >= 1)",
+	}
+	UserRecoveryContactsTable.ForeignKeys[0].RefTable = FederatedIdentitiesTable
+	UserRecoveryContactsTable.ForeignKeys[1].RefTable = UsersTable
+	UserRecoveryContactsTable.Annotation = &entsql.Annotation{}
+	UserRecoveryContactsTable.Annotation.Checks = map[string]string{
+		"recovery_contact_kind_closed":    "kind = 'email'",
+		"recovery_contact_oauth_source":   "(purpose = 'oauth_link' AND (source_federated_identity_id IS NOT NULL OR status = 'revoked')) OR (purpose <> 'oauth_link' AND source_federated_identity_id IS NULL)",
+		"recovery_contact_purpose_closed": "purpose IN ('registration', 'replacement', 'oauth_link')",
+		"recovery_contact_revoked_at":     "(status = 'revoked' AND revoked_at IS NOT NULL) OR status <> 'revoked'",
+		"recovery_contact_status_closed":  "status IN ('pending', 'verified', 'revoked')",
+		"recovery_contact_verified_at":    "(status = 'verified' AND verified_at IS NOT NULL) OR status <> 'verified'",
+	}
 	UserStatsTable.ForeignKeys[0].RefTable = UsersTable
 	UserTagStatsTable.ForeignKeys[0].RefTable = TagsTable
 	UserTagStatsTable.ForeignKeys[1].RefTable = UsersTable

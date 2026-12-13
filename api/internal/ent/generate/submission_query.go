@@ -4,6 +4,7 @@ package generate
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -12,10 +13,12 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -29,6 +32,7 @@ type SubmissionQuery struct {
 	withProblem *ProblemQuery
 	withUser    *UserQuery
 	withContest *ContestQuery
+	withRuns    *SubmissionRunQuery
 	modifiers   []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -132,6 +136,28 @@ func (_q *SubmissionQuery) QueryContest() *ContestQuery {
 	return query
 }
 
+// QueryRuns chains the current query on the "runs" edge.
+func (_q *SubmissionQuery) QueryRuns() *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(submission.Table, submission.FieldID, selector),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, submission.RunsTable, submission.RunsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first Submission entity from the query.
 // Returns a *NotFoundError when no Submission was found.
 func (_q *SubmissionQuery) First(ctx context.Context) (*Submission, error) {
@@ -156,8 +182,8 @@ func (_q *SubmissionQuery) FirstX(ctx context.Context) *Submission {
 
 // FirstID returns the first Submission ID from the query.
 // Returns a *NotFoundError when no Submission ID was found.
-func (_q *SubmissionQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *SubmissionQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
@@ -169,7 +195,7 @@ func (_q *SubmissionQuery) FirstID(ctx context.Context) (id int, err error) {
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *SubmissionQuery) FirstIDX(ctx context.Context) int {
+func (_q *SubmissionQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -207,8 +233,8 @@ func (_q *SubmissionQuery) OnlyX(ctx context.Context) *Submission {
 // OnlyID is like Only, but returns the only Submission ID in the query.
 // Returns a *NotSingularError when more than one Submission ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *SubmissionQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *SubmissionQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
 	}
@@ -224,7 +250,7 @@ func (_q *SubmissionQuery) OnlyID(ctx context.Context) (id int, err error) {
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *SubmissionQuery) OnlyIDX(ctx context.Context) int {
+func (_q *SubmissionQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -252,7 +278,7 @@ func (_q *SubmissionQuery) AllX(ctx context.Context) []*Submission {
 }
 
 // IDs executes the query and returns a list of Submission IDs.
-func (_q *SubmissionQuery) IDs(ctx context.Context) (ids []int, err error) {
+func (_q *SubmissionQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -264,7 +290,7 @@ func (_q *SubmissionQuery) IDs(ctx context.Context) (ids []int, err error) {
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *SubmissionQuery) IDsX(ctx context.Context) []int {
+func (_q *SubmissionQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -327,6 +353,7 @@ func (_q *SubmissionQuery) Clone() *SubmissionQuery {
 		withProblem: _q.withProblem.Clone(),
 		withUser:    _q.withUser.Clone(),
 		withContest: _q.withContest.Clone(),
+		withRuns:    _q.withRuns.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -364,6 +391,17 @@ func (_q *SubmissionQuery) WithContest(opts ...func(*ContestQuery)) *SubmissionQ
 		opt(query)
 	}
 	_q.withContest = query
+	return _q
+}
+
+// WithRuns tells the query-builder to eager-load the nodes that are connected to
+// the "runs" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *SubmissionQuery) WithRuns(opts ...func(*SubmissionRunQuery)) *SubmissionQuery {
+	query := (&SubmissionRunClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withRuns = query
 	return _q
 }
 
@@ -445,10 +483,11 @@ func (_q *SubmissionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*S
 	var (
 		nodes       = []*Submission{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [4]bool{
 			_q.withProblem != nil,
 			_q.withUser != nil,
 			_q.withContest != nil,
+			_q.withRuns != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -490,12 +529,24 @@ func (_q *SubmissionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*S
 			return nil, err
 		}
 	}
+	if query := _q.withRuns; query != nil {
+		if err := _q.loadRuns(ctx, query, nodes,
+			func(n *Submission) { n.Edges.Runs = []*SubmissionRun{} },
+			func(n *Submission, e *SubmissionRun) {
+				n.Edges.Runs = append(n.Edges.Runs, e)
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.Submission = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
 func (_q *SubmissionQuery) loadProblem(ctx context.Context, query *ProblemQuery, nodes []*Submission, init func(*Submission), assign func(*Submission, *Problem)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Submission)
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Submission)
 	for i := range nodes {
 		fk := nodes[i].ProblemID
 		if _, ok := nodeids[fk]; !ok {
@@ -523,8 +574,8 @@ func (_q *SubmissionQuery) loadProblem(ctx context.Context, query *ProblemQuery,
 	return nil
 }
 func (_q *SubmissionQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*Submission, init func(*Submission), assign func(*Submission, *User)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Submission)
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Submission)
 	for i := range nodes {
 		fk := nodes[i].UserID
 		if _, ok := nodeids[fk]; !ok {
@@ -552,8 +603,8 @@ func (_q *SubmissionQuery) loadUser(ctx context.Context, query *UserQuery, nodes
 	return nil
 }
 func (_q *SubmissionQuery) loadContest(ctx context.Context, query *ContestQuery, nodes []*Submission, init func(*Submission), assign func(*Submission, *Contest)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Submission)
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Submission)
 	for i := range nodes {
 		if nodes[i].ContestID == nil {
 			continue
@@ -583,6 +634,36 @@ func (_q *SubmissionQuery) loadContest(ctx context.Context, query *ContestQuery,
 	}
 	return nil
 }
+func (_q *SubmissionQuery) loadRuns(ctx context.Context, query *SubmissionRunQuery, nodes []*Submission, init func(*Submission), assign func(*Submission, *SubmissionRun)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Submission)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(submissionrun.FieldSubmissionID)
+	}
+	query.Where(predicate.SubmissionRun(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(submission.RunsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.SubmissionID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "submission_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 
 func (_q *SubmissionQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -597,7 +678,7 @@ func (_q *SubmissionQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *SubmissionQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(submission.Table, submission.Columns, sqlgraph.NewFieldSpec(submission.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(submission.Table, submission.Columns, sqlgraph.NewFieldSpec(submission.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique

@@ -1,214 +1,109 @@
 "use client";
 
-/**
- * Create / edit dialog for Material articles.
- * Form fields: title, description, content (markdown), category, difficulty,
- * tags, status, visibility.
- */
-
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog, DialogContent, DialogDescription,
-  DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { TEXT } from "@/constants/text";
-import type { MaterialArticle, MaterialCategory } from "@/types/material";
+import { ADMIN_TEXT } from "@/constants/admin-text";
+import { tryEntityID, type EntityID } from "@/lib/api/contracts";
+import type { CreateMaterialRequest, MaterialArticle, UpdateMaterialRequest } from "@/types/material";
 import type { DifficultyResponse } from "@/types/difficulty";
 import type { Tag } from "@/types/tag";
 
 interface MaterialDialogProps {
   open: boolean;
   editing: MaterialArticle | null;
-  onSave: (input: Record<string, unknown>) => Promise<void>;
+  onSave: (input: CreateMaterialRequest | UpdateMaterialRequest) => Promise<void>;
   onClose: () => void;
   isSaving: boolean;
-  categories: MaterialCategory[];
   difficulties: DifficultyResponse[];
   tags: Tag[];
 }
 
-export function MaterialDialog({
-  open, editing, onSave, onClose, isSaving,
-  categories, difficulties, tags,
-}: MaterialDialogProps) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [content, setContent] = useState("");
-  const [categoryId, setCategoryId] = useState<number>(0);
-  const [difficultyId, setDifficultyId] = useState<number>(0);
-  const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
-  const [status, setStatus] = useState<string>("draft");
-  const [visibility, setVisibility] = useState<string>("public");
+export function MaterialDialog({ open, editing, onSave, onClose, isSaving, difficulties, tags }: MaterialDialogProps) {
+  const [title, setTitle] = useState(editing?.title ?? "");
+  const [description, setDescription] = useState(editing?.description ?? "");
+  const [content, setContent] = useState(editing?.content ?? "");
+  const [difficultyID, setDifficultyID] = useState<EntityID | "">(editing?.difficulty?.id ?? "");
+  const [tagIDs, setTagIDs] = useState<EntityID[]>(editing?.tags.map((tag) => tag.id) ?? []);
+  const [visibility, setVisibility] = useState<MaterialArticle["visibility"]>(editing?.visibility ?? "public");
 
-  useEffect(() => {
-    if (editing) {
-      setTitle(editing.title);
-      setDescription(editing.description ?? "");
-      setContent(editing.content ?? "");
-      setCategoryId(editing.category?.id ?? 0);
-      setDifficultyId(editing.difficulty?.id ?? 0);
-      setSelectedTagIds(editing.tags?.map((t) => t.id) ?? []);
-      setStatus(editing.status);
-      setVisibility(editing.visibility);
-    } else {
-      setTitle("");
-      setDescription("");
-      setContent("");
-      setCategoryId(0);
-      setDifficultyId(0);
-      setSelectedTagIds([]);
-      setStatus("draft");
-      setVisibility("public");
-    }
-  }, [editing, open]);
-
-  function toggleTag(id: number) {
-    setSelectedTagIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  }
-
-  function handleSubmit() {
-    if (!title.trim() || !categoryId || !difficultyId) return;
-    onSave({
+  const valid = Boolean(title.trim() && description.trim() && content.trim() && difficultyID);
+  function submit() {
+    if (!valid || !difficultyID) return;
+    const command = {
       title: title.trim(),
-      description: description.trim() || undefined,
-      content: content || undefined,
-      category_id: categoryId,
-      difficulty_id: difficultyId,
-      tag_ids: selectedTagIds.length ? selectedTagIds : undefined,
-      status,
+      description: description.trim(),
+      content,
+      difficulty_id: difficultyID,
+      tag_ids: tagIDs,
       visibility,
-    });
+    };
+    void onSave(editing ? { ...command, expected_version: editing.version } : command);
   }
-
-  const isValid = title.trim() && categoryId > 0 && difficultyId > 0;
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+    <Dialog open={open} onOpenChange={(value) => { if (!value) onClose(); }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>
-            {editing ? TEXT.ADMIN.MATERIALS.DIALOG_EDIT_TITLE : TEXT.ADMIN.MATERIALS.DIALOG_CREATE_TITLE}
-          </DialogTitle>
-          <DialogDescription>
-            {editing ? TEXT.ADMIN.MATERIALS.DIALOG_EDIT_DESC : TEXT.ADMIN.MATERIALS.DIALOG_CREATE_DESC}
-          </DialogDescription>
+          <DialogTitle>{editing ? ADMIN_TEXT.MATERIALS.DIALOG_EDIT_TITLE : ADMIN_TEXT.MATERIALS.DIALOG_CREATE_TITLE}</DialogTitle>
+          <DialogDescription>{editing ? ADMIN_TEXT.MATERIALS.DIALOG_EDIT_DESC : ADMIN_TEXT.MATERIALS.DIALOG_CREATE_DESC}</DialogDescription>
         </DialogHeader>
-
         <div className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label>{TEXT.ADMIN.MATERIALS.FORM_TITLE}</Label>
-            <Input
-              placeholder={TEXT.ADMIN.MATERIALS.FORM_TITLE_PLACEHOLDER}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
+            <Label htmlFor="material-title">{ADMIN_TEXT.MATERIALS.FORM_TITLE}</Label>
+            <Input id="material-title" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={255} />
           </div>
-
           <div className="space-y-2">
-            <Label>{TEXT.ADMIN.MATERIALS.FORM_DESCRIPTION}</Label>
-            <Input
-              placeholder={TEXT.ADMIN.MATERIALS.FORM_DESCRIPTION_PLACEHOLDER}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
+            <Label htmlFor="material-description">{ADMIN_TEXT.MATERIALS.FORM_DESCRIPTION}</Label>
+            <Input id="material-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={1_000} />
           </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{TEXT.ADMIN.MATERIALS.FORM_CATEGORY}</Label>
-              <select
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={categoryId}
-                onChange={(e) => setCategoryId(Number(e.target.value))}
-              >
-                <option value={0}>— Chọn danh mục —</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label>{TEXT.ADMIN.MATERIALS.FORM_DIFFICULTY}</Label>
-              <select
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={difficultyId}
-                onChange={(e) => setDifficultyId(Number(e.target.value))}
-              >
-                <option value={0}>— Chọn độ khó —</option>
-                {difficulties.map((d) => (
-                  <option key={d.id} value={d.id}>{d.name}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
           <div className="space-y-2">
-            <Label>{TEXT.ADMIN.MATERIALS.FORM_TAGS}</Label>
-            <div className="flex flex-wrap gap-2">
+            <Label htmlFor="material-difficulty">{ADMIN_TEXT.MATERIALS.FORM_DIFFICULTY}</Label>
+            <select id="material-difficulty" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={difficultyID} onChange={(event) => setDifficultyID(tryEntityID(event.target.value) ?? "")}>
+              <option value="">{ADMIN_TEXT.SELECT_DIFFICULTY}</option>
+              {difficulties.map((difficulty) => <option key={difficulty.id} value={difficulty.id}>{difficulty.name}</option>)}
+            </select>
+          </div>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-foreground">{ADMIN_TEXT.MATERIALS.FORM_TAGS}</legend>
+            <div className="flex flex-wrap gap-3">
               {tags.map((tag) => (
-                <label key={tag.id} className="flex items-center gap-1.5 text-sm cursor-pointer">
+                <label key={tag.id} className="flex cursor-pointer items-center gap-2 text-sm">
                   <input
                     type="checkbox"
-                    checked={selectedTagIds.includes(tag.id)}
-                    onChange={() => toggleTag(tag.id)}
+                    checked={tagIDs.includes(tag.id)}
+                    onChange={() => setTagIDs((current) => current.includes(tag.id) ? current.filter((id) => id !== tag.id) : [...current, tag.id])}
                     className="accent-primary"
                   />
                   {tag.name}
                 </label>
               ))}
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>{TEXT.ADMIN.MATERIALS.FORM_STATUS}</Label>
-              <select
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                <option value="draft">{TEXT.ADMIN.MATERIALS.STATUS_DRAFT}</option>
-                <option value="published">{TEXT.ADMIN.MATERIALS.STATUS_PUBLISHED}</option>
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label>{TEXT.ADMIN.MATERIALS.FORM_VISIBILITY}</Label>
-              <select
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value)}
-              >
-                <option value="public">{TEXT.ADMIN.MATERIALS.VISIBILITY_PUBLIC}</option>
-                <option value="group">{TEXT.ADMIN.MATERIALS.VISIBILITY_GROUP}</option>
-              </select>
-            </div>
-          </div>
-
+          </fieldset>
           <div className="space-y-2">
-            <Label>{TEXT.ADMIN.MATERIALS.FORM_CONTENT}</Label>
-            <Textarea
-              placeholder={TEXT.ADMIN.MATERIALS.FORM_CONTENT_PLACEHOLDER}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              rows={12}
-              className="font-mono text-sm"
-            />
+            <Label htmlFor="material-visibility">{ADMIN_TEXT.MATERIALS.FORM_VISIBILITY}</Label>
+            <select id="material-visibility" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={visibility} onChange={(event) => setVisibility(event.target.value as MaterialArticle["visibility"])}>
+              <option value="public">{ADMIN_TEXT.MATERIALS.VISIBILITY_PUBLIC}</option>
+              <option value="authenticated">{ADMIN_TEXT.MATERIALS.VISIBILITY_AUTHENTICATED}</option>
+            </select>
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="material-content">{ADMIN_TEXT.MATERIALS.FORM_CONTENT}</Label>
+            <Textarea id="material-content" value={content} onChange={(event) => setContent(event.target.value)} rows={14} maxLength={1_048_576} className="font-mono text-sm" />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {editing ? ADMIN_TEXT.MATERIALS.FORM_UPDATE_PUBLIC_VERSION : ADMIN_TEXT.MATERIALS.FORM_CREATE_PUBLIC}
+          </p>
         </div>
-
         <DialogFooter>
-          <Button variant="outline" className="cursor-pointer" onClick={onClose} disabled={isSaving}>
-            {TEXT.COMMON.CANCEL}
-          </Button>
-          <Button className="cursor-pointer" disabled={!isValid || isSaving} onClick={handleSubmit}>
-            {isSaving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+          <Button variant="outline" onClick={onClose} disabled={isSaving}>{TEXT.COMMON.CANCEL}</Button>
+          <Button disabled={!valid || isSaving} onClick={submit}>
+            {isSaving ? <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" /> : null}
             {editing ? TEXT.COMMON.SAVE : TEXT.COMMON.CREATE}
           </Button>
         </DialogFooter>

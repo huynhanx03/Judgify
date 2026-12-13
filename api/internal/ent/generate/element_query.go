@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
@@ -133,8 +134,8 @@ func (_q *ElementQuery) FirstX(ctx context.Context) *Element {
 
 // FirstID returns the first Element ID from the query.
 // Returns a *NotFoundError when no Element ID was found.
-func (_q *ElementQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *ElementQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
@@ -146,7 +147,7 @@ func (_q *ElementQuery) FirstID(ctx context.Context) (id int, err error) {
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *ElementQuery) FirstIDX(ctx context.Context) int {
+func (_q *ElementQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -184,8 +185,8 @@ func (_q *ElementQuery) OnlyX(ctx context.Context) *Element {
 // OnlyID is like Only, but returns the only Element ID in the query.
 // Returns a *NotSingularError when more than one Element ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *ElementQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *ElementQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
 	}
@@ -201,7 +202,7 @@ func (_q *ElementQuery) OnlyID(ctx context.Context) (id int, err error) {
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *ElementQuery) OnlyIDX(ctx context.Context) int {
+func (_q *ElementQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -229,7 +230,7 @@ func (_q *ElementQuery) AllX(ctx context.Context) []*Element {
 }
 
 // IDs executes the query and returns a list of Element IDs.
-func (_q *ElementQuery) IDs(ctx context.Context) (ids []int, err error) {
+func (_q *ElementQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -241,7 +242,7 @@ func (_q *ElementQuery) IDs(ctx context.Context) (ids []int, err error) {
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *ElementQuery) IDsX(ctx context.Context) []int {
+func (_q *ElementQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -460,8 +461,8 @@ func (_q *ElementQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Elem
 
 func (_q *ElementQuery) loadTags(ctx context.Context, query *TagQuery, nodes []*Element, init func(*Element), assign func(*Element, *Tag)) error {
 	edgeIDs := make([]driver.Value, len(nodes))
-	byID := make(map[int]*Element)
-	nids := make(map[int]map[*Element]struct{})
+	byID := make(map[uuid.UUID]*Element)
+	nids := make(map[uuid.UUID]map[*Element]struct{})
 	for i, node := range nodes {
 		edgeIDs[i] = node.ID
 		byID[node.ID] = node
@@ -490,11 +491,11 @@ func (_q *ElementQuery) loadTags(ctx context.Context, query *TagQuery, nodes []*
 				if err != nil {
 					return nil, err
 				}
-				return append([]any{new(sql.NullInt64)}, values...), nil
+				return append([]any{new(uuid.UUID)}, values...), nil
 			}
 			spec.Assign = func(columns []string, values []any) error {
-				outValue := int(values[0].(*sql.NullInt64).Int64)
-				inValue := int(values[1].(*sql.NullInt64).Int64)
+				outValue := *values[0].(*uuid.UUID)
+				inValue := *values[1].(*uuid.UUID)
 				if nids[inValue] == nil {
 					nids[inValue] = map[*Element]struct{}{byID[outValue]: {}}
 					return assign(columns[1:], values[1:])
@@ -521,7 +522,7 @@ func (_q *ElementQuery) loadTags(ctx context.Context, query *TagQuery, nodes []*
 }
 func (_q *ElementQuery) loadUserElementExps(ctx context.Context, query *UserElementExpQuery, nodes []*Element, init func(*Element), assign func(*Element, *UserElementExp)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Element)
+	nodeids := make(map[uuid.UUID]*Element)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -563,7 +564,7 @@ func (_q *ElementQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *ElementQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(element.Table, element.Columns, sqlgraph.NewFieldSpec(element.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(element.Table, element.Columns, sqlgraph.NewFieldSpec(element.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique

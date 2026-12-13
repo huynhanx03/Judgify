@@ -4,20 +4,25 @@ package generate
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
 
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemversion"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcase"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
-	"github.com/huynhanx03/judgify/internal/ent/generate/usersolvedproblem"
 )
 
 // ProblemCreate is the builder for creating a Problem entity.
@@ -56,31 +61,29 @@ func (_c *ProblemCreate) SetNillableUpdatedAt(v *time.Time) *ProblemCreate {
 	return _c
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (_c *ProblemCreate) SetDeletedAt(v time.Time) *ProblemCreate {
-	_c.mutation.SetDeletedAt(v)
+// SetVersion sets the "version" field.
+func (_c *ProblemCreate) SetVersion(v int64) *ProblemCreate {
+	_c.mutation.SetVersion(v)
 	return _c
 }
 
-// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
-func (_c *ProblemCreate) SetNillableDeletedAt(v *time.Time) *ProblemCreate {
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *ProblemCreate) SetNillableVersion(v *int64) *ProblemCreate {
 	if v != nil {
-		_c.SetDeletedAt(*v)
+		_c.SetVersion(*v)
 	}
 	return _c
 }
 
-// SetDeletedBy sets the "deleted_by" field.
-func (_c *ProblemCreate) SetDeletedBy(v int) *ProblemCreate {
-	_c.mutation.SetDeletedBy(v)
+// SetTenantID sets the "tenant_id" field.
+func (_c *ProblemCreate) SetTenantID(v uuid.UUID) *ProblemCreate {
+	_c.mutation.SetTenantID(v)
 	return _c
 }
 
-// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_c *ProblemCreate) SetNillableDeletedBy(v *int) *ProblemCreate {
-	if v != nil {
-		_c.SetDeletedBy(*v)
-	}
+// SetAuthorID sets the "author_id" field.
+func (_c *ProblemCreate) SetAuthorID(v uuid.UUID) *ProblemCreate {
+	_c.mutation.SetAuthorID(v)
 	return _c
 }
 
@@ -97,22 +100,26 @@ func (_c *ProblemCreate) SetDescription(v string) *ProblemCreate {
 }
 
 // SetDifficultyID sets the "difficulty_id" field.
-func (_c *ProblemCreate) SetDifficultyID(v int) *ProblemCreate {
+func (_c *ProblemCreate) SetDifficultyID(v uuid.UUID) *ProblemCreate {
 	_c.mutation.SetDifficultyID(v)
 	return _c
 }
 
-// SetTimeLimitMs sets the "time_limit_ms" field.
-func (_c *ProblemCreate) SetTimeLimitMs(v int) *ProblemCreate {
-	_c.mutation.SetTimeLimitMs(v)
+// SetStatusID sets the "status_id" field.
+func (_c *ProblemCreate) SetStatusID(v int) *ProblemCreate {
+	_c.mutation.SetStatusID(v)
 	return _c
 }
 
-// SetNillableTimeLimitMs sets the "time_limit_ms" field if the given value is not nil.
-func (_c *ProblemCreate) SetNillableTimeLimitMs(v *int) *ProblemCreate {
-	if v != nil {
-		_c.SetTimeLimitMs(*v)
-	}
+// SetCPUTimeLimitMs sets the "cpu_time_limit_ms" field.
+func (_c *ProblemCreate) SetCPUTimeLimitMs(v int) *ProblemCreate {
+	_c.mutation.SetCPUTimeLimitMs(v)
+	return _c
+}
+
+// SetWallTimeLimitMs sets the "wall_time_limit_ms" field.
+func (_c *ProblemCreate) SetWallTimeLimitMs(v int) *ProblemCreate {
+	_c.mutation.SetWallTimeLimitMs(v)
 	return _c
 }
 
@@ -122,58 +129,102 @@ func (_c *ProblemCreate) SetMemoryLimitKB(v int) *ProblemCreate {
 	return _c
 }
 
-// SetNillableMemoryLimitKB sets the "memory_limit_kb" field if the given value is not nil.
-func (_c *ProblemCreate) SetNillableMemoryLimitKB(v *int) *ProblemCreate {
+// SetOutputLimitBytes sets the "output_limit_bytes" field.
+func (_c *ProblemCreate) SetOutputLimitBytes(v int) *ProblemCreate {
+	_c.mutation.SetOutputLimitBytes(v)
+	return _c
+}
+
+// SetProcessLimit sets the "process_limit" field.
+func (_c *ProblemCreate) SetProcessLimit(v int) *ProblemCreate {
+	_c.mutation.SetProcessLimit(v)
+	return _c
+}
+
+// SetCheckerKey sets the "checker_key" field.
+func (_c *ProblemCreate) SetCheckerKey(v string) *ProblemCreate {
+	_c.mutation.SetCheckerKey(v)
+	return _c
+}
+
+// SetNillableCheckerKey sets the "checker_key" field if the given value is not nil.
+func (_c *ProblemCreate) SetNillableCheckerKey(v *string) *ProblemCreate {
 	if v != nil {
-		_c.SetMemoryLimitKB(*v)
+		_c.SetCheckerKey(*v)
 	}
 	return _c
 }
 
-// SetAuthorID sets the "author_id" field.
-func (_c *ProblemCreate) SetAuthorID(v int) *ProblemCreate {
-	_c.mutation.SetAuthorID(v)
+// SetCheckerVersion sets the "checker_version" field.
+func (_c *ProblemCreate) SetCheckerVersion(v string) *ProblemCreate {
+	_c.mutation.SetCheckerVersion(v)
 	return _c
 }
 
-// SetIsPublished sets the "is_published" field.
-func (_c *ProblemCreate) SetIsPublished(v bool) *ProblemCreate {
-	_c.mutation.SetIsPublished(v)
-	return _c
-}
-
-// SetNillableIsPublished sets the "is_published" field if the given value is not nil.
-func (_c *ProblemCreate) SetNillableIsPublished(v *bool) *ProblemCreate {
+// SetNillableCheckerVersion sets the "checker_version" field if the given value is not nil.
+func (_c *ProblemCreate) SetNillableCheckerVersion(v *string) *ProblemCreate {
 	if v != nil {
-		_c.SetIsPublished(*v)
+		_c.SetCheckerVersion(*v)
 	}
 	return _c
 }
 
-// SetSubmissionCount sets the "submission_count" field.
-func (_c *ProblemCreate) SetSubmissionCount(v int) *ProblemCreate {
-	_c.mutation.SetSubmissionCount(v)
+// SetCheckerConfig sets the "checker_config" field.
+func (_c *ProblemCreate) SetCheckerConfig(v jsontext.Value) *ProblemCreate {
+	_c.mutation.SetCheckerConfig(v)
 	return _c
 }
 
-// SetNillableSubmissionCount sets the "submission_count" field if the given value is not nil.
-func (_c *ProblemCreate) SetNillableSubmissionCount(v *int) *ProblemCreate {
+// SetAllowedRuntimeKeys sets the "allowed_runtime_keys" field.
+func (_c *ProblemCreate) SetAllowedRuntimeKeys(v []string) *ProblemCreate {
+	_c.mutation.SetAllowedRuntimeKeys(v)
+	return _c
+}
+
+// SetTestPackageSha256 sets the "test_package_sha256" field.
+func (_c *ProblemCreate) SetTestPackageSha256(v []byte) *ProblemCreate {
+	_c.mutation.SetTestPackageSha256(v)
+	return _c
+}
+
+// SetTestCount sets the "test_count" field.
+func (_c *ProblemCreate) SetTestCount(v int) *ProblemCreate {
+	_c.mutation.SetTestCount(v)
+	return _c
+}
+
+// SetNillableTestCount sets the "test_count" field if the given value is not nil.
+func (_c *ProblemCreate) SetNillableTestCount(v *int) *ProblemCreate {
 	if v != nil {
-		_c.SetSubmissionCount(*v)
+		_c.SetTestCount(*v)
 	}
 	return _c
 }
 
-// SetAcceptedCount sets the "accepted_count" field.
-func (_c *ProblemCreate) SetAcceptedCount(v int) *ProblemCreate {
-	_c.mutation.SetAcceptedCount(v)
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (_c *ProblemCreate) SetRenderArtifactID(v uuid.UUID) *ProblemCreate {
+	_c.mutation.SetRenderArtifactID(v)
 	return _c
 }
 
-// SetNillableAcceptedCount sets the "accepted_count" field if the given value is not nil.
-func (_c *ProblemCreate) SetNillableAcceptedCount(v *int) *ProblemCreate {
+// SetNillableRenderArtifactID sets the "render_artifact_id" field if the given value is not nil.
+func (_c *ProblemCreate) SetNillableRenderArtifactID(v *uuid.UUID) *ProblemCreate {
 	if v != nil {
-		_c.SetAcceptedCount(*v)
+		_c.SetRenderArtifactID(*v)
+	}
+	return _c
+}
+
+// SetID sets the "id" field.
+func (_c *ProblemCreate) SetID(v uuid.UUID) *ProblemCreate {
+	_c.mutation.SetID(v)
+	return _c
+}
+
+// SetNillableID sets the "id" field if the given value is not nil.
+func (_c *ProblemCreate) SetNillableID(v *uuid.UUID) *ProblemCreate {
+	if v != nil {
+		_c.SetID(*v)
 	}
 	return _c
 }
@@ -188,30 +239,75 @@ func (_c *ProblemCreate) SetDifficulty(v *Difficulty) *ProblemCreate {
 	return _c.SetDifficultyID(v.ID)
 }
 
-// AddTestCaseIDs adds the "test_cases" edge to the TestCase entity by IDs.
-func (_c *ProblemCreate) AddTestCaseIDs(ids ...int) *ProblemCreate {
-	_c.mutation.AddTestCaseIDs(ids...)
+// AddVersionIDs adds the "versions" edge to the ProblemVersion entity by IDs.
+func (_c *ProblemCreate) AddVersionIDs(ids ...uuid.UUID) *ProblemCreate {
+	_c.mutation.AddVersionIDs(ids...)
 	return _c
 }
 
-// AddTestCases adds the "test_cases" edges to the TestCase entity.
-func (_c *ProblemCreate) AddTestCases(v ...*TestCase) *ProblemCreate {
-	ids := make([]int, len(v))
+// AddVersions adds the "versions" edges to the ProblemVersion entity.
+func (_c *ProblemCreate) AddVersions(v ...*ProblemVersion) *ProblemCreate {
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddTestCaseIDs(ids...)
+	return _c.AddVersionIDs(ids...)
+}
+
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_c *ProblemCreate) SetStatusEntryID(id int) *ProblemCreate {
+	_c.mutation.SetStatusEntryID(id)
+	return _c
+}
+
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_c *ProblemCreate) SetStatusEntry(v *Status) *ProblemCreate {
+	return _c.SetStatusEntryID(v.ID)
+}
+
+// SetStatsID sets the "stats" edge to the ProblemStats entity by ID.
+func (_c *ProblemCreate) SetStatsID(id uuid.UUID) *ProblemCreate {
+	_c.mutation.SetStatsID(id)
+	return _c
+}
+
+// SetNillableStatsID sets the "stats" edge to the ProblemStats entity by ID if the given value is not nil.
+func (_c *ProblemCreate) SetNillableStatsID(id *uuid.UUID) *ProblemCreate {
+	if id != nil {
+		_c = _c.SetStatsID(*id)
+	}
+	return _c
+}
+
+// SetStats sets the "stats" edge to the ProblemStats entity.
+func (_c *ProblemCreate) SetStats(v *ProblemStats) *ProblemCreate {
+	return _c.SetStatsID(v.ID)
+}
+
+// AddContestMembershipIDs adds the "contest_memberships" edge to the ContestProblem entity by IDs.
+func (_c *ProblemCreate) AddContestMembershipIDs(ids ...uuid.UUID) *ProblemCreate {
+	_c.mutation.AddContestMembershipIDs(ids...)
+	return _c
+}
+
+// AddContestMemberships adds the "contest_memberships" edges to the ContestProblem entity.
+func (_c *ProblemCreate) AddContestMemberships(v ...*ContestProblem) *ProblemCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddContestMembershipIDs(ids...)
 }
 
 // AddSubmissionIDs adds the "submissions" edge to the Submission entity by IDs.
-func (_c *ProblemCreate) AddSubmissionIDs(ids ...int) *ProblemCreate {
+func (_c *ProblemCreate) AddSubmissionIDs(ids ...uuid.UUID) *ProblemCreate {
 	_c.mutation.AddSubmissionIDs(ids...)
 	return _c
 }
 
 // AddSubmissions adds the "submissions" edges to the Submission entity.
 func (_c *ProblemCreate) AddSubmissions(v ...*Submission) *ProblemCreate {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
@@ -219,33 +315,18 @@ func (_c *ProblemCreate) AddSubmissions(v ...*Submission) *ProblemCreate {
 }
 
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
-func (_c *ProblemCreate) AddTagIDs(ids ...int) *ProblemCreate {
+func (_c *ProblemCreate) AddTagIDs(ids ...uuid.UUID) *ProblemCreate {
 	_c.mutation.AddTagIDs(ids...)
 	return _c
 }
 
 // AddTags adds the "tags" edges to the Tag entity.
 func (_c *ProblemCreate) AddTags(v ...*Tag) *ProblemCreate {
-	ids := make([]int, len(v))
+	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
 	return _c.AddTagIDs(ids...)
-}
-
-// AddSolverIDs adds the "solvers" edge to the UserSolvedProblem entity by IDs.
-func (_c *ProblemCreate) AddSolverIDs(ids ...int) *ProblemCreate {
-	_c.mutation.AddSolverIDs(ids...)
-	return _c
-}
-
-// AddSolvers adds the "solvers" edges to the UserSolvedProblem entity.
-func (_c *ProblemCreate) AddSolvers(v ...*UserSolvedProblem) *ProblemCreate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddSolverIDs(ids...)
 }
 
 // Mutation returns the ProblemMutation object of the builder.
@@ -299,25 +380,36 @@ func (_c *ProblemCreate) defaults() error {
 		v := problem.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.TimeLimitMs(); !ok {
-		v := problem.DefaultTimeLimitMs
-		_c.mutation.SetTimeLimitMs(v)
+	if _, ok := _c.mutation.Version(); !ok {
+		v := problem.DefaultVersion
+		_c.mutation.SetVersion(v)
 	}
-	if _, ok := _c.mutation.MemoryLimitKB(); !ok {
-		v := problem.DefaultMemoryLimitKB
-		_c.mutation.SetMemoryLimitKB(v)
+	if _, ok := _c.mutation.CheckerKey(); !ok {
+		v := problem.DefaultCheckerKey
+		_c.mutation.SetCheckerKey(v)
 	}
-	if _, ok := _c.mutation.IsPublished(); !ok {
-		v := problem.DefaultIsPublished
-		_c.mutation.SetIsPublished(v)
+	if _, ok := _c.mutation.CheckerVersion(); !ok {
+		v := problem.DefaultCheckerVersion
+		_c.mutation.SetCheckerVersion(v)
 	}
-	if _, ok := _c.mutation.SubmissionCount(); !ok {
-		v := problem.DefaultSubmissionCount
-		_c.mutation.SetSubmissionCount(v)
+	if _, ok := _c.mutation.CheckerConfig(); !ok {
+		v := problem.DefaultCheckerConfig
+		_c.mutation.SetCheckerConfig(v)
 	}
-	if _, ok := _c.mutation.AcceptedCount(); !ok {
-		v := problem.DefaultAcceptedCount
-		_c.mutation.SetAcceptedCount(v)
+	if _, ok := _c.mutation.AllowedRuntimeKeys(); !ok {
+		v := problem.DefaultAllowedRuntimeKeys
+		_c.mutation.SetAllowedRuntimeKeys(v)
+	}
+	if _, ok := _c.mutation.TestCount(); !ok {
+		v := problem.DefaultTestCount
+		_c.mutation.SetTestCount(v)
+	}
+	if _, ok := _c.mutation.ID(); !ok {
+		if problem.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized problem.DefaultID (forgotten import generate/runtime?)")
+		}
+		v := problem.DefaultID()
+		_c.mutation.SetID(v)
 	}
 	return nil
 }
@@ -329,6 +421,20 @@ func (_c *ProblemCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Problem.updated_at"`)}
+	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Problem.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := problem.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Problem.version": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.TenantID(); !ok {
+		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "Problem.tenant_id"`)}
+	}
+	if _, ok := _c.mutation.AuthorID(); !ok {
+		return &ValidationError{Name: "author_id", err: errors.New(`generate: missing required field "Problem.author_id"`)}
 	}
 	if _, ok := _c.mutation.Title(); !ok {
 		return &ValidationError{Name: "title", err: errors.New(`generate: missing required field "Problem.title"`)}
@@ -349,29 +455,92 @@ func (_c *ProblemCreate) check() error {
 	if _, ok := _c.mutation.DifficultyID(); !ok {
 		return &ValidationError{Name: "difficulty_id", err: errors.New(`generate: missing required field "Problem.difficulty_id"`)}
 	}
-	if _, ok := _c.mutation.TimeLimitMs(); !ok {
-		return &ValidationError{Name: "time_limit_ms", err: errors.New(`generate: missing required field "Problem.time_limit_ms"`)}
+	if _, ok := _c.mutation.StatusID(); !ok {
+		return &ValidationError{Name: "status_id", err: errors.New(`generate: missing required field "Problem.status_id"`)}
+	}
+	if v, ok := _c.mutation.StatusID(); ok {
+		if err := problem.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "Problem.status_id": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CPUTimeLimitMs(); !ok {
+		return &ValidationError{Name: "cpu_time_limit_ms", err: errors.New(`generate: missing required field "Problem.cpu_time_limit_ms"`)}
+	}
+	if v, ok := _c.mutation.CPUTimeLimitMs(); ok {
+		if err := problem.CPUTimeLimitMsValidator(v); err != nil {
+			return &ValidationError{Name: "cpu_time_limit_ms", err: fmt.Errorf(`generate: validator failed for field "Problem.cpu_time_limit_ms": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.WallTimeLimitMs(); !ok {
+		return &ValidationError{Name: "wall_time_limit_ms", err: errors.New(`generate: missing required field "Problem.wall_time_limit_ms"`)}
+	}
+	if v, ok := _c.mutation.WallTimeLimitMs(); ok {
+		if err := problem.WallTimeLimitMsValidator(v); err != nil {
+			return &ValidationError{Name: "wall_time_limit_ms", err: fmt.Errorf(`generate: validator failed for field "Problem.wall_time_limit_ms": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.MemoryLimitKB(); !ok {
 		return &ValidationError{Name: "memory_limit_kb", err: errors.New(`generate: missing required field "Problem.memory_limit_kb"`)}
 	}
-	if _, ok := _c.mutation.AuthorID(); !ok {
-		return &ValidationError{Name: "author_id", err: errors.New(`generate: missing required field "Problem.author_id"`)}
+	if v, ok := _c.mutation.MemoryLimitKB(); ok {
+		if err := problem.MemoryLimitKBValidator(v); err != nil {
+			return &ValidationError{Name: "memory_limit_kb", err: fmt.Errorf(`generate: validator failed for field "Problem.memory_limit_kb": %w`, err)}
+		}
 	}
-	if _, ok := _c.mutation.IsPublished(); !ok {
-		return &ValidationError{Name: "is_published", err: errors.New(`generate: missing required field "Problem.is_published"`)}
+	if _, ok := _c.mutation.OutputLimitBytes(); !ok {
+		return &ValidationError{Name: "output_limit_bytes", err: errors.New(`generate: missing required field "Problem.output_limit_bytes"`)}
 	}
-	if _, ok := _c.mutation.SubmissionCount(); !ok {
-		return &ValidationError{Name: "submission_count", err: errors.New(`generate: missing required field "Problem.submission_count"`)}
+	if v, ok := _c.mutation.OutputLimitBytes(); ok {
+		if err := problem.OutputLimitBytesValidator(v); err != nil {
+			return &ValidationError{Name: "output_limit_bytes", err: fmt.Errorf(`generate: validator failed for field "Problem.output_limit_bytes": %w`, err)}
+		}
 	}
-	if _, ok := _c.mutation.AcceptedCount(); !ok {
-		return &ValidationError{Name: "accepted_count", err: errors.New(`generate: missing required field "Problem.accepted_count"`)}
+	if _, ok := _c.mutation.ProcessLimit(); !ok {
+		return &ValidationError{Name: "process_limit", err: errors.New(`generate: missing required field "Problem.process_limit"`)}
+	}
+	if v, ok := _c.mutation.ProcessLimit(); ok {
+		if err := problem.ProcessLimitValidator(v); err != nil {
+			return &ValidationError{Name: "process_limit", err: fmt.Errorf(`generate: validator failed for field "Problem.process_limit": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CheckerKey(); !ok {
+		return &ValidationError{Name: "checker_key", err: errors.New(`generate: missing required field "Problem.checker_key"`)}
+	}
+	if v, ok := _c.mutation.CheckerKey(); ok {
+		if err := problem.CheckerKeyValidator(v); err != nil {
+			return &ValidationError{Name: "checker_key", err: fmt.Errorf(`generate: validator failed for field "Problem.checker_key": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CheckerVersion(); !ok {
+		return &ValidationError{Name: "checker_version", err: errors.New(`generate: missing required field "Problem.checker_version"`)}
+	}
+	if v, ok := _c.mutation.CheckerVersion(); ok {
+		if err := problem.CheckerVersionValidator(v); err != nil {
+			return &ValidationError{Name: "checker_version", err: fmt.Errorf(`generate: validator failed for field "Problem.checker_version": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.CheckerConfig(); !ok {
+		return &ValidationError{Name: "checker_config", err: errors.New(`generate: missing required field "Problem.checker_config"`)}
+	}
+	if _, ok := _c.mutation.AllowedRuntimeKeys(); !ok {
+		return &ValidationError{Name: "allowed_runtime_keys", err: errors.New(`generate: missing required field "Problem.allowed_runtime_keys"`)}
+	}
+	if _, ok := _c.mutation.TestCount(); !ok {
+		return &ValidationError{Name: "test_count", err: errors.New(`generate: missing required field "Problem.test_count"`)}
+	}
+	if v, ok := _c.mutation.TestCount(); ok {
+		if err := problem.TestCountValidator(v); err != nil {
+			return &ValidationError{Name: "test_count", err: fmt.Errorf(`generate: validator failed for field "Problem.test_count": %w`, err)}
+		}
 	}
 	if len(_c.mutation.AuthorIDs()) == 0 {
 		return &ValidationError{Name: "author", err: errors.New(`generate: missing required edge "Problem.author"`)}
 	}
 	if len(_c.mutation.DifficultyIDs()) == 0 {
 		return &ValidationError{Name: "difficulty", err: errors.New(`generate: missing required edge "Problem.difficulty"`)}
+	}
+	if len(_c.mutation.StatusEntryIDs()) == 0 {
+		return &ValidationError{Name: "status_entry", err: errors.New(`generate: missing required edge "Problem.status_entry"`)}
 	}
 	return nil
 }
@@ -387,8 +556,13 @@ func (_c *ProblemCreate) sqlSave(ctx context.Context) (*Problem, error) {
 		}
 		return nil, err
 	}
-	id := _spec.ID.Value.(int64)
-	_node.ID = int(id)
+	if _spec.ID.Value != nil {
+		if id, ok := _spec.ID.Value.(*uuid.UUID); ok {
+			_node.ID = *id
+		} else if err := _node.ID.Scan(_spec.ID.Value); err != nil {
+			return nil, err
+		}
+	}
 	_c.mutation.id = &_node.ID
 	_c.mutation.done = true
 	return _node, nil
@@ -397,9 +571,13 @@ func (_c *ProblemCreate) sqlSave(ctx context.Context) (*Problem, error) {
 func (_c *ProblemCreate) createSpec() (*Problem, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Problem{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(problem.Table, sqlgraph.NewFieldSpec(problem.FieldID, field.TypeInt))
+		_spec = sqlgraph.NewCreateSpec(problem.Table, sqlgraph.NewFieldSpec(problem.FieldID, field.TypeUUID))
 	)
 	_spec.OnConflict = _c.conflict
+	if id, ok := _c.mutation.ID(); ok {
+		_node.ID = id
+		_spec.ID.Value = &id
+	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(problem.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
@@ -408,13 +586,13 @@ func (_c *ProblemCreate) createSpec() (*Problem, *sqlgraph.CreateSpec) {
 		_spec.SetField(problem.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.DeletedAt(); ok {
-		_spec.SetField(problem.FieldDeletedAt, field.TypeTime, value)
-		_node.DeletedAt = &value
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(problem.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
 	}
-	if value, ok := _c.mutation.DeletedBy(); ok {
-		_spec.SetField(problem.FieldDeletedBy, field.TypeInt, value)
-		_node.DeletedBy = &value
+	if value, ok := _c.mutation.TenantID(); ok {
+		_spec.SetField(problem.FieldTenantID, field.TypeUUID, value)
+		_node.TenantID = value
 	}
 	if value, ok := _c.mutation.Title(); ok {
 		_spec.SetField(problem.FieldTitle, field.TypeString, value)
@@ -424,25 +602,53 @@ func (_c *ProblemCreate) createSpec() (*Problem, *sqlgraph.CreateSpec) {
 		_spec.SetField(problem.FieldDescription, field.TypeString, value)
 		_node.Description = value
 	}
-	if value, ok := _c.mutation.TimeLimitMs(); ok {
-		_spec.SetField(problem.FieldTimeLimitMs, field.TypeInt, value)
-		_node.TimeLimitMs = value
+	if value, ok := _c.mutation.CPUTimeLimitMs(); ok {
+		_spec.SetField(problem.FieldCPUTimeLimitMs, field.TypeInt, value)
+		_node.CPUTimeLimitMs = value
+	}
+	if value, ok := _c.mutation.WallTimeLimitMs(); ok {
+		_spec.SetField(problem.FieldWallTimeLimitMs, field.TypeInt, value)
+		_node.WallTimeLimitMs = value
 	}
 	if value, ok := _c.mutation.MemoryLimitKB(); ok {
 		_spec.SetField(problem.FieldMemoryLimitKB, field.TypeInt, value)
 		_node.MemoryLimitKB = value
 	}
-	if value, ok := _c.mutation.IsPublished(); ok {
-		_spec.SetField(problem.FieldIsPublished, field.TypeBool, value)
-		_node.IsPublished = value
+	if value, ok := _c.mutation.OutputLimitBytes(); ok {
+		_spec.SetField(problem.FieldOutputLimitBytes, field.TypeInt, value)
+		_node.OutputLimitBytes = value
 	}
-	if value, ok := _c.mutation.SubmissionCount(); ok {
-		_spec.SetField(problem.FieldSubmissionCount, field.TypeInt, value)
-		_node.SubmissionCount = value
+	if value, ok := _c.mutation.ProcessLimit(); ok {
+		_spec.SetField(problem.FieldProcessLimit, field.TypeInt, value)
+		_node.ProcessLimit = value
 	}
-	if value, ok := _c.mutation.AcceptedCount(); ok {
-		_spec.SetField(problem.FieldAcceptedCount, field.TypeInt, value)
-		_node.AcceptedCount = value
+	if value, ok := _c.mutation.CheckerKey(); ok {
+		_spec.SetField(problem.FieldCheckerKey, field.TypeString, value)
+		_node.CheckerKey = value
+	}
+	if value, ok := _c.mutation.CheckerVersion(); ok {
+		_spec.SetField(problem.FieldCheckerVersion, field.TypeString, value)
+		_node.CheckerVersion = value
+	}
+	if value, ok := _c.mutation.CheckerConfig(); ok {
+		_spec.SetField(problem.FieldCheckerConfig, field.TypeJSON, value)
+		_node.CheckerConfig = value
+	}
+	if value, ok := _c.mutation.AllowedRuntimeKeys(); ok {
+		_spec.SetField(problem.FieldAllowedRuntimeKeys, field.TypeJSON, value)
+		_node.AllowedRuntimeKeys = value
+	}
+	if value, ok := _c.mutation.TestPackageSha256(); ok {
+		_spec.SetField(problem.FieldTestPackageSha256, field.TypeBytes, value)
+		_node.TestPackageSha256 = &value
+	}
+	if value, ok := _c.mutation.TestCount(); ok {
+		_spec.SetField(problem.FieldTestCount, field.TypeInt, value)
+		_node.TestCount = value
+	}
+	if value, ok := _c.mutation.RenderArtifactID(); ok {
+		_spec.SetField(problem.FieldRenderArtifactID, field.TypeUUID, value)
+		_node.RenderArtifactID = &value
 	}
 	if nodes := _c.mutation.AuthorIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -452,7 +658,7 @@ func (_c *ProblemCreate) createSpec() (*Problem, *sqlgraph.CreateSpec) {
 			Columns: []string{problem.AuthorColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -469,7 +675,7 @@ func (_c *ProblemCreate) createSpec() (*Problem, *sqlgraph.CreateSpec) {
 			Columns: []string{problem.DifficultyColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -478,15 +684,64 @@ func (_c *ProblemCreate) createSpec() (*Problem, *sqlgraph.CreateSpec) {
 		_node.DifficultyID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.TestCasesIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.VersionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.TestCasesTable,
-			Columns: []string{problem.TestCasesColumn},
+			Table:   problem.VersionsTable,
+			Columns: []string{problem.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testcase.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(problemversion.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.StatusEntryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   problem.StatusEntryTable,
+			Columns: []string{problem.StatusEntryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.StatusID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.StatsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2O,
+			Inverse: false,
+			Table:   problem.StatsTable,
+			Columns: []string{problem.StatsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(problemstats.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.ContestMembershipsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   problem.ContestMembershipsTable,
+			Columns: []string{problem.ContestMembershipsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -502,7 +757,7 @@ func (_c *ProblemCreate) createSpec() (*Problem, *sqlgraph.CreateSpec) {
 			Columns: []string{problem.SubmissionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(submission.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(submission.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -518,23 +773,7 @@ func (_c *ProblemCreate) createSpec() (*Problem, *sqlgraph.CreateSpec) {
 			Columns: problem.TagsPrimaryKey,
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.SolversIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.SolversTable,
-			Columns: []string{problem.SolversColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(usersolvedproblem.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -606,45 +845,33 @@ func (u *ProblemUpsert) UpdateUpdatedAt() *ProblemUpsert {
 	return u
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (u *ProblemUpsert) SetDeletedAt(v time.Time) *ProblemUpsert {
-	u.Set(problem.FieldDeletedAt, v)
+// SetVersion sets the "version" field.
+func (u *ProblemUpsert) SetVersion(v int64) *ProblemUpsert {
+	u.Set(problem.FieldVersion, v)
 	return u
 }
 
-// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
-func (u *ProblemUpsert) UpdateDeletedAt() *ProblemUpsert {
-	u.SetExcluded(problem.FieldDeletedAt)
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateVersion() *ProblemUpsert {
+	u.SetExcluded(problem.FieldVersion)
 	return u
 }
 
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (u *ProblemUpsert) ClearDeletedAt() *ProblemUpsert {
-	u.SetNull(problem.FieldDeletedAt)
+// AddVersion adds v to the "version" field.
+func (u *ProblemUpsert) AddVersion(v int64) *ProblemUpsert {
+	u.Add(problem.FieldVersion, v)
 	return u
 }
 
-// SetDeletedBy sets the "deleted_by" field.
-func (u *ProblemUpsert) SetDeletedBy(v int) *ProblemUpsert {
-	u.Set(problem.FieldDeletedBy, v)
+// SetAuthorID sets the "author_id" field.
+func (u *ProblemUpsert) SetAuthorID(v uuid.UUID) *ProblemUpsert {
+	u.Set(problem.FieldAuthorID, v)
 	return u
 }
 
-// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
-func (u *ProblemUpsert) UpdateDeletedBy() *ProblemUpsert {
-	u.SetExcluded(problem.FieldDeletedBy)
-	return u
-}
-
-// AddDeletedBy adds v to the "deleted_by" field.
-func (u *ProblemUpsert) AddDeletedBy(v int) *ProblemUpsert {
-	u.Add(problem.FieldDeletedBy, v)
-	return u
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (u *ProblemUpsert) ClearDeletedBy() *ProblemUpsert {
-	u.SetNull(problem.FieldDeletedBy)
+// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateAuthorID() *ProblemUpsert {
+	u.SetExcluded(problem.FieldAuthorID)
 	return u
 }
 
@@ -673,7 +900,7 @@ func (u *ProblemUpsert) UpdateDescription() *ProblemUpsert {
 }
 
 // SetDifficultyID sets the "difficulty_id" field.
-func (u *ProblemUpsert) SetDifficultyID(v int) *ProblemUpsert {
+func (u *ProblemUpsert) SetDifficultyID(v uuid.UUID) *ProblemUpsert {
 	u.Set(problem.FieldDifficultyID, v)
 	return u
 }
@@ -684,21 +911,51 @@ func (u *ProblemUpsert) UpdateDifficultyID() *ProblemUpsert {
 	return u
 }
 
-// SetTimeLimitMs sets the "time_limit_ms" field.
-func (u *ProblemUpsert) SetTimeLimitMs(v int) *ProblemUpsert {
-	u.Set(problem.FieldTimeLimitMs, v)
+// SetStatusID sets the "status_id" field.
+func (u *ProblemUpsert) SetStatusID(v int) *ProblemUpsert {
+	u.Set(problem.FieldStatusID, v)
 	return u
 }
 
-// UpdateTimeLimitMs sets the "time_limit_ms" field to the value that was provided on create.
-func (u *ProblemUpsert) UpdateTimeLimitMs() *ProblemUpsert {
-	u.SetExcluded(problem.FieldTimeLimitMs)
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateStatusID() *ProblemUpsert {
+	u.SetExcluded(problem.FieldStatusID)
 	return u
 }
 
-// AddTimeLimitMs adds v to the "time_limit_ms" field.
-func (u *ProblemUpsert) AddTimeLimitMs(v int) *ProblemUpsert {
-	u.Add(problem.FieldTimeLimitMs, v)
+// SetCPUTimeLimitMs sets the "cpu_time_limit_ms" field.
+func (u *ProblemUpsert) SetCPUTimeLimitMs(v int) *ProblemUpsert {
+	u.Set(problem.FieldCPUTimeLimitMs, v)
+	return u
+}
+
+// UpdateCPUTimeLimitMs sets the "cpu_time_limit_ms" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateCPUTimeLimitMs() *ProblemUpsert {
+	u.SetExcluded(problem.FieldCPUTimeLimitMs)
+	return u
+}
+
+// AddCPUTimeLimitMs adds v to the "cpu_time_limit_ms" field.
+func (u *ProblemUpsert) AddCPUTimeLimitMs(v int) *ProblemUpsert {
+	u.Add(problem.FieldCPUTimeLimitMs, v)
+	return u
+}
+
+// SetWallTimeLimitMs sets the "wall_time_limit_ms" field.
+func (u *ProblemUpsert) SetWallTimeLimitMs(v int) *ProblemUpsert {
+	u.Set(problem.FieldWallTimeLimitMs, v)
+	return u
+}
+
+// UpdateWallTimeLimitMs sets the "wall_time_limit_ms" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateWallTimeLimitMs() *ProblemUpsert {
+	u.SetExcluded(problem.FieldWallTimeLimitMs)
+	return u
+}
+
+// AddWallTimeLimitMs adds v to the "wall_time_limit_ms" field.
+func (u *ProblemUpsert) AddWallTimeLimitMs(v int) *ProblemUpsert {
+	u.Add(problem.FieldWallTimeLimitMs, v)
 	return u
 }
 
@@ -720,79 +977,166 @@ func (u *ProblemUpsert) AddMemoryLimitKB(v int) *ProblemUpsert {
 	return u
 }
 
-// SetAuthorID sets the "author_id" field.
-func (u *ProblemUpsert) SetAuthorID(v int) *ProblemUpsert {
-	u.Set(problem.FieldAuthorID, v)
+// SetOutputLimitBytes sets the "output_limit_bytes" field.
+func (u *ProblemUpsert) SetOutputLimitBytes(v int) *ProblemUpsert {
+	u.Set(problem.FieldOutputLimitBytes, v)
 	return u
 }
 
-// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
-func (u *ProblemUpsert) UpdateAuthorID() *ProblemUpsert {
-	u.SetExcluded(problem.FieldAuthorID)
+// UpdateOutputLimitBytes sets the "output_limit_bytes" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateOutputLimitBytes() *ProblemUpsert {
+	u.SetExcluded(problem.FieldOutputLimitBytes)
 	return u
 }
 
-// SetIsPublished sets the "is_published" field.
-func (u *ProblemUpsert) SetIsPublished(v bool) *ProblemUpsert {
-	u.Set(problem.FieldIsPublished, v)
+// AddOutputLimitBytes adds v to the "output_limit_bytes" field.
+func (u *ProblemUpsert) AddOutputLimitBytes(v int) *ProblemUpsert {
+	u.Add(problem.FieldOutputLimitBytes, v)
 	return u
 }
 
-// UpdateIsPublished sets the "is_published" field to the value that was provided on create.
-func (u *ProblemUpsert) UpdateIsPublished() *ProblemUpsert {
-	u.SetExcluded(problem.FieldIsPublished)
+// SetProcessLimit sets the "process_limit" field.
+func (u *ProblemUpsert) SetProcessLimit(v int) *ProblemUpsert {
+	u.Set(problem.FieldProcessLimit, v)
 	return u
 }
 
-// SetSubmissionCount sets the "submission_count" field.
-func (u *ProblemUpsert) SetSubmissionCount(v int) *ProblemUpsert {
-	u.Set(problem.FieldSubmissionCount, v)
+// UpdateProcessLimit sets the "process_limit" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateProcessLimit() *ProblemUpsert {
+	u.SetExcluded(problem.FieldProcessLimit)
 	return u
 }
 
-// UpdateSubmissionCount sets the "submission_count" field to the value that was provided on create.
-func (u *ProblemUpsert) UpdateSubmissionCount() *ProblemUpsert {
-	u.SetExcluded(problem.FieldSubmissionCount)
+// AddProcessLimit adds v to the "process_limit" field.
+func (u *ProblemUpsert) AddProcessLimit(v int) *ProblemUpsert {
+	u.Add(problem.FieldProcessLimit, v)
 	return u
 }
 
-// AddSubmissionCount adds v to the "submission_count" field.
-func (u *ProblemUpsert) AddSubmissionCount(v int) *ProblemUpsert {
-	u.Add(problem.FieldSubmissionCount, v)
+// SetCheckerKey sets the "checker_key" field.
+func (u *ProblemUpsert) SetCheckerKey(v string) *ProblemUpsert {
+	u.Set(problem.FieldCheckerKey, v)
 	return u
 }
 
-// SetAcceptedCount sets the "accepted_count" field.
-func (u *ProblemUpsert) SetAcceptedCount(v int) *ProblemUpsert {
-	u.Set(problem.FieldAcceptedCount, v)
+// UpdateCheckerKey sets the "checker_key" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateCheckerKey() *ProblemUpsert {
+	u.SetExcluded(problem.FieldCheckerKey)
 	return u
 }
 
-// UpdateAcceptedCount sets the "accepted_count" field to the value that was provided on create.
-func (u *ProblemUpsert) UpdateAcceptedCount() *ProblemUpsert {
-	u.SetExcluded(problem.FieldAcceptedCount)
+// SetCheckerVersion sets the "checker_version" field.
+func (u *ProblemUpsert) SetCheckerVersion(v string) *ProblemUpsert {
+	u.Set(problem.FieldCheckerVersion, v)
 	return u
 }
 
-// AddAcceptedCount adds v to the "accepted_count" field.
-func (u *ProblemUpsert) AddAcceptedCount(v int) *ProblemUpsert {
-	u.Add(problem.FieldAcceptedCount, v)
+// UpdateCheckerVersion sets the "checker_version" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateCheckerVersion() *ProblemUpsert {
+	u.SetExcluded(problem.FieldCheckerVersion)
 	return u
 }
 
-// UpdateNewValues updates the mutable fields using the new values that were set on create.
+// SetCheckerConfig sets the "checker_config" field.
+func (u *ProblemUpsert) SetCheckerConfig(v jsontext.Value) *ProblemUpsert {
+	u.Set(problem.FieldCheckerConfig, v)
+	return u
+}
+
+// UpdateCheckerConfig sets the "checker_config" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateCheckerConfig() *ProblemUpsert {
+	u.SetExcluded(problem.FieldCheckerConfig)
+	return u
+}
+
+// SetAllowedRuntimeKeys sets the "allowed_runtime_keys" field.
+func (u *ProblemUpsert) SetAllowedRuntimeKeys(v []string) *ProblemUpsert {
+	u.Set(problem.FieldAllowedRuntimeKeys, v)
+	return u
+}
+
+// UpdateAllowedRuntimeKeys sets the "allowed_runtime_keys" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateAllowedRuntimeKeys() *ProblemUpsert {
+	u.SetExcluded(problem.FieldAllowedRuntimeKeys)
+	return u
+}
+
+// SetTestPackageSha256 sets the "test_package_sha256" field.
+func (u *ProblemUpsert) SetTestPackageSha256(v []byte) *ProblemUpsert {
+	u.Set(problem.FieldTestPackageSha256, v)
+	return u
+}
+
+// UpdateTestPackageSha256 sets the "test_package_sha256" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateTestPackageSha256() *ProblemUpsert {
+	u.SetExcluded(problem.FieldTestPackageSha256)
+	return u
+}
+
+// ClearTestPackageSha256 clears the value of the "test_package_sha256" field.
+func (u *ProblemUpsert) ClearTestPackageSha256() *ProblemUpsert {
+	u.SetNull(problem.FieldTestPackageSha256)
+	return u
+}
+
+// SetTestCount sets the "test_count" field.
+func (u *ProblemUpsert) SetTestCount(v int) *ProblemUpsert {
+	u.Set(problem.FieldTestCount, v)
+	return u
+}
+
+// UpdateTestCount sets the "test_count" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateTestCount() *ProblemUpsert {
+	u.SetExcluded(problem.FieldTestCount)
+	return u
+}
+
+// AddTestCount adds v to the "test_count" field.
+func (u *ProblemUpsert) AddTestCount(v int) *ProblemUpsert {
+	u.Add(problem.FieldTestCount, v)
+	return u
+}
+
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (u *ProblemUpsert) SetRenderArtifactID(v uuid.UUID) *ProblemUpsert {
+	u.Set(problem.FieldRenderArtifactID, v)
+	return u
+}
+
+// UpdateRenderArtifactID sets the "render_artifact_id" field to the value that was provided on create.
+func (u *ProblemUpsert) UpdateRenderArtifactID() *ProblemUpsert {
+	u.SetExcluded(problem.FieldRenderArtifactID)
+	return u
+}
+
+// ClearRenderArtifactID clears the value of the "render_artifact_id" field.
+func (u *ProblemUpsert) ClearRenderArtifactID() *ProblemUpsert {
+	u.SetNull(problem.FieldRenderArtifactID)
+	return u
+}
+
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
 //	client.Problem.Create().
 //		OnConflict(
 //			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(problem.FieldID)
+//			}),
 //		).
 //		Exec(ctx)
 func (u *ProblemUpsertOne) UpdateNewValues() *ProblemUpsertOne {
 	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
 	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(problem.FieldID)
+		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(problem.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.TenantID(); exists {
+			s.SetIgnore(problem.FieldTenantID)
 		}
 	}))
 	return u
@@ -839,52 +1183,38 @@ func (u *ProblemUpsertOne) UpdateUpdatedAt() *ProblemUpsertOne {
 	})
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (u *ProblemUpsertOne) SetDeletedAt(v time.Time) *ProblemUpsertOne {
+// SetVersion sets the "version" field.
+func (u *ProblemUpsertOne) SetVersion(v int64) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetDeletedAt(v)
+		s.SetVersion(v)
 	})
 }
 
-// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
-func (u *ProblemUpsertOne) UpdateDeletedAt() *ProblemUpsertOne {
+// AddVersion adds v to the "version" field.
+func (u *ProblemUpsertOne) AddVersion(v int64) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateDeletedAt()
+		s.AddVersion(v)
 	})
 }
 
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (u *ProblemUpsertOne) ClearDeletedAt() *ProblemUpsertOne {
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateVersion() *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.ClearDeletedAt()
+		s.UpdateVersion()
 	})
 }
 
-// SetDeletedBy sets the "deleted_by" field.
-func (u *ProblemUpsertOne) SetDeletedBy(v int) *ProblemUpsertOne {
+// SetAuthorID sets the "author_id" field.
+func (u *ProblemUpsertOne) SetAuthorID(v uuid.UUID) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetDeletedBy(v)
+		s.SetAuthorID(v)
 	})
 }
 
-// AddDeletedBy adds v to the "deleted_by" field.
-func (u *ProblemUpsertOne) AddDeletedBy(v int) *ProblemUpsertOne {
+// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateAuthorID() *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.AddDeletedBy(v)
-	})
-}
-
-// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
-func (u *ProblemUpsertOne) UpdateDeletedBy() *ProblemUpsertOne {
-	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateDeletedBy()
-	})
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (u *ProblemUpsertOne) ClearDeletedBy() *ProblemUpsertOne {
-	return u.Update(func(s *ProblemUpsert) {
-		s.ClearDeletedBy()
+		s.UpdateAuthorID()
 	})
 }
 
@@ -917,7 +1247,7 @@ func (u *ProblemUpsertOne) UpdateDescription() *ProblemUpsertOne {
 }
 
 // SetDifficultyID sets the "difficulty_id" field.
-func (u *ProblemUpsertOne) SetDifficultyID(v int) *ProblemUpsertOne {
+func (u *ProblemUpsertOne) SetDifficultyID(v uuid.UUID) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
 		s.SetDifficultyID(v)
 	})
@@ -930,24 +1260,59 @@ func (u *ProblemUpsertOne) UpdateDifficultyID() *ProblemUpsertOne {
 	})
 }
 
-// SetTimeLimitMs sets the "time_limit_ms" field.
-func (u *ProblemUpsertOne) SetTimeLimitMs(v int) *ProblemUpsertOne {
+// SetStatusID sets the "status_id" field.
+func (u *ProblemUpsertOne) SetStatusID(v int) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetTimeLimitMs(v)
+		s.SetStatusID(v)
 	})
 }
 
-// AddTimeLimitMs adds v to the "time_limit_ms" field.
-func (u *ProblemUpsertOne) AddTimeLimitMs(v int) *ProblemUpsertOne {
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateStatusID() *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.AddTimeLimitMs(v)
+		s.UpdateStatusID()
 	})
 }
 
-// UpdateTimeLimitMs sets the "time_limit_ms" field to the value that was provided on create.
-func (u *ProblemUpsertOne) UpdateTimeLimitMs() *ProblemUpsertOne {
+// SetCPUTimeLimitMs sets the "cpu_time_limit_ms" field.
+func (u *ProblemUpsertOne) SetCPUTimeLimitMs(v int) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateTimeLimitMs()
+		s.SetCPUTimeLimitMs(v)
+	})
+}
+
+// AddCPUTimeLimitMs adds v to the "cpu_time_limit_ms" field.
+func (u *ProblemUpsertOne) AddCPUTimeLimitMs(v int) *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.AddCPUTimeLimitMs(v)
+	})
+}
+
+// UpdateCPUTimeLimitMs sets the "cpu_time_limit_ms" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateCPUTimeLimitMs() *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateCPUTimeLimitMs()
+	})
+}
+
+// SetWallTimeLimitMs sets the "wall_time_limit_ms" field.
+func (u *ProblemUpsertOne) SetWallTimeLimitMs(v int) *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetWallTimeLimitMs(v)
+	})
+}
+
+// AddWallTimeLimitMs adds v to the "wall_time_limit_ms" field.
+func (u *ProblemUpsertOne) AddWallTimeLimitMs(v int) *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.AddWallTimeLimitMs(v)
+	})
+}
+
+// UpdateWallTimeLimitMs sets the "wall_time_limit_ms" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateWallTimeLimitMs() *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateWallTimeLimitMs()
 	})
 }
 
@@ -972,73 +1337,164 @@ func (u *ProblemUpsertOne) UpdateMemoryLimitKB() *ProblemUpsertOne {
 	})
 }
 
-// SetAuthorID sets the "author_id" field.
-func (u *ProblemUpsertOne) SetAuthorID(v int) *ProblemUpsertOne {
+// SetOutputLimitBytes sets the "output_limit_bytes" field.
+func (u *ProblemUpsertOne) SetOutputLimitBytes(v int) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetAuthorID(v)
+		s.SetOutputLimitBytes(v)
 	})
 }
 
-// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
-func (u *ProblemUpsertOne) UpdateAuthorID() *ProblemUpsertOne {
+// AddOutputLimitBytes adds v to the "output_limit_bytes" field.
+func (u *ProblemUpsertOne) AddOutputLimitBytes(v int) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateAuthorID()
+		s.AddOutputLimitBytes(v)
 	})
 }
 
-// SetIsPublished sets the "is_published" field.
-func (u *ProblemUpsertOne) SetIsPublished(v bool) *ProblemUpsertOne {
+// UpdateOutputLimitBytes sets the "output_limit_bytes" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateOutputLimitBytes() *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetIsPublished(v)
+		s.UpdateOutputLimitBytes()
 	})
 }
 
-// UpdateIsPublished sets the "is_published" field to the value that was provided on create.
-func (u *ProblemUpsertOne) UpdateIsPublished() *ProblemUpsertOne {
+// SetProcessLimit sets the "process_limit" field.
+func (u *ProblemUpsertOne) SetProcessLimit(v int) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateIsPublished()
+		s.SetProcessLimit(v)
 	})
 }
 
-// SetSubmissionCount sets the "submission_count" field.
-func (u *ProblemUpsertOne) SetSubmissionCount(v int) *ProblemUpsertOne {
+// AddProcessLimit adds v to the "process_limit" field.
+func (u *ProblemUpsertOne) AddProcessLimit(v int) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetSubmissionCount(v)
+		s.AddProcessLimit(v)
 	})
 }
 
-// AddSubmissionCount adds v to the "submission_count" field.
-func (u *ProblemUpsertOne) AddSubmissionCount(v int) *ProblemUpsertOne {
+// UpdateProcessLimit sets the "process_limit" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateProcessLimit() *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.AddSubmissionCount(v)
+		s.UpdateProcessLimit()
 	})
 }
 
-// UpdateSubmissionCount sets the "submission_count" field to the value that was provided on create.
-func (u *ProblemUpsertOne) UpdateSubmissionCount() *ProblemUpsertOne {
+// SetCheckerKey sets the "checker_key" field.
+func (u *ProblemUpsertOne) SetCheckerKey(v string) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateSubmissionCount()
+		s.SetCheckerKey(v)
 	})
 }
 
-// SetAcceptedCount sets the "accepted_count" field.
-func (u *ProblemUpsertOne) SetAcceptedCount(v int) *ProblemUpsertOne {
+// UpdateCheckerKey sets the "checker_key" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateCheckerKey() *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetAcceptedCount(v)
+		s.UpdateCheckerKey()
 	})
 }
 
-// AddAcceptedCount adds v to the "accepted_count" field.
-func (u *ProblemUpsertOne) AddAcceptedCount(v int) *ProblemUpsertOne {
+// SetCheckerVersion sets the "checker_version" field.
+func (u *ProblemUpsertOne) SetCheckerVersion(v string) *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.AddAcceptedCount(v)
+		s.SetCheckerVersion(v)
 	})
 }
 
-// UpdateAcceptedCount sets the "accepted_count" field to the value that was provided on create.
-func (u *ProblemUpsertOne) UpdateAcceptedCount() *ProblemUpsertOne {
+// UpdateCheckerVersion sets the "checker_version" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateCheckerVersion() *ProblemUpsertOne {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateAcceptedCount()
+		s.UpdateCheckerVersion()
+	})
+}
+
+// SetCheckerConfig sets the "checker_config" field.
+func (u *ProblemUpsertOne) SetCheckerConfig(v jsontext.Value) *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetCheckerConfig(v)
+	})
+}
+
+// UpdateCheckerConfig sets the "checker_config" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateCheckerConfig() *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateCheckerConfig()
+	})
+}
+
+// SetAllowedRuntimeKeys sets the "allowed_runtime_keys" field.
+func (u *ProblemUpsertOne) SetAllowedRuntimeKeys(v []string) *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetAllowedRuntimeKeys(v)
+	})
+}
+
+// UpdateAllowedRuntimeKeys sets the "allowed_runtime_keys" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateAllowedRuntimeKeys() *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateAllowedRuntimeKeys()
+	})
+}
+
+// SetTestPackageSha256 sets the "test_package_sha256" field.
+func (u *ProblemUpsertOne) SetTestPackageSha256(v []byte) *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetTestPackageSha256(v)
+	})
+}
+
+// UpdateTestPackageSha256 sets the "test_package_sha256" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateTestPackageSha256() *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateTestPackageSha256()
+	})
+}
+
+// ClearTestPackageSha256 clears the value of the "test_package_sha256" field.
+func (u *ProblemUpsertOne) ClearTestPackageSha256() *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.ClearTestPackageSha256()
+	})
+}
+
+// SetTestCount sets the "test_count" field.
+func (u *ProblemUpsertOne) SetTestCount(v int) *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetTestCount(v)
+	})
+}
+
+// AddTestCount adds v to the "test_count" field.
+func (u *ProblemUpsertOne) AddTestCount(v int) *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.AddTestCount(v)
+	})
+}
+
+// UpdateTestCount sets the "test_count" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateTestCount() *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateTestCount()
+	})
+}
+
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (u *ProblemUpsertOne) SetRenderArtifactID(v uuid.UUID) *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetRenderArtifactID(v)
+	})
+}
+
+// UpdateRenderArtifactID sets the "render_artifact_id" field to the value that was provided on create.
+func (u *ProblemUpsertOne) UpdateRenderArtifactID() *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateRenderArtifactID()
+	})
+}
+
+// ClearRenderArtifactID clears the value of the "render_artifact_id" field.
+func (u *ProblemUpsertOne) ClearRenderArtifactID() *ProblemUpsertOne {
+	return u.Update(func(s *ProblemUpsert) {
+		s.ClearRenderArtifactID()
 	})
 }
 
@@ -1058,7 +1514,12 @@ func (u *ProblemUpsertOne) ExecX(ctx context.Context) {
 }
 
 // Exec executes the UPSERT query and returns the inserted/updated ID.
-func (u *ProblemUpsertOne) ID(ctx context.Context) (id int, err error) {
+func (u *ProblemUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("generate: ProblemUpsertOne.ID is not supported by MySQL driver. Use ProblemUpsertOne.Exec instead")
+	}
 	node, err := u.create.Save(ctx)
 	if err != nil {
 		return id, err
@@ -1067,17 +1528,12 @@ func (u *ProblemUpsertOne) ID(ctx context.Context) (id int, err error) {
 }
 
 // IDX is like ID, but panics if an error occurs.
-func (u *ProblemUpsertOne) IDX(ctx context.Context) int {
+func (u *ProblemUpsertOne) IDX(ctx context.Context) uuid.UUID {
 	id, err := u.ID(ctx)
 	if err != nil {
 		panic(err)
 	}
 	return id
-}
-
-func (c *ProblemCreate) SetID(id int) *ProblemCreate {
-	c.mutation.id = &id
-	return c
 }
 
 // ProblemCreateBulk is the builder for creating many Problem entities in bulk.
@@ -1127,10 +1583,6 @@ func (_c *ProblemCreateBulk) Save(ctx context.Context) ([]*Problem, error) {
 					return nil, err
 				}
 				mutation.id = &nodes[i].ID
-				if specs[i].ID.Value != nil {
-					id := specs[i].ID.Value.(int64)
-					nodes[i].ID = int(id)
-				}
 				mutation.done = true
 				return nodes[i], nil
 			})
@@ -1217,14 +1669,23 @@ type ProblemUpsertBulk struct {
 //	client.Problem.Create().
 //		OnConflict(
 //			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(problem.FieldID)
+//			}),
 //		).
 //		Exec(ctx)
 func (u *ProblemUpsertBulk) UpdateNewValues() *ProblemUpsertBulk {
 	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
 	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
 		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(problem.FieldID)
+			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(problem.FieldCreatedAt)
+			}
+			if _, exists := b.mutation.TenantID(); exists {
+				s.SetIgnore(problem.FieldTenantID)
 			}
 		}
 	}))
@@ -1272,52 +1733,38 @@ func (u *ProblemUpsertBulk) UpdateUpdatedAt() *ProblemUpsertBulk {
 	})
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (u *ProblemUpsertBulk) SetDeletedAt(v time.Time) *ProblemUpsertBulk {
+// SetVersion sets the "version" field.
+func (u *ProblemUpsertBulk) SetVersion(v int64) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetDeletedAt(v)
+		s.SetVersion(v)
 	})
 }
 
-// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
-func (u *ProblemUpsertBulk) UpdateDeletedAt() *ProblemUpsertBulk {
+// AddVersion adds v to the "version" field.
+func (u *ProblemUpsertBulk) AddVersion(v int64) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateDeletedAt()
+		s.AddVersion(v)
 	})
 }
 
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (u *ProblemUpsertBulk) ClearDeletedAt() *ProblemUpsertBulk {
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateVersion() *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.ClearDeletedAt()
+		s.UpdateVersion()
 	})
 }
 
-// SetDeletedBy sets the "deleted_by" field.
-func (u *ProblemUpsertBulk) SetDeletedBy(v int) *ProblemUpsertBulk {
+// SetAuthorID sets the "author_id" field.
+func (u *ProblemUpsertBulk) SetAuthorID(v uuid.UUID) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetDeletedBy(v)
+		s.SetAuthorID(v)
 	})
 }
 
-// AddDeletedBy adds v to the "deleted_by" field.
-func (u *ProblemUpsertBulk) AddDeletedBy(v int) *ProblemUpsertBulk {
+// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateAuthorID() *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.AddDeletedBy(v)
-	})
-}
-
-// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
-func (u *ProblemUpsertBulk) UpdateDeletedBy() *ProblemUpsertBulk {
-	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateDeletedBy()
-	})
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (u *ProblemUpsertBulk) ClearDeletedBy() *ProblemUpsertBulk {
-	return u.Update(func(s *ProblemUpsert) {
-		s.ClearDeletedBy()
+		s.UpdateAuthorID()
 	})
 }
 
@@ -1350,7 +1797,7 @@ func (u *ProblemUpsertBulk) UpdateDescription() *ProblemUpsertBulk {
 }
 
 // SetDifficultyID sets the "difficulty_id" field.
-func (u *ProblemUpsertBulk) SetDifficultyID(v int) *ProblemUpsertBulk {
+func (u *ProblemUpsertBulk) SetDifficultyID(v uuid.UUID) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
 		s.SetDifficultyID(v)
 	})
@@ -1363,24 +1810,59 @@ func (u *ProblemUpsertBulk) UpdateDifficultyID() *ProblemUpsertBulk {
 	})
 }
 
-// SetTimeLimitMs sets the "time_limit_ms" field.
-func (u *ProblemUpsertBulk) SetTimeLimitMs(v int) *ProblemUpsertBulk {
+// SetStatusID sets the "status_id" field.
+func (u *ProblemUpsertBulk) SetStatusID(v int) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetTimeLimitMs(v)
+		s.SetStatusID(v)
 	})
 }
 
-// AddTimeLimitMs adds v to the "time_limit_ms" field.
-func (u *ProblemUpsertBulk) AddTimeLimitMs(v int) *ProblemUpsertBulk {
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateStatusID() *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.AddTimeLimitMs(v)
+		s.UpdateStatusID()
 	})
 }
 
-// UpdateTimeLimitMs sets the "time_limit_ms" field to the value that was provided on create.
-func (u *ProblemUpsertBulk) UpdateTimeLimitMs() *ProblemUpsertBulk {
+// SetCPUTimeLimitMs sets the "cpu_time_limit_ms" field.
+func (u *ProblemUpsertBulk) SetCPUTimeLimitMs(v int) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateTimeLimitMs()
+		s.SetCPUTimeLimitMs(v)
+	})
+}
+
+// AddCPUTimeLimitMs adds v to the "cpu_time_limit_ms" field.
+func (u *ProblemUpsertBulk) AddCPUTimeLimitMs(v int) *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.AddCPUTimeLimitMs(v)
+	})
+}
+
+// UpdateCPUTimeLimitMs sets the "cpu_time_limit_ms" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateCPUTimeLimitMs() *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateCPUTimeLimitMs()
+	})
+}
+
+// SetWallTimeLimitMs sets the "wall_time_limit_ms" field.
+func (u *ProblemUpsertBulk) SetWallTimeLimitMs(v int) *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetWallTimeLimitMs(v)
+	})
+}
+
+// AddWallTimeLimitMs adds v to the "wall_time_limit_ms" field.
+func (u *ProblemUpsertBulk) AddWallTimeLimitMs(v int) *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.AddWallTimeLimitMs(v)
+	})
+}
+
+// UpdateWallTimeLimitMs sets the "wall_time_limit_ms" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateWallTimeLimitMs() *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateWallTimeLimitMs()
 	})
 }
 
@@ -1405,73 +1887,164 @@ func (u *ProblemUpsertBulk) UpdateMemoryLimitKB() *ProblemUpsertBulk {
 	})
 }
 
-// SetAuthorID sets the "author_id" field.
-func (u *ProblemUpsertBulk) SetAuthorID(v int) *ProblemUpsertBulk {
+// SetOutputLimitBytes sets the "output_limit_bytes" field.
+func (u *ProblemUpsertBulk) SetOutputLimitBytes(v int) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetAuthorID(v)
+		s.SetOutputLimitBytes(v)
 	})
 }
 
-// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
-func (u *ProblemUpsertBulk) UpdateAuthorID() *ProblemUpsertBulk {
+// AddOutputLimitBytes adds v to the "output_limit_bytes" field.
+func (u *ProblemUpsertBulk) AddOutputLimitBytes(v int) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateAuthorID()
+		s.AddOutputLimitBytes(v)
 	})
 }
 
-// SetIsPublished sets the "is_published" field.
-func (u *ProblemUpsertBulk) SetIsPublished(v bool) *ProblemUpsertBulk {
+// UpdateOutputLimitBytes sets the "output_limit_bytes" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateOutputLimitBytes() *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetIsPublished(v)
+		s.UpdateOutputLimitBytes()
 	})
 }
 
-// UpdateIsPublished sets the "is_published" field to the value that was provided on create.
-func (u *ProblemUpsertBulk) UpdateIsPublished() *ProblemUpsertBulk {
+// SetProcessLimit sets the "process_limit" field.
+func (u *ProblemUpsertBulk) SetProcessLimit(v int) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateIsPublished()
+		s.SetProcessLimit(v)
 	})
 }
 
-// SetSubmissionCount sets the "submission_count" field.
-func (u *ProblemUpsertBulk) SetSubmissionCount(v int) *ProblemUpsertBulk {
+// AddProcessLimit adds v to the "process_limit" field.
+func (u *ProblemUpsertBulk) AddProcessLimit(v int) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetSubmissionCount(v)
+		s.AddProcessLimit(v)
 	})
 }
 
-// AddSubmissionCount adds v to the "submission_count" field.
-func (u *ProblemUpsertBulk) AddSubmissionCount(v int) *ProblemUpsertBulk {
+// UpdateProcessLimit sets the "process_limit" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateProcessLimit() *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.AddSubmissionCount(v)
+		s.UpdateProcessLimit()
 	})
 }
 
-// UpdateSubmissionCount sets the "submission_count" field to the value that was provided on create.
-func (u *ProblemUpsertBulk) UpdateSubmissionCount() *ProblemUpsertBulk {
+// SetCheckerKey sets the "checker_key" field.
+func (u *ProblemUpsertBulk) SetCheckerKey(v string) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateSubmissionCount()
+		s.SetCheckerKey(v)
 	})
 }
 
-// SetAcceptedCount sets the "accepted_count" field.
-func (u *ProblemUpsertBulk) SetAcceptedCount(v int) *ProblemUpsertBulk {
+// UpdateCheckerKey sets the "checker_key" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateCheckerKey() *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.SetAcceptedCount(v)
+		s.UpdateCheckerKey()
 	})
 }
 
-// AddAcceptedCount adds v to the "accepted_count" field.
-func (u *ProblemUpsertBulk) AddAcceptedCount(v int) *ProblemUpsertBulk {
+// SetCheckerVersion sets the "checker_version" field.
+func (u *ProblemUpsertBulk) SetCheckerVersion(v string) *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.AddAcceptedCount(v)
+		s.SetCheckerVersion(v)
 	})
 }
 
-// UpdateAcceptedCount sets the "accepted_count" field to the value that was provided on create.
-func (u *ProblemUpsertBulk) UpdateAcceptedCount() *ProblemUpsertBulk {
+// UpdateCheckerVersion sets the "checker_version" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateCheckerVersion() *ProblemUpsertBulk {
 	return u.Update(func(s *ProblemUpsert) {
-		s.UpdateAcceptedCount()
+		s.UpdateCheckerVersion()
+	})
+}
+
+// SetCheckerConfig sets the "checker_config" field.
+func (u *ProblemUpsertBulk) SetCheckerConfig(v jsontext.Value) *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetCheckerConfig(v)
+	})
+}
+
+// UpdateCheckerConfig sets the "checker_config" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateCheckerConfig() *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateCheckerConfig()
+	})
+}
+
+// SetAllowedRuntimeKeys sets the "allowed_runtime_keys" field.
+func (u *ProblemUpsertBulk) SetAllowedRuntimeKeys(v []string) *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetAllowedRuntimeKeys(v)
+	})
+}
+
+// UpdateAllowedRuntimeKeys sets the "allowed_runtime_keys" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateAllowedRuntimeKeys() *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateAllowedRuntimeKeys()
+	})
+}
+
+// SetTestPackageSha256 sets the "test_package_sha256" field.
+func (u *ProblemUpsertBulk) SetTestPackageSha256(v []byte) *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetTestPackageSha256(v)
+	})
+}
+
+// UpdateTestPackageSha256 sets the "test_package_sha256" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateTestPackageSha256() *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateTestPackageSha256()
+	})
+}
+
+// ClearTestPackageSha256 clears the value of the "test_package_sha256" field.
+func (u *ProblemUpsertBulk) ClearTestPackageSha256() *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.ClearTestPackageSha256()
+	})
+}
+
+// SetTestCount sets the "test_count" field.
+func (u *ProblemUpsertBulk) SetTestCount(v int) *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetTestCount(v)
+	})
+}
+
+// AddTestCount adds v to the "test_count" field.
+func (u *ProblemUpsertBulk) AddTestCount(v int) *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.AddTestCount(v)
+	})
+}
+
+// UpdateTestCount sets the "test_count" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateTestCount() *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateTestCount()
+	})
+}
+
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (u *ProblemUpsertBulk) SetRenderArtifactID(v uuid.UUID) *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.SetRenderArtifactID(v)
+	})
+}
+
+// UpdateRenderArtifactID sets the "render_artifact_id" field to the value that was provided on create.
+func (u *ProblemUpsertBulk) UpdateRenderArtifactID() *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.UpdateRenderArtifactID()
+	})
+}
+
+// ClearRenderArtifactID clears the value of the "render_artifact_id" field.
+func (u *ProblemUpsertBulk) ClearRenderArtifactID() *ProblemUpsertBulk {
+	return u.Update(func(s *ProblemUpsert) {
+		s.ClearRenderArtifactID()
 	})
 }
 

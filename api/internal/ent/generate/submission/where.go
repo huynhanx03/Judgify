@@ -7,51 +7,52 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
 
 // ID filters vertices based on their ID field.
-func ID(id int) predicate.Submission {
+func ID(id uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldID, id))
 }
 
 // IDEQ applies the EQ predicate on the ID field.
-func IDEQ(id int) predicate.Submission {
+func IDEQ(id uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldID, id))
 }
 
 // IDNEQ applies the NEQ predicate on the ID field.
-func IDNEQ(id int) predicate.Submission {
+func IDNEQ(id uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldNEQ(FieldID, id))
 }
 
 // IDIn applies the In predicate on the ID field.
-func IDIn(ids ...int) predicate.Submission {
+func IDIn(ids ...uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldIn(FieldID, ids...))
 }
 
 // IDNotIn applies the NotIn predicate on the ID field.
-func IDNotIn(ids ...int) predicate.Submission {
+func IDNotIn(ids ...uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldNotIn(FieldID, ids...))
 }
 
 // IDGT applies the GT predicate on the ID field.
-func IDGT(id int) predicate.Submission {
+func IDGT(id uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldGT(FieldID, id))
 }
 
 // IDGTE applies the GTE predicate on the ID field.
-func IDGTE(id int) predicate.Submission {
+func IDGTE(id uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldGTE(FieldID, id))
 }
 
 // IDLT applies the LT predicate on the ID field.
-func IDLT(id int) predicate.Submission {
+func IDLT(id uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldLT(FieldID, id))
 }
 
 // IDLTE applies the LTE predicate on the ID field.
-func IDLTE(id int) predicate.Submission {
+func IDLTE(id uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldLTE(FieldID, id))
 }
 
@@ -65,24 +66,54 @@ func UpdatedAt(v time.Time) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldVersion, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldDeletedAt, v))
 }
 
 // DeletedBy applies equality check predicate on the "deleted_by" field. It's identical to DeletedByEQ.
-func DeletedBy(v int) predicate.Submission {
+func DeletedBy(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldDeletedBy, v))
 }
 
 // ProblemID applies equality check predicate on the "problem_id" field. It's identical to ProblemIDEQ.
-func ProblemID(v int) predicate.Submission {
+func ProblemID(v uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldProblemID, v))
 }
 
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
-func UserID(v int) predicate.Submission {
+func UserID(v uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldUserID, v))
+}
+
+// ContestProblemID applies equality check predicate on the "contest_problem_id" field. It's identical to ContestProblemIDEQ.
+func ContestProblemID(v uuid.UUID) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldContestProblemID, v))
+}
+
+// ContestScoringPolicyVersion applies equality check predicate on the "contest_scoring_policy_version" field. It's identical to ContestScoringPolicyVersionEQ.
+func ContestScoringPolicyVersion(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldContestScoringPolicyVersion, v))
+}
+
+// ContestElapsedMs applies equality check predicate on the "contest_elapsed_ms" field. It's identical to ContestElapsedMsEQ.
+func ContestElapsedMs(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldContestElapsedMs, v))
+}
+
+// ContestSubmissionSequence applies equality check predicate on the "contest_submission_sequence" field. It's identical to ContestSubmissionSequenceEQ.
+func ContestSubmissionSequence(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldContestSubmissionSequence, v))
+}
+
+// RuntimeKey applies equality check predicate on the "runtime_key" field. It's identical to RuntimeKeyEQ.
+func RuntimeKey(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldRuntimeKey, v))
 }
 
 // SourceCode applies equality check predicate on the "source_code" field. It's identical to SourceCodeEQ.
@@ -90,33 +121,23 @@ func SourceCode(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldSourceCode, v))
 }
 
-// PassedCount applies equality check predicate on the "passed_count" field. It's identical to PassedCountEQ.
-func PassedCount(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldPassedCount, v))
+// IdempotencyKey applies equality check predicate on the "idempotency_key" field. It's identical to IdempotencyKeyEQ.
+func IdempotencyKey(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldIdempotencyKey, v))
 }
 
-// TotalCount applies equality check predicate on the "total_count" field. It's identical to TotalCountEQ.
-func TotalCount(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldTotalCount, v))
+// RequestHash applies equality check predicate on the "request_hash" field. It's identical to RequestHashEQ.
+func RequestHash(v []byte) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldRequestHash, v))
 }
 
-// TimeMs applies equality check predicate on the "time_ms" field. It's identical to TimeMsEQ.
-func TimeMs(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldTimeMs, v))
-}
-
-// MemoryKB applies equality check predicate on the "memory_kb" field. It's identical to MemoryKBEQ.
-func MemoryKB(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldMemoryKB, v))
-}
-
-// ErrorMessage applies equality check predicate on the "error_message" field. It's identical to ErrorMessageEQ.
-func ErrorMessage(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldErrorMessage, v))
+// OriginCid applies equality check predicate on the "origin_cid" field. It's identical to OriginCidEQ.
+func OriginCid(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldOriginCid, v))
 }
 
 // ContestID applies equality check predicate on the "contest_id" field. It's identical to ContestIDEQ.
-func ContestID(v int) predicate.Submission {
+func ContestID(v uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldContestID, v))
 }
 
@@ -200,6 +221,46 @@ func UpdatedAtLTE(v time.Time) predicate.Submission {
 	return predicate.Submission(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldVersion, v))
+}
+
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
 func DeletedAtEQ(v time.Time) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldDeletedAt, v))
@@ -251,43 +312,58 @@ func DeletedAtNotNil() predicate.Submission {
 }
 
 // DeletedByEQ applies the EQ predicate on the "deleted_by" field.
-func DeletedByEQ(v int) predicate.Submission {
+func DeletedByEQ(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldDeletedBy, v))
 }
 
 // DeletedByNEQ applies the NEQ predicate on the "deleted_by" field.
-func DeletedByNEQ(v int) predicate.Submission {
+func DeletedByNEQ(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldNEQ(FieldDeletedBy, v))
 }
 
 // DeletedByIn applies the In predicate on the "deleted_by" field.
-func DeletedByIn(vs ...int) predicate.Submission {
+func DeletedByIn(vs ...string) predicate.Submission {
 	return predicate.Submission(sql.FieldIn(FieldDeletedBy, vs...))
 }
 
 // DeletedByNotIn applies the NotIn predicate on the "deleted_by" field.
-func DeletedByNotIn(vs ...int) predicate.Submission {
+func DeletedByNotIn(vs ...string) predicate.Submission {
 	return predicate.Submission(sql.FieldNotIn(FieldDeletedBy, vs...))
 }
 
 // DeletedByGT applies the GT predicate on the "deleted_by" field.
-func DeletedByGT(v int) predicate.Submission {
+func DeletedByGT(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldGT(FieldDeletedBy, v))
 }
 
 // DeletedByGTE applies the GTE predicate on the "deleted_by" field.
-func DeletedByGTE(v int) predicate.Submission {
+func DeletedByGTE(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldGTE(FieldDeletedBy, v))
 }
 
 // DeletedByLT applies the LT predicate on the "deleted_by" field.
-func DeletedByLT(v int) predicate.Submission {
+func DeletedByLT(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldLT(FieldDeletedBy, v))
 }
 
 // DeletedByLTE applies the LTE predicate on the "deleted_by" field.
-func DeletedByLTE(v int) predicate.Submission {
+func DeletedByLTE(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldLTE(FieldDeletedBy, v))
+}
+
+// DeletedByContains applies the Contains predicate on the "deleted_by" field.
+func DeletedByContains(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContains(FieldDeletedBy, v))
+}
+
+// DeletedByHasPrefix applies the HasPrefix predicate on the "deleted_by" field.
+func DeletedByHasPrefix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasPrefix(FieldDeletedBy, v))
+}
+
+// DeletedByHasSuffix applies the HasSuffix predicate on the "deleted_by" field.
+func DeletedByHasSuffix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasSuffix(FieldDeletedBy, v))
 }
 
 // DeletedByIsNil applies the IsNil predicate on the "deleted_by" field.
@@ -300,44 +376,254 @@ func DeletedByNotNil() predicate.Submission {
 	return predicate.Submission(sql.FieldNotNull(FieldDeletedBy))
 }
 
+// DeletedByEqualFold applies the EqualFold predicate on the "deleted_by" field.
+func DeletedByEqualFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEqualFold(FieldDeletedBy, v))
+}
+
+// DeletedByContainsFold applies the ContainsFold predicate on the "deleted_by" field.
+func DeletedByContainsFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContainsFold(FieldDeletedBy, v))
+}
+
 // ProblemIDEQ applies the EQ predicate on the "problem_id" field.
-func ProblemIDEQ(v int) predicate.Submission {
+func ProblemIDEQ(v uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldProblemID, v))
 }
 
 // ProblemIDNEQ applies the NEQ predicate on the "problem_id" field.
-func ProblemIDNEQ(v int) predicate.Submission {
+func ProblemIDNEQ(v uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldNEQ(FieldProblemID, v))
 }
 
 // ProblemIDIn applies the In predicate on the "problem_id" field.
-func ProblemIDIn(vs ...int) predicate.Submission {
+func ProblemIDIn(vs ...uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldIn(FieldProblemID, vs...))
 }
 
 // ProblemIDNotIn applies the NotIn predicate on the "problem_id" field.
-func ProblemIDNotIn(vs ...int) predicate.Submission {
+func ProblemIDNotIn(vs ...uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldNotIn(FieldProblemID, vs...))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.
-func UserIDEQ(v int) predicate.Submission {
+func UserIDEQ(v uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldUserID, v))
 }
 
 // UserIDNEQ applies the NEQ predicate on the "user_id" field.
-func UserIDNEQ(v int) predicate.Submission {
+func UserIDNEQ(v uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldNEQ(FieldUserID, v))
 }
 
 // UserIDIn applies the In predicate on the "user_id" field.
-func UserIDIn(vs ...int) predicate.Submission {
+func UserIDIn(vs ...uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldIn(FieldUserID, vs...))
 }
 
 // UserIDNotIn applies the NotIn predicate on the "user_id" field.
-func UserIDNotIn(vs ...int) predicate.Submission {
+func UserIDNotIn(vs ...uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldNotIn(FieldUserID, vs...))
+}
+
+// ContestProblemIDEQ applies the EQ predicate on the "contest_problem_id" field.
+func ContestProblemIDEQ(v uuid.UUID) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldContestProblemID, v))
+}
+
+// ContestProblemIDNEQ applies the NEQ predicate on the "contest_problem_id" field.
+func ContestProblemIDNEQ(v uuid.UUID) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldContestProblemID, v))
+}
+
+// ContestProblemIDIn applies the In predicate on the "contest_problem_id" field.
+func ContestProblemIDIn(vs ...uuid.UUID) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldContestProblemID, vs...))
+}
+
+// ContestProblemIDNotIn applies the NotIn predicate on the "contest_problem_id" field.
+func ContestProblemIDNotIn(vs ...uuid.UUID) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldContestProblemID, vs...))
+}
+
+// ContestProblemIDGT applies the GT predicate on the "contest_problem_id" field.
+func ContestProblemIDGT(v uuid.UUID) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldContestProblemID, v))
+}
+
+// ContestProblemIDGTE applies the GTE predicate on the "contest_problem_id" field.
+func ContestProblemIDGTE(v uuid.UUID) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldContestProblemID, v))
+}
+
+// ContestProblemIDLT applies the LT predicate on the "contest_problem_id" field.
+func ContestProblemIDLT(v uuid.UUID) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldContestProblemID, v))
+}
+
+// ContestProblemIDLTE applies the LTE predicate on the "contest_problem_id" field.
+func ContestProblemIDLTE(v uuid.UUID) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldContestProblemID, v))
+}
+
+// ContestProblemIDIsNil applies the IsNil predicate on the "contest_problem_id" field.
+func ContestProblemIDIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldContestProblemID))
+}
+
+// ContestProblemIDNotNil applies the NotNil predicate on the "contest_problem_id" field.
+func ContestProblemIDNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldContestProblemID))
+}
+
+// ContestScoringPolicyVersionEQ applies the EQ predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionEQ(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldContestScoringPolicyVersion, v))
+}
+
+// ContestScoringPolicyVersionNEQ applies the NEQ predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionNEQ(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldContestScoringPolicyVersion, v))
+}
+
+// ContestScoringPolicyVersionIn applies the In predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionIn(vs ...int64) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldContestScoringPolicyVersion, vs...))
+}
+
+// ContestScoringPolicyVersionNotIn applies the NotIn predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionNotIn(vs ...int64) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldContestScoringPolicyVersion, vs...))
+}
+
+// ContestScoringPolicyVersionGT applies the GT predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionGT(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldContestScoringPolicyVersion, v))
+}
+
+// ContestScoringPolicyVersionGTE applies the GTE predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionGTE(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldContestScoringPolicyVersion, v))
+}
+
+// ContestScoringPolicyVersionLT applies the LT predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionLT(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldContestScoringPolicyVersion, v))
+}
+
+// ContestScoringPolicyVersionLTE applies the LTE predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionLTE(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldContestScoringPolicyVersion, v))
+}
+
+// ContestScoringPolicyVersionIsNil applies the IsNil predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldContestScoringPolicyVersion))
+}
+
+// ContestScoringPolicyVersionNotNil applies the NotNil predicate on the "contest_scoring_policy_version" field.
+func ContestScoringPolicyVersionNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldContestScoringPolicyVersion))
+}
+
+// ContestElapsedMsEQ applies the EQ predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsEQ(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldContestElapsedMs, v))
+}
+
+// ContestElapsedMsNEQ applies the NEQ predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsNEQ(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldContestElapsedMs, v))
+}
+
+// ContestElapsedMsIn applies the In predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsIn(vs ...int64) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldContestElapsedMs, vs...))
+}
+
+// ContestElapsedMsNotIn applies the NotIn predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsNotIn(vs ...int64) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldContestElapsedMs, vs...))
+}
+
+// ContestElapsedMsGT applies the GT predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsGT(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldContestElapsedMs, v))
+}
+
+// ContestElapsedMsGTE applies the GTE predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsGTE(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldContestElapsedMs, v))
+}
+
+// ContestElapsedMsLT applies the LT predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsLT(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldContestElapsedMs, v))
+}
+
+// ContestElapsedMsLTE applies the LTE predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsLTE(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldContestElapsedMs, v))
+}
+
+// ContestElapsedMsIsNil applies the IsNil predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldContestElapsedMs))
+}
+
+// ContestElapsedMsNotNil applies the NotNil predicate on the "contest_elapsed_ms" field.
+func ContestElapsedMsNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldContestElapsedMs))
+}
+
+// ContestSubmissionSequenceEQ applies the EQ predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceEQ(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldContestSubmissionSequence, v))
+}
+
+// ContestSubmissionSequenceNEQ applies the NEQ predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceNEQ(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldContestSubmissionSequence, v))
+}
+
+// ContestSubmissionSequenceIn applies the In predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceIn(vs ...int64) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldContestSubmissionSequence, vs...))
+}
+
+// ContestSubmissionSequenceNotIn applies the NotIn predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceNotIn(vs ...int64) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldContestSubmissionSequence, vs...))
+}
+
+// ContestSubmissionSequenceGT applies the GT predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceGT(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldContestSubmissionSequence, v))
+}
+
+// ContestSubmissionSequenceGTE applies the GTE predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceGTE(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldContestSubmissionSequence, v))
+}
+
+// ContestSubmissionSequenceLT applies the LT predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceLT(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldContestSubmissionSequence, v))
+}
+
+// ContestSubmissionSequenceLTE applies the LTE predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceLTE(v int64) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldContestSubmissionSequence, v))
+}
+
+// ContestSubmissionSequenceIsNil applies the IsNil predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceIsNil() predicate.Submission {
+	return predicate.Submission(sql.FieldIsNull(FieldContestSubmissionSequence))
+}
+
+// ContestSubmissionSequenceNotNil applies the NotNil predicate on the "contest_submission_sequence" field.
+func ContestSubmissionSequenceNotNil() predicate.Submission {
+	return predicate.Submission(sql.FieldNotNull(FieldContestSubmissionSequence))
 }
 
 // LanguageEQ applies the EQ predicate on the "language" field.
@@ -358,6 +644,71 @@ func LanguageIn(vs ...Language) predicate.Submission {
 // LanguageNotIn applies the NotIn predicate on the "language" field.
 func LanguageNotIn(vs ...Language) predicate.Submission {
 	return predicate.Submission(sql.FieldNotIn(FieldLanguage, vs...))
+}
+
+// RuntimeKeyEQ applies the EQ predicate on the "runtime_key" field.
+func RuntimeKeyEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyNEQ applies the NEQ predicate on the "runtime_key" field.
+func RuntimeKeyNEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyIn applies the In predicate on the "runtime_key" field.
+func RuntimeKeyIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldRuntimeKey, vs...))
+}
+
+// RuntimeKeyNotIn applies the NotIn predicate on the "runtime_key" field.
+func RuntimeKeyNotIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldRuntimeKey, vs...))
+}
+
+// RuntimeKeyGT applies the GT predicate on the "runtime_key" field.
+func RuntimeKeyGT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyGTE applies the GTE predicate on the "runtime_key" field.
+func RuntimeKeyGTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyLT applies the LT predicate on the "runtime_key" field.
+func RuntimeKeyLT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyLTE applies the LTE predicate on the "runtime_key" field.
+func RuntimeKeyLTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyContains applies the Contains predicate on the "runtime_key" field.
+func RuntimeKeyContains(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContains(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyHasPrefix applies the HasPrefix predicate on the "runtime_key" field.
+func RuntimeKeyHasPrefix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasPrefix(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyHasSuffix applies the HasSuffix predicate on the "runtime_key" field.
+func RuntimeKeyHasSuffix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasSuffix(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyEqualFold applies the EqualFold predicate on the "runtime_key" field.
+func RuntimeKeyEqualFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEqualFold(FieldRuntimeKey, v))
+}
+
+// RuntimeKeyContainsFold applies the ContainsFold predicate on the "runtime_key" field.
+func RuntimeKeyContainsFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContainsFold(FieldRuntimeKey, v))
 }
 
 // SourceCodeEQ applies the EQ predicate on the "source_code" field.
@@ -425,298 +776,193 @@ func SourceCodeContainsFold(v string) predicate.Submission {
 	return predicate.Submission(sql.FieldContainsFold(FieldSourceCode, v))
 }
 
-// StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v Status) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldStatus, v))
+// IdempotencyKeyEQ applies the EQ predicate on the "idempotency_key" field.
+func IdempotencyKeyEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldIdempotencyKey, v))
 }
 
-// StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v Status) predicate.Submission {
-	return predicate.Submission(sql.FieldNEQ(FieldStatus, v))
+// IdempotencyKeyNEQ applies the NEQ predicate on the "idempotency_key" field.
+func IdempotencyKeyNEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldIdempotencyKey, v))
 }
 
-// StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...Status) predicate.Submission {
-	return predicate.Submission(sql.FieldIn(FieldStatus, vs...))
+// IdempotencyKeyIn applies the In predicate on the "idempotency_key" field.
+func IdempotencyKeyIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldIdempotencyKey, vs...))
 }
 
-// StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...Status) predicate.Submission {
-	return predicate.Submission(sql.FieldNotIn(FieldStatus, vs...))
+// IdempotencyKeyNotIn applies the NotIn predicate on the "idempotency_key" field.
+func IdempotencyKeyNotIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldIdempotencyKey, vs...))
 }
 
-// PassedCountEQ applies the EQ predicate on the "passed_count" field.
-func PassedCountEQ(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldPassedCount, v))
+// IdempotencyKeyGT applies the GT predicate on the "idempotency_key" field.
+func IdempotencyKeyGT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldIdempotencyKey, v))
 }
 
-// PassedCountNEQ applies the NEQ predicate on the "passed_count" field.
-func PassedCountNEQ(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldNEQ(FieldPassedCount, v))
+// IdempotencyKeyGTE applies the GTE predicate on the "idempotency_key" field.
+func IdempotencyKeyGTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldIdempotencyKey, v))
 }
 
-// PassedCountIn applies the In predicate on the "passed_count" field.
-func PassedCountIn(vs ...int) predicate.Submission {
-	return predicate.Submission(sql.FieldIn(FieldPassedCount, vs...))
+// IdempotencyKeyLT applies the LT predicate on the "idempotency_key" field.
+func IdempotencyKeyLT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldIdempotencyKey, v))
 }
 
-// PassedCountNotIn applies the NotIn predicate on the "passed_count" field.
-func PassedCountNotIn(vs ...int) predicate.Submission {
-	return predicate.Submission(sql.FieldNotIn(FieldPassedCount, vs...))
+// IdempotencyKeyLTE applies the LTE predicate on the "idempotency_key" field.
+func IdempotencyKeyLTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldIdempotencyKey, v))
 }
 
-// PassedCountGT applies the GT predicate on the "passed_count" field.
-func PassedCountGT(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldGT(FieldPassedCount, v))
+// IdempotencyKeyContains applies the Contains predicate on the "idempotency_key" field.
+func IdempotencyKeyContains(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContains(FieldIdempotencyKey, v))
 }
 
-// PassedCountGTE applies the GTE predicate on the "passed_count" field.
-func PassedCountGTE(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldGTE(FieldPassedCount, v))
+// IdempotencyKeyHasPrefix applies the HasPrefix predicate on the "idempotency_key" field.
+func IdempotencyKeyHasPrefix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasPrefix(FieldIdempotencyKey, v))
 }
 
-// PassedCountLT applies the LT predicate on the "passed_count" field.
-func PassedCountLT(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldLT(FieldPassedCount, v))
+// IdempotencyKeyHasSuffix applies the HasSuffix predicate on the "idempotency_key" field.
+func IdempotencyKeyHasSuffix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasSuffix(FieldIdempotencyKey, v))
 }
 
-// PassedCountLTE applies the LTE predicate on the "passed_count" field.
-func PassedCountLTE(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldLTE(FieldPassedCount, v))
+// IdempotencyKeyEqualFold applies the EqualFold predicate on the "idempotency_key" field.
+func IdempotencyKeyEqualFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEqualFold(FieldIdempotencyKey, v))
 }
 
-// TotalCountEQ applies the EQ predicate on the "total_count" field.
-func TotalCountEQ(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldTotalCount, v))
+// IdempotencyKeyContainsFold applies the ContainsFold predicate on the "idempotency_key" field.
+func IdempotencyKeyContainsFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContainsFold(FieldIdempotencyKey, v))
 }
 
-// TotalCountNEQ applies the NEQ predicate on the "total_count" field.
-func TotalCountNEQ(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldNEQ(FieldTotalCount, v))
+// RequestHashEQ applies the EQ predicate on the "request_hash" field.
+func RequestHashEQ(v []byte) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldRequestHash, v))
 }
 
-// TotalCountIn applies the In predicate on the "total_count" field.
-func TotalCountIn(vs ...int) predicate.Submission {
-	return predicate.Submission(sql.FieldIn(FieldTotalCount, vs...))
+// RequestHashNEQ applies the NEQ predicate on the "request_hash" field.
+func RequestHashNEQ(v []byte) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldRequestHash, v))
 }
 
-// TotalCountNotIn applies the NotIn predicate on the "total_count" field.
-func TotalCountNotIn(vs ...int) predicate.Submission {
-	return predicate.Submission(sql.FieldNotIn(FieldTotalCount, vs...))
+// RequestHashIn applies the In predicate on the "request_hash" field.
+func RequestHashIn(vs ...[]byte) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldRequestHash, vs...))
 }
 
-// TotalCountGT applies the GT predicate on the "total_count" field.
-func TotalCountGT(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldGT(FieldTotalCount, v))
+// RequestHashNotIn applies the NotIn predicate on the "request_hash" field.
+func RequestHashNotIn(vs ...[]byte) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldRequestHash, vs...))
 }
 
-// TotalCountGTE applies the GTE predicate on the "total_count" field.
-func TotalCountGTE(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldGTE(FieldTotalCount, v))
+// RequestHashGT applies the GT predicate on the "request_hash" field.
+func RequestHashGT(v []byte) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldRequestHash, v))
 }
 
-// TotalCountLT applies the LT predicate on the "total_count" field.
-func TotalCountLT(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldLT(FieldTotalCount, v))
+// RequestHashGTE applies the GTE predicate on the "request_hash" field.
+func RequestHashGTE(v []byte) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldRequestHash, v))
 }
 
-// TotalCountLTE applies the LTE predicate on the "total_count" field.
-func TotalCountLTE(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldLTE(FieldTotalCount, v))
+// RequestHashLT applies the LT predicate on the "request_hash" field.
+func RequestHashLT(v []byte) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldRequestHash, v))
 }
 
-// TimeMsEQ applies the EQ predicate on the "time_ms" field.
-func TimeMsEQ(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldTimeMs, v))
+// RequestHashLTE applies the LTE predicate on the "request_hash" field.
+func RequestHashLTE(v []byte) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldRequestHash, v))
 }
 
-// TimeMsNEQ applies the NEQ predicate on the "time_ms" field.
-func TimeMsNEQ(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldNEQ(FieldTimeMs, v))
+// OriginCidEQ applies the EQ predicate on the "origin_cid" field.
+func OriginCidEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEQ(FieldOriginCid, v))
 }
 
-// TimeMsIn applies the In predicate on the "time_ms" field.
-func TimeMsIn(vs ...int) predicate.Submission {
-	return predicate.Submission(sql.FieldIn(FieldTimeMs, vs...))
+// OriginCidNEQ applies the NEQ predicate on the "origin_cid" field.
+func OriginCidNEQ(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldNEQ(FieldOriginCid, v))
 }
 
-// TimeMsNotIn applies the NotIn predicate on the "time_ms" field.
-func TimeMsNotIn(vs ...int) predicate.Submission {
-	return predicate.Submission(sql.FieldNotIn(FieldTimeMs, vs...))
+// OriginCidIn applies the In predicate on the "origin_cid" field.
+func OriginCidIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldIn(FieldOriginCid, vs...))
 }
 
-// TimeMsGT applies the GT predicate on the "time_ms" field.
-func TimeMsGT(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldGT(FieldTimeMs, v))
+// OriginCidNotIn applies the NotIn predicate on the "origin_cid" field.
+func OriginCidNotIn(vs ...string) predicate.Submission {
+	return predicate.Submission(sql.FieldNotIn(FieldOriginCid, vs...))
 }
 
-// TimeMsGTE applies the GTE predicate on the "time_ms" field.
-func TimeMsGTE(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldGTE(FieldTimeMs, v))
+// OriginCidGT applies the GT predicate on the "origin_cid" field.
+func OriginCidGT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGT(FieldOriginCid, v))
 }
 
-// TimeMsLT applies the LT predicate on the "time_ms" field.
-func TimeMsLT(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldLT(FieldTimeMs, v))
+// OriginCidGTE applies the GTE predicate on the "origin_cid" field.
+func OriginCidGTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldGTE(FieldOriginCid, v))
 }
 
-// TimeMsLTE applies the LTE predicate on the "time_ms" field.
-func TimeMsLTE(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldLTE(FieldTimeMs, v))
+// OriginCidLT applies the LT predicate on the "origin_cid" field.
+func OriginCidLT(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLT(FieldOriginCid, v))
 }
 
-// TimeMsIsNil applies the IsNil predicate on the "time_ms" field.
-func TimeMsIsNil() predicate.Submission {
-	return predicate.Submission(sql.FieldIsNull(FieldTimeMs))
+// OriginCidLTE applies the LTE predicate on the "origin_cid" field.
+func OriginCidLTE(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldLTE(FieldOriginCid, v))
 }
 
-// TimeMsNotNil applies the NotNil predicate on the "time_ms" field.
-func TimeMsNotNil() predicate.Submission {
-	return predicate.Submission(sql.FieldNotNull(FieldTimeMs))
+// OriginCidContains applies the Contains predicate on the "origin_cid" field.
+func OriginCidContains(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContains(FieldOriginCid, v))
 }
 
-// MemoryKBEQ applies the EQ predicate on the "memory_kb" field.
-func MemoryKBEQ(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldMemoryKB, v))
+// OriginCidHasPrefix applies the HasPrefix predicate on the "origin_cid" field.
+func OriginCidHasPrefix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasPrefix(FieldOriginCid, v))
 }
 
-// MemoryKBNEQ applies the NEQ predicate on the "memory_kb" field.
-func MemoryKBNEQ(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldNEQ(FieldMemoryKB, v))
+// OriginCidHasSuffix applies the HasSuffix predicate on the "origin_cid" field.
+func OriginCidHasSuffix(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldHasSuffix(FieldOriginCid, v))
 }
 
-// MemoryKBIn applies the In predicate on the "memory_kb" field.
-func MemoryKBIn(vs ...int) predicate.Submission {
-	return predicate.Submission(sql.FieldIn(FieldMemoryKB, vs...))
+// OriginCidEqualFold applies the EqualFold predicate on the "origin_cid" field.
+func OriginCidEqualFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldEqualFold(FieldOriginCid, v))
 }
 
-// MemoryKBNotIn applies the NotIn predicate on the "memory_kb" field.
-func MemoryKBNotIn(vs ...int) predicate.Submission {
-	return predicate.Submission(sql.FieldNotIn(FieldMemoryKB, vs...))
-}
-
-// MemoryKBGT applies the GT predicate on the "memory_kb" field.
-func MemoryKBGT(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldGT(FieldMemoryKB, v))
-}
-
-// MemoryKBGTE applies the GTE predicate on the "memory_kb" field.
-func MemoryKBGTE(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldGTE(FieldMemoryKB, v))
-}
-
-// MemoryKBLT applies the LT predicate on the "memory_kb" field.
-func MemoryKBLT(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldLT(FieldMemoryKB, v))
-}
-
-// MemoryKBLTE applies the LTE predicate on the "memory_kb" field.
-func MemoryKBLTE(v int) predicate.Submission {
-	return predicate.Submission(sql.FieldLTE(FieldMemoryKB, v))
-}
-
-// MemoryKBIsNil applies the IsNil predicate on the "memory_kb" field.
-func MemoryKBIsNil() predicate.Submission {
-	return predicate.Submission(sql.FieldIsNull(FieldMemoryKB))
-}
-
-// MemoryKBNotNil applies the NotNil predicate on the "memory_kb" field.
-func MemoryKBNotNil() predicate.Submission {
-	return predicate.Submission(sql.FieldNotNull(FieldMemoryKB))
-}
-
-// ErrorMessageEQ applies the EQ predicate on the "error_message" field.
-func ErrorMessageEQ(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldEQ(FieldErrorMessage, v))
-}
-
-// ErrorMessageNEQ applies the NEQ predicate on the "error_message" field.
-func ErrorMessageNEQ(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldNEQ(FieldErrorMessage, v))
-}
-
-// ErrorMessageIn applies the In predicate on the "error_message" field.
-func ErrorMessageIn(vs ...string) predicate.Submission {
-	return predicate.Submission(sql.FieldIn(FieldErrorMessage, vs...))
-}
-
-// ErrorMessageNotIn applies the NotIn predicate on the "error_message" field.
-func ErrorMessageNotIn(vs ...string) predicate.Submission {
-	return predicate.Submission(sql.FieldNotIn(FieldErrorMessage, vs...))
-}
-
-// ErrorMessageGT applies the GT predicate on the "error_message" field.
-func ErrorMessageGT(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldGT(FieldErrorMessage, v))
-}
-
-// ErrorMessageGTE applies the GTE predicate on the "error_message" field.
-func ErrorMessageGTE(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldGTE(FieldErrorMessage, v))
-}
-
-// ErrorMessageLT applies the LT predicate on the "error_message" field.
-func ErrorMessageLT(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldLT(FieldErrorMessage, v))
-}
-
-// ErrorMessageLTE applies the LTE predicate on the "error_message" field.
-func ErrorMessageLTE(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldLTE(FieldErrorMessage, v))
-}
-
-// ErrorMessageContains applies the Contains predicate on the "error_message" field.
-func ErrorMessageContains(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldContains(FieldErrorMessage, v))
-}
-
-// ErrorMessageHasPrefix applies the HasPrefix predicate on the "error_message" field.
-func ErrorMessageHasPrefix(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldHasPrefix(FieldErrorMessage, v))
-}
-
-// ErrorMessageHasSuffix applies the HasSuffix predicate on the "error_message" field.
-func ErrorMessageHasSuffix(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldHasSuffix(FieldErrorMessage, v))
-}
-
-// ErrorMessageIsNil applies the IsNil predicate on the "error_message" field.
-func ErrorMessageIsNil() predicate.Submission {
-	return predicate.Submission(sql.FieldIsNull(FieldErrorMessage))
-}
-
-// ErrorMessageNotNil applies the NotNil predicate on the "error_message" field.
-func ErrorMessageNotNil() predicate.Submission {
-	return predicate.Submission(sql.FieldNotNull(FieldErrorMessage))
-}
-
-// ErrorMessageEqualFold applies the EqualFold predicate on the "error_message" field.
-func ErrorMessageEqualFold(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldEqualFold(FieldErrorMessage, v))
-}
-
-// ErrorMessageContainsFold applies the ContainsFold predicate on the "error_message" field.
-func ErrorMessageContainsFold(v string) predicate.Submission {
-	return predicate.Submission(sql.FieldContainsFold(FieldErrorMessage, v))
+// OriginCidContainsFold applies the ContainsFold predicate on the "origin_cid" field.
+func OriginCidContainsFold(v string) predicate.Submission {
+	return predicate.Submission(sql.FieldContainsFold(FieldOriginCid, v))
 }
 
 // ContestIDEQ applies the EQ predicate on the "contest_id" field.
-func ContestIDEQ(v int) predicate.Submission {
+func ContestIDEQ(v uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldEQ(FieldContestID, v))
 }
 
 // ContestIDNEQ applies the NEQ predicate on the "contest_id" field.
-func ContestIDNEQ(v int) predicate.Submission {
+func ContestIDNEQ(v uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldNEQ(FieldContestID, v))
 }
 
 // ContestIDIn applies the In predicate on the "contest_id" field.
-func ContestIDIn(vs ...int) predicate.Submission {
+func ContestIDIn(vs ...uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldIn(FieldContestID, vs...))
 }
 
 // ContestIDNotIn applies the NotIn predicate on the "contest_id" field.
-func ContestIDNotIn(vs ...int) predicate.Submission {
+func ContestIDNotIn(vs ...uuid.UUID) predicate.Submission {
 	return predicate.Submission(sql.FieldNotIn(FieldContestID, vs...))
 }
 
@@ -791,6 +1037,29 @@ func HasContest() predicate.Submission {
 func HasContestWith(preds ...predicate.Contest) predicate.Submission {
 	return predicate.Submission(func(s *sql.Selector) {
 		step := newContestStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasRuns applies the HasEdge predicate on the "runs" edge.
+func HasRuns() predicate.Submission {
+	return predicate.Submission(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, RunsTable, RunsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasRunsWith applies the HasEdge predicate on the "runs" edge with a given conditions (other predicates).
+func HasRunsWith(preds ...predicate.SubmissionRun) predicate.Submission {
+	return predicate.Submission(func(s *sql.Selector) {
+		step := newRunsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

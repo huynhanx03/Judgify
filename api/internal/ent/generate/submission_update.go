@@ -11,11 +11,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
-	"github.com/huynhanx03/judgify/internal/ent/generate/user"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 )
 
 // SubmissionUpdate is the builder for updating Submission entities.
@@ -35,6 +34,27 @@ func (_u *SubmissionUpdate) Where(ps ...predicate.Submission) *SubmissionUpdate 
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *SubmissionUpdate) SetUpdatedAt(v time.Time) *SubmissionUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *SubmissionUpdate) SetVersion(v int64) *SubmissionUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableVersion(v *int64) *SubmissionUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *SubmissionUpdate) AddVersion(v int64) *SubmissionUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -59,23 +79,16 @@ func (_u *SubmissionUpdate) ClearDeletedAt() *SubmissionUpdate {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (_u *SubmissionUpdate) SetDeletedBy(v int) *SubmissionUpdate {
-	_u.mutation.ResetDeletedBy()
+func (_u *SubmissionUpdate) SetDeletedBy(v string) *SubmissionUpdate {
 	_u.mutation.SetDeletedBy(v)
 	return _u
 }
 
 // SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableDeletedBy(v *int) *SubmissionUpdate {
+func (_u *SubmissionUpdate) SetNillableDeletedBy(v *string) *SubmissionUpdate {
 	if v != nil {
 		_u.SetDeletedBy(*v)
 	}
-	return _u
-}
-
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *SubmissionUpdate) AddDeletedBy(v int) *SubmissionUpdate {
-	_u.mutation.AddDeletedBy(v)
 	return _u
 }
 
@@ -85,225 +98,19 @@ func (_u *SubmissionUpdate) ClearDeletedBy() *SubmissionUpdate {
 	return _u
 }
 
-// SetProblemID sets the "problem_id" field.
-func (_u *SubmissionUpdate) SetProblemID(v int) *SubmissionUpdate {
-	_u.mutation.SetProblemID(v)
+// AddRunIDs adds the "runs" edge to the SubmissionRun entity by IDs.
+func (_u *SubmissionUpdate) AddRunIDs(ids ...uuid.UUID) *SubmissionUpdate {
+	_u.mutation.AddRunIDs(ids...)
 	return _u
 }
 
-// SetNillableProblemID sets the "problem_id" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableProblemID(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetProblemID(*v)
+// AddRuns adds the "runs" edges to the SubmissionRun entity.
+func (_u *SubmissionUpdate) AddRuns(v ...*SubmissionRun) *SubmissionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _u
-}
-
-// SetUserID sets the "user_id" field.
-func (_u *SubmissionUpdate) SetUserID(v int) *SubmissionUpdate {
-	_u.mutation.SetUserID(v)
-	return _u
-}
-
-// SetNillableUserID sets the "user_id" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableUserID(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetUserID(*v)
-	}
-	return _u
-}
-
-// SetLanguage sets the "language" field.
-func (_u *SubmissionUpdate) SetLanguage(v submission.Language) *SubmissionUpdate {
-	_u.mutation.SetLanguage(v)
-	return _u
-}
-
-// SetNillableLanguage sets the "language" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableLanguage(v *submission.Language) *SubmissionUpdate {
-	if v != nil {
-		_u.SetLanguage(*v)
-	}
-	return _u
-}
-
-// SetSourceCode sets the "source_code" field.
-func (_u *SubmissionUpdate) SetSourceCode(v string) *SubmissionUpdate {
-	_u.mutation.SetSourceCode(v)
-	return _u
-}
-
-// SetNillableSourceCode sets the "source_code" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableSourceCode(v *string) *SubmissionUpdate {
-	if v != nil {
-		_u.SetSourceCode(*v)
-	}
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *SubmissionUpdate) SetStatus(v submission.Status) *SubmissionUpdate {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableStatus(v *submission.Status) *SubmissionUpdate {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (_u *SubmissionUpdate) SetPassedCount(v int) *SubmissionUpdate {
-	_u.mutation.ResetPassedCount()
-	_u.mutation.SetPassedCount(v)
-	return _u
-}
-
-// SetNillablePassedCount sets the "passed_count" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillablePassedCount(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetPassedCount(*v)
-	}
-	return _u
-}
-
-// AddPassedCount adds value to the "passed_count" field.
-func (_u *SubmissionUpdate) AddPassedCount(v int) *SubmissionUpdate {
-	_u.mutation.AddPassedCount(v)
-	return _u
-}
-
-// SetTotalCount sets the "total_count" field.
-func (_u *SubmissionUpdate) SetTotalCount(v int) *SubmissionUpdate {
-	_u.mutation.ResetTotalCount()
-	_u.mutation.SetTotalCount(v)
-	return _u
-}
-
-// SetNillableTotalCount sets the "total_count" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableTotalCount(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetTotalCount(*v)
-	}
-	return _u
-}
-
-// AddTotalCount adds value to the "total_count" field.
-func (_u *SubmissionUpdate) AddTotalCount(v int) *SubmissionUpdate {
-	_u.mutation.AddTotalCount(v)
-	return _u
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (_u *SubmissionUpdate) SetTimeMs(v int) *SubmissionUpdate {
-	_u.mutation.ResetTimeMs()
-	_u.mutation.SetTimeMs(v)
-	return _u
-}
-
-// SetNillableTimeMs sets the "time_ms" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableTimeMs(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetTimeMs(*v)
-	}
-	return _u
-}
-
-// AddTimeMs adds value to the "time_ms" field.
-func (_u *SubmissionUpdate) AddTimeMs(v int) *SubmissionUpdate {
-	_u.mutation.AddTimeMs(v)
-	return _u
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (_u *SubmissionUpdate) ClearTimeMs() *SubmissionUpdate {
-	_u.mutation.ClearTimeMs()
-	return _u
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (_u *SubmissionUpdate) SetMemoryKB(v int) *SubmissionUpdate {
-	_u.mutation.ResetMemoryKB()
-	_u.mutation.SetMemoryKB(v)
-	return _u
-}
-
-// SetNillableMemoryKB sets the "memory_kb" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableMemoryKB(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetMemoryKB(*v)
-	}
-	return _u
-}
-
-// AddMemoryKB adds value to the "memory_kb" field.
-func (_u *SubmissionUpdate) AddMemoryKB(v int) *SubmissionUpdate {
-	_u.mutation.AddMemoryKB(v)
-	return _u
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (_u *SubmissionUpdate) ClearMemoryKB() *SubmissionUpdate {
-	_u.mutation.ClearMemoryKB()
-	return _u
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (_u *SubmissionUpdate) SetErrorMessage(v string) *SubmissionUpdate {
-	_u.mutation.SetErrorMessage(v)
-	return _u
-}
-
-// SetNillableErrorMessage sets the "error_message" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableErrorMessage(v *string) *SubmissionUpdate {
-	if v != nil {
-		_u.SetErrorMessage(*v)
-	}
-	return _u
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (_u *SubmissionUpdate) ClearErrorMessage() *SubmissionUpdate {
-	_u.mutation.ClearErrorMessage()
-	return _u
-}
-
-// SetContestID sets the "contest_id" field.
-func (_u *SubmissionUpdate) SetContestID(v int) *SubmissionUpdate {
-	_u.mutation.SetContestID(v)
-	return _u
-}
-
-// SetNillableContestID sets the "contest_id" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableContestID(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetContestID(*v)
-	}
-	return _u
-}
-
-// ClearContestID clears the value of the "contest_id" field.
-func (_u *SubmissionUpdate) ClearContestID() *SubmissionUpdate {
-	_u.mutation.ClearContestID()
-	return _u
-}
-
-// SetProblem sets the "problem" edge to the Problem entity.
-func (_u *SubmissionUpdate) SetProblem(v *Problem) *SubmissionUpdate {
-	return _u.SetProblemID(v.ID)
-}
-
-// SetUser sets the "user" edge to the User entity.
-func (_u *SubmissionUpdate) SetUser(v *User) *SubmissionUpdate {
-	return _u.SetUserID(v.ID)
-}
-
-// SetContest sets the "contest" edge to the Contest entity.
-func (_u *SubmissionUpdate) SetContest(v *Contest) *SubmissionUpdate {
-	return _u.SetContestID(v.ID)
+	return _u.AddRunIDs(ids...)
 }
 
 // Mutation returns the SubmissionMutation object of the builder.
@@ -311,22 +118,25 @@ func (_u *SubmissionUpdate) Mutation() *SubmissionMutation {
 	return _u.mutation
 }
 
-// ClearProblem clears the "problem" edge to the Problem entity.
-func (_u *SubmissionUpdate) ClearProblem() *SubmissionUpdate {
-	_u.mutation.ClearProblem()
+// ClearRuns clears all "runs" edges to the SubmissionRun entity.
+func (_u *SubmissionUpdate) ClearRuns() *SubmissionUpdate {
+	_u.mutation.ClearRuns()
 	return _u
 }
 
-// ClearUser clears the "user" edge to the User entity.
-func (_u *SubmissionUpdate) ClearUser() *SubmissionUpdate {
-	_u.mutation.ClearUser()
+// RemoveRunIDs removes the "runs" edge to SubmissionRun entities by IDs.
+func (_u *SubmissionUpdate) RemoveRunIDs(ids ...uuid.UUID) *SubmissionUpdate {
+	_u.mutation.RemoveRunIDs(ids...)
 	return _u
 }
 
-// ClearContest clears the "contest" edge to the Contest entity.
-func (_u *SubmissionUpdate) ClearContest() *SubmissionUpdate {
-	_u.mutation.ClearContest()
-	return _u
+// RemoveRuns removes "runs" edges to SubmissionRun entities.
+func (_u *SubmissionUpdate) RemoveRuns(v ...*SubmissionRun) *SubmissionUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveRunIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -373,19 +183,9 @@ func (_u *SubmissionUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *SubmissionUpdate) check() error {
-	if v, ok := _u.mutation.Language(); ok {
-		if err := submission.LanguageValidator(v); err != nil {
-			return &ValidationError{Name: "language", err: fmt.Errorf(`generate: validator failed for field "Submission.language": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.SourceCode(); ok {
-		if err := submission.SourceCodeValidator(v); err != nil {
-			return &ValidationError{Name: "source_code", err: fmt.Errorf(`generate: validator failed for field "Submission.source_code": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := submission.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Submission.status": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := submission.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Submission.version": %w`, err)}
 		}
 	}
 	if _u.mutation.ProblemCleared() && len(_u.mutation.ProblemIDs()) > 0 {
@@ -407,7 +207,7 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(submission.Table, submission.Columns, sqlgraph.NewFieldSpec(submission.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(submission.Table, submission.Columns, sqlgraph.NewFieldSpec(submission.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -418,6 +218,12 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(submission.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(submission.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(submission.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(submission.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -425,139 +231,61 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 		_spec.ClearField(submission.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(submission.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(submission.FieldDeletedBy, field.TypeInt, value)
+		_spec.SetField(submission.FieldDeletedBy, field.TypeString, value)
 	}
 	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(submission.FieldDeletedBy, field.TypeInt)
+		_spec.ClearField(submission.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Language(); ok {
-		_spec.SetField(submission.FieldLanguage, field.TypeEnum, value)
+	if _u.mutation.ContestProblemIDCleared() {
+		_spec.ClearField(submission.FieldContestProblemID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.SourceCode(); ok {
-		_spec.SetField(submission.FieldSourceCode, field.TypeString, value)
+	if _u.mutation.ContestScoringPolicyVersionCleared() {
+		_spec.ClearField(submission.FieldContestScoringPolicyVersion, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(submission.FieldStatus, field.TypeEnum, value)
+	if _u.mutation.ContestElapsedMsCleared() {
+		_spec.ClearField(submission.FieldContestElapsedMs, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.PassedCount(); ok {
-		_spec.SetField(submission.FieldPassedCount, field.TypeInt, value)
+	if _u.mutation.ContestSubmissionSequenceCleared() {
+		_spec.ClearField(submission.FieldContestSubmissionSequence, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.AddedPassedCount(); ok {
-		_spec.AddField(submission.FieldPassedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.TotalCount(); ok {
-		_spec.SetField(submission.FieldTotalCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedTotalCount(); ok {
-		_spec.AddField(submission.FieldTotalCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.TimeMs(); ok {
-		_spec.SetField(submission.FieldTimeMs, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedTimeMs(); ok {
-		_spec.AddField(submission.FieldTimeMs, field.TypeInt, value)
-	}
-	if _u.mutation.TimeMsCleared() {
-		_spec.ClearField(submission.FieldTimeMs, field.TypeInt)
-	}
-	if value, ok := _u.mutation.MemoryKB(); ok {
-		_spec.SetField(submission.FieldMemoryKB, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedMemoryKB(); ok {
-		_spec.AddField(submission.FieldMemoryKB, field.TypeInt, value)
-	}
-	if _u.mutation.MemoryKBCleared() {
-		_spec.ClearField(submission.FieldMemoryKB, field.TypeInt)
-	}
-	if value, ok := _u.mutation.ErrorMessage(); ok {
-		_spec.SetField(submission.FieldErrorMessage, field.TypeString, value)
-	}
-	if _u.mutation.ErrorMessageCleared() {
-		_spec.ClearField(submission.FieldErrorMessage, field.TypeString)
-	}
-	if _u.mutation.ProblemCleared() {
+	if _u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.ProblemTable,
-			Columns: []string{submission.ProblemColumn},
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problem.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ProblemIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RemovedRunsIDs(); len(nodes) > 0 && !_u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.ProblemTable,
-			Columns: []string{submission.ProblemColumn},
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problem.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.UserCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.UserTable,
-			Columns: []string{submission.UserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
-			},
-		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RunsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.UserTable,
-			Columns: []string{submission.UserColumn},
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ContestCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.ContestTable,
-			Columns: []string{submission.ContestColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contest.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ContestIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.ContestTable,
-			Columns: []string{submission.ContestColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contest.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -593,6 +321,27 @@ func (_u *SubmissionUpdateOne) SetUpdatedAt(v time.Time) *SubmissionUpdateOne {
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *SubmissionUpdateOne) SetVersion(v int64) *SubmissionUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableVersion(v *int64) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *SubmissionUpdateOne) AddVersion(v int64) *SubmissionUpdateOne {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *SubmissionUpdateOne) SetDeletedAt(v time.Time) *SubmissionUpdateOne {
 	_u.mutation.SetDeletedAt(v)
@@ -614,23 +363,16 @@ func (_u *SubmissionUpdateOne) ClearDeletedAt() *SubmissionUpdateOne {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (_u *SubmissionUpdateOne) SetDeletedBy(v int) *SubmissionUpdateOne {
-	_u.mutation.ResetDeletedBy()
+func (_u *SubmissionUpdateOne) SetDeletedBy(v string) *SubmissionUpdateOne {
 	_u.mutation.SetDeletedBy(v)
 	return _u
 }
 
 // SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableDeletedBy(v *int) *SubmissionUpdateOne {
+func (_u *SubmissionUpdateOne) SetNillableDeletedBy(v *string) *SubmissionUpdateOne {
 	if v != nil {
 		_u.SetDeletedBy(*v)
 	}
-	return _u
-}
-
-// AddDeletedBy adds value to the "deleted_by" field.
-func (_u *SubmissionUpdateOne) AddDeletedBy(v int) *SubmissionUpdateOne {
-	_u.mutation.AddDeletedBy(v)
 	return _u
 }
 
@@ -640,225 +382,19 @@ func (_u *SubmissionUpdateOne) ClearDeletedBy() *SubmissionUpdateOne {
 	return _u
 }
 
-// SetProblemID sets the "problem_id" field.
-func (_u *SubmissionUpdateOne) SetProblemID(v int) *SubmissionUpdateOne {
-	_u.mutation.SetProblemID(v)
+// AddRunIDs adds the "runs" edge to the SubmissionRun entity by IDs.
+func (_u *SubmissionUpdateOne) AddRunIDs(ids ...uuid.UUID) *SubmissionUpdateOne {
+	_u.mutation.AddRunIDs(ids...)
 	return _u
 }
 
-// SetNillableProblemID sets the "problem_id" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableProblemID(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetProblemID(*v)
+// AddRuns adds the "runs" edges to the SubmissionRun entity.
+func (_u *SubmissionUpdateOne) AddRuns(v ...*SubmissionRun) *SubmissionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
 	}
-	return _u
-}
-
-// SetUserID sets the "user_id" field.
-func (_u *SubmissionUpdateOne) SetUserID(v int) *SubmissionUpdateOne {
-	_u.mutation.SetUserID(v)
-	return _u
-}
-
-// SetNillableUserID sets the "user_id" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableUserID(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetUserID(*v)
-	}
-	return _u
-}
-
-// SetLanguage sets the "language" field.
-func (_u *SubmissionUpdateOne) SetLanguage(v submission.Language) *SubmissionUpdateOne {
-	_u.mutation.SetLanguage(v)
-	return _u
-}
-
-// SetNillableLanguage sets the "language" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableLanguage(v *submission.Language) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetLanguage(*v)
-	}
-	return _u
-}
-
-// SetSourceCode sets the "source_code" field.
-func (_u *SubmissionUpdateOne) SetSourceCode(v string) *SubmissionUpdateOne {
-	_u.mutation.SetSourceCode(v)
-	return _u
-}
-
-// SetNillableSourceCode sets the "source_code" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableSourceCode(v *string) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetSourceCode(*v)
-	}
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *SubmissionUpdateOne) SetStatus(v submission.Status) *SubmissionUpdateOne {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableStatus(v *submission.Status) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (_u *SubmissionUpdateOne) SetPassedCount(v int) *SubmissionUpdateOne {
-	_u.mutation.ResetPassedCount()
-	_u.mutation.SetPassedCount(v)
-	return _u
-}
-
-// SetNillablePassedCount sets the "passed_count" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillablePassedCount(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetPassedCount(*v)
-	}
-	return _u
-}
-
-// AddPassedCount adds value to the "passed_count" field.
-func (_u *SubmissionUpdateOne) AddPassedCount(v int) *SubmissionUpdateOne {
-	_u.mutation.AddPassedCount(v)
-	return _u
-}
-
-// SetTotalCount sets the "total_count" field.
-func (_u *SubmissionUpdateOne) SetTotalCount(v int) *SubmissionUpdateOne {
-	_u.mutation.ResetTotalCount()
-	_u.mutation.SetTotalCount(v)
-	return _u
-}
-
-// SetNillableTotalCount sets the "total_count" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableTotalCount(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetTotalCount(*v)
-	}
-	return _u
-}
-
-// AddTotalCount adds value to the "total_count" field.
-func (_u *SubmissionUpdateOne) AddTotalCount(v int) *SubmissionUpdateOne {
-	_u.mutation.AddTotalCount(v)
-	return _u
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (_u *SubmissionUpdateOne) SetTimeMs(v int) *SubmissionUpdateOne {
-	_u.mutation.ResetTimeMs()
-	_u.mutation.SetTimeMs(v)
-	return _u
-}
-
-// SetNillableTimeMs sets the "time_ms" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableTimeMs(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetTimeMs(*v)
-	}
-	return _u
-}
-
-// AddTimeMs adds value to the "time_ms" field.
-func (_u *SubmissionUpdateOne) AddTimeMs(v int) *SubmissionUpdateOne {
-	_u.mutation.AddTimeMs(v)
-	return _u
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (_u *SubmissionUpdateOne) ClearTimeMs() *SubmissionUpdateOne {
-	_u.mutation.ClearTimeMs()
-	return _u
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (_u *SubmissionUpdateOne) SetMemoryKB(v int) *SubmissionUpdateOne {
-	_u.mutation.ResetMemoryKB()
-	_u.mutation.SetMemoryKB(v)
-	return _u
-}
-
-// SetNillableMemoryKB sets the "memory_kb" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableMemoryKB(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetMemoryKB(*v)
-	}
-	return _u
-}
-
-// AddMemoryKB adds value to the "memory_kb" field.
-func (_u *SubmissionUpdateOne) AddMemoryKB(v int) *SubmissionUpdateOne {
-	_u.mutation.AddMemoryKB(v)
-	return _u
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (_u *SubmissionUpdateOne) ClearMemoryKB() *SubmissionUpdateOne {
-	_u.mutation.ClearMemoryKB()
-	return _u
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (_u *SubmissionUpdateOne) SetErrorMessage(v string) *SubmissionUpdateOne {
-	_u.mutation.SetErrorMessage(v)
-	return _u
-}
-
-// SetNillableErrorMessage sets the "error_message" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableErrorMessage(v *string) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetErrorMessage(*v)
-	}
-	return _u
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (_u *SubmissionUpdateOne) ClearErrorMessage() *SubmissionUpdateOne {
-	_u.mutation.ClearErrorMessage()
-	return _u
-}
-
-// SetContestID sets the "contest_id" field.
-func (_u *SubmissionUpdateOne) SetContestID(v int) *SubmissionUpdateOne {
-	_u.mutation.SetContestID(v)
-	return _u
-}
-
-// SetNillableContestID sets the "contest_id" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableContestID(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetContestID(*v)
-	}
-	return _u
-}
-
-// ClearContestID clears the value of the "contest_id" field.
-func (_u *SubmissionUpdateOne) ClearContestID() *SubmissionUpdateOne {
-	_u.mutation.ClearContestID()
-	return _u
-}
-
-// SetProblem sets the "problem" edge to the Problem entity.
-func (_u *SubmissionUpdateOne) SetProblem(v *Problem) *SubmissionUpdateOne {
-	return _u.SetProblemID(v.ID)
-}
-
-// SetUser sets the "user" edge to the User entity.
-func (_u *SubmissionUpdateOne) SetUser(v *User) *SubmissionUpdateOne {
-	return _u.SetUserID(v.ID)
-}
-
-// SetContest sets the "contest" edge to the Contest entity.
-func (_u *SubmissionUpdateOne) SetContest(v *Contest) *SubmissionUpdateOne {
-	return _u.SetContestID(v.ID)
+	return _u.AddRunIDs(ids...)
 }
 
 // Mutation returns the SubmissionMutation object of the builder.
@@ -866,22 +402,25 @@ func (_u *SubmissionUpdateOne) Mutation() *SubmissionMutation {
 	return _u.mutation
 }
 
-// ClearProblem clears the "problem" edge to the Problem entity.
-func (_u *SubmissionUpdateOne) ClearProblem() *SubmissionUpdateOne {
-	_u.mutation.ClearProblem()
+// ClearRuns clears all "runs" edges to the SubmissionRun entity.
+func (_u *SubmissionUpdateOne) ClearRuns() *SubmissionUpdateOne {
+	_u.mutation.ClearRuns()
 	return _u
 }
 
-// ClearUser clears the "user" edge to the User entity.
-func (_u *SubmissionUpdateOne) ClearUser() *SubmissionUpdateOne {
-	_u.mutation.ClearUser()
+// RemoveRunIDs removes the "runs" edge to SubmissionRun entities by IDs.
+func (_u *SubmissionUpdateOne) RemoveRunIDs(ids ...uuid.UUID) *SubmissionUpdateOne {
+	_u.mutation.RemoveRunIDs(ids...)
 	return _u
 }
 
-// ClearContest clears the "contest" edge to the Contest entity.
-func (_u *SubmissionUpdateOne) ClearContest() *SubmissionUpdateOne {
-	_u.mutation.ClearContest()
-	return _u
+// RemoveRuns removes "runs" edges to SubmissionRun entities.
+func (_u *SubmissionUpdateOne) RemoveRuns(v ...*SubmissionRun) *SubmissionUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveRunIDs(ids...)
 }
 
 // Where appends a list predicates to the SubmissionUpdate builder.
@@ -941,19 +480,9 @@ func (_u *SubmissionUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *SubmissionUpdateOne) check() error {
-	if v, ok := _u.mutation.Language(); ok {
-		if err := submission.LanguageValidator(v); err != nil {
-			return &ValidationError{Name: "language", err: fmt.Errorf(`generate: validator failed for field "Submission.language": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.SourceCode(); ok {
-		if err := submission.SourceCodeValidator(v); err != nil {
-			return &ValidationError{Name: "source_code", err: fmt.Errorf(`generate: validator failed for field "Submission.source_code": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := submission.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Submission.status": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := submission.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Submission.version": %w`, err)}
 		}
 	}
 	if _u.mutation.ProblemCleared() && len(_u.mutation.ProblemIDs()) > 0 {
@@ -975,7 +504,7 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(submission.Table, submission.Columns, sqlgraph.NewFieldSpec(submission.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewUpdateSpec(submission.Table, submission.Columns, sqlgraph.NewFieldSpec(submission.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`generate: missing "Submission.id" for update`)}
@@ -1003,6 +532,12 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(submission.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(submission.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(submission.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(submission.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -1010,139 +545,61 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 		_spec.ClearField(submission.FieldDeletedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(submission.FieldDeletedBy, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedDeletedBy(); ok {
-		_spec.AddField(submission.FieldDeletedBy, field.TypeInt, value)
+		_spec.SetField(submission.FieldDeletedBy, field.TypeString, value)
 	}
 	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(submission.FieldDeletedBy, field.TypeInt)
+		_spec.ClearField(submission.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Language(); ok {
-		_spec.SetField(submission.FieldLanguage, field.TypeEnum, value)
+	if _u.mutation.ContestProblemIDCleared() {
+		_spec.ClearField(submission.FieldContestProblemID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.SourceCode(); ok {
-		_spec.SetField(submission.FieldSourceCode, field.TypeString, value)
+	if _u.mutation.ContestScoringPolicyVersionCleared() {
+		_spec.ClearField(submission.FieldContestScoringPolicyVersion, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(submission.FieldStatus, field.TypeEnum, value)
+	if _u.mutation.ContestElapsedMsCleared() {
+		_spec.ClearField(submission.FieldContestElapsedMs, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.PassedCount(); ok {
-		_spec.SetField(submission.FieldPassedCount, field.TypeInt, value)
+	if _u.mutation.ContestSubmissionSequenceCleared() {
+		_spec.ClearField(submission.FieldContestSubmissionSequence, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.AddedPassedCount(); ok {
-		_spec.AddField(submission.FieldPassedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.TotalCount(); ok {
-		_spec.SetField(submission.FieldTotalCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedTotalCount(); ok {
-		_spec.AddField(submission.FieldTotalCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.TimeMs(); ok {
-		_spec.SetField(submission.FieldTimeMs, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedTimeMs(); ok {
-		_spec.AddField(submission.FieldTimeMs, field.TypeInt, value)
-	}
-	if _u.mutation.TimeMsCleared() {
-		_spec.ClearField(submission.FieldTimeMs, field.TypeInt)
-	}
-	if value, ok := _u.mutation.MemoryKB(); ok {
-		_spec.SetField(submission.FieldMemoryKB, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedMemoryKB(); ok {
-		_spec.AddField(submission.FieldMemoryKB, field.TypeInt, value)
-	}
-	if _u.mutation.MemoryKBCleared() {
-		_spec.ClearField(submission.FieldMemoryKB, field.TypeInt)
-	}
-	if value, ok := _u.mutation.ErrorMessage(); ok {
-		_spec.SetField(submission.FieldErrorMessage, field.TypeString, value)
-	}
-	if _u.mutation.ErrorMessageCleared() {
-		_spec.ClearField(submission.FieldErrorMessage, field.TypeString)
-	}
-	if _u.mutation.ProblemCleared() {
+	if _u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.ProblemTable,
-			Columns: []string{submission.ProblemColumn},
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problem.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ProblemIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RemovedRunsIDs(); len(nodes) > 0 && !_u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.ProblemTable,
-			Columns: []string{submission.ProblemColumn},
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problem.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.UserCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.UserTable,
-			Columns: []string{submission.UserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
-			},
-		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.UserIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RunsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.UserTable,
-			Columns: []string{submission.UserColumn},
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ContestCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.ContestTable,
-			Columns: []string{submission.ContestColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contest.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ContestIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   submission.ContestTable,
-			Columns: []string{submission.ContestColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contest.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
@@ -157,8 +158,8 @@ func (_q *DifficultyQuery) FirstX(ctx context.Context) *Difficulty {
 
 // FirstID returns the first Difficulty ID from the query.
 // Returns a *NotFoundError when no Difficulty ID was found.
-func (_q *DifficultyQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *DifficultyQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
@@ -170,7 +171,7 @@ func (_q *DifficultyQuery) FirstID(ctx context.Context) (id int, err error) {
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *DifficultyQuery) FirstIDX(ctx context.Context) int {
+func (_q *DifficultyQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -208,8 +209,8 @@ func (_q *DifficultyQuery) OnlyX(ctx context.Context) *Difficulty {
 // OnlyID is like Only, but returns the only Difficulty ID in the query.
 // Returns a *NotSingularError when more than one Difficulty ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *DifficultyQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *DifficultyQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
 	}
@@ -225,7 +226,7 @@ func (_q *DifficultyQuery) OnlyID(ctx context.Context) (id int, err error) {
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *DifficultyQuery) OnlyIDX(ctx context.Context) int {
+func (_q *DifficultyQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -253,7 +254,7 @@ func (_q *DifficultyQuery) AllX(ctx context.Context) []*Difficulty {
 }
 
 // IDs executes the query and returns a list of Difficulty IDs.
-func (_q *DifficultyQuery) IDs(ctx context.Context) (ids []int, err error) {
+func (_q *DifficultyQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -265,7 +266,7 @@ func (_q *DifficultyQuery) IDs(ctx context.Context) (ids []int, err error) {
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *DifficultyQuery) IDsX(ctx context.Context) []int {
+func (_q *DifficultyQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -514,7 +515,7 @@ func (_q *DifficultyQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*D
 
 func (_q *DifficultyQuery) loadProblems(ctx context.Context, query *ProblemQuery, nodes []*Difficulty, init func(*Difficulty), assign func(*Difficulty, *Problem)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Difficulty)
+	nodeids := make(map[uuid.UUID]*Difficulty)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -522,7 +523,6 @@ func (_q *DifficultyQuery) loadProblems(ctx context.Context, query *ProblemQuery
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
 	if len(query.ctx.Fields) > 0 {
 		query.ctx.AppendFieldOnce(problem.FieldDifficultyID)
 	}
@@ -545,7 +545,7 @@ func (_q *DifficultyQuery) loadProblems(ctx context.Context, query *ProblemQuery
 }
 func (_q *DifficultyQuery) loadUserDifficultyStats(ctx context.Context, query *UserDifficultyStatsQuery, nodes []*Difficulty, init func(*Difficulty), assign func(*Difficulty, *UserDifficultyStats)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Difficulty)
+	nodeids := make(map[uuid.UUID]*Difficulty)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -575,7 +575,7 @@ func (_q *DifficultyQuery) loadUserDifficultyStats(ctx context.Context, query *U
 }
 func (_q *DifficultyQuery) loadMaterials(ctx context.Context, query *MaterialQuery, nodes []*Difficulty, init func(*Difficulty), assign func(*Difficulty, *Material)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Difficulty)
+	nodeids := make(map[uuid.UUID]*Difficulty)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -617,7 +617,7 @@ func (_q *DifficultyQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *DifficultyQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(difficulty.Table, difficulty.Columns, sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(difficulty.Table, difficulty.Columns, sqlgraph.NewFieldSpec(difficulty.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique

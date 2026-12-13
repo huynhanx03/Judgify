@@ -13,10 +13,13 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialcategory"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -24,15 +27,17 @@ import (
 // MaterialQuery is the builder for querying Material entities.
 type MaterialQuery struct {
 	config
-	ctx            *QueryContext
-	order          []material.OrderOption
-	inters         []Interceptor
-	predicates     []predicate.Material
-	withCategory   *MaterialCategoryQuery
-	withAuthor     *UserQuery
-	withDifficulty *DifficultyQuery
-	withTags       *TagQuery
-	modifiers      []func(*sql.Selector)
+	ctx             *QueryContext
+	order           []material.OrderOption
+	inters          []Interceptor
+	predicates      []predicate.Material
+	withStatusEntry *StatusQuery
+	withAuthor      *UserQuery
+	withDifficulty  *DifficultyQuery
+	withTags        *TagQuery
+	withVersions    *MaterialVersionQuery
+	withStats       *MaterialStatsQuery
+	modifiers       []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -69,9 +74,9 @@ func (_q *MaterialQuery) Order(o ...material.OrderOption) *MaterialQuery {
 	return _q
 }
 
-// QueryCategory chains the current query on the "category" edge.
-func (_q *MaterialQuery) QueryCategory() *MaterialCategoryQuery {
-	query := (&MaterialCategoryClient{config: _q.config}).Query()
+// QueryStatusEntry chains the current query on the "status_entry" edge.
+func (_q *MaterialQuery) QueryStatusEntry() *StatusQuery {
+	query := (&StatusClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -82,8 +87,8 @@ func (_q *MaterialQuery) QueryCategory() *MaterialCategoryQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(material.Table, material.FieldID, selector),
-			sqlgraph.To(materialcategory.Table, materialcategory.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, material.CategoryTable, material.CategoryColumn),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, material.StatusEntryTable, material.StatusEntryColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -157,6 +162,50 @@ func (_q *MaterialQuery) QueryTags() *TagQuery {
 	return query
 }
 
+// QueryVersions chains the current query on the "versions" edge.
+func (_q *MaterialQuery) QueryVersions() *MaterialVersionQuery {
+	query := (&MaterialVersionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(material.Table, material.FieldID, selector),
+			sqlgraph.To(materialversion.Table, materialversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, material.VersionsTable, material.VersionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryStats chains the current query on the "stats" edge.
+func (_q *MaterialQuery) QueryStats() *MaterialStatsQuery {
+	query := (&MaterialStatsClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(material.Table, material.FieldID, selector),
+			sqlgraph.To(materialstats.Table, materialstats.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, material.StatsTable, material.StatsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first Material entity from the query.
 // Returns a *NotFoundError when no Material was found.
 func (_q *MaterialQuery) First(ctx context.Context) (*Material, error) {
@@ -181,8 +230,8 @@ func (_q *MaterialQuery) FirstX(ctx context.Context) *Material {
 
 // FirstID returns the first Material ID from the query.
 // Returns a *NotFoundError when no Material ID was found.
-func (_q *MaterialQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *MaterialQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
@@ -194,7 +243,7 @@ func (_q *MaterialQuery) FirstID(ctx context.Context) (id int, err error) {
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *MaterialQuery) FirstIDX(ctx context.Context) int {
+func (_q *MaterialQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -232,8 +281,8 @@ func (_q *MaterialQuery) OnlyX(ctx context.Context) *Material {
 // OnlyID is like Only, but returns the only Material ID in the query.
 // Returns a *NotSingularError when more than one Material ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *MaterialQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *MaterialQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
 	}
@@ -249,7 +298,7 @@ func (_q *MaterialQuery) OnlyID(ctx context.Context) (id int, err error) {
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *MaterialQuery) OnlyIDX(ctx context.Context) int {
+func (_q *MaterialQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -277,7 +326,7 @@ func (_q *MaterialQuery) AllX(ctx context.Context) []*Material {
 }
 
 // IDs executes the query and returns a list of Material IDs.
-func (_q *MaterialQuery) IDs(ctx context.Context) (ids []int, err error) {
+func (_q *MaterialQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -289,7 +338,7 @@ func (_q *MaterialQuery) IDs(ctx context.Context) (ids []int, err error) {
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *MaterialQuery) IDsX(ctx context.Context) []int {
+func (_q *MaterialQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -344,15 +393,17 @@ func (_q *MaterialQuery) Clone() *MaterialQuery {
 		return nil
 	}
 	return &MaterialQuery{
-		config:         _q.config,
-		ctx:            _q.ctx.Clone(),
-		order:          append([]material.OrderOption{}, _q.order...),
-		inters:         append([]Interceptor{}, _q.inters...),
-		predicates:     append([]predicate.Material{}, _q.predicates...),
-		withCategory:   _q.withCategory.Clone(),
-		withAuthor:     _q.withAuthor.Clone(),
-		withDifficulty: _q.withDifficulty.Clone(),
-		withTags:       _q.withTags.Clone(),
+		config:          _q.config,
+		ctx:             _q.ctx.Clone(),
+		order:           append([]material.OrderOption{}, _q.order...),
+		inters:          append([]Interceptor{}, _q.inters...),
+		predicates:      append([]predicate.Material{}, _q.predicates...),
+		withStatusEntry: _q.withStatusEntry.Clone(),
+		withAuthor:      _q.withAuthor.Clone(),
+		withDifficulty:  _q.withDifficulty.Clone(),
+		withTags:        _q.withTags.Clone(),
+		withVersions:    _q.withVersions.Clone(),
+		withStats:       _q.withStats.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -360,14 +411,14 @@ func (_q *MaterialQuery) Clone() *MaterialQuery {
 	}
 }
 
-// WithCategory tells the query-builder to eager-load the nodes that are connected to
-// the "category" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *MaterialQuery) WithCategory(opts ...func(*MaterialCategoryQuery)) *MaterialQuery {
-	query := (&MaterialCategoryClient{config: _q.config}).Query()
+// WithStatusEntry tells the query-builder to eager-load the nodes that are connected to
+// the "status_entry" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MaterialQuery) WithStatusEntry(opts ...func(*StatusQuery)) *MaterialQuery {
+	query := (&StatusClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withCategory = query
+	_q.withStatusEntry = query
 	return _q
 }
 
@@ -401,6 +452,28 @@ func (_q *MaterialQuery) WithTags(opts ...func(*TagQuery)) *MaterialQuery {
 		opt(query)
 	}
 	_q.withTags = query
+	return _q
+}
+
+// WithVersions tells the query-builder to eager-load the nodes that are connected to
+// the "versions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MaterialQuery) WithVersions(opts ...func(*MaterialVersionQuery)) *MaterialQuery {
+	query := (&MaterialVersionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withVersions = query
+	return _q
+}
+
+// WithStats tells the query-builder to eager-load the nodes that are connected to
+// the "stats" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MaterialQuery) WithStats(opts ...func(*MaterialStatsQuery)) *MaterialQuery {
+	query := (&MaterialStatsClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStats = query
 	return _q
 }
 
@@ -482,11 +555,13 @@ func (_q *MaterialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Mat
 	var (
 		nodes       = []*Material{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
-			_q.withCategory != nil,
+		loadedTypes = [6]bool{
+			_q.withStatusEntry != nil,
 			_q.withAuthor != nil,
 			_q.withDifficulty != nil,
 			_q.withTags != nil,
+			_q.withVersions != nil,
+			_q.withStats != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -510,9 +585,9 @@ func (_q *MaterialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Mat
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withCategory; query != nil {
-		if err := _q.loadCategory(ctx, query, nodes, nil,
-			func(n *Material, e *MaterialCategory) { n.Edges.Category = e }); err != nil {
+	if query := _q.withStatusEntry; query != nil {
+		if err := _q.loadStatusEntry(ctx, query, nodes, nil,
+			func(n *Material, e *Status) { n.Edges.StatusEntry = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -535,14 +610,37 @@ func (_q *MaterialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Mat
 			return nil, err
 		}
 	}
+	if query := _q.withVersions; query != nil {
+		if err := _q.loadVersions(ctx, query, nodes,
+			func(n *Material) { n.Edges.Versions = []*MaterialVersion{} },
+			func(n *Material, e *MaterialVersion) {
+				n.Edges.Versions = append(n.Edges.Versions, e)
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.Material = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withStats; query != nil {
+		if err := _q.loadStats(ctx, query, nodes, nil,
+			func(n *Material, e *MaterialStats) {
+				n.Edges.Stats = e
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.Material = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
-func (_q *MaterialQuery) loadCategory(ctx context.Context, query *MaterialCategoryQuery, nodes []*Material, init func(*Material), assign func(*Material, *MaterialCategory)) error {
+func (_q *MaterialQuery) loadStatusEntry(ctx context.Context, query *StatusQuery, nodes []*Material, init func(*Material), assign func(*Material, *Status)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*Material)
 	for i := range nodes {
-		fk := nodes[i].CategoryID
+		fk := nodes[i].StatusID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -551,7 +649,7 @@ func (_q *MaterialQuery) loadCategory(ctx context.Context, query *MaterialCatego
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(materialcategory.IDIn(ids...))
+	query.Where(status.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -559,7 +657,7 @@ func (_q *MaterialQuery) loadCategory(ctx context.Context, query *MaterialCatego
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "category_id" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "status_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -568,8 +666,8 @@ func (_q *MaterialQuery) loadCategory(ctx context.Context, query *MaterialCatego
 	return nil
 }
 func (_q *MaterialQuery) loadAuthor(ctx context.Context, query *UserQuery, nodes []*Material, init func(*Material), assign func(*Material, *User)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Material)
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Material)
 	for i := range nodes {
 		fk := nodes[i].AuthorID
 		if _, ok := nodeids[fk]; !ok {
@@ -597,8 +695,8 @@ func (_q *MaterialQuery) loadAuthor(ctx context.Context, query *UserQuery, nodes
 	return nil
 }
 func (_q *MaterialQuery) loadDifficulty(ctx context.Context, query *DifficultyQuery, nodes []*Material, init func(*Material), assign func(*Material, *Difficulty)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Material)
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Material)
 	for i := range nodes {
 		fk := nodes[i].DifficultyID
 		if _, ok := nodeids[fk]; !ok {
@@ -627,8 +725,8 @@ func (_q *MaterialQuery) loadDifficulty(ctx context.Context, query *DifficultyQu
 }
 func (_q *MaterialQuery) loadTags(ctx context.Context, query *TagQuery, nodes []*Material, init func(*Material), assign func(*Material, *Tag)) error {
 	edgeIDs := make([]driver.Value, len(nodes))
-	byID := make(map[int]*Material)
-	nids := make(map[int]map[*Material]struct{})
+	byID := make(map[uuid.UUID]*Material)
+	nids := make(map[uuid.UUID]map[*Material]struct{})
 	for i, node := range nodes {
 		edgeIDs[i] = node.ID
 		byID[node.ID] = node
@@ -657,11 +755,11 @@ func (_q *MaterialQuery) loadTags(ctx context.Context, query *TagQuery, nodes []
 				if err != nil {
 					return nil, err
 				}
-				return append([]any{new(sql.NullInt64)}, values...), nil
+				return append([]any{new(uuid.UUID)}, values...), nil
 			}
 			spec.Assign = func(columns []string, values []any) error {
-				outValue := int(values[0].(*sql.NullInt64).Int64)
-				inValue := int(values[1].(*sql.NullInt64).Int64)
+				outValue := *values[0].(*uuid.UUID)
+				inValue := *values[1].(*uuid.UUID)
 				if nids[inValue] == nil {
 					nids[inValue] = map[*Material]struct{}{byID[outValue]: {}}
 					return assign(columns[1:], values[1:])
@@ -686,6 +784,63 @@ func (_q *MaterialQuery) loadTags(ctx context.Context, query *TagQuery, nodes []
 	}
 	return nil
 }
+func (_q *MaterialQuery) loadVersions(ctx context.Context, query *MaterialVersionQuery, nodes []*Material, init func(*Material), assign func(*Material, *MaterialVersion)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Material)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(materialversion.FieldMaterialID)
+	}
+	query.Where(predicate.MaterialVersion(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(material.VersionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.MaterialID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "material_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *MaterialQuery) loadStats(ctx context.Context, query *MaterialStatsQuery, nodes []*Material, init func(*Material), assign func(*Material, *MaterialStats)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Material)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(materialstats.FieldMaterialID)
+	}
+	query.Where(predicate.MaterialStats(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(material.StatsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.MaterialID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "material_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 
 func (_q *MaterialQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -700,7 +855,7 @@ func (_q *MaterialQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *MaterialQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(material.Table, material.Columns, sqlgraph.NewFieldSpec(material.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(material.Table, material.Columns, sqlgraph.NewFieldSpec(material.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -715,8 +870,8 @@ func (_q *MaterialQuery) querySpec() *sqlgraph.QuerySpec {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
-		if _q.withCategory != nil {
-			_spec.Node.AddColumnOnce(material.FieldCategoryID)
+		if _q.withStatusEntry != nil {
+			_spec.Node.AddColumnOnce(material.FieldStatusID)
 		}
 		if _q.withAuthor != nil {
 			_spec.Node.AddColumnOnce(material.FieldAuthorID)

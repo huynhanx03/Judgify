@@ -3,147 +3,196 @@ package db
 import (
 	"context"
 
-	commonEnt "github.com/huynhanx03/judgify/pkg/database/ent"
-	d "github.com/huynhanx03/judgify/pkg/dto"
-
-	dbEnt "github.com/huynhanx03/judgify/internal/ent"
-
 	"entgo.io/ent/dialect/sql"
+	"github.com/google/uuid"
+	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
+	d "github.com/huynhanx03/go-common/pkg/dto"
 
+	"github.com/huynhanx03/judgify/internal/constant"
+	dbent "github.com/huynhanx03/judgify/internal/ent"
+	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
-	"github.com/huynhanx03/judgify/internal/identity/adapters/driven/db/builder"
-	"github.com/huynhanx03/judgify/internal/identity/adapters/driven/db/mapper"
-	"github.com/huynhanx03/judgify/internal/identity/core/entity"
-	"github.com/huynhanx03/judgify/internal/identity/ports"
+	"github.com/huynhanx03/judgify/internal/ent/generate/userattributevalue"
+	entity "github.com/huynhanx03/judgify/internal/identity/domain"
+	"github.com/huynhanx03/judgify/internal/ports"
 )
 
 const attrDefRepoName = "Attribute Definition"
 
-type AttributeDefinitionRepository struct {
-	client *dbEnt.EntClient
-}
+type AttributeDefinitionRepository struct{ client *dbent.EntClient }
 
-func NewAttributeDefinitionRepository(client *dbEnt.EntClient) ports.AttributeDefinitionRepository {
+func NewAttributeDefinitionRepository(client *dbent.EntClient) ports.AttributeDefinitionRepository {
 	return &AttributeDefinitionRepository{client: client}
 }
 
-func (r *AttributeDefinitionRepository) Get(ctx context.Context, id int) (*entity.AttributeDefinition, error) {
-	record, err := r.client.DB(ctx).AttributeDefinition.Get(ctx, id)
-	if err != nil {
-		return nil, commonEnt.MapEntError(err, attrDefRepoName)
-	}
-	return mapper.ToAttributeDefinitionEntity(record), nil
-}
-
-func (r *AttributeDefinitionRepository) GetByKey(ctx context.Context, key string) (*entity.AttributeDefinition, error) {
-	record, err := r.client.DB(ctx).AttributeDefinition.Query().
-		Where(attributedefinition.Key(key)).
+func (repository *AttributeDefinitionRepository) Get(
+	ctx context.Context,
+	id uuid.UUID,
+) (*entity.AttributeDefinition, error) {
+	record, err := repository.client.DB(ctx).AttributeDefinition.Query().
+		Where(attributedefinition.ID(id)).
 		Only(ctx)
 	if err != nil {
-		return nil, commonEnt.MapEntError(err, attrDefRepoName)
+		return nil, commonent.MapEntError(err, attrDefRepoName)
 	}
-	return mapper.ToAttributeDefinitionEntity(record), nil
+	return ToAttributeDefinitionEntity(record), nil
 }
 
-func (r *AttributeDefinitionRepository) FindAll(ctx context.Context) ([]*entity.AttributeDefinition, error) {
-	records, err := r.client.DB(ctx).AttributeDefinition.Query().All(ctx)
+func (repository *AttributeDefinitionRepository) FindAll(
+	ctx context.Context,
+) ([]*entity.AttributeDefinition, error) {
+	records, err := repository.client.DB(ctx).AttributeDefinition.Query().
+		Order(attributedefinition.ByDisplayOrder(), attributedefinition.ByLabel(), attributedefinition.ByID()).
+		All(ctx)
 	if err != nil {
-		return nil, commonEnt.MapEntError(err, attrDefRepoName)
+		return nil, commonent.MapEntError(err, attrDefRepoName)
 	}
-	entities := make([]*entity.AttributeDefinition, len(records))
-	for i, record := range records {
-		entities[i] = mapper.ToAttributeDefinitionEntity(record)
+	result := make([]*entity.AttributeDefinition, len(records))
+	for index, record := range records {
+		result[index] = ToAttributeDefinitionEntity(record)
 	}
-	return entities, nil
+	return result, nil
 }
 
-func (r *AttributeDefinitionRepository) Find(ctx context.Context, opts *d.QueryOptions) (*d.Paginated[*entity.AttributeDefinition], error) {
-	client := r.client.DB(ctx)
-
-	query := client.AttributeDefinition.Query()
-	if opts != nil {
-		query.Where(func(s *sql.Selector) {
-			commonEnt.ApplyFilters(opts.Filters, s)
-		})
-	}
-
+func (repository *AttributeDefinitionRepository) Find(
+	ctx context.Context,
+	options *d.QueryOptions,
+) (*d.Paginated[*entity.AttributeDefinition], error) {
+	query := repository.client.DB(ctx).AttributeDefinition.Query()
+	query.Where(func(selector *sql.Selector) {
+		commonent.ApplyQueryFilters(options, selector, attributeDefinitionQueryColumns...)
+	})
 	total, err := query.Clone().Count(ctx)
 	if err != nil {
-		return nil, commonEnt.MapEntError(err, attrDefRepoName)
+		return nil, commonent.MapEntError(err, attrDefRepoName)
 	}
-
-	if opts != nil {
-		query.Where(func(s *sql.Selector) {
-			commonEnt.ApplySort(opts.Sort, s)
-			commonEnt.ApplyPagination(opts.Pagination, s)
-		})
-	}
-
+	query.Where(func(selector *sql.Selector) {
+		commonent.ApplyQueryWindow(options, selector, attributeDefinitionQueryColumns...)
+	})
 	records, err := query.All(ctx)
 	if err != nil {
-		return nil, commonEnt.MapEntError(err, attrDefRepoName)
+		return nil, commonent.MapEntError(err, attrDefRepoName)
 	}
-
-	entities := make([]*entity.AttributeDefinition, len(records))
-	for i, record := range records {
-		entities[i] = mapper.ToAttributeDefinitionEntity(record)
+	result := make([]*entity.AttributeDefinition, len(records))
+	for index, record := range records {
+		result[index] = ToAttributeDefinitionEntity(record)
 	}
-
-	paginationOpts := &d.PaginationOptions{}
-	if opts != nil && opts.Pagination != nil {
-		paginationOpts = opts.Pagination
+	paginationOptions := &d.PaginationOptions{}
+	if options != nil && options.Pagination != nil {
+		paginationOptions = options.Pagination
 	} else {
-		paginationOpts.SetDefaults()
+		paginationOptions.SetDefaults()
 	}
-
-	meta := d.CalculatePagination(
-		paginationOpts.Page,
-		paginationOpts.PageSize,
-		int64(total),
-	)
-
 	return &d.Paginated[*entity.AttributeDefinition]{
-		Records:    &entities,
-		Pagination: meta,
+		Records:    &result,
+		Pagination: d.CalculatePagination(paginationOptions.Page, paginationOptions.PageSize, int64(total)),
 	}, nil
 }
 
-func (r *AttributeDefinitionRepository) Create(ctx context.Context, e *entity.AttributeDefinition) error {
-	create := builder.BuildCreateAttributeDefinition(ctx, e)
-	record, err := create.Save(ctx)
+func (repository *AttributeDefinitionRepository) Create(
+	ctx context.Context,
+	definition *entity.AttributeDefinition,
+) error {
+	record, err := BuildCreateAttributeDefinition(repository.client.DB(ctx), definition).Save(ctx)
 	if err != nil {
-		return commonEnt.MapEntError(err, attrDefRepoName)
+		return commonent.MapEntError(err, attrDefRepoName)
 	}
-
-	if created := mapper.ToAttributeDefinitionEntity(record); created != nil {
-		*e = *created
+	if created := ToAttributeDefinitionEntity(record); created != nil {
+		*definition = *created
 	}
 	return nil
 }
 
-func (r *AttributeDefinitionRepository) Update(ctx context.Context, e *entity.AttributeDefinition) error {
-	update := builder.BuildUpdateAttributeDefinition(ctx, e)
-	record, err := update.Save(ctx)
-	if err != nil {
-		return commonEnt.MapEntError(err, attrDefRepoName)
+func (repository *AttributeDefinitionRepository) Update(
+	ctx context.Context,
+	definition *entity.AttributeDefinition,
+	expectedVersion int64,
+) error {
+	if definition == nil || definition.ID == uuid.Nil || expectedVersion < 1 {
+		return ports.ErrAttributeDefinitionVersionConflict
 	}
-	e.UpdatedAt = record.UpdatedAt
+	record, err := repository.client.DB(ctx).AttributeDefinition.UpdateOneID(definition.ID).
+		Where(attributedefinition.StatusIDEQ(constant.AttributeStatusActiveID)).
+		SetRequired(definition.Required).
+		SetStatusID(definition.StatusID).
+		SetDataType(attributedefinition.DataType(definition.DataType)).
+		SetLabel(definition.Label).
+		SetDescription(definition.Description).
+		SetVisibility(attributedefinition.Visibility(definition.Visibility)).
+		SetUserEditable(definition.UserEditable).
+		SetDisplayOrder(definition.DisplayOrder).
+		SetValidation(append([]byte(nil), definition.Validation...)).
+		Save(commonent.WithExpectedVersion(ctx, expectedVersion))
+	if err != nil {
+		if generate.IsNotFound(err) {
+			return ports.ErrAttributeDefinitionVersionConflict
+		}
+		return commonent.MapEntError(err, attrDefRepoName)
+	}
+	*definition = *ToAttributeDefinitionEntity(record)
 	return nil
 }
 
-func (r *AttributeDefinitionRepository) Delete(ctx context.Context, id int) error {
-	if err := r.client.DB(ctx).AttributeDefinition.DeleteOneID(id).Exec(ctx); err != nil {
-		return commonEnt.MapEntError(err, attrDefRepoName)
+func (repository *AttributeDefinitionRepository) Archive(
+	ctx context.Context,
+	definitionID uuid.UUID,
+	expectedVersion int64,
+) (*entity.AttributeDefinition, error) {
+	if definitionID == uuid.Nil || expectedVersion < 1 {
+		return nil, ports.ErrAttributeDefinitionVersionConflict
 	}
-	return nil
+	record, err := repository.client.DB(ctx).AttributeDefinition.UpdateOneID(definitionID).
+		Where(
+			attributedefinition.StatusIDEQ(constant.AttributeStatusActiveID),
+			attributedefinition.KindEQ(attributedefinition.KindCustom),
+		).
+		SetStatusID(constant.AttributeStatusArchivedID).
+		Save(commonent.WithExpectedVersion(ctx, expectedVersion))
+	if err != nil {
+		if generate.IsNotFound(err) {
+			return nil, ports.ErrAttributeDefinitionVersionConflict
+		}
+		return nil, commonent.MapEntError(err, attrDefRepoName)
+	}
+	return ToAttributeDefinitionEntity(record), nil
 }
 
-func (r *AttributeDefinitionRepository) Exists(ctx context.Context, id int) (bool, error) {
-	exists, err := r.client.DB(ctx).AttributeDefinition.Query().Where(attributedefinition.ID(id)).Exist(ctx)
-
-	if err != nil {
-		return false, commonEnt.MapEntError(err, attrDefRepoName)
+func (repository *AttributeDefinitionRepository) CountValues(
+	ctx context.Context,
+	definitionID uuid.UUID,
+) (int64, error) {
+	if definitionID == uuid.Nil {
+		return 0, ports.ErrAttributeDefinitionVersionConflict
 	}
+	count, err := repository.client.DB(ctx).UserAttributeValue.Query().
+		Where(userattributevalue.AttributeID(definitionID)).
+		Count(ctx)
+	if err != nil {
+		return 0, commonent.MapEntError(err, "User Attribute Value")
+	}
+	return int64(count), nil
+}
 
-	return exists, nil
+func (repository *AttributeDefinitionRepository) LoadCommandReceipt(
+	ctx context.Context,
+	commandID uuid.UUID,
+) (ports.AttributeCommandReceipt, bool, error) {
+	if commandID == uuid.Nil {
+		return ports.AttributeCommandReceipt{}, false, ports.ErrAttributeDefinitionVersionConflict
+	}
+	record, err := repository.client.GetOutboxEvent(ctx, commandID)
+	if generate.IsNotFound(err) {
+		return ports.AttributeCommandReceipt{}, false, nil
+	}
+	if err != nil {
+		return ports.AttributeCommandReceipt{}, false, commonent.MapEntError(err, attrDefRepoName+" Command")
+	}
+	if record == nil {
+		return ports.AttributeCommandReceipt{}, false, ports.ErrAttributeDefinitionVersionConflict
+	}
+	return ports.AttributeCommandReceipt{
+		EventID: record.ID, EventType: record.EventType, AggregateID: record.AggregateID,
+		AggregateVersion: record.AggregateVersion, Payload: append([]byte(nil), record.Payload...),
+		OccurredAt: record.OccurredAt.UTC(),
+	}, true, nil
 }

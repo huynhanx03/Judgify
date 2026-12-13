@@ -7,51 +7,52 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
 
 // ID filters vertices based on their ID field.
-func ID(id int) predicate.UserAttributeValue {
+func ID(id uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldID, id))
 }
 
 // IDEQ applies the EQ predicate on the ID field.
-func IDEQ(id int) predicate.UserAttributeValue {
+func IDEQ(id uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldID, id))
 }
 
 // IDNEQ applies the NEQ predicate on the ID field.
-func IDNEQ(id int) predicate.UserAttributeValue {
+func IDNEQ(id uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNEQ(FieldID, id))
 }
 
 // IDIn applies the In predicate on the ID field.
-func IDIn(ids ...int) predicate.UserAttributeValue {
+func IDIn(ids ...uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldIn(FieldID, ids...))
 }
 
 // IDNotIn applies the NotIn predicate on the ID field.
-func IDNotIn(ids ...int) predicate.UserAttributeValue {
+func IDNotIn(ids ...uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNotIn(FieldID, ids...))
 }
 
 // IDGT applies the GT predicate on the ID field.
-func IDGT(id int) predicate.UserAttributeValue {
+func IDGT(id uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldGT(FieldID, id))
 }
 
 // IDGTE applies the GTE predicate on the ID field.
-func IDGTE(id int) predicate.UserAttributeValue {
+func IDGTE(id uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldGTE(FieldID, id))
 }
 
 // IDLT applies the LT predicate on the ID field.
-func IDLT(id int) predicate.UserAttributeValue {
+func IDLT(id uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldLT(FieldID, id))
 }
 
 // IDLTE applies the LTE predicate on the ID field.
-func IDLTE(id int) predicate.UserAttributeValue {
+func IDLTE(id uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldLTE(FieldID, id))
 }
 
@@ -65,29 +66,29 @@ func UpdatedAt(v time.Time) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldEQ(FieldVersion, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldDeletedAt, v))
 }
 
 // DeletedBy applies equality check predicate on the "deleted_by" field. It's identical to DeletedByEQ.
-func DeletedBy(v int) predicate.UserAttributeValue {
+func DeletedBy(v string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldDeletedBy, v))
 }
 
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
-func UserID(v int) predicate.UserAttributeValue {
+func UserID(v uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldUserID, v))
 }
 
 // AttributeID applies equality check predicate on the "attribute_id" field. It's identical to AttributeIDEQ.
-func AttributeID(v int) predicate.UserAttributeValue {
+func AttributeID(v uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldAttributeID, v))
-}
-
-// Value applies equality check predicate on the "value" field. It's identical to ValueEQ.
-func Value(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldValue, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -170,6 +171,46 @@ func UpdatedAtLTE(v time.Time) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldLTE(FieldVersion, v))
+}
+
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
 func DeletedAtEQ(v time.Time) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldDeletedAt, v))
@@ -221,43 +262,58 @@ func DeletedAtNotNil() predicate.UserAttributeValue {
 }
 
 // DeletedByEQ applies the EQ predicate on the "deleted_by" field.
-func DeletedByEQ(v int) predicate.UserAttributeValue {
+func DeletedByEQ(v string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldDeletedBy, v))
 }
 
 // DeletedByNEQ applies the NEQ predicate on the "deleted_by" field.
-func DeletedByNEQ(v int) predicate.UserAttributeValue {
+func DeletedByNEQ(v string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNEQ(FieldDeletedBy, v))
 }
 
 // DeletedByIn applies the In predicate on the "deleted_by" field.
-func DeletedByIn(vs ...int) predicate.UserAttributeValue {
+func DeletedByIn(vs ...string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldIn(FieldDeletedBy, vs...))
 }
 
 // DeletedByNotIn applies the NotIn predicate on the "deleted_by" field.
-func DeletedByNotIn(vs ...int) predicate.UserAttributeValue {
+func DeletedByNotIn(vs ...string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNotIn(FieldDeletedBy, vs...))
 }
 
 // DeletedByGT applies the GT predicate on the "deleted_by" field.
-func DeletedByGT(v int) predicate.UserAttributeValue {
+func DeletedByGT(v string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldGT(FieldDeletedBy, v))
 }
 
 // DeletedByGTE applies the GTE predicate on the "deleted_by" field.
-func DeletedByGTE(v int) predicate.UserAttributeValue {
+func DeletedByGTE(v string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldGTE(FieldDeletedBy, v))
 }
 
 // DeletedByLT applies the LT predicate on the "deleted_by" field.
-func DeletedByLT(v int) predicate.UserAttributeValue {
+func DeletedByLT(v string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldLT(FieldDeletedBy, v))
 }
 
 // DeletedByLTE applies the LTE predicate on the "deleted_by" field.
-func DeletedByLTE(v int) predicate.UserAttributeValue {
+func DeletedByLTE(v string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldLTE(FieldDeletedBy, v))
+}
+
+// DeletedByContains applies the Contains predicate on the "deleted_by" field.
+func DeletedByContains(v string) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldContains(FieldDeletedBy, v))
+}
+
+// DeletedByHasPrefix applies the HasPrefix predicate on the "deleted_by" field.
+func DeletedByHasPrefix(v string) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldHasPrefix(FieldDeletedBy, v))
+}
+
+// DeletedByHasSuffix applies the HasSuffix predicate on the "deleted_by" field.
+func DeletedByHasSuffix(v string) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldHasSuffix(FieldDeletedBy, v))
 }
 
 // DeletedByIsNil applies the IsNil predicate on the "deleted_by" field.
@@ -270,109 +326,54 @@ func DeletedByNotNil() predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNotNull(FieldDeletedBy))
 }
 
+// DeletedByEqualFold applies the EqualFold predicate on the "deleted_by" field.
+func DeletedByEqualFold(v string) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldEqualFold(FieldDeletedBy, v))
+}
+
+// DeletedByContainsFold applies the ContainsFold predicate on the "deleted_by" field.
+func DeletedByContainsFold(v string) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldContainsFold(FieldDeletedBy, v))
+}
+
 // UserIDEQ applies the EQ predicate on the "user_id" field.
-func UserIDEQ(v int) predicate.UserAttributeValue {
+func UserIDEQ(v uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldUserID, v))
 }
 
 // UserIDNEQ applies the NEQ predicate on the "user_id" field.
-func UserIDNEQ(v int) predicate.UserAttributeValue {
+func UserIDNEQ(v uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNEQ(FieldUserID, v))
 }
 
 // UserIDIn applies the In predicate on the "user_id" field.
-func UserIDIn(vs ...int) predicate.UserAttributeValue {
+func UserIDIn(vs ...uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldIn(FieldUserID, vs...))
 }
 
 // UserIDNotIn applies the NotIn predicate on the "user_id" field.
-func UserIDNotIn(vs ...int) predicate.UserAttributeValue {
+func UserIDNotIn(vs ...uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNotIn(FieldUserID, vs...))
 }
 
 // AttributeIDEQ applies the EQ predicate on the "attribute_id" field.
-func AttributeIDEQ(v int) predicate.UserAttributeValue {
+func AttributeIDEQ(v uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldAttributeID, v))
 }
 
 // AttributeIDNEQ applies the NEQ predicate on the "attribute_id" field.
-func AttributeIDNEQ(v int) predicate.UserAttributeValue {
+func AttributeIDNEQ(v uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNEQ(FieldAttributeID, v))
 }
 
 // AttributeIDIn applies the In predicate on the "attribute_id" field.
-func AttributeIDIn(vs ...int) predicate.UserAttributeValue {
+func AttributeIDIn(vs ...uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldIn(FieldAttributeID, vs...))
 }
 
 // AttributeIDNotIn applies the NotIn predicate on the "attribute_id" field.
-func AttributeIDNotIn(vs ...int) predicate.UserAttributeValue {
+func AttributeIDNotIn(vs ...uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNotIn(FieldAttributeID, vs...))
-}
-
-// ValueEQ applies the EQ predicate on the "value" field.
-func ValueEQ(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldValue, v))
-}
-
-// ValueNEQ applies the NEQ predicate on the "value" field.
-func ValueNEQ(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNEQ(FieldValue, v))
-}
-
-// ValueIn applies the In predicate on the "value" field.
-func ValueIn(vs ...string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldIn(FieldValue, vs...))
-}
-
-// ValueNotIn applies the NotIn predicate on the "value" field.
-func ValueNotIn(vs ...string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNotIn(FieldValue, vs...))
-}
-
-// ValueGT applies the GT predicate on the "value" field.
-func ValueGT(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGT(FieldValue, v))
-}
-
-// ValueGTE applies the GTE predicate on the "value" field.
-func ValueGTE(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGTE(FieldValue, v))
-}
-
-// ValueLT applies the LT predicate on the "value" field.
-func ValueLT(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLT(FieldValue, v))
-}
-
-// ValueLTE applies the LTE predicate on the "value" field.
-func ValueLTE(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLTE(FieldValue, v))
-}
-
-// ValueContains applies the Contains predicate on the "value" field.
-func ValueContains(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldContains(FieldValue, v))
-}
-
-// ValueHasPrefix applies the HasPrefix predicate on the "value" field.
-func ValueHasPrefix(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldHasPrefix(FieldValue, v))
-}
-
-// ValueHasSuffix applies the HasSuffix predicate on the "value" field.
-func ValueHasSuffix(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldHasSuffix(FieldValue, v))
-}
-
-// ValueEqualFold applies the EqualFold predicate on the "value" field.
-func ValueEqualFold(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEqualFold(FieldValue, v))
-}
-
-// ValueContainsFold applies the ContainsFold predicate on the "value" field.
-func ValueContainsFold(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldContainsFold(FieldValue, v))
 }
 
 // HasUser applies the HasEdge predicate on the "user" edge.

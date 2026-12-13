@@ -9,7 +9,8 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/huynhanx03/judgify/internal/ent/generate/role"
+	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -17,7 +18,7 @@ import (
 type User struct {
 	config `json:"-"`
 	// ID of the ent.
-	ID int `json:"id,omitempty"`
+	ID uuid.UUID `json:"id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -25,11 +26,15 @@ type User struct {
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
-	DeletedBy *int `json:"deleted_by,omitempty"`
+	DeletedBy *string `json:"deleted_by,omitempty"`
 	// Username holds the value of the "username" field.
 	Username string `json:"username,omitempty"`
-	// RoleID holds the value of the "role_id" field.
-	RoleID int `json:"role_id,omitempty"`
+	// StatusID holds the value of the "status_id" field.
+	StatusID int `json:"status_id,omitempty"`
+	// SecurityVersion holds the value of the "security_version" field.
+	SecurityVersion int64 `json:"security_version,omitempty"`
+	// ProfilePublic holds the value of the "profile_public" field.
+	ProfilePublic bool `json:"profile_public,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the UserQuery when eager-loading is set.
 	Edges        UserEdges `json:"edges"`
@@ -38,14 +43,26 @@ type User struct {
 
 // UserEdges holds the relations/edges for other nodes in the graph.
 type UserEdges struct {
-	// Role holds the value of the role edge.
-	Role *Role `json:"role,omitempty"`
+	// StatusEntry holds the value of the status_entry edge.
+	StatusEntry *Status `json:"status_entry,omitempty"`
 	// Credentials holds the value of the credentials edge.
 	Credentials []*Credential `json:"credentials,omitempty"`
+	// AuthChallenges holds the value of the auth_challenges edge.
+	AuthChallenges []*AuthChallenge `json:"auth_challenges,omitempty"`
 	// Attributes holds the value of the attributes edge.
 	Attributes []*UserAttributeValue `json:"attributes,omitempty"`
 	// FederatedIdentities holds the value of the federated_identities edge.
 	FederatedIdentities []*FederatedIdentity `json:"federated_identities,omitempty"`
+	// AuthSessions holds the value of the auth_sessions edge.
+	AuthSessions []*AuthSession `json:"auth_sessions,omitempty"`
+	// RecoveryContacts holds the value of the recovery_contacts edge.
+	RecoveryContacts []*UserRecoveryContact `json:"recovery_contacts,omitempty"`
+	// TraitOffers holds the value of the trait_offers edge.
+	TraitOffers []*OnboardingTraitOffer `json:"trait_offers,omitempty"`
+	// OauthFlows holds the value of the oauth_flows edge.
+	OauthFlows []*OAuthFlow `json:"oauth_flows,omitempty"`
+	// AuthorizationUpdates holds the value of the authorization_updates edge.
+	AuthorizationUpdates []*AuthorizationState `json:"authorization_updates,omitempty"`
 	// Problems holds the value of the problems edge.
 	Problems []*Problem `json:"problems,omitempty"`
 	// Submissions holds the value of the submissions edge.
@@ -56,8 +73,8 @@ type UserEdges struct {
 	UserElementExps []*UserElementExp `json:"user_element_exps,omitempty"`
 	// UserStats holds the value of the user_stats edge.
 	UserStats []*UserStats `json:"user_stats,omitempty"`
-	// SolvedProblems holds the value of the solved_problems edge.
-	SolvedProblems []*UserSolvedProblem `json:"solved_problems,omitempty"`
+	// DailyRankings holds the value of the daily_rankings edge.
+	DailyRankings []*RankingEntry `json:"daily_rankings,omitempty"`
 	// DifficultyStats holds the value of the difficulty_stats edge.
 	DifficultyStats []*UserDifficultyStats `json:"difficulty_stats,omitempty"`
 	// TagStats holds the value of the tag_stats edge.
@@ -70,22 +87,52 @@ type UserEdges struct {
 	ContestStandings []*ContestStanding `json:"contest_standings,omitempty"`
 	// RatingHistories holds the value of the rating_histories edge.
 	RatingHistories []*RatingHistory `json:"rating_histories,omitempty"`
+	// ContestRatingResults holds the value of the contest_rating_results edge.
+	ContestRatingResults []*ContestRatingResult `json:"contest_rating_results,omitempty"`
+	// ContestUserRatings holds the value of the contest_user_ratings edge.
+	ContestUserRatings []*ContestUserRating `json:"contest_user_ratings,omitempty"`
+	// ContestProblemResults holds the value of the contest_problem_results edge.
+	ContestProblemResults []*ContestProblemResult `json:"contest_problem_results,omitempty"`
 	// Materials holds the value of the materials edge.
 	Materials []*Material `json:"materials,omitempty"`
+	// CreatedMaterialVersions holds the value of the created_material_versions edge.
+	CreatedMaterialVersions []*MaterialVersion `json:"created_material_versions,omitempty"`
+	// Notifications holds the value of the notifications edge.
+	Notifications []*Notification `json:"notifications,omitempty"`
+	// NotificationPreferences holds the value of the notification_preferences edge.
+	NotificationPreferences []*NotificationPreference `json:"notification_preferences,omitempty"`
+	// CreatedNotificationCampaigns holds the value of the created_notification_campaigns edge.
+	CreatedNotificationCampaigns []*NotificationCampaign `json:"created_notification_campaigns,omitempty"`
+	// NotificationCampaignVersions holds the value of the notification_campaign_versions edge.
+	NotificationCampaignVersions []*NotificationCampaignVersion `json:"notification_campaign_versions,omitempty"`
+	// NotificationCampaignInteractions holds the value of the notification_campaign_interactions edge.
+	NotificationCampaignInteractions []*NotificationCampaignInteraction `json:"notification_campaign_interactions,omitempty"`
+	// ContestContentRevisions holds the value of the contest_content_revisions edge.
+	ContestContentRevisions []*ContestContentRevision `json:"contest_content_revisions,omitempty"`
+	// ContestClarifications holds the value of the contest_clarifications edge.
+	ContestClarifications []*ContestClarification `json:"contest_clarifications,omitempty"`
+	// ContestContentCommands holds the value of the contest_content_commands edge.
+	ContestContentCommands []*ContestContentCommand `json:"contest_content_commands,omitempty"`
+	// OrganizationMemberships holds the value of the organization_memberships edge.
+	OrganizationMemberships []*OrganizationMembership `json:"organization_memberships,omitempty"`
+	// OrganizationInvitations holds the value of the organization_invitations edge.
+	OrganizationInvitations []*OrganizationInvitation `json:"organization_invitations,omitempty"`
+	// SentOrganizationInvitations holds the value of the sent_organization_invitations edge.
+	SentOrganizationInvitations []*OrganizationInvitation `json:"sent_organization_invitations,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [17]bool
+	loadedTypes [38]bool
 }
 
-// RoleOrErr returns the Role value or an error if the edge
+// StatusEntryOrErr returns the StatusEntry value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e UserEdges) RoleOrErr() (*Role, error) {
-	if e.Role != nil {
-		return e.Role, nil
+func (e UserEdges) StatusEntryOrErr() (*Status, error) {
+	if e.StatusEntry != nil {
+		return e.StatusEntry, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: role.Label}
+		return nil, &NotFoundError{label: status.Label}
 	}
-	return nil, &NotLoadedError{edge: "role"}
+	return nil, &NotLoadedError{edge: "status_entry"}
 }
 
 // CredentialsOrErr returns the Credentials value or an error if the edge
@@ -97,10 +144,19 @@ func (e UserEdges) CredentialsOrErr() ([]*Credential, error) {
 	return nil, &NotLoadedError{edge: "credentials"}
 }
 
+// AuthChallengesOrErr returns the AuthChallenges value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) AuthChallengesOrErr() ([]*AuthChallenge, error) {
+	if e.loadedTypes[2] {
+		return e.AuthChallenges, nil
+	}
+	return nil, &NotLoadedError{edge: "auth_challenges"}
+}
+
 // AttributesOrErr returns the Attributes value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) AttributesOrErr() ([]*UserAttributeValue, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.Attributes, nil
 	}
 	return nil, &NotLoadedError{edge: "attributes"}
@@ -109,16 +165,61 @@ func (e UserEdges) AttributesOrErr() ([]*UserAttributeValue, error) {
 // FederatedIdentitiesOrErr returns the FederatedIdentities value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) FederatedIdentitiesOrErr() ([]*FederatedIdentity, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[4] {
 		return e.FederatedIdentities, nil
 	}
 	return nil, &NotLoadedError{edge: "federated_identities"}
 }
 
+// AuthSessionsOrErr returns the AuthSessions value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) AuthSessionsOrErr() ([]*AuthSession, error) {
+	if e.loadedTypes[5] {
+		return e.AuthSessions, nil
+	}
+	return nil, &NotLoadedError{edge: "auth_sessions"}
+}
+
+// RecoveryContactsOrErr returns the RecoveryContacts value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) RecoveryContactsOrErr() ([]*UserRecoveryContact, error) {
+	if e.loadedTypes[6] {
+		return e.RecoveryContacts, nil
+	}
+	return nil, &NotLoadedError{edge: "recovery_contacts"}
+}
+
+// TraitOffersOrErr returns the TraitOffers value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) TraitOffersOrErr() ([]*OnboardingTraitOffer, error) {
+	if e.loadedTypes[7] {
+		return e.TraitOffers, nil
+	}
+	return nil, &NotLoadedError{edge: "trait_offers"}
+}
+
+// OauthFlowsOrErr returns the OauthFlows value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) OauthFlowsOrErr() ([]*OAuthFlow, error) {
+	if e.loadedTypes[8] {
+		return e.OauthFlows, nil
+	}
+	return nil, &NotLoadedError{edge: "oauth_flows"}
+}
+
+// AuthorizationUpdatesOrErr returns the AuthorizationUpdates value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) AuthorizationUpdatesOrErr() ([]*AuthorizationState, error) {
+	if e.loadedTypes[9] {
+		return e.AuthorizationUpdates, nil
+	}
+	return nil, &NotLoadedError{edge: "authorization_updates"}
+}
+
 // ProblemsOrErr returns the Problems value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) ProblemsOrErr() ([]*Problem, error) {
-	if e.loadedTypes[4] {
+	if e.loadedTypes[10] {
 		return e.Problems, nil
 	}
 	return nil, &NotLoadedError{edge: "problems"}
@@ -127,7 +228,7 @@ func (e UserEdges) ProblemsOrErr() ([]*Problem, error) {
 // SubmissionsOrErr returns the Submissions value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) SubmissionsOrErr() ([]*Submission, error) {
-	if e.loadedTypes[5] {
+	if e.loadedTypes[11] {
 		return e.Submissions, nil
 	}
 	return nil, &NotLoadedError{edge: "submissions"}
@@ -136,7 +237,7 @@ func (e UserEdges) SubmissionsOrErr() ([]*Submission, error) {
 // UserTraitsOrErr returns the UserTraits value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) UserTraitsOrErr() ([]*UserTrait, error) {
-	if e.loadedTypes[6] {
+	if e.loadedTypes[12] {
 		return e.UserTraits, nil
 	}
 	return nil, &NotLoadedError{edge: "user_traits"}
@@ -145,7 +246,7 @@ func (e UserEdges) UserTraitsOrErr() ([]*UserTrait, error) {
 // UserElementExpsOrErr returns the UserElementExps value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) UserElementExpsOrErr() ([]*UserElementExp, error) {
-	if e.loadedTypes[7] {
+	if e.loadedTypes[13] {
 		return e.UserElementExps, nil
 	}
 	return nil, &NotLoadedError{edge: "user_element_exps"}
@@ -154,25 +255,25 @@ func (e UserEdges) UserElementExpsOrErr() ([]*UserElementExp, error) {
 // UserStatsOrErr returns the UserStats value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) UserStatsOrErr() ([]*UserStats, error) {
-	if e.loadedTypes[8] {
+	if e.loadedTypes[14] {
 		return e.UserStats, nil
 	}
 	return nil, &NotLoadedError{edge: "user_stats"}
 }
 
-// SolvedProblemsOrErr returns the SolvedProblems value or an error if the edge
+// DailyRankingsOrErr returns the DailyRankings value or an error if the edge
 // was not loaded in eager-loading.
-func (e UserEdges) SolvedProblemsOrErr() ([]*UserSolvedProblem, error) {
-	if e.loadedTypes[9] {
-		return e.SolvedProblems, nil
+func (e UserEdges) DailyRankingsOrErr() ([]*RankingEntry, error) {
+	if e.loadedTypes[15] {
+		return e.DailyRankings, nil
 	}
-	return nil, &NotLoadedError{edge: "solved_problems"}
+	return nil, &NotLoadedError{edge: "daily_rankings"}
 }
 
 // DifficultyStatsOrErr returns the DifficultyStats value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) DifficultyStatsOrErr() ([]*UserDifficultyStats, error) {
-	if e.loadedTypes[10] {
+	if e.loadedTypes[16] {
 		return e.DifficultyStats, nil
 	}
 	return nil, &NotLoadedError{edge: "difficulty_stats"}
@@ -181,7 +282,7 @@ func (e UserEdges) DifficultyStatsOrErr() ([]*UserDifficultyStats, error) {
 // TagStatsOrErr returns the TagStats value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) TagStatsOrErr() ([]*UserTagStats, error) {
-	if e.loadedTypes[11] {
+	if e.loadedTypes[17] {
 		return e.TagStats, nil
 	}
 	return nil, &NotLoadedError{edge: "tag_stats"}
@@ -190,7 +291,7 @@ func (e UserEdges) TagStatsOrErr() ([]*UserTagStats, error) {
 // ContestsOrErr returns the Contests value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) ContestsOrErr() ([]*Contest, error) {
-	if e.loadedTypes[12] {
+	if e.loadedTypes[18] {
 		return e.Contests, nil
 	}
 	return nil, &NotLoadedError{edge: "contests"}
@@ -199,7 +300,7 @@ func (e UserEdges) ContestsOrErr() ([]*Contest, error) {
 // ContestRegistrationsOrErr returns the ContestRegistrations value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) ContestRegistrationsOrErr() ([]*ContestRegistration, error) {
-	if e.loadedTypes[13] {
+	if e.loadedTypes[19] {
 		return e.ContestRegistrations, nil
 	}
 	return nil, &NotLoadedError{edge: "contest_registrations"}
@@ -208,7 +309,7 @@ func (e UserEdges) ContestRegistrationsOrErr() ([]*ContestRegistration, error) {
 // ContestStandingsOrErr returns the ContestStandings value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) ContestStandingsOrErr() ([]*ContestStanding, error) {
-	if e.loadedTypes[14] {
+	if e.loadedTypes[20] {
 		return e.ContestStandings, nil
 	}
 	return nil, &NotLoadedError{edge: "contest_standings"}
@@ -217,19 +318,154 @@ func (e UserEdges) ContestStandingsOrErr() ([]*ContestStanding, error) {
 // RatingHistoriesOrErr returns the RatingHistories value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) RatingHistoriesOrErr() ([]*RatingHistory, error) {
-	if e.loadedTypes[15] {
+	if e.loadedTypes[21] {
 		return e.RatingHistories, nil
 	}
 	return nil, &NotLoadedError{edge: "rating_histories"}
 }
 
+// ContestRatingResultsOrErr returns the ContestRatingResults value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ContestRatingResultsOrErr() ([]*ContestRatingResult, error) {
+	if e.loadedTypes[22] {
+		return e.ContestRatingResults, nil
+	}
+	return nil, &NotLoadedError{edge: "contest_rating_results"}
+}
+
+// ContestUserRatingsOrErr returns the ContestUserRatings value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ContestUserRatingsOrErr() ([]*ContestUserRating, error) {
+	if e.loadedTypes[23] {
+		return e.ContestUserRatings, nil
+	}
+	return nil, &NotLoadedError{edge: "contest_user_ratings"}
+}
+
+// ContestProblemResultsOrErr returns the ContestProblemResults value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ContestProblemResultsOrErr() ([]*ContestProblemResult, error) {
+	if e.loadedTypes[24] {
+		return e.ContestProblemResults, nil
+	}
+	return nil, &NotLoadedError{edge: "contest_problem_results"}
+}
+
 // MaterialsOrErr returns the Materials value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) MaterialsOrErr() ([]*Material, error) {
-	if e.loadedTypes[16] {
+	if e.loadedTypes[25] {
 		return e.Materials, nil
 	}
 	return nil, &NotLoadedError{edge: "materials"}
+}
+
+// CreatedMaterialVersionsOrErr returns the CreatedMaterialVersions value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) CreatedMaterialVersionsOrErr() ([]*MaterialVersion, error) {
+	if e.loadedTypes[26] {
+		return e.CreatedMaterialVersions, nil
+	}
+	return nil, &NotLoadedError{edge: "created_material_versions"}
+}
+
+// NotificationsOrErr returns the Notifications value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) NotificationsOrErr() ([]*Notification, error) {
+	if e.loadedTypes[27] {
+		return e.Notifications, nil
+	}
+	return nil, &NotLoadedError{edge: "notifications"}
+}
+
+// NotificationPreferencesOrErr returns the NotificationPreferences value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) NotificationPreferencesOrErr() ([]*NotificationPreference, error) {
+	if e.loadedTypes[28] {
+		return e.NotificationPreferences, nil
+	}
+	return nil, &NotLoadedError{edge: "notification_preferences"}
+}
+
+// CreatedNotificationCampaignsOrErr returns the CreatedNotificationCampaigns value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) CreatedNotificationCampaignsOrErr() ([]*NotificationCampaign, error) {
+	if e.loadedTypes[29] {
+		return e.CreatedNotificationCampaigns, nil
+	}
+	return nil, &NotLoadedError{edge: "created_notification_campaigns"}
+}
+
+// NotificationCampaignVersionsOrErr returns the NotificationCampaignVersions value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) NotificationCampaignVersionsOrErr() ([]*NotificationCampaignVersion, error) {
+	if e.loadedTypes[30] {
+		return e.NotificationCampaignVersions, nil
+	}
+	return nil, &NotLoadedError{edge: "notification_campaign_versions"}
+}
+
+// NotificationCampaignInteractionsOrErr returns the NotificationCampaignInteractions value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) NotificationCampaignInteractionsOrErr() ([]*NotificationCampaignInteraction, error) {
+	if e.loadedTypes[31] {
+		return e.NotificationCampaignInteractions, nil
+	}
+	return nil, &NotLoadedError{edge: "notification_campaign_interactions"}
+}
+
+// ContestContentRevisionsOrErr returns the ContestContentRevisions value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ContestContentRevisionsOrErr() ([]*ContestContentRevision, error) {
+	if e.loadedTypes[32] {
+		return e.ContestContentRevisions, nil
+	}
+	return nil, &NotLoadedError{edge: "contest_content_revisions"}
+}
+
+// ContestClarificationsOrErr returns the ContestClarifications value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ContestClarificationsOrErr() ([]*ContestClarification, error) {
+	if e.loadedTypes[33] {
+		return e.ContestClarifications, nil
+	}
+	return nil, &NotLoadedError{edge: "contest_clarifications"}
+}
+
+// ContestContentCommandsOrErr returns the ContestContentCommands value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) ContestContentCommandsOrErr() ([]*ContestContentCommand, error) {
+	if e.loadedTypes[34] {
+		return e.ContestContentCommands, nil
+	}
+	return nil, &NotLoadedError{edge: "contest_content_commands"}
+}
+
+// OrganizationMembershipsOrErr returns the OrganizationMemberships value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) OrganizationMembershipsOrErr() ([]*OrganizationMembership, error) {
+	if e.loadedTypes[35] {
+		return e.OrganizationMemberships, nil
+	}
+	return nil, &NotLoadedError{edge: "organization_memberships"}
+}
+
+// OrganizationInvitationsOrErr returns the OrganizationInvitations value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) OrganizationInvitationsOrErr() ([]*OrganizationInvitation, error) {
+	if e.loadedTypes[36] {
+		return e.OrganizationInvitations, nil
+	}
+	return nil, &NotLoadedError{edge: "organization_invitations"}
+}
+
+// SentOrganizationInvitationsOrErr returns the SentOrganizationInvitations value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) SentOrganizationInvitationsOrErr() ([]*OrganizationInvitation, error) {
+	if e.loadedTypes[37] {
+		return e.SentOrganizationInvitations, nil
+	}
+	return nil, &NotLoadedError{edge: "sent_organization_invitations"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -237,12 +473,16 @@ func (*User) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case user.FieldID, user.FieldDeletedBy, user.FieldRoleID:
+		case user.FieldProfilePublic:
+			values[i] = new(sql.NullBool)
+		case user.FieldStatusID, user.FieldSecurityVersion:
 			values[i] = new(sql.NullInt64)
-		case user.FieldUsername:
+		case user.FieldDeletedBy, user.FieldUsername:
 			values[i] = new(sql.NullString)
 		case user.FieldCreatedAt, user.FieldUpdatedAt, user.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
+		case user.FieldID:
+			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -259,11 +499,11 @@ func (_m *User) assignValues(columns []string, values []any) error {
 	for i := range columns {
 		switch columns[i] {
 		case user.FieldID:
-			value, ok := values[i].(*sql.NullInt64)
-			if !ok {
-				return fmt.Errorf("unexpected type %T for field id", value)
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field id", values[i])
+			} else if value != nil {
+				_m.ID = *value
 			}
-			_m.ID = int(value.Int64)
 		case user.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
@@ -284,11 +524,11 @@ func (_m *User) assignValues(columns []string, values []any) error {
 				*_m.DeletedAt = value.Time
 			}
 		case user.FieldDeletedBy:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
+			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_by", values[i])
 			} else if value.Valid {
-				_m.DeletedBy = new(int)
-				*_m.DeletedBy = int(value.Int64)
+				_m.DeletedBy = new(string)
+				*_m.DeletedBy = value.String
 			}
 		case user.FieldUsername:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -296,11 +536,23 @@ func (_m *User) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Username = value.String
 			}
-		case user.FieldRoleID:
+		case user.FieldStatusID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field role_id", values[i])
+				return fmt.Errorf("unexpected type %T for field status_id", values[i])
 			} else if value.Valid {
-				_m.RoleID = int(value.Int64)
+				_m.StatusID = int(value.Int64)
+			}
+		case user.FieldSecurityVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field security_version", values[i])
+			} else if value.Valid {
+				_m.SecurityVersion = value.Int64
+			}
+		case user.FieldProfilePublic:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field profile_public", values[i])
+			} else if value.Valid {
+				_m.ProfilePublic = value.Bool
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -315,14 +567,19 @@ func (_m *User) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryRole queries the "role" edge of the User entity.
-func (_m *User) QueryRole() *RoleQuery {
-	return NewUserClient(_m.config).QueryRole(_m)
+// QueryStatusEntry queries the "status_entry" edge of the User entity.
+func (_m *User) QueryStatusEntry() *StatusQuery {
+	return NewUserClient(_m.config).QueryStatusEntry(_m)
 }
 
 // QueryCredentials queries the "credentials" edge of the User entity.
 func (_m *User) QueryCredentials() *CredentialQuery {
 	return NewUserClient(_m.config).QueryCredentials(_m)
+}
+
+// QueryAuthChallenges queries the "auth_challenges" edge of the User entity.
+func (_m *User) QueryAuthChallenges() *AuthChallengeQuery {
+	return NewUserClient(_m.config).QueryAuthChallenges(_m)
 }
 
 // QueryAttributes queries the "attributes" edge of the User entity.
@@ -333,6 +590,31 @@ func (_m *User) QueryAttributes() *UserAttributeValueQuery {
 // QueryFederatedIdentities queries the "federated_identities" edge of the User entity.
 func (_m *User) QueryFederatedIdentities() *FederatedIdentityQuery {
 	return NewUserClient(_m.config).QueryFederatedIdentities(_m)
+}
+
+// QueryAuthSessions queries the "auth_sessions" edge of the User entity.
+func (_m *User) QueryAuthSessions() *AuthSessionQuery {
+	return NewUserClient(_m.config).QueryAuthSessions(_m)
+}
+
+// QueryRecoveryContacts queries the "recovery_contacts" edge of the User entity.
+func (_m *User) QueryRecoveryContacts() *UserRecoveryContactQuery {
+	return NewUserClient(_m.config).QueryRecoveryContacts(_m)
+}
+
+// QueryTraitOffers queries the "trait_offers" edge of the User entity.
+func (_m *User) QueryTraitOffers() *OnboardingTraitOfferQuery {
+	return NewUserClient(_m.config).QueryTraitOffers(_m)
+}
+
+// QueryOauthFlows queries the "oauth_flows" edge of the User entity.
+func (_m *User) QueryOauthFlows() *OAuthFlowQuery {
+	return NewUserClient(_m.config).QueryOauthFlows(_m)
+}
+
+// QueryAuthorizationUpdates queries the "authorization_updates" edge of the User entity.
+func (_m *User) QueryAuthorizationUpdates() *AuthorizationStateQuery {
+	return NewUserClient(_m.config).QueryAuthorizationUpdates(_m)
 }
 
 // QueryProblems queries the "problems" edge of the User entity.
@@ -360,9 +642,9 @@ func (_m *User) QueryUserStats() *UserStatsQuery {
 	return NewUserClient(_m.config).QueryUserStats(_m)
 }
 
-// QuerySolvedProblems queries the "solved_problems" edge of the User entity.
-func (_m *User) QuerySolvedProblems() *UserSolvedProblemQuery {
-	return NewUserClient(_m.config).QuerySolvedProblems(_m)
+// QueryDailyRankings queries the "daily_rankings" edge of the User entity.
+func (_m *User) QueryDailyRankings() *RankingEntryQuery {
+	return NewUserClient(_m.config).QueryDailyRankings(_m)
 }
 
 // QueryDifficultyStats queries the "difficulty_stats" edge of the User entity.
@@ -395,9 +677,84 @@ func (_m *User) QueryRatingHistories() *RatingHistoryQuery {
 	return NewUserClient(_m.config).QueryRatingHistories(_m)
 }
 
+// QueryContestRatingResults queries the "contest_rating_results" edge of the User entity.
+func (_m *User) QueryContestRatingResults() *ContestRatingResultQuery {
+	return NewUserClient(_m.config).QueryContestRatingResults(_m)
+}
+
+// QueryContestUserRatings queries the "contest_user_ratings" edge of the User entity.
+func (_m *User) QueryContestUserRatings() *ContestUserRatingQuery {
+	return NewUserClient(_m.config).QueryContestUserRatings(_m)
+}
+
+// QueryContestProblemResults queries the "contest_problem_results" edge of the User entity.
+func (_m *User) QueryContestProblemResults() *ContestProblemResultQuery {
+	return NewUserClient(_m.config).QueryContestProblemResults(_m)
+}
+
 // QueryMaterials queries the "materials" edge of the User entity.
 func (_m *User) QueryMaterials() *MaterialQuery {
 	return NewUserClient(_m.config).QueryMaterials(_m)
+}
+
+// QueryCreatedMaterialVersions queries the "created_material_versions" edge of the User entity.
+func (_m *User) QueryCreatedMaterialVersions() *MaterialVersionQuery {
+	return NewUserClient(_m.config).QueryCreatedMaterialVersions(_m)
+}
+
+// QueryNotifications queries the "notifications" edge of the User entity.
+func (_m *User) QueryNotifications() *NotificationQuery {
+	return NewUserClient(_m.config).QueryNotifications(_m)
+}
+
+// QueryNotificationPreferences queries the "notification_preferences" edge of the User entity.
+func (_m *User) QueryNotificationPreferences() *NotificationPreferenceQuery {
+	return NewUserClient(_m.config).QueryNotificationPreferences(_m)
+}
+
+// QueryCreatedNotificationCampaigns queries the "created_notification_campaigns" edge of the User entity.
+func (_m *User) QueryCreatedNotificationCampaigns() *NotificationCampaignQuery {
+	return NewUserClient(_m.config).QueryCreatedNotificationCampaigns(_m)
+}
+
+// QueryNotificationCampaignVersions queries the "notification_campaign_versions" edge of the User entity.
+func (_m *User) QueryNotificationCampaignVersions() *NotificationCampaignVersionQuery {
+	return NewUserClient(_m.config).QueryNotificationCampaignVersions(_m)
+}
+
+// QueryNotificationCampaignInteractions queries the "notification_campaign_interactions" edge of the User entity.
+func (_m *User) QueryNotificationCampaignInteractions() *NotificationCampaignInteractionQuery {
+	return NewUserClient(_m.config).QueryNotificationCampaignInteractions(_m)
+}
+
+// QueryContestContentRevisions queries the "contest_content_revisions" edge of the User entity.
+func (_m *User) QueryContestContentRevisions() *ContestContentRevisionQuery {
+	return NewUserClient(_m.config).QueryContestContentRevisions(_m)
+}
+
+// QueryContestClarifications queries the "contest_clarifications" edge of the User entity.
+func (_m *User) QueryContestClarifications() *ContestClarificationQuery {
+	return NewUserClient(_m.config).QueryContestClarifications(_m)
+}
+
+// QueryContestContentCommands queries the "contest_content_commands" edge of the User entity.
+func (_m *User) QueryContestContentCommands() *ContestContentCommandQuery {
+	return NewUserClient(_m.config).QueryContestContentCommands(_m)
+}
+
+// QueryOrganizationMemberships queries the "organization_memberships" edge of the User entity.
+func (_m *User) QueryOrganizationMemberships() *OrganizationMembershipQuery {
+	return NewUserClient(_m.config).QueryOrganizationMemberships(_m)
+}
+
+// QueryOrganizationInvitations queries the "organization_invitations" edge of the User entity.
+func (_m *User) QueryOrganizationInvitations() *OrganizationInvitationQuery {
+	return NewUserClient(_m.config).QueryOrganizationInvitations(_m)
+}
+
+// QuerySentOrganizationInvitations queries the "sent_organization_invitations" edge of the User entity.
+func (_m *User) QuerySentOrganizationInvitations() *OrganizationInvitationQuery {
+	return NewUserClient(_m.config).QuerySentOrganizationInvitations(_m)
 }
 
 // Update returns a builder for updating this User.
@@ -436,24 +793,22 @@ func (_m *User) String() string {
 	builder.WriteString(", ")
 	if v := _m.DeletedBy; v != nil {
 		builder.WriteString("deleted_by=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
+		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
 	builder.WriteString("username=")
 	builder.WriteString(_m.Username)
 	builder.WriteString(", ")
-	builder.WriteString("role_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.RoleID))
+	builder.WriteString("status_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StatusID))
+	builder.WriteString(", ")
+	builder.WriteString("security_version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SecurityVersion))
+	builder.WriteString(", ")
+	builder.WriteString("profile_public=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ProfilePublic))
 	builder.WriteByte(')')
 	return builder.String()
-}
-
-func (_m *User) GetID() int {
-	return _m.ID
-}
-
-func (_m *User) SetID(id int) {
-	_m.ID = id
 }
 
 // Users is a parsable slice of User.

@@ -1,68 +1,106 @@
-/**
- * Material-related types mirroring backend material DTOs.
- */
-
-import type { DifficultyResponse } from "./difficulty";
+import type { EntityID, ISODateTime } from "@/types/api";
 import type { Tag } from "./tag";
 
-/** Material category entity — mirrors BE MaterialCategoryResponse. */
-export interface MaterialCategory {
-  id: number;
+export type MaterialStatus = 0 | 1;
+
+export interface MaterialDifficulty {
+  id: EntityID;
   name: string;
-  description?: string;
-  article_count: number;
+  level: number;
+  exp_reward: number;
+  description: string;
+  version: number;
 }
 
-/** Material article entity — mirrors BE MaterialResponse. */
 export interface MaterialArticle {
-  id: number;
+  id: EntityID;
   title: string;
   description: string;
   content?: string;
-  difficulty: DifficultyResponse;
-  category: MaterialCategory;
+  sanitized_html?: string;
+  difficulty: MaterialDifficulty | null;
   tags: Tag[];
-  author_id: number;
-  status: "draft" | "published";
-  visibility: "public" | "group";
+  author_id: EntityID;
+  status: MaterialStatus;
+  visibility: "public" | "authenticated";
   view_count: number;
-  estimated_read_time: number;
-  created_at: string;
-  updated_at: string;
+  estimated_read_minutes: number;
+  version: number;
+  render_artifact_id: EntityID;
+  renderer_version: string;
+  sanitizer_policy_version: string;
+  created_at: ISODateTime;
+  updated_at: ISODateTime;
 }
 
-/** Request body for creating a material article. */
-export interface CreateMaterialRequest {
+export interface MaterialContentRequest {
   title: string;
-  description?: string;
+  description: string;
+  content: string;
+  difficulty_id: EntityID;
+  tag_ids: EntityID[];
+  visibility: "public" | "authenticated";
+}
+
+export type CreateMaterialRequest = MaterialContentRequest;
+
+export interface UpdateMaterialRequest extends MaterialContentRequest {
+  expected_version: number;
+}
+
+export interface MaterialSearchRequest {
+  text?: string;
+  tag_ids?: EntityID[];
+  difficulty_id?: EntityID;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface MaterialSearchResponse {
+  records: MaterialArticle[];
+  next_cursor?: string;
+}
+
+export interface AdminMaterialSearchRequest extends MaterialSearchRequest {
+  status?: MaterialStatus;
+}
+
+export type AdminMaterialSearchResponse = MaterialSearchResponse;
+
+export interface MaterialVersion {
+  id: EntityID;
+  material_id: EntityID;
+  version: number;
+  title: string;
+  description: string;
   content?: string;
-  difficulty_id: number;
-  category_id: number;
-  tag_ids?: number[];
-  status?: "draft" | "published";
-  visibility?: "public" | "group";
+  sanitized_html?: string;
+  difficulty_id: EntityID;
+  tag_ids: EntityID[];
+  visibility: "public" | "authenticated";
+  estimated_read_minutes: number;
+  created_by: EntityID;
+  created_at: ISODateTime;
+  render_artifact_id: EntityID;
+  renderer_version: string;
+  sanitizer_policy_version: string;
 }
 
-/** Request body for updating a material article. */
-export interface UpdateMaterialRequest {
-  title?: string;
-  description?: string;
-  content?: string;
-  difficulty_id?: number;
-  category_id?: number;
-  tag_ids?: number[];
-  status?: "draft" | "published";
-  visibility?: "public" | "group";
+export interface MaterialVersionPage {
+  records: MaterialVersion[];
+  next_cursor?: string;
 }
 
-/** Request body for creating a material category. */
-export interface CreateMaterialCategoryRequest {
-  name: string;
-  description?: string;
+export interface MaterialMutationReceipt {
+  material_id: EntityID;
+  action: string;
+  command_id: EntityID;
+  event_id: EntityID;
+  version: number;
+  committed_at: ISODateTime;
+  idempotent_replay: boolean;
 }
 
-/** Request body for updating a material category. */
-export interface UpdateMaterialCategoryRequest {
-  name?: string;
-  description?: string;
+export interface MaterialOptimisticMutationRequest {
+  expected_version: number;
 }

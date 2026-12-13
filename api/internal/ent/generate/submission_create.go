@@ -8,12 +8,15 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -53,6 +56,20 @@ func (_c *SubmissionCreate) SetNillableUpdatedAt(v *time.Time) *SubmissionCreate
 	return _c
 }
 
+// SetVersion sets the "version" field.
+func (_c *SubmissionCreate) SetVersion(v int64) *SubmissionCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableVersion(v *int64) *SubmissionCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *SubmissionCreate) SetDeletedAt(v time.Time) *SubmissionCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -68,13 +85,13 @@ func (_c *SubmissionCreate) SetNillableDeletedAt(v *time.Time) *SubmissionCreate
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (_c *SubmissionCreate) SetDeletedBy(v int) *SubmissionCreate {
+func (_c *SubmissionCreate) SetDeletedBy(v string) *SubmissionCreate {
 	_c.mutation.SetDeletedBy(v)
 	return _c
 }
 
 // SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableDeletedBy(v *int) *SubmissionCreate {
+func (_c *SubmissionCreate) SetNillableDeletedBy(v *string) *SubmissionCreate {
 	if v != nil {
 		_c.SetDeletedBy(*v)
 	}
@@ -82,14 +99,70 @@ func (_c *SubmissionCreate) SetNillableDeletedBy(v *int) *SubmissionCreate {
 }
 
 // SetProblemID sets the "problem_id" field.
-func (_c *SubmissionCreate) SetProblemID(v int) *SubmissionCreate {
+func (_c *SubmissionCreate) SetProblemID(v uuid.UUID) *SubmissionCreate {
 	_c.mutation.SetProblemID(v)
 	return _c
 }
 
 // SetUserID sets the "user_id" field.
-func (_c *SubmissionCreate) SetUserID(v int) *SubmissionCreate {
+func (_c *SubmissionCreate) SetUserID(v uuid.UUID) *SubmissionCreate {
 	_c.mutation.SetUserID(v)
+	return _c
+}
+
+// SetContestProblemID sets the "contest_problem_id" field.
+func (_c *SubmissionCreate) SetContestProblemID(v uuid.UUID) *SubmissionCreate {
+	_c.mutation.SetContestProblemID(v)
+	return _c
+}
+
+// SetNillableContestProblemID sets the "contest_problem_id" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableContestProblemID(v *uuid.UUID) *SubmissionCreate {
+	if v != nil {
+		_c.SetContestProblemID(*v)
+	}
+	return _c
+}
+
+// SetContestScoringPolicyVersion sets the "contest_scoring_policy_version" field.
+func (_c *SubmissionCreate) SetContestScoringPolicyVersion(v int64) *SubmissionCreate {
+	_c.mutation.SetContestScoringPolicyVersion(v)
+	return _c
+}
+
+// SetNillableContestScoringPolicyVersion sets the "contest_scoring_policy_version" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableContestScoringPolicyVersion(v *int64) *SubmissionCreate {
+	if v != nil {
+		_c.SetContestScoringPolicyVersion(*v)
+	}
+	return _c
+}
+
+// SetContestElapsedMs sets the "contest_elapsed_ms" field.
+func (_c *SubmissionCreate) SetContestElapsedMs(v int64) *SubmissionCreate {
+	_c.mutation.SetContestElapsedMs(v)
+	return _c
+}
+
+// SetNillableContestElapsedMs sets the "contest_elapsed_ms" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableContestElapsedMs(v *int64) *SubmissionCreate {
+	if v != nil {
+		_c.SetContestElapsedMs(*v)
+	}
+	return _c
+}
+
+// SetContestSubmissionSequence sets the "contest_submission_sequence" field.
+func (_c *SubmissionCreate) SetContestSubmissionSequence(v int64) *SubmissionCreate {
+	_c.mutation.SetContestSubmissionSequence(v)
+	return _c
+}
+
+// SetNillableContestSubmissionSequence sets the "contest_submission_sequence" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableContestSubmissionSequence(v *int64) *SubmissionCreate {
+	if v != nil {
+		_c.SetContestSubmissionSequence(*v)
+	}
 	return _c
 }
 
@@ -99,106 +172,60 @@ func (_c *SubmissionCreate) SetLanguage(v submission.Language) *SubmissionCreate
 	return _c
 }
 
+// SetRuntimeKey sets the "runtime_key" field.
+func (_c *SubmissionCreate) SetRuntimeKey(v string) *SubmissionCreate {
+	_c.mutation.SetRuntimeKey(v)
+	return _c
+}
+
 // SetSourceCode sets the "source_code" field.
 func (_c *SubmissionCreate) SetSourceCode(v string) *SubmissionCreate {
 	_c.mutation.SetSourceCode(v)
 	return _c
 }
 
-// SetStatus sets the "status" field.
-func (_c *SubmissionCreate) SetStatus(v submission.Status) *SubmissionCreate {
-	_c.mutation.SetStatus(v)
+// SetIdempotencyKey sets the "idempotency_key" field.
+func (_c *SubmissionCreate) SetIdempotencyKey(v string) *SubmissionCreate {
+	_c.mutation.SetIdempotencyKey(v)
 	return _c
 }
 
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableStatus(v *submission.Status) *SubmissionCreate {
-	if v != nil {
-		_c.SetStatus(*v)
-	}
+// SetRequestHash sets the "request_hash" field.
+func (_c *SubmissionCreate) SetRequestHash(v []byte) *SubmissionCreate {
+	_c.mutation.SetRequestHash(v)
 	return _c
 }
 
-// SetPassedCount sets the "passed_count" field.
-func (_c *SubmissionCreate) SetPassedCount(v int) *SubmissionCreate {
-	_c.mutation.SetPassedCount(v)
-	return _c
-}
-
-// SetNillablePassedCount sets the "passed_count" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillablePassedCount(v *int) *SubmissionCreate {
-	if v != nil {
-		_c.SetPassedCount(*v)
-	}
-	return _c
-}
-
-// SetTotalCount sets the "total_count" field.
-func (_c *SubmissionCreate) SetTotalCount(v int) *SubmissionCreate {
-	_c.mutation.SetTotalCount(v)
-	return _c
-}
-
-// SetNillableTotalCount sets the "total_count" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableTotalCount(v *int) *SubmissionCreate {
-	if v != nil {
-		_c.SetTotalCount(*v)
-	}
-	return _c
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (_c *SubmissionCreate) SetTimeMs(v int) *SubmissionCreate {
-	_c.mutation.SetTimeMs(v)
-	return _c
-}
-
-// SetNillableTimeMs sets the "time_ms" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableTimeMs(v *int) *SubmissionCreate {
-	if v != nil {
-		_c.SetTimeMs(*v)
-	}
-	return _c
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (_c *SubmissionCreate) SetMemoryKB(v int) *SubmissionCreate {
-	_c.mutation.SetMemoryKB(v)
-	return _c
-}
-
-// SetNillableMemoryKB sets the "memory_kb" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableMemoryKB(v *int) *SubmissionCreate {
-	if v != nil {
-		_c.SetMemoryKB(*v)
-	}
-	return _c
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (_c *SubmissionCreate) SetErrorMessage(v string) *SubmissionCreate {
-	_c.mutation.SetErrorMessage(v)
-	return _c
-}
-
-// SetNillableErrorMessage sets the "error_message" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableErrorMessage(v *string) *SubmissionCreate {
-	if v != nil {
-		_c.SetErrorMessage(*v)
-	}
+// SetOriginCid sets the "origin_cid" field.
+func (_c *SubmissionCreate) SetOriginCid(v string) *SubmissionCreate {
+	_c.mutation.SetOriginCid(v)
 	return _c
 }
 
 // SetContestID sets the "contest_id" field.
-func (_c *SubmissionCreate) SetContestID(v int) *SubmissionCreate {
+func (_c *SubmissionCreate) SetContestID(v uuid.UUID) *SubmissionCreate {
 	_c.mutation.SetContestID(v)
 	return _c
 }
 
 // SetNillableContestID sets the "contest_id" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableContestID(v *int) *SubmissionCreate {
+func (_c *SubmissionCreate) SetNillableContestID(v *uuid.UUID) *SubmissionCreate {
 	if v != nil {
 		_c.SetContestID(*v)
+	}
+	return _c
+}
+
+// SetID sets the "id" field.
+func (_c *SubmissionCreate) SetID(v uuid.UUID) *SubmissionCreate {
+	_c.mutation.SetID(v)
+	return _c
+}
+
+// SetNillableID sets the "id" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableID(v *uuid.UUID) *SubmissionCreate {
+	if v != nil {
+		_c.SetID(*v)
 	}
 	return _c
 }
@@ -216,6 +243,21 @@ func (_c *SubmissionCreate) SetUser(v *User) *SubmissionCreate {
 // SetContest sets the "contest" edge to the Contest entity.
 func (_c *SubmissionCreate) SetContest(v *Contest) *SubmissionCreate {
 	return _c.SetContestID(v.ID)
+}
+
+// AddRunIDs adds the "runs" edge to the SubmissionRun entity by IDs.
+func (_c *SubmissionCreate) AddRunIDs(ids ...uuid.UUID) *SubmissionCreate {
+	_c.mutation.AddRunIDs(ids...)
+	return _c
+}
+
+// AddRuns adds the "runs" edges to the SubmissionRun entity.
+func (_c *SubmissionCreate) AddRuns(v ...*SubmissionRun) *SubmissionCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddRunIDs(ids...)
 }
 
 // Mutation returns the SubmissionMutation object of the builder.
@@ -269,17 +311,16 @@ func (_c *SubmissionCreate) defaults() error {
 		v := submission.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Status(); !ok {
-		v := submission.DefaultStatus
-		_c.mutation.SetStatus(v)
+	if _, ok := _c.mutation.Version(); !ok {
+		v := submission.DefaultVersion
+		_c.mutation.SetVersion(v)
 	}
-	if _, ok := _c.mutation.PassedCount(); !ok {
-		v := submission.DefaultPassedCount
-		_c.mutation.SetPassedCount(v)
-	}
-	if _, ok := _c.mutation.TotalCount(); !ok {
-		v := submission.DefaultTotalCount
-		_c.mutation.SetTotalCount(v)
+	if _, ok := _c.mutation.ID(); !ok {
+		if submission.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized submission.DefaultID (forgotten import generate/runtime?)")
+		}
+		v := submission.DefaultID()
+		_c.mutation.SetID(v)
 	}
 	return nil
 }
@@ -292,11 +333,34 @@ func (_c *SubmissionCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Submission.updated_at"`)}
 	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Submission.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := submission.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Submission.version": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.ProblemID(); !ok {
 		return &ValidationError{Name: "problem_id", err: errors.New(`generate: missing required field "Submission.problem_id"`)}
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "Submission.user_id"`)}
+	}
+	if v, ok := _c.mutation.ContestScoringPolicyVersion(); ok {
+		if err := submission.ContestScoringPolicyVersionValidator(v); err != nil {
+			return &ValidationError{Name: "contest_scoring_policy_version", err: fmt.Errorf(`generate: validator failed for field "Submission.contest_scoring_policy_version": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.ContestElapsedMs(); ok {
+		if err := submission.ContestElapsedMsValidator(v); err != nil {
+			return &ValidationError{Name: "contest_elapsed_ms", err: fmt.Errorf(`generate: validator failed for field "Submission.contest_elapsed_ms": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.ContestSubmissionSequence(); ok {
+		if err := submission.ContestSubmissionSequenceValidator(v); err != nil {
+			return &ValidationError{Name: "contest_submission_sequence", err: fmt.Errorf(`generate: validator failed for field "Submission.contest_submission_sequence": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Language(); !ok {
 		return &ValidationError{Name: "language", err: errors.New(`generate: missing required field "Submission.language"`)}
@@ -304,6 +368,14 @@ func (_c *SubmissionCreate) check() error {
 	if v, ok := _c.mutation.Language(); ok {
 		if err := submission.LanguageValidator(v); err != nil {
 			return &ValidationError{Name: "language", err: fmt.Errorf(`generate: validator failed for field "Submission.language": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.RuntimeKey(); !ok {
+		return &ValidationError{Name: "runtime_key", err: errors.New(`generate: missing required field "Submission.runtime_key"`)}
+	}
+	if v, ok := _c.mutation.RuntimeKey(); ok {
+		if err := submission.RuntimeKeyValidator(v); err != nil {
+			return &ValidationError{Name: "runtime_key", err: fmt.Errorf(`generate: validator failed for field "Submission.runtime_key": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.SourceCode(); !ok {
@@ -314,19 +386,29 @@ func (_c *SubmissionCreate) check() error {
 			return &ValidationError{Name: "source_code", err: fmt.Errorf(`generate: validator failed for field "Submission.source_code": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`generate: missing required field "Submission.status"`)}
+	if _, ok := _c.mutation.IdempotencyKey(); !ok {
+		return &ValidationError{Name: "idempotency_key", err: errors.New(`generate: missing required field "Submission.idempotency_key"`)}
 	}
-	if v, ok := _c.mutation.Status(); ok {
-		if err := submission.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Submission.status": %w`, err)}
+	if v, ok := _c.mutation.IdempotencyKey(); ok {
+		if err := submission.IdempotencyKeyValidator(v); err != nil {
+			return &ValidationError{Name: "idempotency_key", err: fmt.Errorf(`generate: validator failed for field "Submission.idempotency_key": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.PassedCount(); !ok {
-		return &ValidationError{Name: "passed_count", err: errors.New(`generate: missing required field "Submission.passed_count"`)}
+	if _, ok := _c.mutation.RequestHash(); !ok {
+		return &ValidationError{Name: "request_hash", err: errors.New(`generate: missing required field "Submission.request_hash"`)}
 	}
-	if _, ok := _c.mutation.TotalCount(); !ok {
-		return &ValidationError{Name: "total_count", err: errors.New(`generate: missing required field "Submission.total_count"`)}
+	if v, ok := _c.mutation.RequestHash(); ok {
+		if err := submission.RequestHashValidator(v); err != nil {
+			return &ValidationError{Name: "request_hash", err: fmt.Errorf(`generate: validator failed for field "Submission.request_hash": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.OriginCid(); !ok {
+		return &ValidationError{Name: "origin_cid", err: errors.New(`generate: missing required field "Submission.origin_cid"`)}
+	}
+	if v, ok := _c.mutation.OriginCid(); ok {
+		if err := submission.OriginCidValidator(v); err != nil {
+			return &ValidationError{Name: "origin_cid", err: fmt.Errorf(`generate: validator failed for field "Submission.origin_cid": %w`, err)}
+		}
 	}
 	if len(_c.mutation.ProblemIDs()) == 0 {
 		return &ValidationError{Name: "problem", err: errors.New(`generate: missing required edge "Submission.problem"`)}
@@ -348,8 +430,13 @@ func (_c *SubmissionCreate) sqlSave(ctx context.Context) (*Submission, error) {
 		}
 		return nil, err
 	}
-	id := _spec.ID.Value.(int64)
-	_node.ID = int(id)
+	if _spec.ID.Value != nil {
+		if id, ok := _spec.ID.Value.(*uuid.UUID); ok {
+			_node.ID = *id
+		} else if err := _node.ID.Scan(_spec.ID.Value); err != nil {
+			return nil, err
+		}
+	}
 	_c.mutation.id = &_node.ID
 	_c.mutation.done = true
 	return _node, nil
@@ -358,9 +445,13 @@ func (_c *SubmissionCreate) sqlSave(ctx context.Context) (*Submission, error) {
 func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Submission{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(submission.Table, sqlgraph.NewFieldSpec(submission.FieldID, field.TypeInt))
+		_spec = sqlgraph.NewCreateSpec(submission.Table, sqlgraph.NewFieldSpec(submission.FieldID, field.TypeUUID))
 	)
 	_spec.OnConflict = _c.conflict
+	if id, ok := _c.mutation.ID(); ok {
+		_node.ID = id
+		_spec.ID.Value = &id
+	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(submission.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
@@ -369,45 +460,57 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 		_spec.SetField(submission.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(submission.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(submission.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
 	}
 	if value, ok := _c.mutation.DeletedBy(); ok {
-		_spec.SetField(submission.FieldDeletedBy, field.TypeInt, value)
+		_spec.SetField(submission.FieldDeletedBy, field.TypeString, value)
 		_node.DeletedBy = &value
+	}
+	if value, ok := _c.mutation.ContestProblemID(); ok {
+		_spec.SetField(submission.FieldContestProblemID, field.TypeUUID, value)
+		_node.ContestProblemID = &value
+	}
+	if value, ok := _c.mutation.ContestScoringPolicyVersion(); ok {
+		_spec.SetField(submission.FieldContestScoringPolicyVersion, field.TypeInt64, value)
+		_node.ContestScoringPolicyVersion = &value
+	}
+	if value, ok := _c.mutation.ContestElapsedMs(); ok {
+		_spec.SetField(submission.FieldContestElapsedMs, field.TypeInt64, value)
+		_node.ContestElapsedMs = &value
+	}
+	if value, ok := _c.mutation.ContestSubmissionSequence(); ok {
+		_spec.SetField(submission.FieldContestSubmissionSequence, field.TypeInt64, value)
+		_node.ContestSubmissionSequence = &value
 	}
 	if value, ok := _c.mutation.Language(); ok {
 		_spec.SetField(submission.FieldLanguage, field.TypeEnum, value)
 		_node.Language = value
 	}
+	if value, ok := _c.mutation.RuntimeKey(); ok {
+		_spec.SetField(submission.FieldRuntimeKey, field.TypeString, value)
+		_node.RuntimeKey = value
+	}
 	if value, ok := _c.mutation.SourceCode(); ok {
 		_spec.SetField(submission.FieldSourceCode, field.TypeString, value)
 		_node.SourceCode = value
 	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(submission.FieldStatus, field.TypeEnum, value)
-		_node.Status = value
+	if value, ok := _c.mutation.IdempotencyKey(); ok {
+		_spec.SetField(submission.FieldIdempotencyKey, field.TypeString, value)
+		_node.IdempotencyKey = value
 	}
-	if value, ok := _c.mutation.PassedCount(); ok {
-		_spec.SetField(submission.FieldPassedCount, field.TypeInt, value)
-		_node.PassedCount = value
+	if value, ok := _c.mutation.RequestHash(); ok {
+		_spec.SetField(submission.FieldRequestHash, field.TypeBytes, value)
+		_node.RequestHash = value
 	}
-	if value, ok := _c.mutation.TotalCount(); ok {
-		_spec.SetField(submission.FieldTotalCount, field.TypeInt, value)
-		_node.TotalCount = value
-	}
-	if value, ok := _c.mutation.TimeMs(); ok {
-		_spec.SetField(submission.FieldTimeMs, field.TypeInt, value)
-		_node.TimeMs = &value
-	}
-	if value, ok := _c.mutation.MemoryKB(); ok {
-		_spec.SetField(submission.FieldMemoryKB, field.TypeInt, value)
-		_node.MemoryKB = &value
-	}
-	if value, ok := _c.mutation.ErrorMessage(); ok {
-		_spec.SetField(submission.FieldErrorMessage, field.TypeString, value)
-		_node.ErrorMessage = &value
+	if value, ok := _c.mutation.OriginCid(); ok {
+		_spec.SetField(submission.FieldOriginCid, field.TypeString, value)
+		_node.OriginCid = value
 	}
 	if nodes := _c.mutation.ProblemIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -417,7 +520,7 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 			Columns: []string{submission.ProblemColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problem.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(problem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -434,7 +537,7 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 			Columns: []string{submission.UserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -451,13 +554,29 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 			Columns: []string{submission.ContestColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contest.FieldID, field.TypeInt),
+				IDSpec: sqlgraph.NewFieldSpec(contest.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ContestID = &nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.RunsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -524,6 +643,24 @@ func (u *SubmissionUpsert) UpdateUpdatedAt() *SubmissionUpsert {
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *SubmissionUpsert) SetVersion(v int64) *SubmissionUpsert {
+	u.Set(submission.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateVersion() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *SubmissionUpsert) AddVersion(v int64) *SubmissionUpsert {
+	u.Add(submission.FieldVersion, v)
+	return u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *SubmissionUpsert) SetDeletedAt(v time.Time) *SubmissionUpsert {
 	u.Set(submission.FieldDeletedAt, v)
@@ -543,7 +680,7 @@ func (u *SubmissionUpsert) ClearDeletedAt() *SubmissionUpsert {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (u *SubmissionUpsert) SetDeletedBy(v int) *SubmissionUpsert {
+func (u *SubmissionUpsert) SetDeletedBy(v string) *SubmissionUpsert {
 	u.Set(submission.FieldDeletedBy, v)
 	return u
 }
@@ -554,211 +691,70 @@ func (u *SubmissionUpsert) UpdateDeletedBy() *SubmissionUpsert {
 	return u
 }
 
-// AddDeletedBy adds v to the "deleted_by" field.
-func (u *SubmissionUpsert) AddDeletedBy(v int) *SubmissionUpsert {
-	u.Add(submission.FieldDeletedBy, v)
-	return u
-}
-
 // ClearDeletedBy clears the value of the "deleted_by" field.
 func (u *SubmissionUpsert) ClearDeletedBy() *SubmissionUpsert {
 	u.SetNull(submission.FieldDeletedBy)
 	return u
 }
 
-// SetProblemID sets the "problem_id" field.
-func (u *SubmissionUpsert) SetProblemID(v int) *SubmissionUpsert {
-	u.Set(submission.FieldProblemID, v)
-	return u
-}
-
-// UpdateProblemID sets the "problem_id" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateProblemID() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldProblemID)
-	return u
-}
-
-// SetUserID sets the "user_id" field.
-func (u *SubmissionUpsert) SetUserID(v int) *SubmissionUpsert {
-	u.Set(submission.FieldUserID, v)
-	return u
-}
-
-// UpdateUserID sets the "user_id" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateUserID() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldUserID)
-	return u
-}
-
-// SetLanguage sets the "language" field.
-func (u *SubmissionUpsert) SetLanguage(v submission.Language) *SubmissionUpsert {
-	u.Set(submission.FieldLanguage, v)
-	return u
-}
-
-// UpdateLanguage sets the "language" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateLanguage() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldLanguage)
-	return u
-}
-
-// SetSourceCode sets the "source_code" field.
-func (u *SubmissionUpsert) SetSourceCode(v string) *SubmissionUpsert {
-	u.Set(submission.FieldSourceCode, v)
-	return u
-}
-
-// UpdateSourceCode sets the "source_code" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateSourceCode() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldSourceCode)
-	return u
-}
-
-// SetStatus sets the "status" field.
-func (u *SubmissionUpsert) SetStatus(v submission.Status) *SubmissionUpsert {
-	u.Set(submission.FieldStatus, v)
-	return u
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateStatus() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldStatus)
-	return u
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (u *SubmissionUpsert) SetPassedCount(v int) *SubmissionUpsert {
-	u.Set(submission.FieldPassedCount, v)
-	return u
-}
-
-// UpdatePassedCount sets the "passed_count" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdatePassedCount() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldPassedCount)
-	return u
-}
-
-// AddPassedCount adds v to the "passed_count" field.
-func (u *SubmissionUpsert) AddPassedCount(v int) *SubmissionUpsert {
-	u.Add(submission.FieldPassedCount, v)
-	return u
-}
-
-// SetTotalCount sets the "total_count" field.
-func (u *SubmissionUpsert) SetTotalCount(v int) *SubmissionUpsert {
-	u.Set(submission.FieldTotalCount, v)
-	return u
-}
-
-// UpdateTotalCount sets the "total_count" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateTotalCount() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldTotalCount)
-	return u
-}
-
-// AddTotalCount adds v to the "total_count" field.
-func (u *SubmissionUpsert) AddTotalCount(v int) *SubmissionUpsert {
-	u.Add(submission.FieldTotalCount, v)
-	return u
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (u *SubmissionUpsert) SetTimeMs(v int) *SubmissionUpsert {
-	u.Set(submission.FieldTimeMs, v)
-	return u
-}
-
-// UpdateTimeMs sets the "time_ms" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateTimeMs() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldTimeMs)
-	return u
-}
-
-// AddTimeMs adds v to the "time_ms" field.
-func (u *SubmissionUpsert) AddTimeMs(v int) *SubmissionUpsert {
-	u.Add(submission.FieldTimeMs, v)
-	return u
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (u *SubmissionUpsert) ClearTimeMs() *SubmissionUpsert {
-	u.SetNull(submission.FieldTimeMs)
-	return u
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (u *SubmissionUpsert) SetMemoryKB(v int) *SubmissionUpsert {
-	u.Set(submission.FieldMemoryKB, v)
-	return u
-}
-
-// UpdateMemoryKB sets the "memory_kb" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateMemoryKB() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldMemoryKB)
-	return u
-}
-
-// AddMemoryKB adds v to the "memory_kb" field.
-func (u *SubmissionUpsert) AddMemoryKB(v int) *SubmissionUpsert {
-	u.Add(submission.FieldMemoryKB, v)
-	return u
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (u *SubmissionUpsert) ClearMemoryKB() *SubmissionUpsert {
-	u.SetNull(submission.FieldMemoryKB)
-	return u
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (u *SubmissionUpsert) SetErrorMessage(v string) *SubmissionUpsert {
-	u.Set(submission.FieldErrorMessage, v)
-	return u
-}
-
-// UpdateErrorMessage sets the "error_message" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateErrorMessage() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldErrorMessage)
-	return u
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (u *SubmissionUpsert) ClearErrorMessage() *SubmissionUpsert {
-	u.SetNull(submission.FieldErrorMessage)
-	return u
-}
-
-// SetContestID sets the "contest_id" field.
-func (u *SubmissionUpsert) SetContestID(v int) *SubmissionUpsert {
-	u.Set(submission.FieldContestID, v)
-	return u
-}
-
-// UpdateContestID sets the "contest_id" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateContestID() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldContestID)
-	return u
-}
-
-// ClearContestID clears the value of the "contest_id" field.
-func (u *SubmissionUpsert) ClearContestID() *SubmissionUpsert {
-	u.SetNull(submission.FieldContestID)
-	return u
-}
-
-// UpdateNewValues updates the mutable fields using the new values that were set on create.
+// UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
 //	client.Submission.Create().
 //		OnConflict(
 //			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(submission.FieldID)
+//			}),
 //		).
 //		Exec(ctx)
 func (u *SubmissionUpsertOne) UpdateNewValues() *SubmissionUpsertOne {
 	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
 	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
+		if _, exists := u.create.mutation.ID(); exists {
+			s.SetIgnore(submission.FieldID)
+		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(submission.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.ProblemID(); exists {
+			s.SetIgnore(submission.FieldProblemID)
+		}
+		if _, exists := u.create.mutation.UserID(); exists {
+			s.SetIgnore(submission.FieldUserID)
+		}
+		if _, exists := u.create.mutation.ContestProblemID(); exists {
+			s.SetIgnore(submission.FieldContestProblemID)
+		}
+		if _, exists := u.create.mutation.ContestScoringPolicyVersion(); exists {
+			s.SetIgnore(submission.FieldContestScoringPolicyVersion)
+		}
+		if _, exists := u.create.mutation.ContestElapsedMs(); exists {
+			s.SetIgnore(submission.FieldContestElapsedMs)
+		}
+		if _, exists := u.create.mutation.ContestSubmissionSequence(); exists {
+			s.SetIgnore(submission.FieldContestSubmissionSequence)
+		}
+		if _, exists := u.create.mutation.Language(); exists {
+			s.SetIgnore(submission.FieldLanguage)
+		}
+		if _, exists := u.create.mutation.RuntimeKey(); exists {
+			s.SetIgnore(submission.FieldRuntimeKey)
+		}
+		if _, exists := u.create.mutation.SourceCode(); exists {
+			s.SetIgnore(submission.FieldSourceCode)
+		}
+		if _, exists := u.create.mutation.IdempotencyKey(); exists {
+			s.SetIgnore(submission.FieldIdempotencyKey)
+		}
+		if _, exists := u.create.mutation.RequestHash(); exists {
+			s.SetIgnore(submission.FieldRequestHash)
+		}
+		if _, exists := u.create.mutation.OriginCid(); exists {
+			s.SetIgnore(submission.FieldOriginCid)
+		}
+		if _, exists := u.create.mutation.ContestID(); exists {
+			s.SetIgnore(submission.FieldContestID)
 		}
 	}))
 	return u
@@ -805,6 +801,27 @@ func (u *SubmissionUpsertOne) UpdateUpdatedAt() *SubmissionUpsertOne {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *SubmissionUpsertOne) SetVersion(v int64) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *SubmissionUpsertOne) AddVersion(v int64) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateVersion() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *SubmissionUpsertOne) SetDeletedAt(v time.Time) *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
@@ -827,16 +844,9 @@ func (u *SubmissionUpsertOne) ClearDeletedAt() *SubmissionUpsertOne {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (u *SubmissionUpsertOne) SetDeletedBy(v int) *SubmissionUpsertOne {
+func (u *SubmissionUpsertOne) SetDeletedBy(v string) *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.SetDeletedBy(v)
-	})
-}
-
-// AddDeletedBy adds v to the "deleted_by" field.
-func (u *SubmissionUpsertOne) AddDeletedBy(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddDeletedBy(v)
 	})
 }
 
@@ -851,216 +861,6 @@ func (u *SubmissionUpsertOne) UpdateDeletedBy() *SubmissionUpsertOne {
 func (u *SubmissionUpsertOne) ClearDeletedBy() *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.ClearDeletedBy()
-	})
-}
-
-// SetProblemID sets the "problem_id" field.
-func (u *SubmissionUpsertOne) SetProblemID(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetProblemID(v)
-	})
-}
-
-// UpdateProblemID sets the "problem_id" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateProblemID() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateProblemID()
-	})
-}
-
-// SetUserID sets the "user_id" field.
-func (u *SubmissionUpsertOne) SetUserID(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetUserID(v)
-	})
-}
-
-// UpdateUserID sets the "user_id" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateUserID() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateUserID()
-	})
-}
-
-// SetLanguage sets the "language" field.
-func (u *SubmissionUpsertOne) SetLanguage(v submission.Language) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLanguage(v)
-	})
-}
-
-// UpdateLanguage sets the "language" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateLanguage() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLanguage()
-	})
-}
-
-// SetSourceCode sets the "source_code" field.
-func (u *SubmissionUpsertOne) SetSourceCode(v string) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetSourceCode(v)
-	})
-}
-
-// UpdateSourceCode sets the "source_code" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateSourceCode() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateSourceCode()
-	})
-}
-
-// SetStatus sets the "status" field.
-func (u *SubmissionUpsertOne) SetStatus(v submission.Status) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetStatus(v)
-	})
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateStatus() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (u *SubmissionUpsertOne) SetPassedCount(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetPassedCount(v)
-	})
-}
-
-// AddPassedCount adds v to the "passed_count" field.
-func (u *SubmissionUpsertOne) AddPassedCount(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddPassedCount(v)
-	})
-}
-
-// UpdatePassedCount sets the "passed_count" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdatePassedCount() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdatePassedCount()
-	})
-}
-
-// SetTotalCount sets the "total_count" field.
-func (u *SubmissionUpsertOne) SetTotalCount(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetTotalCount(v)
-	})
-}
-
-// AddTotalCount adds v to the "total_count" field.
-func (u *SubmissionUpsertOne) AddTotalCount(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddTotalCount(v)
-	})
-}
-
-// UpdateTotalCount sets the "total_count" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateTotalCount() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateTotalCount()
-	})
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (u *SubmissionUpsertOne) SetTimeMs(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetTimeMs(v)
-	})
-}
-
-// AddTimeMs adds v to the "time_ms" field.
-func (u *SubmissionUpsertOne) AddTimeMs(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddTimeMs(v)
-	})
-}
-
-// UpdateTimeMs sets the "time_ms" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateTimeMs() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateTimeMs()
-	})
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (u *SubmissionUpsertOne) ClearTimeMs() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearTimeMs()
-	})
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (u *SubmissionUpsertOne) SetMemoryKB(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetMemoryKB(v)
-	})
-}
-
-// AddMemoryKB adds v to the "memory_kb" field.
-func (u *SubmissionUpsertOne) AddMemoryKB(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddMemoryKB(v)
-	})
-}
-
-// UpdateMemoryKB sets the "memory_kb" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateMemoryKB() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateMemoryKB()
-	})
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (u *SubmissionUpsertOne) ClearMemoryKB() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearMemoryKB()
-	})
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (u *SubmissionUpsertOne) SetErrorMessage(v string) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetErrorMessage(v)
-	})
-}
-
-// UpdateErrorMessage sets the "error_message" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateErrorMessage() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateErrorMessage()
-	})
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (u *SubmissionUpsertOne) ClearErrorMessage() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearErrorMessage()
-	})
-}
-
-// SetContestID sets the "contest_id" field.
-func (u *SubmissionUpsertOne) SetContestID(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetContestID(v)
-	})
-}
-
-// UpdateContestID sets the "contest_id" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateContestID() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateContestID()
-	})
-}
-
-// ClearContestID clears the value of the "contest_id" field.
-func (u *SubmissionUpsertOne) ClearContestID() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearContestID()
 	})
 }
 
@@ -1080,7 +880,12 @@ func (u *SubmissionUpsertOne) ExecX(ctx context.Context) {
 }
 
 // Exec executes the UPSERT query and returns the inserted/updated ID.
-func (u *SubmissionUpsertOne) ID(ctx context.Context) (id int, err error) {
+func (u *SubmissionUpsertOne) ID(ctx context.Context) (id uuid.UUID, err error) {
+	if u.create.driver.Dialect() == dialect.MySQL {
+		// In case of "ON CONFLICT", there is no way to get back non-numeric ID
+		// fields from the database since MySQL does not support the RETURNING clause.
+		return id, errors.New("generate: SubmissionUpsertOne.ID is not supported by MySQL driver. Use SubmissionUpsertOne.Exec instead")
+	}
 	node, err := u.create.Save(ctx)
 	if err != nil {
 		return id, err
@@ -1089,17 +894,12 @@ func (u *SubmissionUpsertOne) ID(ctx context.Context) (id int, err error) {
 }
 
 // IDX is like ID, but panics if an error occurs.
-func (u *SubmissionUpsertOne) IDX(ctx context.Context) int {
+func (u *SubmissionUpsertOne) IDX(ctx context.Context) uuid.UUID {
 	id, err := u.ID(ctx)
 	if err != nil {
 		panic(err)
 	}
 	return id
-}
-
-func (c *SubmissionCreate) SetID(id int) *SubmissionCreate {
-	c.mutation.id = &id
-	return c
 }
 
 // SubmissionCreateBulk is the builder for creating many Submission entities in bulk.
@@ -1149,10 +949,6 @@ func (_c *SubmissionCreateBulk) Save(ctx context.Context) ([]*Submission, error)
 					return nil, err
 				}
 				mutation.id = &nodes[i].ID
-				if specs[i].ID.Value != nil {
-					id := specs[i].ID.Value.(int64)
-					nodes[i].ID = int(id)
-				}
 				mutation.done = true
 				return nodes[i], nil
 			})
@@ -1239,14 +1035,59 @@ type SubmissionUpsertBulk struct {
 //	client.Submission.Create().
 //		OnConflict(
 //			sql.ResolveWithNewValues(),
+//			sql.ResolveWith(func(u *sql.UpdateSet) {
+//				u.SetIgnore(submission.FieldID)
+//			}),
 //		).
 //		Exec(ctx)
 func (u *SubmissionUpsertBulk) UpdateNewValues() *SubmissionUpsertBulk {
 	u.create.conflict = append(u.create.conflict, sql.ResolveWithNewValues())
 	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
 		for _, b := range u.create.builders {
+			if _, exists := b.mutation.ID(); exists {
+				s.SetIgnore(submission.FieldID)
+			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(submission.FieldCreatedAt)
+			}
+			if _, exists := b.mutation.ProblemID(); exists {
+				s.SetIgnore(submission.FieldProblemID)
+			}
+			if _, exists := b.mutation.UserID(); exists {
+				s.SetIgnore(submission.FieldUserID)
+			}
+			if _, exists := b.mutation.ContestProblemID(); exists {
+				s.SetIgnore(submission.FieldContestProblemID)
+			}
+			if _, exists := b.mutation.ContestScoringPolicyVersion(); exists {
+				s.SetIgnore(submission.FieldContestScoringPolicyVersion)
+			}
+			if _, exists := b.mutation.ContestElapsedMs(); exists {
+				s.SetIgnore(submission.FieldContestElapsedMs)
+			}
+			if _, exists := b.mutation.ContestSubmissionSequence(); exists {
+				s.SetIgnore(submission.FieldContestSubmissionSequence)
+			}
+			if _, exists := b.mutation.Language(); exists {
+				s.SetIgnore(submission.FieldLanguage)
+			}
+			if _, exists := b.mutation.RuntimeKey(); exists {
+				s.SetIgnore(submission.FieldRuntimeKey)
+			}
+			if _, exists := b.mutation.SourceCode(); exists {
+				s.SetIgnore(submission.FieldSourceCode)
+			}
+			if _, exists := b.mutation.IdempotencyKey(); exists {
+				s.SetIgnore(submission.FieldIdempotencyKey)
+			}
+			if _, exists := b.mutation.RequestHash(); exists {
+				s.SetIgnore(submission.FieldRequestHash)
+			}
+			if _, exists := b.mutation.OriginCid(); exists {
+				s.SetIgnore(submission.FieldOriginCid)
+			}
+			if _, exists := b.mutation.ContestID(); exists {
+				s.SetIgnore(submission.FieldContestID)
 			}
 		}
 	}))
@@ -1294,6 +1135,27 @@ func (u *SubmissionUpsertBulk) UpdateUpdatedAt() *SubmissionUpsertBulk {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *SubmissionUpsertBulk) SetVersion(v int64) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *SubmissionUpsertBulk) AddVersion(v int64) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateVersion() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *SubmissionUpsertBulk) SetDeletedAt(v time.Time) *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
@@ -1316,16 +1178,9 @@ func (u *SubmissionUpsertBulk) ClearDeletedAt() *SubmissionUpsertBulk {
 }
 
 // SetDeletedBy sets the "deleted_by" field.
-func (u *SubmissionUpsertBulk) SetDeletedBy(v int) *SubmissionUpsertBulk {
+func (u *SubmissionUpsertBulk) SetDeletedBy(v string) *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.SetDeletedBy(v)
-	})
-}
-
-// AddDeletedBy adds v to the "deleted_by" field.
-func (u *SubmissionUpsertBulk) AddDeletedBy(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddDeletedBy(v)
 	})
 }
 
@@ -1340,216 +1195,6 @@ func (u *SubmissionUpsertBulk) UpdateDeletedBy() *SubmissionUpsertBulk {
 func (u *SubmissionUpsertBulk) ClearDeletedBy() *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.ClearDeletedBy()
-	})
-}
-
-// SetProblemID sets the "problem_id" field.
-func (u *SubmissionUpsertBulk) SetProblemID(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetProblemID(v)
-	})
-}
-
-// UpdateProblemID sets the "problem_id" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateProblemID() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateProblemID()
-	})
-}
-
-// SetUserID sets the "user_id" field.
-func (u *SubmissionUpsertBulk) SetUserID(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetUserID(v)
-	})
-}
-
-// UpdateUserID sets the "user_id" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateUserID() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateUserID()
-	})
-}
-
-// SetLanguage sets the "language" field.
-func (u *SubmissionUpsertBulk) SetLanguage(v submission.Language) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLanguage(v)
-	})
-}
-
-// UpdateLanguage sets the "language" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateLanguage() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLanguage()
-	})
-}
-
-// SetSourceCode sets the "source_code" field.
-func (u *SubmissionUpsertBulk) SetSourceCode(v string) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetSourceCode(v)
-	})
-}
-
-// UpdateSourceCode sets the "source_code" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateSourceCode() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateSourceCode()
-	})
-}
-
-// SetStatus sets the "status" field.
-func (u *SubmissionUpsertBulk) SetStatus(v submission.Status) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetStatus(v)
-	})
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateStatus() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (u *SubmissionUpsertBulk) SetPassedCount(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetPassedCount(v)
-	})
-}
-
-// AddPassedCount adds v to the "passed_count" field.
-func (u *SubmissionUpsertBulk) AddPassedCount(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddPassedCount(v)
-	})
-}
-
-// UpdatePassedCount sets the "passed_count" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdatePassedCount() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdatePassedCount()
-	})
-}
-
-// SetTotalCount sets the "total_count" field.
-func (u *SubmissionUpsertBulk) SetTotalCount(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetTotalCount(v)
-	})
-}
-
-// AddTotalCount adds v to the "total_count" field.
-func (u *SubmissionUpsertBulk) AddTotalCount(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddTotalCount(v)
-	})
-}
-
-// UpdateTotalCount sets the "total_count" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateTotalCount() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateTotalCount()
-	})
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (u *SubmissionUpsertBulk) SetTimeMs(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetTimeMs(v)
-	})
-}
-
-// AddTimeMs adds v to the "time_ms" field.
-func (u *SubmissionUpsertBulk) AddTimeMs(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddTimeMs(v)
-	})
-}
-
-// UpdateTimeMs sets the "time_ms" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateTimeMs() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateTimeMs()
-	})
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (u *SubmissionUpsertBulk) ClearTimeMs() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearTimeMs()
-	})
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (u *SubmissionUpsertBulk) SetMemoryKB(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetMemoryKB(v)
-	})
-}
-
-// AddMemoryKB adds v to the "memory_kb" field.
-func (u *SubmissionUpsertBulk) AddMemoryKB(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddMemoryKB(v)
-	})
-}
-
-// UpdateMemoryKB sets the "memory_kb" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateMemoryKB() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateMemoryKB()
-	})
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (u *SubmissionUpsertBulk) ClearMemoryKB() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearMemoryKB()
-	})
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (u *SubmissionUpsertBulk) SetErrorMessage(v string) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetErrorMessage(v)
-	})
-}
-
-// UpdateErrorMessage sets the "error_message" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateErrorMessage() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateErrorMessage()
-	})
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (u *SubmissionUpsertBulk) ClearErrorMessage() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearErrorMessage()
-	})
-}
-
-// SetContestID sets the "contest_id" field.
-func (u *SubmissionUpsertBulk) SetContestID(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetContestID(v)
-	})
-}
-
-// UpdateContestID sets the "contest_id" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateContestID() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateContestID()
-	})
-}
-
-// ClearContestID clears the value of the "contest_id" field.
-func (u *SubmissionUpsertBulk) ClearContestID() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearContestID()
 	})
 }
 

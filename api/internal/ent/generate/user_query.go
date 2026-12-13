@@ -13,22 +13,43 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationstate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestclarification"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentcommand"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
 	"github.com/huynhanx03/judgify/internal/ent/generate/conteststanding"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestuserrating"
 	"github.com/huynhanx03/judgify/internal/ent/generate/credential"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialversion"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notification"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaign"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaigninteraction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignversion"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationpreference"
+	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
+	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffer"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationinvitation"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationmembership"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/rankingentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratinghistory"
-	"github.com/huynhanx03/judgify/internal/ent/generate/role"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userattributevalue"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userdifficultystats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userelementexp"
-	"github.com/huynhanx03/judgify/internal/ent/generate/usersolvedproblem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertagstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertrait"
@@ -37,28 +58,49 @@ import (
 // UserQuery is the builder for querying User entities.
 type UserQuery struct {
 	config
-	ctx                      *QueryContext
-	order                    []user.OrderOption
-	inters                   []Interceptor
-	predicates               []predicate.User
-	withRole                 *RoleQuery
-	withCredentials          *CredentialQuery
-	withAttributes           *UserAttributeValueQuery
-	withFederatedIdentities  *FederatedIdentityQuery
-	withProblems             *ProblemQuery
-	withSubmissions          *SubmissionQuery
-	withUserTraits           *UserTraitQuery
-	withUserElementExps      *UserElementExpQuery
-	withUserStats            *UserStatsQuery
-	withSolvedProblems       *UserSolvedProblemQuery
-	withDifficultyStats      *UserDifficultyStatsQuery
-	withTagStats             *UserTagStatsQuery
-	withContests             *ContestQuery
-	withContestRegistrations *ContestRegistrationQuery
-	withContestStandings     *ContestStandingQuery
-	withRatingHistories      *RatingHistoryQuery
-	withMaterials            *MaterialQuery
-	modifiers                []func(*sql.Selector)
+	ctx                                  *QueryContext
+	order                                []user.OrderOption
+	inters                               []Interceptor
+	predicates                           []predicate.User
+	withStatusEntry                      *StatusQuery
+	withCredentials                      *CredentialQuery
+	withAuthChallenges                   *AuthChallengeQuery
+	withAttributes                       *UserAttributeValueQuery
+	withFederatedIdentities              *FederatedIdentityQuery
+	withAuthSessions                     *AuthSessionQuery
+	withRecoveryContacts                 *UserRecoveryContactQuery
+	withTraitOffers                      *OnboardingTraitOfferQuery
+	withOauthFlows                       *OAuthFlowQuery
+	withAuthorizationUpdates             *AuthorizationStateQuery
+	withProblems                         *ProblemQuery
+	withSubmissions                      *SubmissionQuery
+	withUserTraits                       *UserTraitQuery
+	withUserElementExps                  *UserElementExpQuery
+	withUserStats                        *UserStatsQuery
+	withDailyRankings                    *RankingEntryQuery
+	withDifficultyStats                  *UserDifficultyStatsQuery
+	withTagStats                         *UserTagStatsQuery
+	withContests                         *ContestQuery
+	withContestRegistrations             *ContestRegistrationQuery
+	withContestStandings                 *ContestStandingQuery
+	withRatingHistories                  *RatingHistoryQuery
+	withContestRatingResults             *ContestRatingResultQuery
+	withContestUserRatings               *ContestUserRatingQuery
+	withContestProblemResults            *ContestProblemResultQuery
+	withMaterials                        *MaterialQuery
+	withCreatedMaterialVersions          *MaterialVersionQuery
+	withNotifications                    *NotificationQuery
+	withNotificationPreferences          *NotificationPreferenceQuery
+	withCreatedNotificationCampaigns     *NotificationCampaignQuery
+	withNotificationCampaignVersions     *NotificationCampaignVersionQuery
+	withNotificationCampaignInteractions *NotificationCampaignInteractionQuery
+	withContestContentRevisions          *ContestContentRevisionQuery
+	withContestClarifications            *ContestClarificationQuery
+	withContestContentCommands           *ContestContentCommandQuery
+	withOrganizationMemberships          *OrganizationMembershipQuery
+	withOrganizationInvitations          *OrganizationInvitationQuery
+	withSentOrganizationInvitations      *OrganizationInvitationQuery
+	modifiers                            []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -95,9 +137,9 @@ func (_q *UserQuery) Order(o ...user.OrderOption) *UserQuery {
 	return _q
 }
 
-// QueryRole chains the current query on the "role" edge.
-func (_q *UserQuery) QueryRole() *RoleQuery {
-	query := (&RoleClient{config: _q.config}).Query()
+// QueryStatusEntry chains the current query on the "status_entry" edge.
+func (_q *UserQuery) QueryStatusEntry() *StatusQuery {
+	query := (&StatusClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -108,8 +150,8 @@ func (_q *UserQuery) QueryRole() *RoleQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, selector),
-			sqlgraph.To(role.Table, role.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, user.RoleTable, user.RoleColumn),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, user.StatusEntryTable, user.StatusEntryColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -132,6 +174,28 @@ func (_q *UserQuery) QueryCredentials() *CredentialQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(credential.Table, credential.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.CredentialsTable, user.CredentialsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAuthChallenges chains the current query on the "auth_challenges" edge.
+func (_q *UserQuery) QueryAuthChallenges() *AuthChallengeQuery {
+	query := (&AuthChallengeClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(authchallenge.Table, authchallenge.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.AuthChallengesTable, user.AuthChallengesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -176,6 +240,116 @@ func (_q *UserQuery) QueryFederatedIdentities() *FederatedIdentityQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(federatedidentity.Table, federatedidentity.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.FederatedIdentitiesTable, user.FederatedIdentitiesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAuthSessions chains the current query on the "auth_sessions" edge.
+func (_q *UserQuery) QueryAuthSessions() *AuthSessionQuery {
+	query := (&AuthSessionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(authsession.Table, authsession.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.AuthSessionsTable, user.AuthSessionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryRecoveryContacts chains the current query on the "recovery_contacts" edge.
+func (_q *UserQuery) QueryRecoveryContacts() *UserRecoveryContactQuery {
+	query := (&UserRecoveryContactClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(userrecoverycontact.Table, userrecoverycontact.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.RecoveryContactsTable, user.RecoveryContactsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryTraitOffers chains the current query on the "trait_offers" edge.
+func (_q *UserQuery) QueryTraitOffers() *OnboardingTraitOfferQuery {
+	query := (&OnboardingTraitOfferClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.TraitOffersTable, user.TraitOffersColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryOauthFlows chains the current query on the "oauth_flows" edge.
+func (_q *UserQuery) QueryOauthFlows() *OAuthFlowQuery {
+	query := (&OAuthFlowClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(oauthflow.Table, oauthflow.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.OauthFlowsTable, user.OauthFlowsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryAuthorizationUpdates chains the current query on the "authorization_updates" edge.
+func (_q *UserQuery) QueryAuthorizationUpdates() *AuthorizationStateQuery {
+	query := (&AuthorizationStateClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(authorizationstate.Table, authorizationstate.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.AuthorizationUpdatesTable, user.AuthorizationUpdatesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -293,9 +467,9 @@ func (_q *UserQuery) QueryUserStats() *UserStatsQuery {
 	return query
 }
 
-// QuerySolvedProblems chains the current query on the "solved_problems" edge.
-func (_q *UserQuery) QuerySolvedProblems() *UserSolvedProblemQuery {
-	query := (&UserSolvedProblemClient{config: _q.config}).Query()
+// QueryDailyRankings chains the current query on the "daily_rankings" edge.
+func (_q *UserQuery) QueryDailyRankings() *RankingEntryQuery {
+	query := (&RankingEntryClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -306,8 +480,8 @@ func (_q *UserQuery) QuerySolvedProblems() *UserSolvedProblemQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, selector),
-			sqlgraph.To(usersolvedproblem.Table, usersolvedproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.SolvedProblemsTable, user.SolvedProblemsColumn),
+			sqlgraph.To(rankingentry.Table, rankingentry.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.DailyRankingsTable, user.DailyRankingsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -447,6 +621,72 @@ func (_q *UserQuery) QueryRatingHistories() *RatingHistoryQuery {
 	return query
 }
 
+// QueryContestRatingResults chains the current query on the "contest_rating_results" edge.
+func (_q *UserQuery) QueryContestRatingResults() *ContestRatingResultQuery {
+	query := (&ContestRatingResultClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(contestratingresult.Table, contestratingresult.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ContestRatingResultsTable, user.ContestRatingResultsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryContestUserRatings chains the current query on the "contest_user_ratings" edge.
+func (_q *UserQuery) QueryContestUserRatings() *ContestUserRatingQuery {
+	query := (&ContestUserRatingClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(contestuserrating.Table, contestuserrating.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ContestUserRatingsTable, user.ContestUserRatingsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryContestProblemResults chains the current query on the "contest_problem_results" edge.
+func (_q *UserQuery) QueryContestProblemResults() *ContestProblemResultQuery {
+	query := (&ContestProblemResultClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(contestproblemresult.Table, contestproblemresult.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ContestProblemResultsTable, user.ContestProblemResultsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QueryMaterials chains the current query on the "materials" edge.
 func (_q *UserQuery) QueryMaterials() *MaterialQuery {
 	query := (&MaterialClient{config: _q.config}).Query()
@@ -462,6 +702,270 @@ func (_q *UserQuery) QueryMaterials() *MaterialQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(material.Table, material.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.MaterialsTable, user.MaterialsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCreatedMaterialVersions chains the current query on the "created_material_versions" edge.
+func (_q *UserQuery) QueryCreatedMaterialVersions() *MaterialVersionQuery {
+	query := (&MaterialVersionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(materialversion.Table, materialversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.CreatedMaterialVersionsTable, user.CreatedMaterialVersionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryNotifications chains the current query on the "notifications" edge.
+func (_q *UserQuery) QueryNotifications() *NotificationQuery {
+	query := (&NotificationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(notification.Table, notification.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.NotificationsTable, user.NotificationsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryNotificationPreferences chains the current query on the "notification_preferences" edge.
+func (_q *UserQuery) QueryNotificationPreferences() *NotificationPreferenceQuery {
+	query := (&NotificationPreferenceClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(notificationpreference.Table, notificationpreference.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.NotificationPreferencesTable, user.NotificationPreferencesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryCreatedNotificationCampaigns chains the current query on the "created_notification_campaigns" edge.
+func (_q *UserQuery) QueryCreatedNotificationCampaigns() *NotificationCampaignQuery {
+	query := (&NotificationCampaignClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(notificationcampaign.Table, notificationcampaign.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.CreatedNotificationCampaignsTable, user.CreatedNotificationCampaignsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryNotificationCampaignVersions chains the current query on the "notification_campaign_versions" edge.
+func (_q *UserQuery) QueryNotificationCampaignVersions() *NotificationCampaignVersionQuery {
+	query := (&NotificationCampaignVersionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(notificationcampaignversion.Table, notificationcampaignversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.NotificationCampaignVersionsTable, user.NotificationCampaignVersionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryNotificationCampaignInteractions chains the current query on the "notification_campaign_interactions" edge.
+func (_q *UserQuery) QueryNotificationCampaignInteractions() *NotificationCampaignInteractionQuery {
+	query := (&NotificationCampaignInteractionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(notificationcampaigninteraction.Table, notificationcampaigninteraction.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.NotificationCampaignInteractionsTable, user.NotificationCampaignInteractionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryContestContentRevisions chains the current query on the "contest_content_revisions" edge.
+func (_q *UserQuery) QueryContestContentRevisions() *ContestContentRevisionQuery {
+	query := (&ContestContentRevisionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(contestcontentrevision.Table, contestcontentrevision.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ContestContentRevisionsTable, user.ContestContentRevisionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryContestClarifications chains the current query on the "contest_clarifications" edge.
+func (_q *UserQuery) QueryContestClarifications() *ContestClarificationQuery {
+	query := (&ContestClarificationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(contestclarification.Table, contestclarification.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ContestClarificationsTable, user.ContestClarificationsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryContestContentCommands chains the current query on the "contest_content_commands" edge.
+func (_q *UserQuery) QueryContestContentCommands() *ContestContentCommandQuery {
+	query := (&ContestContentCommandClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(contestcontentcommand.Table, contestcontentcommand.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.ContestContentCommandsTable, user.ContestContentCommandsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryOrganizationMemberships chains the current query on the "organization_memberships" edge.
+func (_q *UserQuery) QueryOrganizationMemberships() *OrganizationMembershipQuery {
+	query := (&OrganizationMembershipClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(organizationmembership.Table, organizationmembership.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.OrganizationMembershipsTable, user.OrganizationMembershipsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryOrganizationInvitations chains the current query on the "organization_invitations" edge.
+func (_q *UserQuery) QueryOrganizationInvitations() *OrganizationInvitationQuery {
+	query := (&OrganizationInvitationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(organizationinvitation.Table, organizationinvitation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.OrganizationInvitationsTable, user.OrganizationInvitationsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QuerySentOrganizationInvitations chains the current query on the "sent_organization_invitations" edge.
+func (_q *UserQuery) QuerySentOrganizationInvitations() *OrganizationInvitationQuery {
+	query := (&OrganizationInvitationClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, selector),
+			sqlgraph.To(organizationinvitation.Table, organizationinvitation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.SentOrganizationInvitationsTable, user.SentOrganizationInvitationsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -493,8 +997,8 @@ func (_q *UserQuery) FirstX(ctx context.Context) *User {
 
 // FirstID returns the first User ID from the query.
 // Returns a *NotFoundError when no User ID was found.
-func (_q *UserQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *UserQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
@@ -506,7 +1010,7 @@ func (_q *UserQuery) FirstID(ctx context.Context) (id int, err error) {
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *UserQuery) FirstIDX(ctx context.Context) int {
+func (_q *UserQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -544,8 +1048,8 @@ func (_q *UserQuery) OnlyX(ctx context.Context) *User {
 // OnlyID is like Only, but returns the only User ID in the query.
 // Returns a *NotSingularError when more than one User ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *UserQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *UserQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
 	}
@@ -561,7 +1065,7 @@ func (_q *UserQuery) OnlyID(ctx context.Context) (id int, err error) {
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *UserQuery) OnlyIDX(ctx context.Context) int {
+func (_q *UserQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -589,7 +1093,7 @@ func (_q *UserQuery) AllX(ctx context.Context) []*User {
 }
 
 // IDs executes the query and returns a list of User IDs.
-func (_q *UserQuery) IDs(ctx context.Context) (ids []int, err error) {
+func (_q *UserQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -601,7 +1105,7 @@ func (_q *UserQuery) IDs(ctx context.Context) (ids []int, err error) {
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *UserQuery) IDsX(ctx context.Context) []int {
+func (_q *UserQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -656,28 +1160,49 @@ func (_q *UserQuery) Clone() *UserQuery {
 		return nil
 	}
 	return &UserQuery{
-		config:                   _q.config,
-		ctx:                      _q.ctx.Clone(),
-		order:                    append([]user.OrderOption{}, _q.order...),
-		inters:                   append([]Interceptor{}, _q.inters...),
-		predicates:               append([]predicate.User{}, _q.predicates...),
-		withRole:                 _q.withRole.Clone(),
-		withCredentials:          _q.withCredentials.Clone(),
-		withAttributes:           _q.withAttributes.Clone(),
-		withFederatedIdentities:  _q.withFederatedIdentities.Clone(),
-		withProblems:             _q.withProblems.Clone(),
-		withSubmissions:          _q.withSubmissions.Clone(),
-		withUserTraits:           _q.withUserTraits.Clone(),
-		withUserElementExps:      _q.withUserElementExps.Clone(),
-		withUserStats:            _q.withUserStats.Clone(),
-		withSolvedProblems:       _q.withSolvedProblems.Clone(),
-		withDifficultyStats:      _q.withDifficultyStats.Clone(),
-		withTagStats:             _q.withTagStats.Clone(),
-		withContests:             _q.withContests.Clone(),
-		withContestRegistrations: _q.withContestRegistrations.Clone(),
-		withContestStandings:     _q.withContestStandings.Clone(),
-		withRatingHistories:      _q.withRatingHistories.Clone(),
-		withMaterials:            _q.withMaterials.Clone(),
+		config:                               _q.config,
+		ctx:                                  _q.ctx.Clone(),
+		order:                                append([]user.OrderOption{}, _q.order...),
+		inters:                               append([]Interceptor{}, _q.inters...),
+		predicates:                           append([]predicate.User{}, _q.predicates...),
+		withStatusEntry:                      _q.withStatusEntry.Clone(),
+		withCredentials:                      _q.withCredentials.Clone(),
+		withAuthChallenges:                   _q.withAuthChallenges.Clone(),
+		withAttributes:                       _q.withAttributes.Clone(),
+		withFederatedIdentities:              _q.withFederatedIdentities.Clone(),
+		withAuthSessions:                     _q.withAuthSessions.Clone(),
+		withRecoveryContacts:                 _q.withRecoveryContacts.Clone(),
+		withTraitOffers:                      _q.withTraitOffers.Clone(),
+		withOauthFlows:                       _q.withOauthFlows.Clone(),
+		withAuthorizationUpdates:             _q.withAuthorizationUpdates.Clone(),
+		withProblems:                         _q.withProblems.Clone(),
+		withSubmissions:                      _q.withSubmissions.Clone(),
+		withUserTraits:                       _q.withUserTraits.Clone(),
+		withUserElementExps:                  _q.withUserElementExps.Clone(),
+		withUserStats:                        _q.withUserStats.Clone(),
+		withDailyRankings:                    _q.withDailyRankings.Clone(),
+		withDifficultyStats:                  _q.withDifficultyStats.Clone(),
+		withTagStats:                         _q.withTagStats.Clone(),
+		withContests:                         _q.withContests.Clone(),
+		withContestRegistrations:             _q.withContestRegistrations.Clone(),
+		withContestStandings:                 _q.withContestStandings.Clone(),
+		withRatingHistories:                  _q.withRatingHistories.Clone(),
+		withContestRatingResults:             _q.withContestRatingResults.Clone(),
+		withContestUserRatings:               _q.withContestUserRatings.Clone(),
+		withContestProblemResults:            _q.withContestProblemResults.Clone(),
+		withMaterials:                        _q.withMaterials.Clone(),
+		withCreatedMaterialVersions:          _q.withCreatedMaterialVersions.Clone(),
+		withNotifications:                    _q.withNotifications.Clone(),
+		withNotificationPreferences:          _q.withNotificationPreferences.Clone(),
+		withCreatedNotificationCampaigns:     _q.withCreatedNotificationCampaigns.Clone(),
+		withNotificationCampaignVersions:     _q.withNotificationCampaignVersions.Clone(),
+		withNotificationCampaignInteractions: _q.withNotificationCampaignInteractions.Clone(),
+		withContestContentRevisions:          _q.withContestContentRevisions.Clone(),
+		withContestClarifications:            _q.withContestClarifications.Clone(),
+		withContestContentCommands:           _q.withContestContentCommands.Clone(),
+		withOrganizationMemberships:          _q.withOrganizationMemberships.Clone(),
+		withOrganizationInvitations:          _q.withOrganizationInvitations.Clone(),
+		withSentOrganizationInvitations:      _q.withSentOrganizationInvitations.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -685,14 +1210,14 @@ func (_q *UserQuery) Clone() *UserQuery {
 	}
 }
 
-// WithRole tells the query-builder to eager-load the nodes that are connected to
-// the "role" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *UserQuery) WithRole(opts ...func(*RoleQuery)) *UserQuery {
-	query := (&RoleClient{config: _q.config}).Query()
+// WithStatusEntry tells the query-builder to eager-load the nodes that are connected to
+// the "status_entry" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithStatusEntry(opts ...func(*StatusQuery)) *UserQuery {
+	query := (&StatusClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withRole = query
+	_q.withStatusEntry = query
 	return _q
 }
 
@@ -704,6 +1229,17 @@ func (_q *UserQuery) WithCredentials(opts ...func(*CredentialQuery)) *UserQuery 
 		opt(query)
 	}
 	_q.withCredentials = query
+	return _q
+}
+
+// WithAuthChallenges tells the query-builder to eager-load the nodes that are connected to
+// the "auth_challenges" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithAuthChallenges(opts ...func(*AuthChallengeQuery)) *UserQuery {
+	query := (&AuthChallengeClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAuthChallenges = query
 	return _q
 }
 
@@ -726,6 +1262,61 @@ func (_q *UserQuery) WithFederatedIdentities(opts ...func(*FederatedIdentityQuer
 		opt(query)
 	}
 	_q.withFederatedIdentities = query
+	return _q
+}
+
+// WithAuthSessions tells the query-builder to eager-load the nodes that are connected to
+// the "auth_sessions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithAuthSessions(opts ...func(*AuthSessionQuery)) *UserQuery {
+	query := (&AuthSessionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAuthSessions = query
+	return _q
+}
+
+// WithRecoveryContacts tells the query-builder to eager-load the nodes that are connected to
+// the "recovery_contacts" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithRecoveryContacts(opts ...func(*UserRecoveryContactQuery)) *UserQuery {
+	query := (&UserRecoveryContactClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withRecoveryContacts = query
+	return _q
+}
+
+// WithTraitOffers tells the query-builder to eager-load the nodes that are connected to
+// the "trait_offers" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithTraitOffers(opts ...func(*OnboardingTraitOfferQuery)) *UserQuery {
+	query := (&OnboardingTraitOfferClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withTraitOffers = query
+	return _q
+}
+
+// WithOauthFlows tells the query-builder to eager-load the nodes that are connected to
+// the "oauth_flows" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithOauthFlows(opts ...func(*OAuthFlowQuery)) *UserQuery {
+	query := (&OAuthFlowClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withOauthFlows = query
+	return _q
+}
+
+// WithAuthorizationUpdates tells the query-builder to eager-load the nodes that are connected to
+// the "authorization_updates" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithAuthorizationUpdates(opts ...func(*AuthorizationStateQuery)) *UserQuery {
+	query := (&AuthorizationStateClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withAuthorizationUpdates = query
 	return _q
 }
 
@@ -784,14 +1375,14 @@ func (_q *UserQuery) WithUserStats(opts ...func(*UserStatsQuery)) *UserQuery {
 	return _q
 }
 
-// WithSolvedProblems tells the query-builder to eager-load the nodes that are connected to
-// the "solved_problems" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *UserQuery) WithSolvedProblems(opts ...func(*UserSolvedProblemQuery)) *UserQuery {
-	query := (&UserSolvedProblemClient{config: _q.config}).Query()
+// WithDailyRankings tells the query-builder to eager-load the nodes that are connected to
+// the "daily_rankings" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithDailyRankings(opts ...func(*RankingEntryQuery)) *UserQuery {
+	query := (&RankingEntryClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withSolvedProblems = query
+	_q.withDailyRankings = query
 	return _q
 }
 
@@ -861,6 +1452,39 @@ func (_q *UserQuery) WithRatingHistories(opts ...func(*RatingHistoryQuery)) *Use
 	return _q
 }
 
+// WithContestRatingResults tells the query-builder to eager-load the nodes that are connected to
+// the "contest_rating_results" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithContestRatingResults(opts ...func(*ContestRatingResultQuery)) *UserQuery {
+	query := (&ContestRatingResultClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContestRatingResults = query
+	return _q
+}
+
+// WithContestUserRatings tells the query-builder to eager-load the nodes that are connected to
+// the "contest_user_ratings" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithContestUserRatings(opts ...func(*ContestUserRatingQuery)) *UserQuery {
+	query := (&ContestUserRatingClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContestUserRatings = query
+	return _q
+}
+
+// WithContestProblemResults tells the query-builder to eager-load the nodes that are connected to
+// the "contest_problem_results" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithContestProblemResults(opts ...func(*ContestProblemResultQuery)) *UserQuery {
+	query := (&ContestProblemResultClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContestProblemResults = query
+	return _q
+}
+
 // WithMaterials tells the query-builder to eager-load the nodes that are connected to
 // the "materials" edge. The optional arguments are used to configure the query builder of the edge.
 func (_q *UserQuery) WithMaterials(opts ...func(*MaterialQuery)) *UserQuery {
@@ -869,6 +1493,138 @@ func (_q *UserQuery) WithMaterials(opts ...func(*MaterialQuery)) *UserQuery {
 		opt(query)
 	}
 	_q.withMaterials = query
+	return _q
+}
+
+// WithCreatedMaterialVersions tells the query-builder to eager-load the nodes that are connected to
+// the "created_material_versions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithCreatedMaterialVersions(opts ...func(*MaterialVersionQuery)) *UserQuery {
+	query := (&MaterialVersionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCreatedMaterialVersions = query
+	return _q
+}
+
+// WithNotifications tells the query-builder to eager-load the nodes that are connected to
+// the "notifications" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithNotifications(opts ...func(*NotificationQuery)) *UserQuery {
+	query := (&NotificationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withNotifications = query
+	return _q
+}
+
+// WithNotificationPreferences tells the query-builder to eager-load the nodes that are connected to
+// the "notification_preferences" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithNotificationPreferences(opts ...func(*NotificationPreferenceQuery)) *UserQuery {
+	query := (&NotificationPreferenceClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withNotificationPreferences = query
+	return _q
+}
+
+// WithCreatedNotificationCampaigns tells the query-builder to eager-load the nodes that are connected to
+// the "created_notification_campaigns" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithCreatedNotificationCampaigns(opts ...func(*NotificationCampaignQuery)) *UserQuery {
+	query := (&NotificationCampaignClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withCreatedNotificationCampaigns = query
+	return _q
+}
+
+// WithNotificationCampaignVersions tells the query-builder to eager-load the nodes that are connected to
+// the "notification_campaign_versions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithNotificationCampaignVersions(opts ...func(*NotificationCampaignVersionQuery)) *UserQuery {
+	query := (&NotificationCampaignVersionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withNotificationCampaignVersions = query
+	return _q
+}
+
+// WithNotificationCampaignInteractions tells the query-builder to eager-load the nodes that are connected to
+// the "notification_campaign_interactions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithNotificationCampaignInteractions(opts ...func(*NotificationCampaignInteractionQuery)) *UserQuery {
+	query := (&NotificationCampaignInteractionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withNotificationCampaignInteractions = query
+	return _q
+}
+
+// WithContestContentRevisions tells the query-builder to eager-load the nodes that are connected to
+// the "contest_content_revisions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithContestContentRevisions(opts ...func(*ContestContentRevisionQuery)) *UserQuery {
+	query := (&ContestContentRevisionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContestContentRevisions = query
+	return _q
+}
+
+// WithContestClarifications tells the query-builder to eager-load the nodes that are connected to
+// the "contest_clarifications" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithContestClarifications(opts ...func(*ContestClarificationQuery)) *UserQuery {
+	query := (&ContestClarificationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContestClarifications = query
+	return _q
+}
+
+// WithContestContentCommands tells the query-builder to eager-load the nodes that are connected to
+// the "contest_content_commands" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithContestContentCommands(opts ...func(*ContestContentCommandQuery)) *UserQuery {
+	query := (&ContestContentCommandClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContestContentCommands = query
+	return _q
+}
+
+// WithOrganizationMemberships tells the query-builder to eager-load the nodes that are connected to
+// the "organization_memberships" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithOrganizationMemberships(opts ...func(*OrganizationMembershipQuery)) *UserQuery {
+	query := (&OrganizationMembershipClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withOrganizationMemberships = query
+	return _q
+}
+
+// WithOrganizationInvitations tells the query-builder to eager-load the nodes that are connected to
+// the "organization_invitations" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithOrganizationInvitations(opts ...func(*OrganizationInvitationQuery)) *UserQuery {
+	query := (&OrganizationInvitationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withOrganizationInvitations = query
+	return _q
+}
+
+// WithSentOrganizationInvitations tells the query-builder to eager-load the nodes that are connected to
+// the "sent_organization_invitations" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserQuery) WithSentOrganizationInvitations(opts ...func(*OrganizationInvitationQuery)) *UserQuery {
+	query := (&OrganizationInvitationClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSentOrganizationInvitations = query
 	return _q
 }
 
@@ -950,24 +1706,45 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = _q.querySpec()
-		loadedTypes = [17]bool{
-			_q.withRole != nil,
+		loadedTypes = [38]bool{
+			_q.withStatusEntry != nil,
 			_q.withCredentials != nil,
+			_q.withAuthChallenges != nil,
 			_q.withAttributes != nil,
 			_q.withFederatedIdentities != nil,
+			_q.withAuthSessions != nil,
+			_q.withRecoveryContacts != nil,
+			_q.withTraitOffers != nil,
+			_q.withOauthFlows != nil,
+			_q.withAuthorizationUpdates != nil,
 			_q.withProblems != nil,
 			_q.withSubmissions != nil,
 			_q.withUserTraits != nil,
 			_q.withUserElementExps != nil,
 			_q.withUserStats != nil,
-			_q.withSolvedProblems != nil,
+			_q.withDailyRankings != nil,
 			_q.withDifficultyStats != nil,
 			_q.withTagStats != nil,
 			_q.withContests != nil,
 			_q.withContestRegistrations != nil,
 			_q.withContestStandings != nil,
 			_q.withRatingHistories != nil,
+			_q.withContestRatingResults != nil,
+			_q.withContestUserRatings != nil,
+			_q.withContestProblemResults != nil,
 			_q.withMaterials != nil,
+			_q.withCreatedMaterialVersions != nil,
+			_q.withNotifications != nil,
+			_q.withNotificationPreferences != nil,
+			_q.withCreatedNotificationCampaigns != nil,
+			_q.withNotificationCampaignVersions != nil,
+			_q.withNotificationCampaignInteractions != nil,
+			_q.withContestContentRevisions != nil,
+			_q.withContestClarifications != nil,
+			_q.withContestContentCommands != nil,
+			_q.withOrganizationMemberships != nil,
+			_q.withOrganizationInvitations != nil,
+			_q.withSentOrganizationInvitations != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -991,9 +1768,9 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withRole; query != nil {
-		if err := _q.loadRole(ctx, query, nodes, nil,
-			func(n *User, e *Role) { n.Edges.Role = e }); err != nil {
+	if query := _q.withStatusEntry; query != nil {
+		if err := _q.loadStatusEntry(ctx, query, nodes, nil,
+			func(n *User, e *Status) { n.Edges.StatusEntry = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -1002,6 +1779,18 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			func(n *User) { n.Edges.Credentials = []*Credential{} },
 			func(n *User, e *Credential) {
 				n.Edges.Credentials = append(n.Edges.Credentials, e)
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAuthChallenges; query != nil {
+		if err := _q.loadAuthChallenges(ctx, query, nodes,
+			func(n *User) { n.Edges.AuthChallenges = []*AuthChallenge{} },
+			func(n *User, e *AuthChallenge) {
+				n.Edges.AuthChallenges = append(n.Edges.AuthChallenges, e)
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.User = n
 				}
@@ -1028,6 +1817,66 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 				n.Edges.FederatedIdentities = append(n.Edges.FederatedIdentities, e)
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAuthSessions; query != nil {
+		if err := _q.loadAuthSessions(ctx, query, nodes,
+			func(n *User) { n.Edges.AuthSessions = []*AuthSession{} },
+			func(n *User, e *AuthSession) {
+				n.Edges.AuthSessions = append(n.Edges.AuthSessions, e)
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withRecoveryContacts; query != nil {
+		if err := _q.loadRecoveryContacts(ctx, query, nodes,
+			func(n *User) { n.Edges.RecoveryContacts = []*UserRecoveryContact{} },
+			func(n *User, e *UserRecoveryContact) {
+				n.Edges.RecoveryContacts = append(n.Edges.RecoveryContacts, e)
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withTraitOffers; query != nil {
+		if err := _q.loadTraitOffers(ctx, query, nodes,
+			func(n *User) { n.Edges.TraitOffers = []*OnboardingTraitOffer{} },
+			func(n *User, e *OnboardingTraitOffer) {
+				n.Edges.TraitOffers = append(n.Edges.TraitOffers, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withOauthFlows; query != nil {
+		if err := _q.loadOauthFlows(ctx, query, nodes,
+			func(n *User) { n.Edges.OauthFlows = []*OAuthFlow{} },
+			func(n *User, e *OAuthFlow) {
+				n.Edges.OauthFlows = append(n.Edges.OauthFlows, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.BoundUser = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withAuthorizationUpdates; query != nil {
+		if err := _q.loadAuthorizationUpdates(ctx, query, nodes,
+			func(n *User) { n.Edges.AuthorizationUpdates = []*AuthorizationState{} },
+			func(n *User, e *AuthorizationState) {
+				n.Edges.AuthorizationUpdates = append(n.Edges.AuthorizationUpdates, e)
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.Updater = n
 				}
 			}); err != nil {
 			return nil, err
@@ -1093,11 +1942,11 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			return nil, err
 		}
 	}
-	if query := _q.withSolvedProblems; query != nil {
-		if err := _q.loadSolvedProblems(ctx, query, nodes,
-			func(n *User) { n.Edges.SolvedProblems = []*UserSolvedProblem{} },
-			func(n *User, e *UserSolvedProblem) {
-				n.Edges.SolvedProblems = append(n.Edges.SolvedProblems, e)
+	if query := _q.withDailyRankings; query != nil {
+		if err := _q.loadDailyRankings(ctx, query, nodes,
+			func(n *User) { n.Edges.DailyRankings = []*RankingEntry{} },
+			func(n *User, e *RankingEntry) {
+				n.Edges.DailyRankings = append(n.Edges.DailyRankings, e)
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.User = n
 				}
@@ -1134,7 +1983,7 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			func(n *User) { n.Edges.Contests = []*Contest{} },
 			func(n *User, e *Contest) {
 				n.Edges.Contests = append(n.Edges.Contests, e)
-				if !e.Edges.loadedTypes[0] {
+				if !e.Edges.loadedTypes[1] {
 					e.Edges.Author = n
 				}
 			}); err != nil {
@@ -1146,7 +1995,7 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			func(n *User) { n.Edges.ContestRegistrations = []*ContestRegistration{} },
 			func(n *User, e *ContestRegistration) {
 				n.Edges.ContestRegistrations = append(n.Edges.ContestRegistrations, e)
-				if !e.Edges.loadedTypes[1] {
+				if !e.Edges.loadedTypes[2] {
 					e.Edges.User = n
 				}
 			}); err != nil {
@@ -1177,6 +2026,42 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			return nil, err
 		}
 	}
+	if query := _q.withContestRatingResults; query != nil {
+		if err := _q.loadContestRatingResults(ctx, query, nodes,
+			func(n *User) { n.Edges.ContestRatingResults = []*ContestRatingResult{} },
+			func(n *User, e *ContestRatingResult) {
+				n.Edges.ContestRatingResults = append(n.Edges.ContestRatingResults, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withContestUserRatings; query != nil {
+		if err := _q.loadContestUserRatings(ctx, query, nodes,
+			func(n *User) { n.Edges.ContestUserRatings = []*ContestUserRating{} },
+			func(n *User, e *ContestUserRating) {
+				n.Edges.ContestUserRatings = append(n.Edges.ContestUserRatings, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withContestProblemResults; query != nil {
+		if err := _q.loadContestProblemResults(ctx, query, nodes,
+			func(n *User) { n.Edges.ContestProblemResults = []*ContestProblemResult{} },
+			func(n *User, e *ContestProblemResult) {
+				n.Edges.ContestProblemResults = append(n.Edges.ContestProblemResults, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withMaterials; query != nil {
 		if err := _q.loadMaterials(ctx, query, nodes,
 			func(n *User) { n.Edges.Materials = []*Material{} },
@@ -1189,14 +2074,158 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			return nil, err
 		}
 	}
+	if query := _q.withCreatedMaterialVersions; query != nil {
+		if err := _q.loadCreatedMaterialVersions(ctx, query, nodes,
+			func(n *User) { n.Edges.CreatedMaterialVersions = []*MaterialVersion{} },
+			func(n *User, e *MaterialVersion) {
+				n.Edges.CreatedMaterialVersions = append(n.Edges.CreatedMaterialVersions, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.Creator = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withNotifications; query != nil {
+		if err := _q.loadNotifications(ctx, query, nodes,
+			func(n *User) { n.Edges.Notifications = []*Notification{} },
+			func(n *User, e *Notification) {
+				n.Edges.Notifications = append(n.Edges.Notifications, e)
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withNotificationPreferences; query != nil {
+		if err := _q.loadNotificationPreferences(ctx, query, nodes,
+			func(n *User) { n.Edges.NotificationPreferences = []*NotificationPreference{} },
+			func(n *User, e *NotificationPreference) {
+				n.Edges.NotificationPreferences = append(n.Edges.NotificationPreferences, e)
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withCreatedNotificationCampaigns; query != nil {
+		if err := _q.loadCreatedNotificationCampaigns(ctx, query, nodes,
+			func(n *User) { n.Edges.CreatedNotificationCampaigns = []*NotificationCampaign{} },
+			func(n *User, e *NotificationCampaign) {
+				n.Edges.CreatedNotificationCampaigns = append(n.Edges.CreatedNotificationCampaigns, e)
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.Creator = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withNotificationCampaignVersions; query != nil {
+		if err := _q.loadNotificationCampaignVersions(ctx, query, nodes,
+			func(n *User) { n.Edges.NotificationCampaignVersions = []*NotificationCampaignVersion{} },
+			func(n *User, e *NotificationCampaignVersion) {
+				n.Edges.NotificationCampaignVersions = append(n.Edges.NotificationCampaignVersions, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.Author = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withNotificationCampaignInteractions; query != nil {
+		if err := _q.loadNotificationCampaignInteractions(ctx, query, nodes,
+			func(n *User) { n.Edges.NotificationCampaignInteractions = []*NotificationCampaignInteraction{} },
+			func(n *User, e *NotificationCampaignInteraction) {
+				n.Edges.NotificationCampaignInteractions = append(n.Edges.NotificationCampaignInteractions, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withContestContentRevisions; query != nil {
+		if err := _q.loadContestContentRevisions(ctx, query, nodes,
+			func(n *User) { n.Edges.ContestContentRevisions = []*ContestContentRevision{} },
+			func(n *User, e *ContestContentRevision) {
+				n.Edges.ContestContentRevisions = append(n.Edges.ContestContentRevisions, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.Author = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withContestClarifications; query != nil {
+		if err := _q.loadContestClarifications(ctx, query, nodes,
+			func(n *User) { n.Edges.ContestClarifications = []*ContestClarification{} },
+			func(n *User, e *ContestClarification) {
+				n.Edges.ContestClarifications = append(n.Edges.ContestClarifications, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.Requester = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withContestContentCommands; query != nil {
+		if err := _q.loadContestContentCommands(ctx, query, nodes,
+			func(n *User) { n.Edges.ContestContentCommands = []*ContestContentCommand{} },
+			func(n *User, e *ContestContentCommand) {
+				n.Edges.ContestContentCommands = append(n.Edges.ContestContentCommands, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.Actor = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withOrganizationMemberships; query != nil {
+		if err := _q.loadOrganizationMemberships(ctx, query, nodes,
+			func(n *User) { n.Edges.OrganizationMemberships = []*OrganizationMembership{} },
+			func(n *User, e *OrganizationMembership) {
+				n.Edges.OrganizationMemberships = append(n.Edges.OrganizationMemberships, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.User = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withOrganizationInvitations; query != nil {
+		if err := _q.loadOrganizationInvitations(ctx, query, nodes,
+			func(n *User) { n.Edges.OrganizationInvitations = []*OrganizationInvitation{} },
+			func(n *User, e *OrganizationInvitation) {
+				n.Edges.OrganizationInvitations = append(n.Edges.OrganizationInvitations, e)
+				if !e.Edges.loadedTypes[1] {
+					e.Edges.Invitee = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withSentOrganizationInvitations; query != nil {
+		if err := _q.loadSentOrganizationInvitations(ctx, query, nodes,
+			func(n *User) { n.Edges.SentOrganizationInvitations = []*OrganizationInvitation{} },
+			func(n *User, e *OrganizationInvitation) {
+				n.Edges.SentOrganizationInvitations = append(n.Edges.SentOrganizationInvitations, e)
+				if !e.Edges.loadedTypes[2] {
+					e.Edges.Inviter = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
 }
 
-func (_q *UserQuery) loadRole(ctx context.Context, query *RoleQuery, nodes []*User, init func(*User), assign func(*User, *Role)) error {
+func (_q *UserQuery) loadStatusEntry(ctx context.Context, query *StatusQuery, nodes []*User, init func(*User), assign func(*User, *Status)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*User)
 	for i := range nodes {
-		fk := nodes[i].RoleID
+		fk := nodes[i].StatusID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -1205,7 +2234,7 @@ func (_q *UserQuery) loadRole(ctx context.Context, query *RoleQuery, nodes []*Us
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(role.IDIn(ids...))
+	query.Where(status.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -1213,7 +2242,7 @@ func (_q *UserQuery) loadRole(ctx context.Context, query *RoleQuery, nodes []*Us
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "role_id" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "status_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -1223,7 +2252,7 @@ func (_q *UserQuery) loadRole(ctx context.Context, query *RoleQuery, nodes []*Us
 }
 func (_q *UserQuery) loadCredentials(ctx context.Context, query *CredentialQuery, nodes []*User, init func(*User), assign func(*User, *Credential)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1251,9 +2280,42 @@ func (_q *UserQuery) loadCredentials(ctx context.Context, query *CredentialQuery
 	}
 	return nil
 }
+func (_q *UserQuery) loadAuthChallenges(ctx context.Context, query *AuthChallengeQuery, nodes []*User, init func(*User), assign func(*User, *AuthChallenge)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(authchallenge.FieldUserID)
+	}
+	query.Where(predicate.AuthChallenge(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.AuthChallengesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "user_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 func (_q *UserQuery) loadAttributes(ctx context.Context, query *UserAttributeValueQuery, nodes []*User, init func(*User), assign func(*User, *UserAttributeValue)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1283,7 +2345,7 @@ func (_q *UserQuery) loadAttributes(ctx context.Context, query *UserAttributeVal
 }
 func (_q *UserQuery) loadFederatedIdentities(ctx context.Context, query *FederatedIdentityQuery, nodes []*User, init func(*User), assign func(*User, *FederatedIdentity)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1311,9 +2373,9 @@ func (_q *UserQuery) loadFederatedIdentities(ctx context.Context, query *Federat
 	}
 	return nil
 }
-func (_q *UserQuery) loadProblems(ctx context.Context, query *ProblemQuery, nodes []*User, init func(*User), assign func(*User, *Problem)) error {
+func (_q *UserQuery) loadAuthSessions(ctx context.Context, query *AuthSessionQuery, nodes []*User, init func(*User), assign func(*User, *AuthSession)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1321,7 +2383,162 @@ func (_q *UserQuery) loadProblems(ctx context.Context, query *ProblemQuery, node
 			init(nodes[i])
 		}
 	}
-	query.withFKs = true
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(authsession.FieldUserID)
+	}
+	query.Where(predicate.AuthSession(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.AuthSessionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadRecoveryContacts(ctx context.Context, query *UserRecoveryContactQuery, nodes []*User, init func(*User), assign func(*User, *UserRecoveryContact)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(userrecoverycontact.FieldUserID)
+	}
+	query.Where(predicate.UserRecoveryContact(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.RecoveryContactsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadTraitOffers(ctx context.Context, query *OnboardingTraitOfferQuery, nodes []*User, init func(*User), assign func(*User, *OnboardingTraitOffer)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(onboardingtraitoffer.FieldUserID)
+	}
+	query.Where(predicate.OnboardingTraitOffer(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.TraitOffersColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadOauthFlows(ctx context.Context, query *OAuthFlowQuery, nodes []*User, init func(*User), assign func(*User, *OAuthFlow)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(oauthflow.FieldBoundUserID)
+	}
+	query.Where(predicate.OAuthFlow(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.OauthFlowsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.BoundUserID
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "bound_user_id" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "bound_user_id" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadAuthorizationUpdates(ctx context.Context, query *AuthorizationStateQuery, nodes []*User, init func(*User), assign func(*User, *AuthorizationState)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(authorizationstate.FieldUpdatedBy)
+	}
+	query.Where(predicate.AuthorizationState(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.AuthorizationUpdatesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UpdatedBy
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "updated_by" is nil for node %v`, n.ID)
+		}
+		node, ok := nodeids[*fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "updated_by" returned %v for node %v`, *fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadProblems(ctx context.Context, query *ProblemQuery, nodes []*User, init func(*User), assign func(*User, *Problem)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
 	if len(query.ctx.Fields) > 0 {
 		query.ctx.AppendFieldOnce(problem.FieldAuthorID)
 	}
@@ -1344,7 +2561,7 @@ func (_q *UserQuery) loadProblems(ctx context.Context, query *ProblemQuery, node
 }
 func (_q *UserQuery) loadSubmissions(ctx context.Context, query *SubmissionQuery, nodes []*User, init func(*User), assign func(*User, *Submission)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1374,7 +2591,7 @@ func (_q *UserQuery) loadSubmissions(ctx context.Context, query *SubmissionQuery
 }
 func (_q *UserQuery) loadUserTraits(ctx context.Context, query *UserTraitQuery, nodes []*User, init func(*User), assign func(*User, *UserTrait)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1404,7 +2621,7 @@ func (_q *UserQuery) loadUserTraits(ctx context.Context, query *UserTraitQuery, 
 }
 func (_q *UserQuery) loadUserElementExps(ctx context.Context, query *UserElementExpQuery, nodes []*User, init func(*User), assign func(*User, *UserElementExp)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1434,7 +2651,7 @@ func (_q *UserQuery) loadUserElementExps(ctx context.Context, query *UserElement
 }
 func (_q *UserQuery) loadUserStats(ctx context.Context, query *UserStatsQuery, nodes []*User, init func(*User), assign func(*User, *UserStats)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1462,9 +2679,9 @@ func (_q *UserQuery) loadUserStats(ctx context.Context, query *UserStatsQuery, n
 	}
 	return nil
 }
-func (_q *UserQuery) loadSolvedProblems(ctx context.Context, query *UserSolvedProblemQuery, nodes []*User, init func(*User), assign func(*User, *UserSolvedProblem)) error {
+func (_q *UserQuery) loadDailyRankings(ctx context.Context, query *RankingEntryQuery, nodes []*User, init func(*User), assign func(*User, *RankingEntry)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1473,10 +2690,10 @@ func (_q *UserQuery) loadSolvedProblems(ctx context.Context, query *UserSolvedPr
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(usersolvedproblem.FieldUserID)
+		query.ctx.AppendFieldOnce(rankingentry.FieldUserID)
 	}
-	query.Where(predicate.UserSolvedProblem(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(user.SolvedProblemsColumn), fks...))
+	query.Where(predicate.RankingEntry(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.DailyRankingsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -1494,7 +2711,7 @@ func (_q *UserQuery) loadSolvedProblems(ctx context.Context, query *UserSolvedPr
 }
 func (_q *UserQuery) loadDifficultyStats(ctx context.Context, query *UserDifficultyStatsQuery, nodes []*User, init func(*User), assign func(*User, *UserDifficultyStats)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1524,7 +2741,7 @@ func (_q *UserQuery) loadDifficultyStats(ctx context.Context, query *UserDifficu
 }
 func (_q *UserQuery) loadTagStats(ctx context.Context, query *UserTagStatsQuery, nodes []*User, init func(*User), assign func(*User, *UserTagStats)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1554,7 +2771,7 @@ func (_q *UserQuery) loadTagStats(ctx context.Context, query *UserTagStatsQuery,
 }
 func (_q *UserQuery) loadContests(ctx context.Context, query *ContestQuery, nodes []*User, init func(*User), assign func(*User, *Contest)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1584,7 +2801,7 @@ func (_q *UserQuery) loadContests(ctx context.Context, query *ContestQuery, node
 }
 func (_q *UserQuery) loadContestRegistrations(ctx context.Context, query *ContestRegistrationQuery, nodes []*User, init func(*User), assign func(*User, *ContestRegistration)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1614,7 +2831,7 @@ func (_q *UserQuery) loadContestRegistrations(ctx context.Context, query *Contes
 }
 func (_q *UserQuery) loadContestStandings(ctx context.Context, query *ContestStandingQuery, nodes []*User, init func(*User), assign func(*User, *ContestStanding)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1644,7 +2861,7 @@ func (_q *UserQuery) loadContestStandings(ctx context.Context, query *ContestSta
 }
 func (_q *UserQuery) loadRatingHistories(ctx context.Context, query *RatingHistoryQuery, nodes []*User, init func(*User), assign func(*User, *RatingHistory)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1672,9 +2889,99 @@ func (_q *UserQuery) loadRatingHistories(ctx context.Context, query *RatingHisto
 	}
 	return nil
 }
+func (_q *UserQuery) loadContestRatingResults(ctx context.Context, query *ContestRatingResultQuery, nodes []*User, init func(*User), assign func(*User, *ContestRatingResult)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(contestratingresult.FieldUserID)
+	}
+	query.Where(predicate.ContestRatingResult(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ContestRatingResultsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadContestUserRatings(ctx context.Context, query *ContestUserRatingQuery, nodes []*User, init func(*User), assign func(*User, *ContestUserRating)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(contestuserrating.FieldUserID)
+	}
+	query.Where(predicate.ContestUserRating(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ContestUserRatingsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadContestProblemResults(ctx context.Context, query *ContestProblemResultQuery, nodes []*User, init func(*User), assign func(*User, *ContestProblemResult)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(contestproblemresult.FieldUserID)
+	}
+	query.Where(predicate.ContestProblemResult(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ContestProblemResultsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 func (_q *UserQuery) loadMaterials(ctx context.Context, query *MaterialQuery, nodes []*User, init func(*User), assign func(*User, *Material)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*User)
+	nodeids := make(map[uuid.UUID]*User)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -1702,6 +3009,366 @@ func (_q *UserQuery) loadMaterials(ctx context.Context, query *MaterialQuery, no
 	}
 	return nil
 }
+func (_q *UserQuery) loadCreatedMaterialVersions(ctx context.Context, query *MaterialVersionQuery, nodes []*User, init func(*User), assign func(*User, *MaterialVersion)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(materialversion.FieldCreatedBy)
+	}
+	query.Where(predicate.MaterialVersion(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.CreatedMaterialVersionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CreatedBy
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "created_by" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadNotifications(ctx context.Context, query *NotificationQuery, nodes []*User, init func(*User), assign func(*User, *Notification)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(notification.FieldUserID)
+	}
+	query.Where(predicate.Notification(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.NotificationsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadNotificationPreferences(ctx context.Context, query *NotificationPreferenceQuery, nodes []*User, init func(*User), assign func(*User, *NotificationPreference)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(notificationpreference.FieldUserID)
+	}
+	query.Where(predicate.NotificationPreference(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.NotificationPreferencesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadCreatedNotificationCampaigns(ctx context.Context, query *NotificationCampaignQuery, nodes []*User, init func(*User), assign func(*User, *NotificationCampaign)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(notificationcampaign.FieldCreatedBy)
+	}
+	query.Where(predicate.NotificationCampaign(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.CreatedNotificationCampaignsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.CreatedBy
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "created_by" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadNotificationCampaignVersions(ctx context.Context, query *NotificationCampaignVersionQuery, nodes []*User, init func(*User), assign func(*User, *NotificationCampaignVersion)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(notificationcampaignversion.FieldAuthorID)
+	}
+	query.Where(predicate.NotificationCampaignVersion(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.NotificationCampaignVersionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.AuthorID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "author_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadNotificationCampaignInteractions(ctx context.Context, query *NotificationCampaignInteractionQuery, nodes []*User, init func(*User), assign func(*User, *NotificationCampaignInteraction)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(notificationcampaigninteraction.FieldUserID)
+	}
+	query.Where(predicate.NotificationCampaignInteraction(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.NotificationCampaignInteractionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadContestContentRevisions(ctx context.Context, query *ContestContentRevisionQuery, nodes []*User, init func(*User), assign func(*User, *ContestContentRevision)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(contestcontentrevision.FieldAuthorID)
+	}
+	query.Where(predicate.ContestContentRevision(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ContestContentRevisionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.AuthorID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "author_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadContestClarifications(ctx context.Context, query *ContestClarificationQuery, nodes []*User, init func(*User), assign func(*User, *ContestClarification)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(contestclarification.FieldRequesterID)
+	}
+	query.Where(predicate.ContestClarification(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ContestClarificationsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.RequesterID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "requester_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadContestContentCommands(ctx context.Context, query *ContestContentCommandQuery, nodes []*User, init func(*User), assign func(*User, *ContestContentCommand)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(contestcontentcommand.FieldActorUserID)
+	}
+	query.Where(predicate.ContestContentCommand(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.ContestContentCommandsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ActorUserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "actor_user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadOrganizationMemberships(ctx context.Context, query *OrganizationMembershipQuery, nodes []*User, init func(*User), assign func(*User, *OrganizationMembership)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(organizationmembership.FieldUserID)
+	}
+	query.Where(predicate.OrganizationMembership(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.OrganizationMembershipsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.UserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadOrganizationInvitations(ctx context.Context, query *OrganizationInvitationQuery, nodes []*User, init func(*User), assign func(*User, *OrganizationInvitation)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(organizationinvitation.FieldInvitedUserID)
+	}
+	query.Where(predicate.OrganizationInvitation(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.OrganizationInvitationsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.InvitedUserID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "invited_user_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *UserQuery) loadSentOrganizationInvitations(ctx context.Context, query *OrganizationInvitationQuery, nodes []*User, init func(*User), assign func(*User, *OrganizationInvitation)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*User)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(organizationinvitation.FieldInvitedBy)
+	}
+	query.Where(predicate.OrganizationInvitation(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(user.SentOrganizationInvitationsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.InvitedBy
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "invited_by" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 
 func (_q *UserQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -1716,7 +3383,7 @@ func (_q *UserQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *UserQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(user.Table, user.Columns, sqlgraph.NewFieldSpec(user.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(user.Table, user.Columns, sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -1731,8 +3398,8 @@ func (_q *UserQuery) querySpec() *sqlgraph.QuerySpec {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
-		if _q.withRole != nil {
-			_spec.Node.AddColumnOnce(user.FieldRoleID)
+		if _q.withStatusEntry != nil {
+			_spec.Node.AddColumnOnce(user.FieldStatusID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

@@ -12,22 +12,25 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
 // ContestRegistrationQuery is the builder for querying ContestRegistration entities.
 type ContestRegistrationQuery struct {
 	config
-	ctx         *QueryContext
-	order       []contestregistration.OrderOption
-	inters      []Interceptor
-	predicates  []predicate.ContestRegistration
-	withContest *ContestQuery
-	withUser    *UserQuery
-	modifiers   []func(*sql.Selector)
+	ctx             *QueryContext
+	order           []contestregistration.OrderOption
+	inters          []Interceptor
+	predicates      []predicate.ContestRegistration
+	withStatusEntry *StatusQuery
+	withContest     *ContestQuery
+	withUser        *UserQuery
+	modifiers       []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -62,6 +65,28 @@ func (_q *ContestRegistrationQuery) Unique(unique bool) *ContestRegistrationQuer
 func (_q *ContestRegistrationQuery) Order(o ...contestregistration.OrderOption) *ContestRegistrationQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryStatusEntry chains the current query on the "status_entry" edge.
+func (_q *ContestRegistrationQuery) QueryStatusEntry() *StatusQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contestregistration.Table, contestregistration.FieldID, selector),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, contestregistration.StatusEntryTable, contestregistration.StatusEntryColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // QueryContest chains the current query on the "contest" edge.
@@ -132,8 +157,8 @@ func (_q *ContestRegistrationQuery) FirstX(ctx context.Context) *ContestRegistra
 
 // FirstID returns the first ContestRegistration ID from the query.
 // Returns a *NotFoundError when no ContestRegistration ID was found.
-func (_q *ContestRegistrationQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *ContestRegistrationQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
@@ -145,7 +170,7 @@ func (_q *ContestRegistrationQuery) FirstID(ctx context.Context) (id int, err er
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *ContestRegistrationQuery) FirstIDX(ctx context.Context) int {
+func (_q *ContestRegistrationQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -183,8 +208,8 @@ func (_q *ContestRegistrationQuery) OnlyX(ctx context.Context) *ContestRegistrat
 // OnlyID is like Only, but returns the only ContestRegistration ID in the query.
 // Returns a *NotSingularError when more than one ContestRegistration ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *ContestRegistrationQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *ContestRegistrationQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
 	}
@@ -200,7 +225,7 @@ func (_q *ContestRegistrationQuery) OnlyID(ctx context.Context) (id int, err err
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *ContestRegistrationQuery) OnlyIDX(ctx context.Context) int {
+func (_q *ContestRegistrationQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -228,7 +253,7 @@ func (_q *ContestRegistrationQuery) AllX(ctx context.Context) []*ContestRegistra
 }
 
 // IDs executes the query and returns a list of ContestRegistration IDs.
-func (_q *ContestRegistrationQuery) IDs(ctx context.Context) (ids []int, err error) {
+func (_q *ContestRegistrationQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -240,7 +265,7 @@ func (_q *ContestRegistrationQuery) IDs(ctx context.Context) (ids []int, err err
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *ContestRegistrationQuery) IDsX(ctx context.Context) []int {
+func (_q *ContestRegistrationQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -295,18 +320,30 @@ func (_q *ContestRegistrationQuery) Clone() *ContestRegistrationQuery {
 		return nil
 	}
 	return &ContestRegistrationQuery{
-		config:      _q.config,
-		ctx:         _q.ctx.Clone(),
-		order:       append([]contestregistration.OrderOption{}, _q.order...),
-		inters:      append([]Interceptor{}, _q.inters...),
-		predicates:  append([]predicate.ContestRegistration{}, _q.predicates...),
-		withContest: _q.withContest.Clone(),
-		withUser:    _q.withUser.Clone(),
+		config:          _q.config,
+		ctx:             _q.ctx.Clone(),
+		order:           append([]contestregistration.OrderOption{}, _q.order...),
+		inters:          append([]Interceptor{}, _q.inters...),
+		predicates:      append([]predicate.ContestRegistration{}, _q.predicates...),
+		withStatusEntry: _q.withStatusEntry.Clone(),
+		withContest:     _q.withContest.Clone(),
+		withUser:        _q.withUser.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
+}
+
+// WithStatusEntry tells the query-builder to eager-load the nodes that are connected to
+// the "status_entry" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ContestRegistrationQuery) WithStatusEntry(opts ...func(*StatusQuery)) *ContestRegistrationQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStatusEntry = query
+	return _q
 }
 
 // WithContest tells the query-builder to eager-load the nodes that are connected to
@@ -337,12 +374,12 @@ func (_q *ContestRegistrationQuery) WithUser(opts ...func(*UserQuery)) *ContestR
 // Example:
 //
 //	var v []struct {
-//		ContestID int `json:"contest_id,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.ContestRegistration.Query().
-//		GroupBy(contestregistration.FieldContestID).
+//		GroupBy(contestregistration.FieldCreatedAt).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *ContestRegistrationQuery) GroupBy(field string, fields ...string) *ContestRegistrationGroupBy {
@@ -360,11 +397,11 @@ func (_q *ContestRegistrationQuery) GroupBy(field string, fields ...string) *Con
 // Example:
 //
 //	var v []struct {
-//		ContestID int `json:"contest_id,omitempty"`
+//		CreatedAt time.Time `json:"created_at,omitempty"`
 //	}
 //
 //	client.ContestRegistration.Query().
-//		Select(contestregistration.FieldContestID).
+//		Select(contestregistration.FieldCreatedAt).
 //		Scan(ctx, &v)
 func (_q *ContestRegistrationQuery) Select(fields ...string) *ContestRegistrationSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -409,7 +446,8 @@ func (_q *ContestRegistrationQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	var (
 		nodes       = []*ContestRegistration{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
+			_q.withStatusEntry != nil,
 			_q.withContest != nil,
 			_q.withUser != nil,
 		}
@@ -435,6 +473,12 @@ func (_q *ContestRegistrationQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withStatusEntry; query != nil {
+		if err := _q.loadStatusEntry(ctx, query, nodes, nil,
+			func(n *ContestRegistration, e *Status) { n.Edges.StatusEntry = e }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withContest; query != nil {
 		if err := _q.loadContest(ctx, query, nodes, nil,
 			func(n *ContestRegistration, e *Contest) { n.Edges.Contest = e }); err != nil {
@@ -450,9 +494,38 @@ func (_q *ContestRegistrationQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	return nodes, nil
 }
 
-func (_q *ContestRegistrationQuery) loadContest(ctx context.Context, query *ContestQuery, nodes []*ContestRegistration, init func(*ContestRegistration), assign func(*ContestRegistration, *Contest)) error {
+func (_q *ContestRegistrationQuery) loadStatusEntry(ctx context.Context, query *StatusQuery, nodes []*ContestRegistration, init func(*ContestRegistration), assign func(*ContestRegistration, *Status)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*ContestRegistration)
+	for i := range nodes {
+		fk := nodes[i].StatusID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(status.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "status_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *ContestRegistrationQuery) loadContest(ctx context.Context, query *ContestQuery, nodes []*ContestRegistration, init func(*ContestRegistration), assign func(*ContestRegistration, *Contest)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*ContestRegistration)
 	for i := range nodes {
 		fk := nodes[i].ContestID
 		if _, ok := nodeids[fk]; !ok {
@@ -480,8 +553,8 @@ func (_q *ContestRegistrationQuery) loadContest(ctx context.Context, query *Cont
 	return nil
 }
 func (_q *ContestRegistrationQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*ContestRegistration, init func(*ContestRegistration), assign func(*ContestRegistration, *User)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*ContestRegistration)
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*ContestRegistration)
 	for i := range nodes {
 		fk := nodes[i].UserID
 		if _, ok := nodeids[fk]; !ok {
@@ -522,7 +595,7 @@ func (_q *ContestRegistrationQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *ContestRegistrationQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(contestregistration.Table, contestregistration.Columns, sqlgraph.NewFieldSpec(contestregistration.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(contestregistration.Table, contestregistration.Columns, sqlgraph.NewFieldSpec(contestregistration.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -536,6 +609,9 @@ func (_q *ContestRegistrationQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != contestregistration.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withStatusEntry != nil {
+			_spec.Node.AddColumnOnce(contestregistration.FieldStatusID)
 		}
 		if _q.withContest != nil {
 			_spec.Node.AddColumnOnce(contestregistration.FieldContestID)

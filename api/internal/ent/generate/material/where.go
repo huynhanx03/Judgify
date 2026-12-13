@@ -7,51 +7,52 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
 
 // ID filters vertices based on their ID field.
-func ID(id int) predicate.Material {
+func ID(id uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldEQ(FieldID, id))
 }
 
 // IDEQ applies the EQ predicate on the ID field.
-func IDEQ(id int) predicate.Material {
+func IDEQ(id uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldEQ(FieldID, id))
 }
 
 // IDNEQ applies the NEQ predicate on the ID field.
-func IDNEQ(id int) predicate.Material {
+func IDNEQ(id uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldNEQ(FieldID, id))
 }
 
 // IDIn applies the In predicate on the ID field.
-func IDIn(ids ...int) predicate.Material {
+func IDIn(ids ...uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldIn(FieldID, ids...))
 }
 
 // IDNotIn applies the NotIn predicate on the ID field.
-func IDNotIn(ids ...int) predicate.Material {
+func IDNotIn(ids ...uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldNotIn(FieldID, ids...))
 }
 
 // IDGT applies the GT predicate on the ID field.
-func IDGT(id int) predicate.Material {
+func IDGT(id uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldGT(FieldID, id))
 }
 
 // IDGTE applies the GTE predicate on the ID field.
-func IDGTE(id int) predicate.Material {
+func IDGTE(id uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldGTE(FieldID, id))
 }
 
 // IDLT applies the LT predicate on the ID field.
-func IDLT(id int) predicate.Material {
+func IDLT(id uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldLT(FieldID, id))
 }
 
 // IDLTE applies the LTE predicate on the ID field.
-func IDLTE(id int) predicate.Material {
+func IDLTE(id uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldLTE(FieldID, id))
 }
 
@@ -65,14 +66,19 @@ func UpdatedAt(v time.Time) predicate.Material {
 	return predicate.Material(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
-func DeletedAt(v time.Time) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldDeletedAt, v))
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldVersion, v))
 }
 
-// DeletedBy applies equality check predicate on the "deleted_by" field. It's identical to DeletedByEQ.
-func DeletedBy(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldDeletedBy, v))
+// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
+func TenantID(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldTenantID, v))
+}
+
+// AuthorID applies equality check predicate on the "author_id" field. It's identical to AuthorIDEQ.
+func AuthorID(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldAuthorID, v))
 }
 
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
@@ -91,33 +97,33 @@ func Content(v string) predicate.Material {
 }
 
 // DifficultyID applies equality check predicate on the "difficulty_id" field. It's identical to DifficultyIDEQ.
-func DifficultyID(v int) predicate.Material {
+func DifficultyID(v uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldEQ(FieldDifficultyID, v))
 }
 
-// AuthorID applies equality check predicate on the "author_id" field. It's identical to AuthorIDEQ.
-func AuthorID(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldAuthorID, v))
+// StatusID applies equality check predicate on the "status_id" field. It's identical to StatusIDEQ.
+func StatusID(v int) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldStatusID, v))
 }
 
-// CategoryID applies equality check predicate on the "category_id" field. It's identical to CategoryIDEQ.
-func CategoryID(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldCategoryID, v))
+// EstimatedReadMinutes applies equality check predicate on the "estimated_read_minutes" field. It's identical to EstimatedReadMinutesEQ.
+func EstimatedReadMinutes(v int) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldEstimatedReadMinutes, v))
 }
 
-// GroupID applies equality check predicate on the "group_id" field. It's identical to GroupIDEQ.
-func GroupID(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldGroupID, v))
+// RenderSourceID applies equality check predicate on the "render_source_id" field. It's identical to RenderSourceIDEQ.
+func RenderSourceID(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldRenderSourceID, v))
 }
 
-// ViewCount applies equality check predicate on the "view_count" field. It's identical to ViewCountEQ.
-func ViewCount(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldViewCount, v))
+// SourceChecksum applies equality check predicate on the "source_checksum" field. It's identical to SourceChecksumEQ.
+func SourceChecksum(v []byte) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldSourceChecksum, v))
 }
 
-// EstimatedReadTime applies equality check predicate on the "estimated_read_time" field. It's identical to EstimatedReadTimeEQ.
-func EstimatedReadTime(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldEstimatedReadTime, v))
+// RenderArtifactID applies equality check predicate on the "render_artifact_id" field. It's identical to RenderArtifactIDEQ.
+func RenderArtifactID(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldRenderArtifactID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -200,104 +206,104 @@ func UpdatedAtLTE(v time.Time) predicate.Material {
 	return predicate.Material(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
-// DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
-func DeletedAtEQ(v time.Time) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldDeletedAt, v))
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldVersion, v))
 }
 
-// DeletedAtNEQ applies the NEQ predicate on the "deleted_at" field.
-func DeletedAtNEQ(v time.Time) predicate.Material {
-	return predicate.Material(sql.FieldNEQ(FieldDeletedAt, v))
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.Material {
+	return predicate.Material(sql.FieldNEQ(FieldVersion, v))
 }
 
-// DeletedAtIn applies the In predicate on the "deleted_at" field.
-func DeletedAtIn(vs ...time.Time) predicate.Material {
-	return predicate.Material(sql.FieldIn(FieldDeletedAt, vs...))
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.Material {
+	return predicate.Material(sql.FieldIn(FieldVersion, vs...))
 }
 
-// DeletedAtNotIn applies the NotIn predicate on the "deleted_at" field.
-func DeletedAtNotIn(vs ...time.Time) predicate.Material {
-	return predicate.Material(sql.FieldNotIn(FieldDeletedAt, vs...))
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.Material {
+	return predicate.Material(sql.FieldNotIn(FieldVersion, vs...))
 }
 
-// DeletedAtGT applies the GT predicate on the "deleted_at" field.
-func DeletedAtGT(v time.Time) predicate.Material {
-	return predicate.Material(sql.FieldGT(FieldDeletedAt, v))
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.Material {
+	return predicate.Material(sql.FieldGT(FieldVersion, v))
 }
 
-// DeletedAtGTE applies the GTE predicate on the "deleted_at" field.
-func DeletedAtGTE(v time.Time) predicate.Material {
-	return predicate.Material(sql.FieldGTE(FieldDeletedAt, v))
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.Material {
+	return predicate.Material(sql.FieldGTE(FieldVersion, v))
 }
 
-// DeletedAtLT applies the LT predicate on the "deleted_at" field.
-func DeletedAtLT(v time.Time) predicate.Material {
-	return predicate.Material(sql.FieldLT(FieldDeletedAt, v))
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.Material {
+	return predicate.Material(sql.FieldLT(FieldVersion, v))
 }
 
-// DeletedAtLTE applies the LTE predicate on the "deleted_at" field.
-func DeletedAtLTE(v time.Time) predicate.Material {
-	return predicate.Material(sql.FieldLTE(FieldDeletedAt, v))
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.Material {
+	return predicate.Material(sql.FieldLTE(FieldVersion, v))
 }
 
-// DeletedAtIsNil applies the IsNil predicate on the "deleted_at" field.
-func DeletedAtIsNil() predicate.Material {
-	return predicate.Material(sql.FieldIsNull(FieldDeletedAt))
+// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
+func TenantIDEQ(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldTenantID, v))
 }
 
-// DeletedAtNotNil applies the NotNil predicate on the "deleted_at" field.
-func DeletedAtNotNil() predicate.Material {
-	return predicate.Material(sql.FieldNotNull(FieldDeletedAt))
+// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
+func TenantIDNEQ(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldNEQ(FieldTenantID, v))
 }
 
-// DeletedByEQ applies the EQ predicate on the "deleted_by" field.
-func DeletedByEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldDeletedBy, v))
+// TenantIDIn applies the In predicate on the "tenant_id" field.
+func TenantIDIn(vs ...uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldIn(FieldTenantID, vs...))
 }
 
-// DeletedByNEQ applies the NEQ predicate on the "deleted_by" field.
-func DeletedByNEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldNEQ(FieldDeletedBy, v))
+// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
+func TenantIDNotIn(vs ...uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldNotIn(FieldTenantID, vs...))
 }
 
-// DeletedByIn applies the In predicate on the "deleted_by" field.
-func DeletedByIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldIn(FieldDeletedBy, vs...))
+// TenantIDGT applies the GT predicate on the "tenant_id" field.
+func TenantIDGT(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldGT(FieldTenantID, v))
 }
 
-// DeletedByNotIn applies the NotIn predicate on the "deleted_by" field.
-func DeletedByNotIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldNotIn(FieldDeletedBy, vs...))
+// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
+func TenantIDGTE(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldGTE(FieldTenantID, v))
 }
 
-// DeletedByGT applies the GT predicate on the "deleted_by" field.
-func DeletedByGT(v int) predicate.Material {
-	return predicate.Material(sql.FieldGT(FieldDeletedBy, v))
+// TenantIDLT applies the LT predicate on the "tenant_id" field.
+func TenantIDLT(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldLT(FieldTenantID, v))
 }
 
-// DeletedByGTE applies the GTE predicate on the "deleted_by" field.
-func DeletedByGTE(v int) predicate.Material {
-	return predicate.Material(sql.FieldGTE(FieldDeletedBy, v))
+// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
+func TenantIDLTE(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldLTE(FieldTenantID, v))
 }
 
-// DeletedByLT applies the LT predicate on the "deleted_by" field.
-func DeletedByLT(v int) predicate.Material {
-	return predicate.Material(sql.FieldLT(FieldDeletedBy, v))
+// AuthorIDEQ applies the EQ predicate on the "author_id" field.
+func AuthorIDEQ(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldAuthorID, v))
 }
 
-// DeletedByLTE applies the LTE predicate on the "deleted_by" field.
-func DeletedByLTE(v int) predicate.Material {
-	return predicate.Material(sql.FieldLTE(FieldDeletedBy, v))
+// AuthorIDNEQ applies the NEQ predicate on the "author_id" field.
+func AuthorIDNEQ(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldNEQ(FieldAuthorID, v))
 }
 
-// DeletedByIsNil applies the IsNil predicate on the "deleted_by" field.
-func DeletedByIsNil() predicate.Material {
-	return predicate.Material(sql.FieldIsNull(FieldDeletedBy))
+// AuthorIDIn applies the In predicate on the "author_id" field.
+func AuthorIDIn(vs ...uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldIn(FieldAuthorID, vs...))
 }
 
-// DeletedByNotNil applies the NotNil predicate on the "deleted_by" field.
-func DeletedByNotNil() predicate.Material {
-	return predicate.Material(sql.FieldNotNull(FieldDeletedBy))
+// AuthorIDNotIn applies the NotIn predicate on the "author_id" field.
+func AuthorIDNotIn(vs ...uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldNotIn(FieldAuthorID, vs...))
 }
 
 // TitleEQ applies the EQ predicate on the "title" field.
@@ -420,16 +426,6 @@ func DescriptionHasSuffix(v string) predicate.Material {
 	return predicate.Material(sql.FieldHasSuffix(FieldDescription, v))
 }
 
-// DescriptionIsNil applies the IsNil predicate on the "description" field.
-func DescriptionIsNil() predicate.Material {
-	return predicate.Material(sql.FieldIsNull(FieldDescription))
-}
-
-// DescriptionNotNil applies the NotNil predicate on the "description" field.
-func DescriptionNotNil() predicate.Material {
-	return predicate.Material(sql.FieldNotNull(FieldDescription))
-}
-
 // DescriptionEqualFold applies the EqualFold predicate on the "description" field.
 func DescriptionEqualFold(v string) predicate.Material {
 	return predicate.Material(sql.FieldEqualFold(FieldDescription, v))
@@ -495,16 +491,6 @@ func ContentHasSuffix(v string) predicate.Material {
 	return predicate.Material(sql.FieldHasSuffix(FieldContent, v))
 }
 
-// ContentIsNil applies the IsNil predicate on the "content" field.
-func ContentIsNil() predicate.Material {
-	return predicate.Material(sql.FieldIsNull(FieldContent))
-}
-
-// ContentNotNil applies the NotNil predicate on the "content" field.
-func ContentNotNil() predicate.Material {
-	return predicate.Material(sql.FieldNotNull(FieldContent))
-}
-
 // ContentEqualFold applies the EqualFold predicate on the "content" field.
 func ContentEqualFold(v string) predicate.Material {
 	return predicate.Material(sql.FieldEqualFold(FieldContent, v))
@@ -516,83 +502,43 @@ func ContentContainsFold(v string) predicate.Material {
 }
 
 // DifficultyIDEQ applies the EQ predicate on the "difficulty_id" field.
-func DifficultyIDEQ(v int) predicate.Material {
+func DifficultyIDEQ(v uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldEQ(FieldDifficultyID, v))
 }
 
 // DifficultyIDNEQ applies the NEQ predicate on the "difficulty_id" field.
-func DifficultyIDNEQ(v int) predicate.Material {
+func DifficultyIDNEQ(v uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldNEQ(FieldDifficultyID, v))
 }
 
 // DifficultyIDIn applies the In predicate on the "difficulty_id" field.
-func DifficultyIDIn(vs ...int) predicate.Material {
+func DifficultyIDIn(vs ...uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldIn(FieldDifficultyID, vs...))
 }
 
 // DifficultyIDNotIn applies the NotIn predicate on the "difficulty_id" field.
-func DifficultyIDNotIn(vs ...int) predicate.Material {
+func DifficultyIDNotIn(vs ...uuid.UUID) predicate.Material {
 	return predicate.Material(sql.FieldNotIn(FieldDifficultyID, vs...))
 }
 
-// AuthorIDEQ applies the EQ predicate on the "author_id" field.
-func AuthorIDEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldAuthorID, v))
+// StatusIDEQ applies the EQ predicate on the "status_id" field.
+func StatusIDEQ(v int) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldStatusID, v))
 }
 
-// AuthorIDNEQ applies the NEQ predicate on the "author_id" field.
-func AuthorIDNEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldNEQ(FieldAuthorID, v))
+// StatusIDNEQ applies the NEQ predicate on the "status_id" field.
+func StatusIDNEQ(v int) predicate.Material {
+	return predicate.Material(sql.FieldNEQ(FieldStatusID, v))
 }
 
-// AuthorIDIn applies the In predicate on the "author_id" field.
-func AuthorIDIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldIn(FieldAuthorID, vs...))
+// StatusIDIn applies the In predicate on the "status_id" field.
+func StatusIDIn(vs ...int) predicate.Material {
+	return predicate.Material(sql.FieldIn(FieldStatusID, vs...))
 }
 
-// AuthorIDNotIn applies the NotIn predicate on the "author_id" field.
-func AuthorIDNotIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldNotIn(FieldAuthorID, vs...))
-}
-
-// CategoryIDEQ applies the EQ predicate on the "category_id" field.
-func CategoryIDEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldCategoryID, v))
-}
-
-// CategoryIDNEQ applies the NEQ predicate on the "category_id" field.
-func CategoryIDNEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldNEQ(FieldCategoryID, v))
-}
-
-// CategoryIDIn applies the In predicate on the "category_id" field.
-func CategoryIDIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldIn(FieldCategoryID, vs...))
-}
-
-// CategoryIDNotIn applies the NotIn predicate on the "category_id" field.
-func CategoryIDNotIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldNotIn(FieldCategoryID, vs...))
-}
-
-// StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v Status) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldStatus, v))
-}
-
-// StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v Status) predicate.Material {
-	return predicate.Material(sql.FieldNEQ(FieldStatus, v))
-}
-
-// StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...Status) predicate.Material {
-	return predicate.Material(sql.FieldIn(FieldStatus, vs...))
-}
-
-// StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...Status) predicate.Material {
-	return predicate.Material(sql.FieldNotIn(FieldStatus, vs...))
+// StatusIDNotIn applies the NotIn predicate on the "status_id" field.
+func StatusIDNotIn(vs ...int) predicate.Material {
+	return predicate.Material(sql.FieldNotIn(FieldStatusID, vs...))
 }
 
 // VisibilityEQ applies the EQ predicate on the "visibility" field.
@@ -615,151 +561,201 @@ func VisibilityNotIn(vs ...Visibility) predicate.Material {
 	return predicate.Material(sql.FieldNotIn(FieldVisibility, vs...))
 }
 
-// GroupIDEQ applies the EQ predicate on the "group_id" field.
-func GroupIDEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldGroupID, v))
+// EstimatedReadMinutesEQ applies the EQ predicate on the "estimated_read_minutes" field.
+func EstimatedReadMinutesEQ(v int) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldEstimatedReadMinutes, v))
 }
 
-// GroupIDNEQ applies the NEQ predicate on the "group_id" field.
-func GroupIDNEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldNEQ(FieldGroupID, v))
+// EstimatedReadMinutesNEQ applies the NEQ predicate on the "estimated_read_minutes" field.
+func EstimatedReadMinutesNEQ(v int) predicate.Material {
+	return predicate.Material(sql.FieldNEQ(FieldEstimatedReadMinutes, v))
 }
 
-// GroupIDIn applies the In predicate on the "group_id" field.
-func GroupIDIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldIn(FieldGroupID, vs...))
+// EstimatedReadMinutesIn applies the In predicate on the "estimated_read_minutes" field.
+func EstimatedReadMinutesIn(vs ...int) predicate.Material {
+	return predicate.Material(sql.FieldIn(FieldEstimatedReadMinutes, vs...))
 }
 
-// GroupIDNotIn applies the NotIn predicate on the "group_id" field.
-func GroupIDNotIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldNotIn(FieldGroupID, vs...))
+// EstimatedReadMinutesNotIn applies the NotIn predicate on the "estimated_read_minutes" field.
+func EstimatedReadMinutesNotIn(vs ...int) predicate.Material {
+	return predicate.Material(sql.FieldNotIn(FieldEstimatedReadMinutes, vs...))
 }
 
-// GroupIDGT applies the GT predicate on the "group_id" field.
-func GroupIDGT(v int) predicate.Material {
-	return predicate.Material(sql.FieldGT(FieldGroupID, v))
+// EstimatedReadMinutesGT applies the GT predicate on the "estimated_read_minutes" field.
+func EstimatedReadMinutesGT(v int) predicate.Material {
+	return predicate.Material(sql.FieldGT(FieldEstimatedReadMinutes, v))
 }
 
-// GroupIDGTE applies the GTE predicate on the "group_id" field.
-func GroupIDGTE(v int) predicate.Material {
-	return predicate.Material(sql.FieldGTE(FieldGroupID, v))
+// EstimatedReadMinutesGTE applies the GTE predicate on the "estimated_read_minutes" field.
+func EstimatedReadMinutesGTE(v int) predicate.Material {
+	return predicate.Material(sql.FieldGTE(FieldEstimatedReadMinutes, v))
 }
 
-// GroupIDLT applies the LT predicate on the "group_id" field.
-func GroupIDLT(v int) predicate.Material {
-	return predicate.Material(sql.FieldLT(FieldGroupID, v))
+// EstimatedReadMinutesLT applies the LT predicate on the "estimated_read_minutes" field.
+func EstimatedReadMinutesLT(v int) predicate.Material {
+	return predicate.Material(sql.FieldLT(FieldEstimatedReadMinutes, v))
 }
 
-// GroupIDLTE applies the LTE predicate on the "group_id" field.
-func GroupIDLTE(v int) predicate.Material {
-	return predicate.Material(sql.FieldLTE(FieldGroupID, v))
+// EstimatedReadMinutesLTE applies the LTE predicate on the "estimated_read_minutes" field.
+func EstimatedReadMinutesLTE(v int) predicate.Material {
+	return predicate.Material(sql.FieldLTE(FieldEstimatedReadMinutes, v))
 }
 
-// GroupIDIsNil applies the IsNil predicate on the "group_id" field.
-func GroupIDIsNil() predicate.Material {
-	return predicate.Material(sql.FieldIsNull(FieldGroupID))
+// RenderSourceIDEQ applies the EQ predicate on the "render_source_id" field.
+func RenderSourceIDEQ(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldRenderSourceID, v))
 }
 
-// GroupIDNotNil applies the NotNil predicate on the "group_id" field.
-func GroupIDNotNil() predicate.Material {
-	return predicate.Material(sql.FieldNotNull(FieldGroupID))
+// RenderSourceIDNEQ applies the NEQ predicate on the "render_source_id" field.
+func RenderSourceIDNEQ(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldNEQ(FieldRenderSourceID, v))
 }
 
-// ViewCountEQ applies the EQ predicate on the "view_count" field.
-func ViewCountEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldViewCount, v))
+// RenderSourceIDIn applies the In predicate on the "render_source_id" field.
+func RenderSourceIDIn(vs ...uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldIn(FieldRenderSourceID, vs...))
 }
 
-// ViewCountNEQ applies the NEQ predicate on the "view_count" field.
-func ViewCountNEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldNEQ(FieldViewCount, v))
+// RenderSourceIDNotIn applies the NotIn predicate on the "render_source_id" field.
+func RenderSourceIDNotIn(vs ...uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldNotIn(FieldRenderSourceID, vs...))
 }
 
-// ViewCountIn applies the In predicate on the "view_count" field.
-func ViewCountIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldIn(FieldViewCount, vs...))
+// RenderSourceIDGT applies the GT predicate on the "render_source_id" field.
+func RenderSourceIDGT(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldGT(FieldRenderSourceID, v))
 }
 
-// ViewCountNotIn applies the NotIn predicate on the "view_count" field.
-func ViewCountNotIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldNotIn(FieldViewCount, vs...))
+// RenderSourceIDGTE applies the GTE predicate on the "render_source_id" field.
+func RenderSourceIDGTE(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldGTE(FieldRenderSourceID, v))
 }
 
-// ViewCountGT applies the GT predicate on the "view_count" field.
-func ViewCountGT(v int) predicate.Material {
-	return predicate.Material(sql.FieldGT(FieldViewCount, v))
+// RenderSourceIDLT applies the LT predicate on the "render_source_id" field.
+func RenderSourceIDLT(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldLT(FieldRenderSourceID, v))
 }
 
-// ViewCountGTE applies the GTE predicate on the "view_count" field.
-func ViewCountGTE(v int) predicate.Material {
-	return predicate.Material(sql.FieldGTE(FieldViewCount, v))
+// RenderSourceIDLTE applies the LTE predicate on the "render_source_id" field.
+func RenderSourceIDLTE(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldLTE(FieldRenderSourceID, v))
 }
 
-// ViewCountLT applies the LT predicate on the "view_count" field.
-func ViewCountLT(v int) predicate.Material {
-	return predicate.Material(sql.FieldLT(FieldViewCount, v))
+// RenderSourceKindEQ applies the EQ predicate on the "render_source_kind" field.
+func RenderSourceKindEQ(v RenderSourceKind) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldRenderSourceKind, v))
 }
 
-// ViewCountLTE applies the LTE predicate on the "view_count" field.
-func ViewCountLTE(v int) predicate.Material {
-	return predicate.Material(sql.FieldLTE(FieldViewCount, v))
+// RenderSourceKindNEQ applies the NEQ predicate on the "render_source_kind" field.
+func RenderSourceKindNEQ(v RenderSourceKind) predicate.Material {
+	return predicate.Material(sql.FieldNEQ(FieldRenderSourceKind, v))
 }
 
-// EstimatedReadTimeEQ applies the EQ predicate on the "estimated_read_time" field.
-func EstimatedReadTimeEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldEQ(FieldEstimatedReadTime, v))
+// RenderSourceKindIn applies the In predicate on the "render_source_kind" field.
+func RenderSourceKindIn(vs ...RenderSourceKind) predicate.Material {
+	return predicate.Material(sql.FieldIn(FieldRenderSourceKind, vs...))
 }
 
-// EstimatedReadTimeNEQ applies the NEQ predicate on the "estimated_read_time" field.
-func EstimatedReadTimeNEQ(v int) predicate.Material {
-	return predicate.Material(sql.FieldNEQ(FieldEstimatedReadTime, v))
+// RenderSourceKindNotIn applies the NotIn predicate on the "render_source_kind" field.
+func RenderSourceKindNotIn(vs ...RenderSourceKind) predicate.Material {
+	return predicate.Material(sql.FieldNotIn(FieldRenderSourceKind, vs...))
 }
 
-// EstimatedReadTimeIn applies the In predicate on the "estimated_read_time" field.
-func EstimatedReadTimeIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldIn(FieldEstimatedReadTime, vs...))
+// SourceChecksumEQ applies the EQ predicate on the "source_checksum" field.
+func SourceChecksumEQ(v []byte) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldSourceChecksum, v))
 }
 
-// EstimatedReadTimeNotIn applies the NotIn predicate on the "estimated_read_time" field.
-func EstimatedReadTimeNotIn(vs ...int) predicate.Material {
-	return predicate.Material(sql.FieldNotIn(FieldEstimatedReadTime, vs...))
+// SourceChecksumNEQ applies the NEQ predicate on the "source_checksum" field.
+func SourceChecksumNEQ(v []byte) predicate.Material {
+	return predicate.Material(sql.FieldNEQ(FieldSourceChecksum, v))
 }
 
-// EstimatedReadTimeGT applies the GT predicate on the "estimated_read_time" field.
-func EstimatedReadTimeGT(v int) predicate.Material {
-	return predicate.Material(sql.FieldGT(FieldEstimatedReadTime, v))
+// SourceChecksumIn applies the In predicate on the "source_checksum" field.
+func SourceChecksumIn(vs ...[]byte) predicate.Material {
+	return predicate.Material(sql.FieldIn(FieldSourceChecksum, vs...))
 }
 
-// EstimatedReadTimeGTE applies the GTE predicate on the "estimated_read_time" field.
-func EstimatedReadTimeGTE(v int) predicate.Material {
-	return predicate.Material(sql.FieldGTE(FieldEstimatedReadTime, v))
+// SourceChecksumNotIn applies the NotIn predicate on the "source_checksum" field.
+func SourceChecksumNotIn(vs ...[]byte) predicate.Material {
+	return predicate.Material(sql.FieldNotIn(FieldSourceChecksum, vs...))
 }
 
-// EstimatedReadTimeLT applies the LT predicate on the "estimated_read_time" field.
-func EstimatedReadTimeLT(v int) predicate.Material {
-	return predicate.Material(sql.FieldLT(FieldEstimatedReadTime, v))
+// SourceChecksumGT applies the GT predicate on the "source_checksum" field.
+func SourceChecksumGT(v []byte) predicate.Material {
+	return predicate.Material(sql.FieldGT(FieldSourceChecksum, v))
 }
 
-// EstimatedReadTimeLTE applies the LTE predicate on the "estimated_read_time" field.
-func EstimatedReadTimeLTE(v int) predicate.Material {
-	return predicate.Material(sql.FieldLTE(FieldEstimatedReadTime, v))
+// SourceChecksumGTE applies the GTE predicate on the "source_checksum" field.
+func SourceChecksumGTE(v []byte) predicate.Material {
+	return predicate.Material(sql.FieldGTE(FieldSourceChecksum, v))
 }
 
-// HasCategory applies the HasEdge predicate on the "category" edge.
-func HasCategory() predicate.Material {
+// SourceChecksumLT applies the LT predicate on the "source_checksum" field.
+func SourceChecksumLT(v []byte) predicate.Material {
+	return predicate.Material(sql.FieldLT(FieldSourceChecksum, v))
+}
+
+// SourceChecksumLTE applies the LTE predicate on the "source_checksum" field.
+func SourceChecksumLTE(v []byte) predicate.Material {
+	return predicate.Material(sql.FieldLTE(FieldSourceChecksum, v))
+}
+
+// RenderArtifactIDEQ applies the EQ predicate on the "render_artifact_id" field.
+func RenderArtifactIDEQ(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldEQ(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDNEQ applies the NEQ predicate on the "render_artifact_id" field.
+func RenderArtifactIDNEQ(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldNEQ(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDIn applies the In predicate on the "render_artifact_id" field.
+func RenderArtifactIDIn(vs ...uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldIn(FieldRenderArtifactID, vs...))
+}
+
+// RenderArtifactIDNotIn applies the NotIn predicate on the "render_artifact_id" field.
+func RenderArtifactIDNotIn(vs ...uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldNotIn(FieldRenderArtifactID, vs...))
+}
+
+// RenderArtifactIDGT applies the GT predicate on the "render_artifact_id" field.
+func RenderArtifactIDGT(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldGT(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDGTE applies the GTE predicate on the "render_artifact_id" field.
+func RenderArtifactIDGTE(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldGTE(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDLT applies the LT predicate on the "render_artifact_id" field.
+func RenderArtifactIDLT(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldLT(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDLTE applies the LTE predicate on the "render_artifact_id" field.
+func RenderArtifactIDLTE(v uuid.UUID) predicate.Material {
+	return predicate.Material(sql.FieldLTE(FieldRenderArtifactID, v))
+}
+
+// HasStatusEntry applies the HasEdge predicate on the "status_entry" edge.
+func HasStatusEntry() predicate.Material {
 	return predicate.Material(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, CategoryTable, CategoryColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasCategoryWith applies the HasEdge predicate on the "category" edge with a given conditions (other predicates).
-func HasCategoryWith(preds ...predicate.MaterialCategory) predicate.Material {
+// HasStatusEntryWith applies the HasEdge predicate on the "status_entry" edge with a given conditions (other predicates).
+func HasStatusEntryWith(preds ...predicate.Status) predicate.Material {
 	return predicate.Material(func(s *sql.Selector) {
-		step := newCategoryStep()
+		step := newStatusEntryStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -829,6 +825,52 @@ func HasTags() predicate.Material {
 func HasTagsWith(preds ...predicate.Tag) predicate.Material {
 	return predicate.Material(func(s *sql.Selector) {
 		step := newTagsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasVersions applies the HasEdge predicate on the "versions" edge.
+func HasVersions() predicate.Material {
+	return predicate.Material(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, VersionsTable, VersionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasVersionsWith applies the HasEdge predicate on the "versions" edge with a given conditions (other predicates).
+func HasVersionsWith(preds ...predicate.MaterialVersion) predicate.Material {
+	return predicate.Material(func(s *sql.Selector) {
+		step := newVersionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasStats applies the HasEdge predicate on the "stats" edge.
+func HasStats() predicate.Material {
+	return predicate.Material(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, StatsTable, StatsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasStatsWith applies the HasEdge predicate on the "stats" edge with a given conditions (other predicates).
+func HasStatsWith(preds ...predicate.MaterialStats) predicate.Material {
+	return predicate.Material(func(s *sql.Selector) {
+		step := newStatsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -1,0 +1,13 @@
+import type { EntityID } from "@/types/api";
+
+/** Persisted, self-owned notification inbox endpoints. */
+export const NOTIFICATION_API = {
+  LIST: "/notifications",
+  UNREAD: "/notifications/unread",
+  MARK_ALL_READ: "/notifications/read-all",
+  MARK_READ: (id: EntityID) =>
+    `/notifications/${encodeURIComponent(id)}/read`,
+  PREFERENCES: "/notification-preferences",
+  PREFERENCE: (category: string) =>
+    `/notification-preferences/${encodeURIComponent(category)}`,
+} as const;

@@ -13,31 +13,35 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemversion"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcase"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
-	"github.com/huynhanx03/judgify/internal/ent/generate/usersolvedproblem"
 )
 
 // ProblemQuery is the builder for querying Problem entities.
 type ProblemQuery struct {
 	config
-	ctx             *QueryContext
-	order           []problem.OrderOption
-	inters          []Interceptor
-	predicates      []predicate.Problem
-	withAuthor      *UserQuery
-	withDifficulty  *DifficultyQuery
-	withTestCases   *TestCaseQuery
-	withSubmissions *SubmissionQuery
-	withTags        *TagQuery
-	withSolvers     *UserSolvedProblemQuery
-	withFKs         bool
-	modifiers       []func(*sql.Selector)
+	ctx                    *QueryContext
+	order                  []problem.OrderOption
+	inters                 []Interceptor
+	predicates             []predicate.Problem
+	withAuthor             *UserQuery
+	withDifficulty         *DifficultyQuery
+	withVersions           *ProblemVersionQuery
+	withStatusEntry        *StatusQuery
+	withStats              *ProblemStatsQuery
+	withContestMemberships *ContestProblemQuery
+	withSubmissions        *SubmissionQuery
+	withTags               *TagQuery
+	modifiers              []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -118,9 +122,9 @@ func (_q *ProblemQuery) QueryDifficulty() *DifficultyQuery {
 	return query
 }
 
-// QueryTestCases chains the current query on the "test_cases" edge.
-func (_q *ProblemQuery) QueryTestCases() *TestCaseQuery {
-	query := (&TestCaseClient{config: _q.config}).Query()
+// QueryVersions chains the current query on the "versions" edge.
+func (_q *ProblemQuery) QueryVersions() *ProblemVersionQuery {
+	query := (&ProblemVersionClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -131,8 +135,74 @@ func (_q *ProblemQuery) QueryTestCases() *TestCaseQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(problem.Table, problem.FieldID, selector),
-			sqlgraph.To(testcase.Table, testcase.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.TestCasesTable, problem.TestCasesColumn),
+			sqlgraph.To(problemversion.Table, problemversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, problem.VersionsTable, problem.VersionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryStatusEntry chains the current query on the "status_entry" edge.
+func (_q *ProblemQuery) QueryStatusEntry() *StatusQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(problem.Table, problem.FieldID, selector),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, problem.StatusEntryTable, problem.StatusEntryColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryStats chains the current query on the "stats" edge.
+func (_q *ProblemQuery) QueryStats() *ProblemStatsQuery {
+	query := (&ProblemStatsClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(problem.Table, problem.FieldID, selector),
+			sqlgraph.To(problemstats.Table, problemstats.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, problem.StatsTable, problem.StatsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QueryContestMemberships chains the current query on the "contest_memberships" edge.
+func (_q *ProblemQuery) QueryContestMemberships() *ContestProblemQuery {
+	query := (&ContestProblemClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(problem.Table, problem.FieldID, selector),
+			sqlgraph.To(contestproblem.Table, contestproblem.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, problem.ContestMembershipsTable, problem.ContestMembershipsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -184,28 +254,6 @@ func (_q *ProblemQuery) QueryTags() *TagQuery {
 	return query
 }
 
-// QuerySolvers chains the current query on the "solvers" edge.
-func (_q *ProblemQuery) QuerySolvers() *UserSolvedProblemQuery {
-	query := (&UserSolvedProblemClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(problem.Table, problem.FieldID, selector),
-			sqlgraph.To(usersolvedproblem.Table, usersolvedproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.SolversTable, problem.SolversColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
 // First returns the first Problem entity from the query.
 // Returns a *NotFoundError when no Problem was found.
 func (_q *ProblemQuery) First(ctx context.Context) (*Problem, error) {
@@ -230,8 +278,8 @@ func (_q *ProblemQuery) FirstX(ctx context.Context) *Problem {
 
 // FirstID returns the first Problem ID from the query.
 // Returns a *NotFoundError when no Problem ID was found.
-func (_q *ProblemQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *ProblemQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
@@ -243,7 +291,7 @@ func (_q *ProblemQuery) FirstID(ctx context.Context) (id int, err error) {
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *ProblemQuery) FirstIDX(ctx context.Context) int {
+func (_q *ProblemQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -281,8 +329,8 @@ func (_q *ProblemQuery) OnlyX(ctx context.Context) *Problem {
 // OnlyID is like Only, but returns the only Problem ID in the query.
 // Returns a *NotSingularError when more than one Problem ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *ProblemQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *ProblemQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
 	}
@@ -298,7 +346,7 @@ func (_q *ProblemQuery) OnlyID(ctx context.Context) (id int, err error) {
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *ProblemQuery) OnlyIDX(ctx context.Context) int {
+func (_q *ProblemQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -326,7 +374,7 @@ func (_q *ProblemQuery) AllX(ctx context.Context) []*Problem {
 }
 
 // IDs executes the query and returns a list of Problem IDs.
-func (_q *ProblemQuery) IDs(ctx context.Context) (ids []int, err error) {
+func (_q *ProblemQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -338,7 +386,7 @@ func (_q *ProblemQuery) IDs(ctx context.Context) (ids []int, err error) {
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *ProblemQuery) IDsX(ctx context.Context) []int {
+func (_q *ProblemQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -393,17 +441,19 @@ func (_q *ProblemQuery) Clone() *ProblemQuery {
 		return nil
 	}
 	return &ProblemQuery{
-		config:          _q.config,
-		ctx:             _q.ctx.Clone(),
-		order:           append([]problem.OrderOption{}, _q.order...),
-		inters:          append([]Interceptor{}, _q.inters...),
-		predicates:      append([]predicate.Problem{}, _q.predicates...),
-		withAuthor:      _q.withAuthor.Clone(),
-		withDifficulty:  _q.withDifficulty.Clone(),
-		withTestCases:   _q.withTestCases.Clone(),
-		withSubmissions: _q.withSubmissions.Clone(),
-		withTags:        _q.withTags.Clone(),
-		withSolvers:     _q.withSolvers.Clone(),
+		config:                 _q.config,
+		ctx:                    _q.ctx.Clone(),
+		order:                  append([]problem.OrderOption{}, _q.order...),
+		inters:                 append([]Interceptor{}, _q.inters...),
+		predicates:             append([]predicate.Problem{}, _q.predicates...),
+		withAuthor:             _q.withAuthor.Clone(),
+		withDifficulty:         _q.withDifficulty.Clone(),
+		withVersions:           _q.withVersions.Clone(),
+		withStatusEntry:        _q.withStatusEntry.Clone(),
+		withStats:              _q.withStats.Clone(),
+		withContestMemberships: _q.withContestMemberships.Clone(),
+		withSubmissions:        _q.withSubmissions.Clone(),
+		withTags:               _q.withTags.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -433,14 +483,47 @@ func (_q *ProblemQuery) WithDifficulty(opts ...func(*DifficultyQuery)) *ProblemQ
 	return _q
 }
 
-// WithTestCases tells the query-builder to eager-load the nodes that are connected to
-// the "test_cases" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ProblemQuery) WithTestCases(opts ...func(*TestCaseQuery)) *ProblemQuery {
-	query := (&TestCaseClient{config: _q.config}).Query()
+// WithVersions tells the query-builder to eager-load the nodes that are connected to
+// the "versions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ProblemQuery) WithVersions(opts ...func(*ProblemVersionQuery)) *ProblemQuery {
+	query := (&ProblemVersionClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withTestCases = query
+	_q.withVersions = query
+	return _q
+}
+
+// WithStatusEntry tells the query-builder to eager-load the nodes that are connected to
+// the "status_entry" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ProblemQuery) WithStatusEntry(opts ...func(*StatusQuery)) *ProblemQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStatusEntry = query
+	return _q
+}
+
+// WithStats tells the query-builder to eager-load the nodes that are connected to
+// the "stats" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ProblemQuery) WithStats(opts ...func(*ProblemStatsQuery)) *ProblemQuery {
+	query := (&ProblemStatsClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStats = query
+	return _q
+}
+
+// WithContestMemberships tells the query-builder to eager-load the nodes that are connected to
+// the "contest_memberships" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ProblemQuery) WithContestMemberships(opts ...func(*ContestProblemQuery)) *ProblemQuery {
+	query := (&ContestProblemClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContestMemberships = query
 	return _q
 }
 
@@ -463,17 +546,6 @@ func (_q *ProblemQuery) WithTags(opts ...func(*TagQuery)) *ProblemQuery {
 		opt(query)
 	}
 	_q.withTags = query
-	return _q
-}
-
-// WithSolvers tells the query-builder to eager-load the nodes that are connected to
-// the "solvers" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ProblemQuery) WithSolvers(opts ...func(*UserSolvedProblemQuery)) *ProblemQuery {
-	query := (&UserSolvedProblemClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withSolvers = query
 	return _q
 }
 
@@ -554,20 +626,18 @@ func (_q *ProblemQuery) prepareQuery(ctx context.Context) error {
 func (_q *ProblemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Problem, error) {
 	var (
 		nodes       = []*Problem{}
-		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
-		loadedTypes = [6]bool{
+		loadedTypes = [8]bool{
 			_q.withAuthor != nil,
 			_q.withDifficulty != nil,
-			_q.withTestCases != nil,
+			_q.withVersions != nil,
+			_q.withStatusEntry != nil,
+			_q.withStats != nil,
+			_q.withContestMemberships != nil,
 			_q.withSubmissions != nil,
 			_q.withTags != nil,
-			_q.withSolvers != nil,
 		}
 	)
-	if withFKs {
-		_spec.Node.Columns = append(_spec.Node.Columns, problem.ForeignKeys...)
-	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*Problem).scanValues(nil, columns)
 	}
@@ -601,12 +671,41 @@ func (_q *ProblemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Prob
 			return nil, err
 		}
 	}
-	if query := _q.withTestCases; query != nil {
-		if err := _q.loadTestCases(ctx, query, nodes,
-			func(n *Problem) { n.Edges.TestCases = []*TestCase{} },
-			func(n *Problem, e *TestCase) {
-				n.Edges.TestCases = append(n.Edges.TestCases, e)
+	if query := _q.withVersions; query != nil {
+		if err := _q.loadVersions(ctx, query, nodes,
+			func(n *Problem) { n.Edges.Versions = []*ProblemVersion{} },
+			func(n *Problem, e *ProblemVersion) {
+				n.Edges.Versions = append(n.Edges.Versions, e)
 				if !e.Edges.loadedTypes[0] {
+					e.Edges.Problem = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withStatusEntry; query != nil {
+		if err := _q.loadStatusEntry(ctx, query, nodes, nil,
+			func(n *Problem, e *Status) { n.Edges.StatusEntry = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withStats; query != nil {
+		if err := _q.loadStats(ctx, query, nodes, nil,
+			func(n *Problem, e *ProblemStats) {
+				n.Edges.Stats = e
+				if !e.Edges.loadedTypes[0] {
+					e.Edges.Problem = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withContestMemberships; query != nil {
+		if err := _q.loadContestMemberships(ctx, query, nodes,
+			func(n *Problem) { n.Edges.ContestMemberships = []*ContestProblem{} },
+			func(n *Problem, e *ContestProblem) {
+				n.Edges.ContestMemberships = append(n.Edges.ContestMemberships, e)
+				if !e.Edges.loadedTypes[1] {
 					e.Edges.Problem = n
 				}
 			}); err != nil {
@@ -632,24 +731,12 @@ func (_q *ProblemQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Prob
 			return nil, err
 		}
 	}
-	if query := _q.withSolvers; query != nil {
-		if err := _q.loadSolvers(ctx, query, nodes,
-			func(n *Problem) { n.Edges.Solvers = []*UserSolvedProblem{} },
-			func(n *Problem, e *UserSolvedProblem) {
-				n.Edges.Solvers = append(n.Edges.Solvers, e)
-				if !e.Edges.loadedTypes[1] {
-					e.Edges.Problem = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
 	return nodes, nil
 }
 
 func (_q *ProblemQuery) loadAuthor(ctx context.Context, query *UserQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *User)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Problem)
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Problem)
 	for i := range nodes {
 		fk := nodes[i].AuthorID
 		if _, ok := nodeids[fk]; !ok {
@@ -677,8 +764,8 @@ func (_q *ProblemQuery) loadAuthor(ctx context.Context, query *UserQuery, nodes 
 	return nil
 }
 func (_q *ProblemQuery) loadDifficulty(ctx context.Context, query *DifficultyQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *Difficulty)) error {
-	ids := make([]int, 0, len(nodes))
-	nodeids := make(map[int][]*Problem)
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*Problem)
 	for i := range nodes {
 		fk := nodes[i].DifficultyID
 		if _, ok := nodeids[fk]; !ok {
@@ -705,9 +792,9 @@ func (_q *ProblemQuery) loadDifficulty(ctx context.Context, query *DifficultyQue
 	}
 	return nil
 }
-func (_q *ProblemQuery) loadTestCases(ctx context.Context, query *TestCaseQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *TestCase)) error {
+func (_q *ProblemQuery) loadVersions(ctx context.Context, query *ProblemVersionQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *ProblemVersion)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Problem)
+	nodeids := make(map[uuid.UUID]*Problem)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -716,10 +803,96 @@ func (_q *ProblemQuery) loadTestCases(ctx context.Context, query *TestCaseQuery,
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(testcase.FieldProblemID)
+		query.ctx.AppendFieldOnce(problemversion.FieldProblemID)
 	}
-	query.Where(predicate.TestCase(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(problem.TestCasesColumn), fks...))
+	query.Where(predicate.ProblemVersion(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(problem.VersionsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ProblemID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "problem_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ProblemQuery) loadStatusEntry(ctx context.Context, query *StatusQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *Status)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*Problem)
+	for i := range nodes {
+		fk := nodes[i].StatusID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(status.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "status_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
+func (_q *ProblemQuery) loadStats(ctx context.Context, query *ProblemStatsQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *ProblemStats)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Problem)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(problemstats.FieldProblemID)
+	}
+	query.Where(predicate.ProblemStats(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(problem.StatsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ProblemID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "problem_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (_q *ProblemQuery) loadContestMemberships(ctx context.Context, query *ContestProblemQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *ContestProblem)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*Problem)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(contestproblem.FieldProblemID)
+	}
+	query.Where(predicate.ContestProblem(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(problem.ContestMembershipsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -737,7 +910,7 @@ func (_q *ProblemQuery) loadTestCases(ctx context.Context, query *TestCaseQuery,
 }
 func (_q *ProblemQuery) loadSubmissions(ctx context.Context, query *SubmissionQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *Submission)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Problem)
+	nodeids := make(map[uuid.UUID]*Problem)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -767,8 +940,8 @@ func (_q *ProblemQuery) loadSubmissions(ctx context.Context, query *SubmissionQu
 }
 func (_q *ProblemQuery) loadTags(ctx context.Context, query *TagQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *Tag)) error {
 	edgeIDs := make([]driver.Value, len(nodes))
-	byID := make(map[int]*Problem)
-	nids := make(map[int]map[*Problem]struct{})
+	byID := make(map[uuid.UUID]*Problem)
+	nids := make(map[uuid.UUID]map[*Problem]struct{})
 	for i, node := range nodes {
 		edgeIDs[i] = node.ID
 		byID[node.ID] = node
@@ -797,11 +970,11 @@ func (_q *ProblemQuery) loadTags(ctx context.Context, query *TagQuery, nodes []*
 				if err != nil {
 					return nil, err
 				}
-				return append([]any{new(sql.NullInt64)}, values...), nil
+				return append([]any{new(uuid.UUID)}, values...), nil
 			}
 			spec.Assign = func(columns []string, values []any) error {
-				outValue := int(values[0].(*sql.NullInt64).Int64)
-				inValue := int(values[1].(*sql.NullInt64).Int64)
+				outValue := *values[0].(*uuid.UUID)
+				inValue := *values[1].(*uuid.UUID)
 				if nids[inValue] == nil {
 					nids[inValue] = map[*Problem]struct{}{byID[outValue]: {}}
 					return assign(columns[1:], values[1:])
@@ -826,36 +999,6 @@ func (_q *ProblemQuery) loadTags(ctx context.Context, query *TagQuery, nodes []*
 	}
 	return nil
 }
-func (_q *ProblemQuery) loadSolvers(ctx context.Context, query *UserSolvedProblemQuery, nodes []*Problem, init func(*Problem), assign func(*Problem, *UserSolvedProblem)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*Problem)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(usersolvedproblem.FieldProblemID)
-	}
-	query.Where(predicate.UserSolvedProblem(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(problem.SolversColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ProblemID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "problem_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
 
 func (_q *ProblemQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -870,7 +1013,7 @@ func (_q *ProblemQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *ProblemQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(problem.Table, problem.Columns, sqlgraph.NewFieldSpec(problem.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(problem.Table, problem.Columns, sqlgraph.NewFieldSpec(problem.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -890,6 +1033,9 @@ func (_q *ProblemQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withDifficulty != nil {
 			_spec.Node.AddColumnOnce(problem.FieldDifficultyID)
+		}
+		if _q.withStatusEntry != nil {
+			_spec.Node.AddColumnOnce(problem.FieldStatusID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

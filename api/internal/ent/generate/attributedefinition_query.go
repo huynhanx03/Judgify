@@ -13,8 +13,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userattributevalue"
 )
 
@@ -25,6 +27,7 @@ type AttributeDefinitionQuery struct {
 	order      []attributedefinition.OrderOption
 	inters     []Interceptor
 	predicates []predicate.AttributeDefinition
+	withStatus *StatusQuery
 	withValues *UserAttributeValueQuery
 	modifiers  []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
@@ -61,6 +64,28 @@ func (_q *AttributeDefinitionQuery) Unique(unique bool) *AttributeDefinitionQuer
 func (_q *AttributeDefinitionQuery) Order(o ...attributedefinition.OrderOption) *AttributeDefinitionQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryStatus chains the current query on the "status" edge.
+func (_q *AttributeDefinitionQuery) QueryStatus() *StatusQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(attributedefinition.Table, attributedefinition.FieldID, selector),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, attributedefinition.StatusTable, attributedefinition.StatusColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // QueryValues chains the current query on the "values" edge.
@@ -109,8 +134,8 @@ func (_q *AttributeDefinitionQuery) FirstX(ctx context.Context) *AttributeDefini
 
 // FirstID returns the first AttributeDefinition ID from the query.
 // Returns a *NotFoundError when no AttributeDefinition ID was found.
-func (_q *AttributeDefinitionQuery) FirstID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *AttributeDefinitionQuery) FirstID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
@@ -122,7 +147,7 @@ func (_q *AttributeDefinitionQuery) FirstID(ctx context.Context) (id int, err er
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *AttributeDefinitionQuery) FirstIDX(ctx context.Context) int {
+func (_q *AttributeDefinitionQuery) FirstIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -160,8 +185,8 @@ func (_q *AttributeDefinitionQuery) OnlyX(ctx context.Context) *AttributeDefinit
 // OnlyID is like Only, but returns the only AttributeDefinition ID in the query.
 // Returns a *NotSingularError when more than one AttributeDefinition ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *AttributeDefinitionQuery) OnlyID(ctx context.Context) (id int, err error) {
-	var ids []int
+func (_q *AttributeDefinitionQuery) OnlyID(ctx context.Context) (id uuid.UUID, err error) {
+	var ids []uuid.UUID
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
 	}
@@ -177,7 +202,7 @@ func (_q *AttributeDefinitionQuery) OnlyID(ctx context.Context) (id int, err err
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *AttributeDefinitionQuery) OnlyIDX(ctx context.Context) int {
+func (_q *AttributeDefinitionQuery) OnlyIDX(ctx context.Context) uuid.UUID {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -205,7 +230,7 @@ func (_q *AttributeDefinitionQuery) AllX(ctx context.Context) []*AttributeDefini
 }
 
 // IDs executes the query and returns a list of AttributeDefinition IDs.
-func (_q *AttributeDefinitionQuery) IDs(ctx context.Context) (ids []int, err error) {
+func (_q *AttributeDefinitionQuery) IDs(ctx context.Context) (ids []uuid.UUID, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
@@ -217,7 +242,7 @@ func (_q *AttributeDefinitionQuery) IDs(ctx context.Context) (ids []int, err err
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *AttributeDefinitionQuery) IDsX(ctx context.Context) []int {
+func (_q *AttributeDefinitionQuery) IDsX(ctx context.Context) []uuid.UUID {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -277,12 +302,24 @@ func (_q *AttributeDefinitionQuery) Clone() *AttributeDefinitionQuery {
 		order:      append([]attributedefinition.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.AttributeDefinition{}, _q.predicates...),
+		withStatus: _q.withStatus.Clone(),
 		withValues: _q.withValues.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
+}
+
+// WithStatus tells the query-builder to eager-load the nodes that are connected to
+// the "status" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *AttributeDefinitionQuery) WithStatus(opts ...func(*StatusQuery)) *AttributeDefinitionQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStatus = query
+	return _q
 }
 
 // WithValues tells the query-builder to eager-load the nodes that are connected to
@@ -374,7 +411,8 @@ func (_q *AttributeDefinitionQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	var (
 		nodes       = []*AttributeDefinition{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
+			_q.withStatus != nil,
 			_q.withValues != nil,
 		}
 	)
@@ -399,6 +437,12 @@ func (_q *AttributeDefinitionQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withStatus; query != nil {
+		if err := _q.loadStatus(ctx, query, nodes, nil,
+			func(n *AttributeDefinition, e *Status) { n.Edges.Status = e }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withValues; query != nil {
 		if err := _q.loadValues(ctx, query, nodes,
 			func(n *AttributeDefinition) { n.Edges.Values = []*UserAttributeValue{} },
@@ -414,9 +458,38 @@ func (_q *AttributeDefinitionQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	return nodes, nil
 }
 
+func (_q *AttributeDefinitionQuery) loadStatus(ctx context.Context, query *StatusQuery, nodes []*AttributeDefinition, init func(*AttributeDefinition), assign func(*AttributeDefinition, *Status)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*AttributeDefinition)
+	for i := range nodes {
+		fk := nodes[i].StatusID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(status.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "status_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *AttributeDefinitionQuery) loadValues(ctx context.Context, query *UserAttributeValueQuery, nodes []*AttributeDefinition, init func(*AttributeDefinition), assign func(*AttributeDefinition, *UserAttributeValue)) error {
 	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[int]*AttributeDefinition)
+	nodeids := make(map[uuid.UUID]*AttributeDefinition)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
@@ -458,7 +531,7 @@ func (_q *AttributeDefinitionQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *AttributeDefinitionQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(attributedefinition.Table, attributedefinition.Columns, sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeInt))
+	_spec := sqlgraph.NewQuerySpec(attributedefinition.Table, attributedefinition.Columns, sqlgraph.NewFieldSpec(attributedefinition.FieldID, field.TypeUUID))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -472,6 +545,9 @@ func (_q *AttributeDefinitionQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != attributedefinition.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withStatus != nil {
+			_spec.Node.AddColumnOnce(attributedefinition.FieldStatusID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
