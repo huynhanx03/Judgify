@@ -198,6 +198,26 @@ func (_u *OutboxEventUpdate) ClearDeadAt() *OutboxEventUpdate {
 	return _u
 }
 
+// SetCancelledAt sets the "cancelled_at" field.
+func (_u *OutboxEventUpdate) SetCancelledAt(v time.Time) *OutboxEventUpdate {
+	_u.mutation.SetCancelledAt(v)
+	return _u
+}
+
+// SetNillableCancelledAt sets the "cancelled_at" field if the given value is not nil.
+func (_u *OutboxEventUpdate) SetNillableCancelledAt(v *time.Time) *OutboxEventUpdate {
+	if v != nil {
+		_u.SetCancelledAt(*v)
+	}
+	return _u
+}
+
+// ClearCancelledAt clears the value of the "cancelled_at" field.
+func (_u *OutboxEventUpdate) ClearCancelledAt() *OutboxEventUpdate {
+	_u.mutation.ClearCancelledAt()
+	return _u
+}
+
 // SetPublishReference sets the "publish_reference" field.
 func (_u *OutboxEventUpdate) SetPublishReference(v string) *OutboxEventUpdate {
 	_u.mutation.SetPublishReference(v)
@@ -338,6 +358,15 @@ func (_u *OutboxEventUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	if _u.mutation.CausationIDCleared() {
 		_spec.ClearField(outboxevent.FieldCausationID, field.TypeUUID)
 	}
+	if _u.mutation.PayloadCleared() {
+		_spec.ClearField(outboxevent.FieldPayload, field.TypeJSON)
+	}
+	if _u.mutation.PayloadExpiresAtCleared() {
+		_spec.ClearField(outboxevent.FieldPayloadExpiresAt, field.TypeTime)
+	}
+	if _u.mutation.PayloadErasedAtCleared() {
+		_spec.ClearField(outboxevent.FieldPayloadErasedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(outboxevent.FieldState, field.TypeEnum, value)
 	}
@@ -385,6 +414,12 @@ func (_u *OutboxEventUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if _u.mutation.DeadAtCleared() {
 		_spec.ClearField(outboxevent.FieldDeadAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.CancelledAt(); ok {
+		_spec.SetField(outboxevent.FieldCancelledAt, field.TypeTime, value)
+	}
+	if _u.mutation.CancelledAtCleared() {
+		_spec.ClearField(outboxevent.FieldCancelledAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.PublishReference(); ok {
 		_spec.SetField(outboxevent.FieldPublishReference, field.TypeString, value)
@@ -592,6 +627,26 @@ func (_u *OutboxEventUpdateOne) ClearDeadAt() *OutboxEventUpdateOne {
 	return _u
 }
 
+// SetCancelledAt sets the "cancelled_at" field.
+func (_u *OutboxEventUpdateOne) SetCancelledAt(v time.Time) *OutboxEventUpdateOne {
+	_u.mutation.SetCancelledAt(v)
+	return _u
+}
+
+// SetNillableCancelledAt sets the "cancelled_at" field if the given value is not nil.
+func (_u *OutboxEventUpdateOne) SetNillableCancelledAt(v *time.Time) *OutboxEventUpdateOne {
+	if v != nil {
+		_u.SetCancelledAt(*v)
+	}
+	return _u
+}
+
+// ClearCancelledAt clears the value of the "cancelled_at" field.
+func (_u *OutboxEventUpdateOne) ClearCancelledAt() *OutboxEventUpdateOne {
+	_u.mutation.ClearCancelledAt()
+	return _u
+}
+
 // SetPublishReference sets the "publish_reference" field.
 func (_u *OutboxEventUpdateOne) SetPublishReference(v string) *OutboxEventUpdateOne {
 	_u.mutation.SetPublishReference(v)
@@ -762,6 +817,15 @@ func (_u *OutboxEventUpdateOne) sqlSave(ctx context.Context) (_node *OutboxEvent
 	if _u.mutation.CausationIDCleared() {
 		_spec.ClearField(outboxevent.FieldCausationID, field.TypeUUID)
 	}
+	if _u.mutation.PayloadCleared() {
+		_spec.ClearField(outboxevent.FieldPayload, field.TypeJSON)
+	}
+	if _u.mutation.PayloadExpiresAtCleared() {
+		_spec.ClearField(outboxevent.FieldPayloadExpiresAt, field.TypeTime)
+	}
+	if _u.mutation.PayloadErasedAtCleared() {
+		_spec.ClearField(outboxevent.FieldPayloadErasedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.State(); ok {
 		_spec.SetField(outboxevent.FieldState, field.TypeEnum, value)
 	}
@@ -809,6 +873,12 @@ func (_u *OutboxEventUpdateOne) sqlSave(ctx context.Context) (_node *OutboxEvent
 	}
 	if _u.mutation.DeadAtCleared() {
 		_spec.ClearField(outboxevent.FieldDeadAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.CancelledAt(); ok {
+		_spec.SetField(outboxevent.FieldCancelledAt, field.TypeTime, value)
+	}
+	if _u.mutation.CancelledAtCleared() {
+		_spec.ClearField(outboxevent.FieldCancelledAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.PublishReference(); ok {
 		_spec.SetField(outboxevent.FieldPublishReference, field.TypeString, value)

@@ -80,7 +80,8 @@ func IsSubmissionStatus(status string) bool {
 	switch status {
 	case "pending", "judging", "accepted", "wrong_answer", "compile_error",
 		"runtime_error", "time_limit_exceeded", "memory_limit_exceeded",
-		"process_limit_exceeded", "output_limit_exceeded", "internal_error":
+		"process_limit_exceeded", "output_limit_exceeded", "internal_error",
+		"cancelled":
 		return true
 	default:
 		return false

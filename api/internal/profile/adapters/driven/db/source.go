@@ -118,10 +118,6 @@ func loadRewardProfile(
 		return profile.RewardProfile{}, corrupt("invalid reward profile")
 	}
 	result := profile.RewardProfile{
-		ID:          stored.ID,
-		Revision:    stored.Revision,
-		Checksum:    hex.EncodeToString(stored.AssignmentChecksum[:]),
-		Source:      stored.Source,
 		EffectiveAt: stored.EffectiveAt,
 		Traits:      make([]profile.Trait, len(stored.Traits)),
 	}

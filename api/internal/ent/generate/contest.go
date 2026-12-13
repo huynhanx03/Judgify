@@ -11,6 +11,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -23,6 +24,8 @@ type Contest struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
@@ -37,10 +40,8 @@ type Contest struct {
 	StartTime time.Time `json:"start_time,omitempty"`
 	// EndTime holds the value of the "end_time" field.
 	EndTime time.Time `json:"end_time,omitempty"`
-	// Status holds the value of the "status" field.
-	Status contest.Status `json:"status,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
+	// StatusID holds the value of the "status_id" field.
+	StatusID int `json:"status_id,omitempty"`
 	// AuthorID holds the value of the "author_id" field.
 	AuthorID uuid.UUID `json:"author_id,omitempty"`
 	// RegistrationMode holds the value of the "registration_mode" field.
@@ -59,8 +60,6 @@ type Contest struct {
 	ScoringPolicyVersion int64 `json:"scoring_policy_version,omitempty"`
 	// StandingsProjectionVersion holds the value of the "standings_projection_version" field.
 	StandingsProjectionVersion int64 `json:"standings_projection_version,omitempty"`
-	// FreezeStandingsAt holds the value of the "freeze_standings_at" field.
-	FreezeStandingsAt *time.Time `json:"freeze_standings_at,omitempty"`
 	// Rated holds the value of the "rated" field.
 	Rated bool `json:"rated,omitempty"`
 	// RatingAlgorithmVersion holds the value of the "rating_algorithm_version" field.
@@ -83,14 +82,12 @@ type Contest struct {
 
 // ContestEdges holds the relations/edges for other nodes in the graph.
 type ContestEdges struct {
+	// StatusEntry holds the value of the status_entry edge.
+	StatusEntry *Status `json:"status_entry,omitempty"`
 	// Author holds the value of the author edge.
 	Author *User `json:"author,omitempty"`
-	// DraftProblems holds the value of the draft_problems edge.
-	DraftProblems []*ContestDraftProblem `json:"draft_problems,omitempty"`
 	// ContestProblems holds the value of the contest_problems edge.
 	ContestProblems []*ContestProblem `json:"contest_problems,omitempty"`
-	// Transitions holds the value of the transitions edge.
-	Transitions []*ContestTransition `json:"transitions,omitempty"`
 	// Registrations holds the value of the registrations edge.
 	Registrations []*ContestRegistration `json:"registrations,omitempty"`
 	// Standings holds the value of the standings edge.
@@ -107,15 +104,26 @@ type ContestEdges struct {
 	Announcements []*ContestAnnouncement `json:"announcements,omitempty"`
 	// Clarifications holds the value of the clarifications edge.
 	Clarifications []*ContestClarification `json:"clarifications,omitempty"`
+	// ContentRevisions holds the value of the content_revisions edge.
+	ContentRevisions []*ContestContentRevision `json:"content_revisions,omitempty"`
 	// ContentCommands holds the value of the content_commands edge.
 	ContentCommands []*ContestContentCommand `json:"content_commands,omitempty"`
-	// ScoringAttempts holds the value of the scoring_attempts edge.
-	ScoringAttempts []*ContestScoringAttempt `json:"scoring_attempts,omitempty"`
 	// ProblemResults holds the value of the problem_results edge.
 	ProblemResults []*ContestProblemResult `json:"problem_results,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [15]bool
+	loadedTypes [14]bool
+}
+
+// StatusEntryOrErr returns the StatusEntry value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ContestEdges) StatusEntryOrErr() (*Status, error) {
+	if e.StatusEntry != nil {
+		return e.StatusEntry, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: status.Label}
+	}
+	return nil, &NotLoadedError{edge: "status_entry"}
 }
 
 // AuthorOrErr returns the Author value or an error if the edge
@@ -123,19 +131,10 @@ type ContestEdges struct {
 func (e ContestEdges) AuthorOrErr() (*User, error) {
 	if e.Author != nil {
 		return e.Author, nil
-	} else if e.loadedTypes[0] {
+	} else if e.loadedTypes[1] {
 		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "author"}
-}
-
-// DraftProblemsOrErr returns the DraftProblems value or an error if the edge
-// was not loaded in eager-loading.
-func (e ContestEdges) DraftProblemsOrErr() ([]*ContestDraftProblem, error) {
-	if e.loadedTypes[1] {
-		return e.DraftProblems, nil
-	}
-	return nil, &NotLoadedError{edge: "draft_problems"}
 }
 
 // ContestProblemsOrErr returns the ContestProblems value or an error if the edge
@@ -147,19 +146,10 @@ func (e ContestEdges) ContestProblemsOrErr() ([]*ContestProblem, error) {
 	return nil, &NotLoadedError{edge: "contest_problems"}
 }
 
-// TransitionsOrErr returns the Transitions value or an error if the edge
-// was not loaded in eager-loading.
-func (e ContestEdges) TransitionsOrErr() ([]*ContestTransition, error) {
-	if e.loadedTypes[3] {
-		return e.Transitions, nil
-	}
-	return nil, &NotLoadedError{edge: "transitions"}
-}
-
 // RegistrationsOrErr returns the Registrations value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestEdges) RegistrationsOrErr() ([]*ContestRegistration, error) {
-	if e.loadedTypes[4] {
+	if e.loadedTypes[3] {
 		return e.Registrations, nil
 	}
 	return nil, &NotLoadedError{edge: "registrations"}
@@ -168,7 +158,7 @@ func (e ContestEdges) RegistrationsOrErr() ([]*ContestRegistration, error) {
 // StandingsOrErr returns the Standings value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestEdges) StandingsOrErr() ([]*ContestStanding, error) {
-	if e.loadedTypes[5] {
+	if e.loadedTypes[4] {
 		return e.Standings, nil
 	}
 	return nil, &NotLoadedError{edge: "standings"}
@@ -177,7 +167,7 @@ func (e ContestEdges) StandingsOrErr() ([]*ContestStanding, error) {
 // SubmissionsOrErr returns the Submissions value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestEdges) SubmissionsOrErr() ([]*Submission, error) {
-	if e.loadedTypes[6] {
+	if e.loadedTypes[5] {
 		return e.Submissions, nil
 	}
 	return nil, &NotLoadedError{edge: "submissions"}
@@ -186,7 +176,7 @@ func (e ContestEdges) SubmissionsOrErr() ([]*Submission, error) {
 // RatingHistoriesOrErr returns the RatingHistories value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestEdges) RatingHistoriesOrErr() ([]*RatingHistory, error) {
-	if e.loadedTypes[7] {
+	if e.loadedTypes[6] {
 		return e.RatingHistories, nil
 	}
 	return nil, &NotLoadedError{edge: "rating_histories"}
@@ -195,7 +185,7 @@ func (e ContestEdges) RatingHistoriesOrErr() ([]*RatingHistory, error) {
 // RatingSequenceSlotsOrErr returns the RatingSequenceSlots value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestEdges) RatingSequenceSlotsOrErr() ([]*RatingSequenceSlot, error) {
-	if e.loadedTypes[8] {
+	if e.loadedTypes[7] {
 		return e.RatingSequenceSlots, nil
 	}
 	return nil, &NotLoadedError{edge: "rating_sequence_slots"}
@@ -204,7 +194,7 @@ func (e ContestEdges) RatingSequenceSlotsOrErr() ([]*RatingSequenceSlot, error) 
 // RatingRunsOrErr returns the RatingRuns value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestEdges) RatingRunsOrErr() ([]*ContestRatingRun, error) {
-	if e.loadedTypes[9] {
+	if e.loadedTypes[8] {
 		return e.RatingRuns, nil
 	}
 	return nil, &NotLoadedError{edge: "rating_runs"}
@@ -213,7 +203,7 @@ func (e ContestEdges) RatingRunsOrErr() ([]*ContestRatingRun, error) {
 // AnnouncementsOrErr returns the Announcements value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestEdges) AnnouncementsOrErr() ([]*ContestAnnouncement, error) {
-	if e.loadedTypes[10] {
+	if e.loadedTypes[9] {
 		return e.Announcements, nil
 	}
 	return nil, &NotLoadedError{edge: "announcements"}
@@ -222,10 +212,19 @@ func (e ContestEdges) AnnouncementsOrErr() ([]*ContestAnnouncement, error) {
 // ClarificationsOrErr returns the Clarifications value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestEdges) ClarificationsOrErr() ([]*ContestClarification, error) {
-	if e.loadedTypes[11] {
+	if e.loadedTypes[10] {
 		return e.Clarifications, nil
 	}
 	return nil, &NotLoadedError{edge: "clarifications"}
+}
+
+// ContentRevisionsOrErr returns the ContentRevisions value or an error if the edge
+// was not loaded in eager-loading.
+func (e ContestEdges) ContentRevisionsOrErr() ([]*ContestContentRevision, error) {
+	if e.loadedTypes[11] {
+		return e.ContentRevisions, nil
+	}
+	return nil, &NotLoadedError{edge: "content_revisions"}
 }
 
 // ContentCommandsOrErr returns the ContentCommands value or an error if the edge
@@ -237,19 +236,10 @@ func (e ContestEdges) ContentCommandsOrErr() ([]*ContestContentCommand, error) {
 	return nil, &NotLoadedError{edge: "content_commands"}
 }
 
-// ScoringAttemptsOrErr returns the ScoringAttempts value or an error if the edge
-// was not loaded in eager-loading.
-func (e ContestEdges) ScoringAttemptsOrErr() ([]*ContestScoringAttempt, error) {
-	if e.loadedTypes[13] {
-		return e.ScoringAttempts, nil
-	}
-	return nil, &NotLoadedError{edge: "scoring_attempts"}
-}
-
 // ProblemResultsOrErr returns the ProblemResults value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestEdges) ProblemResultsOrErr() ([]*ContestProblemResult, error) {
-	if e.loadedTypes[14] {
+	if e.loadedTypes[13] {
 		return e.ProblemResults, nil
 	}
 	return nil, &NotLoadedError{edge: "problem_results"}
@@ -262,11 +252,11 @@ func (*Contest) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case contest.FieldRated:
 			values[i] = new(sql.NullBool)
-		case contest.FieldVersion, contest.FieldMaxParticipants, contest.FieldNextSubmissionSequence, contest.FieldScoringPolicyVersion, contest.FieldStandingsProjectionVersion:
+		case contest.FieldVersion, contest.FieldStatusID, contest.FieldMaxParticipants, contest.FieldNextSubmissionSequence, contest.FieldScoringPolicyVersion, contest.FieldStandingsProjectionVersion:
 			values[i] = new(sql.NullInt64)
-		case contest.FieldDeletedBy, contest.FieldTitle, contest.FieldDescription, contest.FieldStatus, contest.FieldRegistrationMode, contest.FieldScoringPolicy, contest.FieldRatingAlgorithmVersion:
+		case contest.FieldDeletedBy, contest.FieldTitle, contest.FieldDescription, contest.FieldRegistrationMode, contest.FieldScoringPolicy, contest.FieldRatingAlgorithmVersion:
 			values[i] = new(sql.NullString)
-		case contest.FieldCreatedAt, contest.FieldUpdatedAt, contest.FieldDeletedAt, contest.FieldStartTime, contest.FieldEndTime, contest.FieldRegistrationOpensAt, contest.FieldRegistrationClosesAt, contest.FieldFreezeStandingsAt, contest.FieldPublishedAt, contest.FieldStartedAt, contest.FieldEndedAt, contest.FieldCancelledAt, contest.FieldRatingCompletedAt:
+		case contest.FieldCreatedAt, contest.FieldUpdatedAt, contest.FieldDeletedAt, contest.FieldStartTime, contest.FieldEndTime, contest.FieldRegistrationOpensAt, contest.FieldRegistrationClosesAt, contest.FieldPublishedAt, contest.FieldStartedAt, contest.FieldEndedAt, contest.FieldCancelledAt, contest.FieldRatingCompletedAt:
 			values[i] = new(sql.NullTime)
 		case contest.FieldID, contest.FieldTenantID, contest.FieldAuthorID:
 			values[i] = new(uuid.UUID)
@@ -302,6 +292,12 @@ func (_m *Contest) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case contest.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
 			}
 		case contest.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -347,17 +343,11 @@ func (_m *Contest) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.EndTime = value.Time
 			}
-		case contest.FieldStatus:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field status", values[i])
-			} else if value.Valid {
-				_m.Status = contest.Status(value.String)
-			}
-		case contest.FieldVersion:
+		case contest.FieldStatusID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
+				return fmt.Errorf("unexpected type %T for field status_id", values[i])
 			} else if value.Valid {
-				_m.Version = value.Int64
+				_m.StatusID = int(value.Int64)
 			}
 		case contest.FieldAuthorID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -415,13 +405,6 @@ func (_m *Contest) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field standings_projection_version", values[i])
 			} else if value.Valid {
 				_m.StandingsProjectionVersion = value.Int64
-			}
-		case contest.FieldFreezeStandingsAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field freeze_standings_at", values[i])
-			} else if value.Valid {
-				_m.FreezeStandingsAt = new(time.Time)
-				*_m.FreezeStandingsAt = value.Time
 			}
 		case contest.FieldRated:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -483,24 +466,19 @@ func (_m *Contest) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
+// QueryStatusEntry queries the "status_entry" edge of the Contest entity.
+func (_m *Contest) QueryStatusEntry() *StatusQuery {
+	return NewContestClient(_m.config).QueryStatusEntry(_m)
+}
+
 // QueryAuthor queries the "author" edge of the Contest entity.
 func (_m *Contest) QueryAuthor() *UserQuery {
 	return NewContestClient(_m.config).QueryAuthor(_m)
 }
 
-// QueryDraftProblems queries the "draft_problems" edge of the Contest entity.
-func (_m *Contest) QueryDraftProblems() *ContestDraftProblemQuery {
-	return NewContestClient(_m.config).QueryDraftProblems(_m)
-}
-
 // QueryContestProblems queries the "contest_problems" edge of the Contest entity.
 func (_m *Contest) QueryContestProblems() *ContestProblemQuery {
 	return NewContestClient(_m.config).QueryContestProblems(_m)
-}
-
-// QueryTransitions queries the "transitions" edge of the Contest entity.
-func (_m *Contest) QueryTransitions() *ContestTransitionQuery {
-	return NewContestClient(_m.config).QueryTransitions(_m)
 }
 
 // QueryRegistrations queries the "registrations" edge of the Contest entity.
@@ -543,14 +521,14 @@ func (_m *Contest) QueryClarifications() *ContestClarificationQuery {
 	return NewContestClient(_m.config).QueryClarifications(_m)
 }
 
+// QueryContentRevisions queries the "content_revisions" edge of the Contest entity.
+func (_m *Contest) QueryContentRevisions() *ContestContentRevisionQuery {
+	return NewContestClient(_m.config).QueryContentRevisions(_m)
+}
+
 // QueryContentCommands queries the "content_commands" edge of the Contest entity.
 func (_m *Contest) QueryContentCommands() *ContestContentCommandQuery {
 	return NewContestClient(_m.config).QueryContentCommands(_m)
-}
-
-// QueryScoringAttempts queries the "scoring_attempts" edge of the Contest entity.
-func (_m *Contest) QueryScoringAttempts() *ContestScoringAttemptQuery {
-	return NewContestClient(_m.config).QueryScoringAttempts(_m)
 }
 
 // QueryProblemResults queries the "problem_results" edge of the Contest entity.
@@ -587,6 +565,9 @@ func (_m *Contest) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
@@ -612,11 +593,8 @@ func (_m *Contest) String() string {
 	builder.WriteString("end_time=")
 	builder.WriteString(_m.EndTime.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Status))
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString("status_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StatusID))
 	builder.WriteString(", ")
 	builder.WriteString("author_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AuthorID))
@@ -650,11 +628,6 @@ func (_m *Contest) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("standings_projection_version=")
 	builder.WriteString(fmt.Sprintf("%v", _m.StandingsProjectionVersion))
-	builder.WriteString(", ")
-	if v := _m.FreezeStandingsAt; v != nil {
-		builder.WriteString("freeze_standings_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
 	builder.WriteString(", ")
 	builder.WriteString("rated=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Rated))

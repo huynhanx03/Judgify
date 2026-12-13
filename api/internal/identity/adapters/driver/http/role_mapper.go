@@ -65,7 +65,7 @@ func toRoleResponse(value *dto.RoleResponse) *roleResponse {
 	if value == nil {
 		return nil
 	}
-	return &roleResponse{ID: value.ID.String(), Key: value.Key, Name: value.Name, Description: value.Description, IsSystem: value.IsSystem, IsProtected: value.IsProtected, Status: value.Status, Version: value.Version}
+	return &roleResponse{ID: value.ID.String(), Key: value.Key, Name: value.Name, Description: value.Description, Type: value.Type, IsProtected: value.IsProtected, Status: value.Status, Version: value.Version}
 }
 
 func toRoleResponses(values []*dto.RoleResponse) []*roleResponse {

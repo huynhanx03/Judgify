@@ -4,7 +4,7 @@ export type MatrixRoute = (typeof matrix.routes)[number];
 type FixtureKey =
   | "publicProblemId"
   | "publicContestId"
-  | "publicMaterialSlug"
+  | "publicMaterialId"
   | "publicUsername"
   | "adminProblemId"
   | "adminContestId";
@@ -32,7 +32,7 @@ export const acceptanceEnvironment = Object.freeze({
   fixtures: {
     publicProblemId: optional("JUDGIFY_E2E_PUBLIC_PROBLEM_ID"),
     publicContestId: optional("JUDGIFY_E2E_PUBLIC_CONTEST_ID"),
-    publicMaterialSlug: optional("JUDGIFY_E2E_PUBLIC_MATERIAL_SLUG"),
+    publicMaterialId: optional("JUDGIFY_E2E_PUBLIC_MATERIAL_ID"),
     publicUsername: optional("JUDGIFY_E2E_PUBLIC_USERNAME"),
     adminProblemId: optional("JUDGIFY_E2E_ADMIN_PROBLEM_ID"),
     adminContestId: optional("JUDGIFY_E2E_ADMIN_CONTEST_ID"),
@@ -74,7 +74,7 @@ export function requireAcceptanceEnvironment(): void {
     ["JUDGIFY_E2E_ADMIN_PASSWORD", acceptanceEnvironment.admin.password],
     ["JUDGIFY_E2E_PUBLIC_PROBLEM_ID", acceptanceEnvironment.fixtures.publicProblemId],
     ["JUDGIFY_E2E_PUBLIC_CONTEST_ID", acceptanceEnvironment.fixtures.publicContestId],
-    ["JUDGIFY_E2E_PUBLIC_MATERIAL_SLUG", acceptanceEnvironment.fixtures.publicMaterialSlug],
+    ["JUDGIFY_E2E_PUBLIC_MATERIAL_ID", acceptanceEnvironment.fixtures.publicMaterialId],
     ["JUDGIFY_E2E_PUBLIC_USERNAME", acceptanceEnvironment.fixtures.publicUsername],
     ["JUDGIFY_E2E_ADMIN_PROBLEM_ID", acceptanceEnvironment.fixtures.adminProblemId],
     ["JUDGIFY_E2E_ADMIN_CONTEST_ID", acceptanceEnvironment.fixtures.adminContestId],

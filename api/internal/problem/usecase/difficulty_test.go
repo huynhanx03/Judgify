@@ -91,10 +91,10 @@ func TestUpdateDifficulty_Success(t *testing.T) {
 	svc, repo := newDiffTestEnv(t)
 	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Difficulty{ID: testutil.ID(1), Name: "Easy"}, nil)
 	repo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(nil)
-	newName := "Medium"
-	resp, err := svc.Update(context.Background(), testutil.ID(1), &problemDTO.UpdateDifficultyCommand{Name: &newName})
+	newLevel := 2
+	resp, err := svc.Update(context.Background(), testutil.ID(1), &problemDTO.UpdateDifficultyCommand{Level: &newLevel})
 	assert.NoError(t, err)
-	assert.Equal(t, "Medium", resp.Name)
+	assert.Equal(t, 2, resp.Level)
 }
 
 func TestUpdateDifficulty_NotFound(t *testing.T) {

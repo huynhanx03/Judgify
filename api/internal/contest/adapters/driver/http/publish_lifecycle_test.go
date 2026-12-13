@@ -12,8 +12,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
+	"github.com/huynhanx03/judgify/internal/platform/correlation"
 
 	entity "github.com/huynhanx03/judgify/internal/contest/domain"
 	"github.com/huynhanx03/judgify/internal/ports"

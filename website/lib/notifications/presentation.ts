@@ -187,11 +187,9 @@ export interface NotificationCopy {
 
 /** Resolves only product-owned catalog keys; unknown keys never render raw. */
 export function notificationCopy(notification: Notification): NotificationCopy {
-  if (notification.content_kind === "campaign") {
+  if (notification.kind === 1) {
     return {
-      title:
-        notification.campaign_title ??
-        TEXT.NOTIFICATION.MESSAGE.CAMPAIGN_TITLE,
+      title: notification.title ?? TEXT.NOTIFICATION.MESSAGE.CAMPAIGN_TITLE,
       body: TEXT.NOTIFICATION.MESSAGE.CAMPAIGN_BODY,
     };
   }

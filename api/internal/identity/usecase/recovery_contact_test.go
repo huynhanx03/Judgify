@@ -167,15 +167,9 @@ func TestRecoveryContactRegistrationPersistsOnlyProtectedMaterialAndEncryptedDel
 	delivery := scheduler.intents[0]
 	scheduler.mu.Unlock()
 	require.Equal(t, ports.SecurityEmailKindRecoveryContactVerification, delivery.Kind)
-	require.Equal(t, issue.TokenID, delivery.VerificationTokenID)
-	require.Equal(t, uuid.Nil, delivery.PasswordResetTokenID)
-	require.NotContains(t, string(delivery.PayloadCiphertext), recipient)
-	message, err := codec.OpenRecoveryContactVerification(SecurityEmailPayloadMetadata{
-		DeliveryID: delivery.ID, CredentialID: delivery.VerificationTokenID, Kind: delivery.Kind,
-		ProviderIdempotencyKey: delivery.ProviderIdempotencyKey,
-		ExpiresAt:              delivery.PayloadExpiresAt,
-	}, delivery.KeyID, delivery.PayloadCiphertext, now)
-	require.NoError(t, err)
+	require.Equal(t, issue.TokenID, delivery.ChallengeID)
+	require.NotEmpty(t, delivery.Payload)
+	message := decodeRecoveryContactIntent(t, codec, delivery, now)
 	require.Equal(t, recipient, message.Recipient)
 	require.True(t, bytes.HasPrefix([]byte(message.Token), []byte(recoveryVerificationTokenPrefix)))
 	require.NotEqual(t, message.Token, string(issue.Token.Hash))
@@ -212,19 +206,12 @@ func TestRecoveryContactVerificationConsumesTheIssuedTokenOnce(t *testing.T) {
 	require.NoError(t, manager.DoInTx(context.Background(), func(ctx context.Context) error {
 		return service.PersistRegistration(ctx, prepared)
 	}))
-	// Read the credential from the encrypted capture, never from repository state.
+	// Read the credential from the scheduled outbox payload, never from repository state.
 	scheduler := service.scheduler.(*passwordResetScheduleCapture)
 	scheduler.mu.Lock()
 	delivery := scheduler.intents[0]
 	scheduler.mu.Unlock()
-	message, err := service.payloadCodec.OpenRecoveryContactVerification(
-		SecurityEmailPayloadMetadata{
-			DeliveryID: delivery.ID, CredentialID: delivery.VerificationTokenID, Kind: delivery.Kind,
-			ProviderIdempotencyKey: delivery.ProviderIdempotencyKey,
-			ExpiresAt:              delivery.PayloadExpiresAt,
-		}, delivery.KeyID, delivery.PayloadCiphertext, now,
-	)
-	require.NoError(t, err)
+	message := decodeRecoveryContactIntent(t, service.payloadCodec, delivery, now)
 	token = message.Token
 
 	result, err := service.Verify(context.Background(), token)
@@ -258,14 +245,7 @@ func TestRecoveryContactVerificationFailsClosedWhenSecurityJournalFails(t *testi
 	scheduler.mu.Lock()
 	delivery := scheduler.intents[0]
 	scheduler.mu.Unlock()
-	message, err := service.payloadCodec.OpenRecoveryContactVerification(
-		SecurityEmailPayloadMetadata{
-			DeliveryID: delivery.ID, CredentialID: delivery.VerificationTokenID, Kind: delivery.Kind,
-			ProviderIdempotencyKey: delivery.ProviderIdempotencyKey,
-			ExpiresAt:              delivery.PayloadExpiresAt,
-		}, delivery.KeyID, delivery.PayloadCiphertext, now,
-	)
-	require.NoError(t, err)
+	message := decodeRecoveryContactIntent(t, service.payloadCodec, delivery, now)
 	journalErr := errors.New("security journal unavailable")
 	service.journal.(*securityMutationJournalCapture).err = journalErr
 

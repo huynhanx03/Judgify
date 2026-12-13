@@ -18,6 +18,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
+	entsqlschema "entgo.io/ent/schema"
 	entfield "entgo.io/ent/schema/field"
 	"github.com/go-openapi/inflect"
 
@@ -140,18 +141,16 @@ func CurrentSchemas() []ent.Interface {
 	return []ent.Interface{
 		entschema.ActivatedJudgeCapability{},
 		entschema.AttributeDefinition{},
-		entschema.AttributeDefinitionRevision{},
 		entschema.AuditLog{},
-		entschema.AuthRefreshReceipt{},
+		entschema.AuthChallenge{},
 		entschema.AuthRefreshToken{},
 		entschema.AuthSession{},
-		entschema.AuthSessionCommandReceipt{},
-		entschema.AuthSessionIssuanceReceipt{},
 		entschema.AuthorizationAction{},
 		entschema.AuthorizationResource{},
 		entschema.AuthorizationState{},
 		entschema.CasbinRule{},
 		entschema.CheckerProfile{},
+		entschema.CommandReceipt{},
 		entschema.ContentRenderArtifact{},
 		entschema.ContentRenderSource{},
 		entschema.Contest{},
@@ -159,61 +158,38 @@ func CurrentSchemas() []ent.Interface {
 		entschema.ContestClarification{},
 		entschema.ContestContentCommand{},
 		entschema.ContestContentRevision{},
-		entschema.ContestDraftProblem{},
 		entschema.ContestProblem{},
 		entschema.ContestProblemResult{},
 		entschema.ContestRatingResult{},
 		entschema.ContestRatingRun{},
 		entschema.ContestRegistration{},
-		entschema.ContestRegistrationTransition{},
-		entschema.ContestScoringAttempt{},
 		entschema.ContestStanding{},
-		entschema.ContestTransition{},
 		entschema.ContestUserRating{},
 		entschema.Credential{},
 		entschema.CultivationCatalogRevision{},
-		entschema.CultivationRankingProjection{},
-		entschema.CultivationRankingPrivacyChange{},
-		entschema.CultivationRankingState{},
 		entschema.Difficulty{},
-		entschema.DifficultyRevision{},
 		entschema.Element{},
-		entschema.ElementRevision{},
 		entschema.FederatedIdentity{},
 		entschema.I18nTranslation{},
-		entschema.JudgeAttempt{},
-		entschema.JudgeJob{},
-		entschema.JudgeSpec{},
-		entschema.JudgeTestResult{},
 		entschema.JudgeWorkerCapability{},
 		entschema.JudgeWorkerInstance{},
 		entschema.Level{},
 		entschema.Material{},
-		entschema.MaterialCategory{},
-		entschema.MaterialRevision{},
-		entschema.MaterialRevisionTag{},
-		entschema.MaterialSlug{},
-		entschema.MaterialViewDaily{},
+		entschema.MaterialStats{},
+		entschema.MaterialVersion{},
 		entschema.Notification{},
 		entschema.NotificationCampaign{},
-		entschema.NotificationCampaignConfirmation{},
-		entschema.NotificationCampaignExplicitUser{},
-		entschema.NotificationCampaignRecipient{},
-		entschema.NotificationCampaignRevision{},
+		entschema.NotificationCampaignInteraction{},
+		entschema.NotificationCampaignStats{},
+		entschema.NotificationCampaignVersion{},
 		entschema.NotificationInboxState{},
 		entschema.NotificationPreference{},
 		entschema.OnboardingTraitOffer{},
-		entschema.OnboardingTraitOfferTalent{},
-		entschema.OAuthCompletionTicket{},
 		entschema.OAuthFlow{},
 		entschema.Operation{},
 		entschema.OperationBatch{},
-		entschema.OperationControlReceipt{},
 		entschema.OutboxEvent{},
-		entschema.PasswordResetToken{},
 		entschema.Problem{},
-		entschema.ProblemRevision{},
-		entschema.ProfileSchemaState{},
 		entschema.ProgressionLedgerEntry{},
 		entschema.Rank{},
 		entschema.Rarity{},
@@ -223,30 +199,17 @@ func CurrentSchemas() []ent.Interface {
 		entschema.RatingRunChainEntry{},
 		entschema.RatingSequenceSlot{},
 		entschema.RatingState{},
-		entschema.RealtimeCursorState{},
 		entschema.RealtimeEvent{},
-		entschema.RecoveryContactCommandReceipt{},
-		entschema.RecoveryContactVerificationToken{},
 		entschema.RewardRuleRevision{},
 		entschema.Role{},
 		entschema.RuntimeProfile{},
-		entschema.SecurityEmailDelivery{},
 		entschema.SolveRewardCursor{},
-		entschema.SolveRewardProcessedTransition{},
+		entschema.SolveRewardInbox{},
 		entschema.Submission{},
-		entschema.Judgement{},
 		entschema.Tag{},
-		entschema.TagRevision{},
-		entschema.TagRevisionElement{},
-		entschema.Tenant{},
-		entschema.TenantInvitation{},
-		entschema.TenantMembership{},
-		entschema.TenantRole{},
-		entschema.TestAsset{},
-		entschema.TestCase{},
-		entschema.TestcaseGroup{},
-		entschema.TestcaseRevision{},
-		entschema.TestsetRevision{},
+		entschema.Organization{},
+		entschema.OrganizationInvitation{},
+		entschema.OrganizationMembership{},
 		entschema.Trait{},
 		entschema.TraitEffectRevision{},
 		entschema.User{},
@@ -255,13 +218,15 @@ func CurrentSchemas() []ent.Interface {
 		entschema.UserElementExp{},
 		entschema.UserRecoveryContact{},
 		entschema.UserProblemSolve{},
-		entschema.UserProblemSolveTransition{},
-		entschema.UserSolvedProblem{},
-		entschema.UserRewardProfileRevision{},
-		entschema.UserRewardProfileTrait{},
 		entschema.UserStats{},
 		entschema.UserTagStats{},
 		entschema.UserTrait{},
+		entschema.ProblemStats{},
+		entschema.ProblemVersion{},
+		entschema.RankingEntry{},
+		entschema.Status{},
+		entschema.SubmissionRun{},
+		entschema.SubmissionTestResult{},
 	}
 }
 
@@ -278,13 +243,16 @@ var (
 	qualifiedName = sqlIdentifier + `(?:\s*\.\s*` + sqlIdentifier + `)?`
 
 	createTablePattern    = regexp.MustCompile(`(?is)^\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(` + qualifiedName + `)\s*`)
+	createViewPattern     = regexp.MustCompile(`(?is)^\s*CREATE\s+(?:OR\s+REPLACE\s+)?VIEW\s+(` + qualifiedName + `)\s+`)
 	createFunctionPattern = regexp.MustCompile(`(?is)^\s*CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(` + qualifiedName + `)\s*\(`)
 	createTriggerPattern  = regexp.MustCompile(`(?is)^\s*CREATE\s+(?:OR\s+REPLACE\s+)?TRIGGER\s+(` + sqlIdentifier + `)\s+.+\s+ON\s+(` + qualifiedName + `)\s+.+\bEXECUTE\s+(?:FUNCTION|PROCEDURE)\s+(` + qualifiedName + `)\s*\(`)
 	dropTablePattern      = regexp.MustCompile(`(?is)^\s*DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(` + qualifiedName + `)`)
 	dropFunctionPattern   = regexp.MustCompile(`(?is)^\s*DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(` + qualifiedName + `)\s*\(`)
 	dropTriggerPattern    = regexp.MustCompile(`(?is)^\s*DROP\s+TRIGGER\s+(?:IF\s+EXISTS\s+)?(` + sqlIdentifier + `)\s+ON\s+(` + qualifiedName + `)`)
 	alterTablePattern     = regexp.MustCompile(`(?is)^\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(` + qualifiedName + `)`)
+	renameTablePattern    = regexp.MustCompile(`(?is)\bRENAME\s+TO\s+(` + qualifiedName + `)`)
 	dropIndexPattern      = regexp.MustCompile(`(?is)^\s*DROP\s+INDEX\s+(?:IF\s+EXISTS\s+)?(` + qualifiedName + `)`)
+	alterIndexPattern     = regexp.MustCompile(`(?is)^\s*ALTER\s+INDEX\s+(` + qualifiedName + `)\s+RENAME\s+TO\s+(` + qualifiedName + `)\s*$`)
 	idColumnPattern       = regexp.MustCompile(`(?is)(?:^|,)\s*(?:"id"|id)\s+([a-zA-Z][a-zA-Z0-9_]*)`)
 	dropColumnPattern     = regexp.MustCompile(`(?is)\bDROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?(` + sqlIdentifier + `)`)
 	dropConstraintPattern = regexp.MustCompile(
@@ -457,6 +425,10 @@ func analyzeStatement(
 		return nil
 	}
 
+	if createViewPattern.MatchString(cleaned) || alterIndexPattern.MatchString(cleaned) {
+		return nil
+	}
+
 	if match := createFunctionPattern.FindStringSubmatch(cleaned); len(match) > 0 {
 		return nil
 	}
@@ -502,6 +474,18 @@ func analyzeStatement(
 
 	if match := alterTablePattern.FindStringSubmatch(cleaned); len(match) > 0 {
 		table := normalizeQualifiedName(match[1])
+		if rename := renameTablePattern.FindStringSubmatch(cleaned); len(rename) > 0 {
+			target := normalizeQualifiedName(rename[1])
+			state, exists := tables[table]
+			if !exists {
+				return fmt.Errorf("migration inventory: rename missing table %q in %s statement %d", table, file, statementNumber)
+			}
+			if _, exists := tables[target]; exists {
+				return fmt.Errorf("migration inventory: rename table %q collides with %q in %s statement %d", table, target, file, statementNumber)
+			}
+			delete(tables, table)
+			tables[target] = state
+		}
 		for _, column := range dropColumnPattern.FindAllStringSubmatch(cleaned, -1) {
 			name := unquoteIdentifier(column[1])
 			if name == "id" {
@@ -544,9 +528,12 @@ func analyzeStatement(
 	recognizedPrefixes := []string{
 		"CREATE INDEX ",
 		"CREATE UNIQUE INDEX ",
+		"CREATE SEQUENCE ",
+		"ALTER SEQUENCE ",
 		"INSERT INTO ",
 		"UPDATE ",
 		"DELETE FROM ",
+		"WITH ",
 		"DO ",
 		"SELECT ",
 		"SET ",
@@ -603,17 +590,23 @@ func describeEntSchema(schema ent.Interface) (string, string, error) {
 	}
 
 	var table string
-	for _, annotation := range schema.Annotations() {
-		switch value := annotation.(type) {
-		case entsql.Annotation:
-			if value.Table != "" {
-				table = value.Table
-			}
-		case *entsql.Annotation:
-			if value != nil && value.Table != "" {
-				table = value.Table
+	setTable := func(annotations []entsqlschema.Annotation) {
+		for _, annotation := range annotations {
+			switch value := annotation.(type) {
+			case entsql.Annotation:
+				if value.Table != "" {
+					table = value.Table
+				}
+			case *entsql.Annotation:
+				if value != nil && value.Table != "" {
+					table = value.Table
+				}
 			}
 		}
+	}
+	setTable(schema.Annotations())
+	for _, mixin := range schema.Mixin() {
+		setTable(mixin.Annotations())
 	}
 	if table == "" {
 		table = pluralize(toSnake(valueType.Name()))

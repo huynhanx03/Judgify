@@ -66,6 +66,11 @@ func UpdatedAt(v time.Time) predicate.Operation {
 	return predicate.Operation(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.Operation {
+	return predicate.Operation(sql.FieldEQ(FieldVersion, v))
+}
+
 // TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
 func TenantID(v uuid.UUID) predicate.Operation {
 	return predicate.Operation(sql.FieldEQ(FieldTenantID, v))
@@ -139,11 +144,6 @@ func NextBatchSequence(v int64) predicate.Operation {
 // BatchSize applies equality check predicate on the "batch_size" field. It's identical to BatchSizeEQ.
 func BatchSize(v int) predicate.Operation {
 	return predicate.Operation(sql.FieldEQ(FieldBatchSize, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.Operation {
-	return predicate.Operation(sql.FieldEQ(FieldVersion, v))
 }
 
 // LeaseOwner applies equality check predicate on the "lease_owner" field. It's identical to LeaseOwnerEQ.
@@ -269,6 +269,46 @@ func UpdatedAtLT(v time.Time) predicate.Operation {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Operation {
 	return predicate.Operation(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.Operation {
+	return predicate.Operation(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.Operation {
+	return predicate.Operation(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.Operation {
+	return predicate.Operation(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.Operation {
+	return predicate.Operation(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.Operation {
+	return predicate.Operation(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.Operation {
+	return predicate.Operation(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.Operation {
+	return predicate.Operation(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.Operation {
+	return predicate.Operation(sql.FieldLTE(FieldVersion, v))
 }
 
 // TenantIDEQ applies the EQ predicate on the "tenant_id" field.
@@ -1006,46 +1046,6 @@ func BatchSizeLTE(v int) predicate.Operation {
 	return predicate.Operation(sql.FieldLTE(FieldBatchSize, v))
 }
 
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.Operation {
-	return predicate.Operation(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.Operation {
-	return predicate.Operation(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.Operation {
-	return predicate.Operation(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.Operation {
-	return predicate.Operation(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.Operation {
-	return predicate.Operation(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.Operation {
-	return predicate.Operation(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.Operation {
-	return predicate.Operation(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.Operation {
-	return predicate.Operation(sql.FieldLTE(FieldVersion, v))
-}
-
 // LeaseOwnerEQ applies the EQ predicate on the "lease_owner" field.
 func LeaseOwnerEQ(v string) predicate.Operation {
 	return predicate.Operation(sql.FieldEQ(FieldLeaseOwner, v))
@@ -1541,29 +1541,6 @@ func HasBatches() predicate.Operation {
 func HasBatchesWith(preds ...predicate.OperationBatch) predicate.Operation {
 	return predicate.Operation(func(s *sql.Selector) {
 		step := newBatchesStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasControlReceipts applies the HasEdge predicate on the "control_receipts" edge.
-func HasControlReceipts() predicate.Operation {
-	return predicate.Operation(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ControlReceiptsTable, ControlReceiptsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasControlReceiptsWith applies the HasEdge predicate on the "control_receipts" edge with a given conditions (other predicates).
-func HasControlReceiptsWith(preds ...predicate.OperationControlReceipt) predicate.Operation {
-	return predicate.Operation(func(s *sql.Selector) {
-		step := newControlReceiptsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

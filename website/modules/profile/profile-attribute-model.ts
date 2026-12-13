@@ -111,7 +111,7 @@ function mutationBase<T extends { value: ProfileAttributeValue } | { unset: true
 ): ProfileAttributeMutation {
   return {
     definition_id: attribute.definition_id,
-    expected_definition_revision_id: attribute.definition_revision_id,
+    expected_definition_version: attribute.definition_version,
     expected_value_version: attribute.value_version,
     ...change,
   } as ProfileAttributeMutation
@@ -164,7 +164,7 @@ function evaluateProfileAttributeDraft(
   if (parsed.value === undefined) {
     if (
       options.requireOnboardingValues === true &&
-      attribute.required_on_onboarding
+      attribute.required
     ) {
       return { ok: false, error: "required" }
     }

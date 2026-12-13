@@ -85,26 +85,6 @@ func (_u *SolveRewardCursorUpdate) ClearActiveLedgerEntryID() *SolveRewardCursor
 	return _u
 }
 
-// SetLastTransitionID sets the "last_transition_id" field.
-func (_u *SolveRewardCursorUpdate) SetLastTransitionID(v uuid.UUID) *SolveRewardCursorUpdate {
-	_u.mutation.SetLastTransitionID(v)
-	return _u
-}
-
-// SetNillableLastTransitionID sets the "last_transition_id" field if the given value is not nil.
-func (_u *SolveRewardCursorUpdate) SetNillableLastTransitionID(v *uuid.UUID) *SolveRewardCursorUpdate {
-	if v != nil {
-		_u.SetLastTransitionID(*v)
-	}
-	return _u
-}
-
-// ClearLastTransitionID clears the value of the "last_transition_id" field.
-func (_u *SolveRewardCursorUpdate) ClearLastTransitionID() *SolveRewardCursorUpdate {
-	_u.mutation.ClearLastTransitionID()
-	return _u
-}
-
 // SetLastEventID sets the "last_event_id" field.
 func (_u *SolveRewardCursorUpdate) SetLastEventID(v uuid.UUID) *SolveRewardCursorUpdate {
 	_u.mutation.SetLastEventID(v)
@@ -125,15 +105,15 @@ func (_u *SolveRewardCursorUpdate) ClearLastEventID() *SolveRewardCursorUpdate {
 	return _u
 }
 
-// SetLastTransitionHash sets the "last_transition_hash" field.
-func (_u *SolveRewardCursorUpdate) SetLastTransitionHash(v []byte) *SolveRewardCursorUpdate {
-	_u.mutation.SetLastTransitionHash(v)
+// SetLastEventHash sets the "last_event_hash" field.
+func (_u *SolveRewardCursorUpdate) SetLastEventHash(v []byte) *SolveRewardCursorUpdate {
+	_u.mutation.SetLastEventHash(v)
 	return _u
 }
 
-// ClearLastTransitionHash clears the value of the "last_transition_hash" field.
-func (_u *SolveRewardCursorUpdate) ClearLastTransitionHash() *SolveRewardCursorUpdate {
-	_u.mutation.ClearLastTransitionHash()
+// ClearLastEventHash clears the value of the "last_event_hash" field.
+func (_u *SolveRewardCursorUpdate) ClearLastEventHash() *SolveRewardCursorUpdate {
+	_u.mutation.ClearLastEventHash()
 	return _u
 }
 
@@ -314,23 +294,17 @@ func (_u *SolveRewardCursorUpdate) sqlSave(ctx context.Context) (_node int, err 
 	if _u.mutation.ActiveLedgerEntryIDCleared() {
 		_spec.ClearField(solverewardcursor.FieldActiveLedgerEntryID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.LastTransitionID(); ok {
-		_spec.SetField(solverewardcursor.FieldLastTransitionID, field.TypeUUID, value)
-	}
-	if _u.mutation.LastTransitionIDCleared() {
-		_spec.ClearField(solverewardcursor.FieldLastTransitionID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.LastEventID(); ok {
 		_spec.SetField(solverewardcursor.FieldLastEventID, field.TypeUUID, value)
 	}
 	if _u.mutation.LastEventIDCleared() {
 		_spec.ClearField(solverewardcursor.FieldLastEventID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.LastTransitionHash(); ok {
-		_spec.SetField(solverewardcursor.FieldLastTransitionHash, field.TypeBytes, value)
+	if value, ok := _u.mutation.LastEventHash(); ok {
+		_spec.SetField(solverewardcursor.FieldLastEventHash, field.TypeBytes, value)
 	}
-	if _u.mutation.LastTransitionHashCleared() {
-		_spec.ClearField(solverewardcursor.FieldLastTransitionHash, field.TypeBytes)
+	if _u.mutation.LastEventHashCleared() {
+		_spec.ClearField(solverewardcursor.FieldLastEventHash, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.ReconciliationState(); ok {
 		_spec.SetField(solverewardcursor.FieldReconciliationState, field.TypeEnum, value)
@@ -433,26 +407,6 @@ func (_u *SolveRewardCursorUpdateOne) ClearActiveLedgerEntryID() *SolveRewardCur
 	return _u
 }
 
-// SetLastTransitionID sets the "last_transition_id" field.
-func (_u *SolveRewardCursorUpdateOne) SetLastTransitionID(v uuid.UUID) *SolveRewardCursorUpdateOne {
-	_u.mutation.SetLastTransitionID(v)
-	return _u
-}
-
-// SetNillableLastTransitionID sets the "last_transition_id" field if the given value is not nil.
-func (_u *SolveRewardCursorUpdateOne) SetNillableLastTransitionID(v *uuid.UUID) *SolveRewardCursorUpdateOne {
-	if v != nil {
-		_u.SetLastTransitionID(*v)
-	}
-	return _u
-}
-
-// ClearLastTransitionID clears the value of the "last_transition_id" field.
-func (_u *SolveRewardCursorUpdateOne) ClearLastTransitionID() *SolveRewardCursorUpdateOne {
-	_u.mutation.ClearLastTransitionID()
-	return _u
-}
-
 // SetLastEventID sets the "last_event_id" field.
 func (_u *SolveRewardCursorUpdateOne) SetLastEventID(v uuid.UUID) *SolveRewardCursorUpdateOne {
 	_u.mutation.SetLastEventID(v)
@@ -473,15 +427,15 @@ func (_u *SolveRewardCursorUpdateOne) ClearLastEventID() *SolveRewardCursorUpdat
 	return _u
 }
 
-// SetLastTransitionHash sets the "last_transition_hash" field.
-func (_u *SolveRewardCursorUpdateOne) SetLastTransitionHash(v []byte) *SolveRewardCursorUpdateOne {
-	_u.mutation.SetLastTransitionHash(v)
+// SetLastEventHash sets the "last_event_hash" field.
+func (_u *SolveRewardCursorUpdateOne) SetLastEventHash(v []byte) *SolveRewardCursorUpdateOne {
+	_u.mutation.SetLastEventHash(v)
 	return _u
 }
 
-// ClearLastTransitionHash clears the value of the "last_transition_hash" field.
-func (_u *SolveRewardCursorUpdateOne) ClearLastTransitionHash() *SolveRewardCursorUpdateOne {
-	_u.mutation.ClearLastTransitionHash()
+// ClearLastEventHash clears the value of the "last_event_hash" field.
+func (_u *SolveRewardCursorUpdateOne) ClearLastEventHash() *SolveRewardCursorUpdateOne {
+	_u.mutation.ClearLastEventHash()
 	return _u
 }
 
@@ -692,23 +646,17 @@ func (_u *SolveRewardCursorUpdateOne) sqlSave(ctx context.Context) (_node *Solve
 	if _u.mutation.ActiveLedgerEntryIDCleared() {
 		_spec.ClearField(solverewardcursor.FieldActiveLedgerEntryID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.LastTransitionID(); ok {
-		_spec.SetField(solverewardcursor.FieldLastTransitionID, field.TypeUUID, value)
-	}
-	if _u.mutation.LastTransitionIDCleared() {
-		_spec.ClearField(solverewardcursor.FieldLastTransitionID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.LastEventID(); ok {
 		_spec.SetField(solverewardcursor.FieldLastEventID, field.TypeUUID, value)
 	}
 	if _u.mutation.LastEventIDCleared() {
 		_spec.ClearField(solverewardcursor.FieldLastEventID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.LastTransitionHash(); ok {
-		_spec.SetField(solverewardcursor.FieldLastTransitionHash, field.TypeBytes, value)
+	if value, ok := _u.mutation.LastEventHash(); ok {
+		_spec.SetField(solverewardcursor.FieldLastEventHash, field.TypeBytes, value)
 	}
-	if _u.mutation.LastTransitionHashCleared() {
-		_spec.ClearField(solverewardcursor.FieldLastTransitionHash, field.TypeBytes)
+	if _u.mutation.LastEventHashCleared() {
+		_spec.ClearField(solverewardcursor.FieldLastEventHash, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.ReconciliationState(); ok {
 		_spec.SetField(solverewardcursor.FieldReconciliationState, field.TypeEnum, value)

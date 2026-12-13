@@ -3,9 +3,9 @@
 package contestproblem
 
 import (
+	"encoding/json/jsontext"
 	"time"
 
-	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -16,18 +16,14 @@ const (
 	Label = "contest_problem"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
+	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
+	FieldUpdatedAt = "updated_at"
 	// FieldContestID holds the string denoting the contest_id field in the database.
 	FieldContestID = "contest_id"
 	// FieldProblemID holds the string denoting the problem_id field in the database.
 	FieldProblemID = "problem_id"
-	// FieldProblemRevisionID holds the string denoting the problem_revision_id field in the database.
-	FieldProblemRevisionID = "problem_revision_id"
-	// FieldTestsetRevisionID holds the string denoting the testset_revision_id field in the database.
-	FieldTestsetRevisionID = "testset_revision_id"
 	// FieldDisplayOrder holds the string denoting the display_order field in the database.
 	FieldDisplayOrder = "display_order"
 	// FieldAlias holds the string denoting the alias field in the database.
@@ -38,6 +34,12 @@ const (
 	FieldPenaltyPolicy = "penalty_policy"
 	// FieldVisibleBeforeStart holds the string denoting the visible_before_start field in the database.
 	FieldVisibleBeforeStart = "visible_before_start"
+	// FieldProblemVersionID holds the string denoting the problem_version_id field in the database.
+	FieldProblemVersionID = "problem_version_id"
+	// FieldTestsetRevisionID holds the string denoting the testset_revision_id field in the database.
+	FieldTestsetRevisionID = "testset_revision_id"
+	// FieldProblemSnapshot holds the string denoting the problem_snapshot field in the database.
+	FieldProblemSnapshot = "problem_snapshot"
 	// FieldCheckerKey holds the string denoting the checker_key field in the database.
 	FieldCheckerKey = "checker_key"
 	// FieldCheckerVersion holds the string denoting the checker_version field in the database.
@@ -52,14 +54,8 @@ const (
 	EdgeContest = "contest"
 	// EdgeProblem holds the string denoting the problem edge name in mutations.
 	EdgeProblem = "problem"
-	// EdgeProblemRevision holds the string denoting the problem_revision edge name in mutations.
-	EdgeProblemRevision = "problem_revision"
-	// EdgeTestsetRevision holds the string denoting the testset_revision edge name in mutations.
-	EdgeTestsetRevision = "testset_revision"
 	// EdgeClarifications holds the string denoting the clarifications edge name in mutations.
 	EdgeClarifications = "clarifications"
-	// EdgeScoringAttempts holds the string denoting the scoring_attempts edge name in mutations.
-	EdgeScoringAttempts = "scoring_attempts"
 	// EdgeScoringResults holds the string denoting the scoring_results edge name in mutations.
 	EdgeScoringResults = "scoring_results"
 	// Table holds the table name of the contestproblem in the database.
@@ -78,20 +74,6 @@ const (
 	ProblemInverseTable = "problems"
 	// ProblemColumn is the table column denoting the problem relation/edge.
 	ProblemColumn = "problem_id"
-	// ProblemRevisionTable is the table that holds the problem_revision relation/edge.
-	ProblemRevisionTable = "contest_problems"
-	// ProblemRevisionInverseTable is the table name for the ProblemRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "problemrevision" package.
-	ProblemRevisionInverseTable = "problem_revisions"
-	// ProblemRevisionColumn is the table column denoting the problem_revision relation/edge.
-	ProblemRevisionColumn = "problem_revision_id"
-	// TestsetRevisionTable is the table that holds the testset_revision relation/edge.
-	TestsetRevisionTable = "contest_problems"
-	// TestsetRevisionInverseTable is the table name for the TestsetRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "testsetrevision" package.
-	TestsetRevisionInverseTable = "testset_revisions"
-	// TestsetRevisionColumn is the table column denoting the testset_revision relation/edge.
-	TestsetRevisionColumn = "testset_revision_id"
 	// ClarificationsTable is the table that holds the clarifications relation/edge.
 	ClarificationsTable = "contest_clarifications"
 	// ClarificationsInverseTable is the table name for the ContestClarification entity.
@@ -99,13 +81,6 @@ const (
 	ClarificationsInverseTable = "contest_clarifications"
 	// ClarificationsColumn is the table column denoting the clarifications relation/edge.
 	ClarificationsColumn = "contest_problem_id"
-	// ScoringAttemptsTable is the table that holds the scoring_attempts relation/edge.
-	ScoringAttemptsTable = "contest_scoring_attempts"
-	// ScoringAttemptsInverseTable is the table name for the ContestScoringAttempt entity.
-	// It exists in this package in order to avoid circular dependency with the "contestscoringattempt" package.
-	ScoringAttemptsInverseTable = "contest_scoring_attempts"
-	// ScoringAttemptsColumn is the table column denoting the scoring_attempts relation/edge.
-	ScoringAttemptsColumn = "contest_problem_id"
 	// ScoringResultsTable is the table that holds the scoring_results relation/edge.
 	ScoringResultsTable = "contest_problem_results"
 	// ScoringResultsInverseTable is the table name for the ContestProblemResult entity.
@@ -118,17 +93,18 @@ const (
 // Columns holds all SQL columns for contestproblem fields.
 var Columns = []string{
 	FieldID,
-	FieldTenantID,
 	FieldCreatedAt,
+	FieldUpdatedAt,
 	FieldContestID,
 	FieldProblemID,
-	FieldProblemRevisionID,
-	FieldTestsetRevisionID,
 	FieldDisplayOrder,
 	FieldAlias,
 	FieldPoints,
 	FieldPenaltyPolicy,
 	FieldVisibleBeforeStart,
+	FieldProblemVersionID,
+	FieldTestsetRevisionID,
+	FieldProblemSnapshot,
 	FieldCheckerKey,
 	FieldCheckerVersion,
 	FieldCheckerConfig,
@@ -146,29 +122,27 @@ func ValidColumn(column string) bool {
 	return false
 }
 
-// Note that the variables below are initialized by the runtime
-// package on the initialization of the application. Therefore,
-// it should be imported in the main as follows:
-//
-//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
-	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
+	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
+	DefaultUpdatedAt func() time.Time
+	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
+	UpdateDefaultUpdatedAt func() time.Time
 	// DisplayOrderValidator is a validator for the "display_order" field. It is called by the builders before save.
 	DisplayOrderValidator func(int) error
 	// AliasValidator is a validator for the "alias" field. It is called by the builders before save.
 	AliasValidator func(string) error
 	// PointsValidator is a validator for the "points" field. It is called by the builders before save.
 	PointsValidator func(int) error
+	// DefaultPenaltyPolicy holds the default value on creation for the "penalty_policy" field.
+	DefaultPenaltyPolicy jsontext.Value
 	// DefaultVisibleBeforeStart holds the default value on creation for the "visible_before_start" field.
 	DefaultVisibleBeforeStart bool
 	// CheckerKeyValidator is a validator for the "checker_key" field. It is called by the builders before save.
 	CheckerKeyValidator func(string) error
 	// CheckerVersionValidator is a validator for the "checker_version" field. It is called by the builders before save.
 	CheckerVersionValidator func(string) error
-	// SnapshotChecksumValidator is a validator for the "snapshot_checksum" field. It is called by the builders before save.
-	SnapshotChecksumValidator func([]byte) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -181,14 +155,14 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
-}
-
 // ByCreatedAt orders the results by the created_at field.
 func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
+}
+
+// ByUpdatedAt orders the results by the updated_at field.
+func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
 // ByContestID orders the results by the contest_id field.
@@ -199,16 +173,6 @@ func ByContestID(opts ...sql.OrderTermOption) OrderOption {
 // ByProblemID orders the results by the problem_id field.
 func ByProblemID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProblemID, opts...).ToFunc()
-}
-
-// ByProblemRevisionID orders the results by the problem_revision_id field.
-func ByProblemRevisionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldProblemRevisionID, opts...).ToFunc()
-}
-
-// ByTestsetRevisionID orders the results by the testset_revision_id field.
-func ByTestsetRevisionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTestsetRevisionID, opts...).ToFunc()
 }
 
 // ByDisplayOrder orders the results by the display_order field.
@@ -229,6 +193,16 @@ func ByPoints(opts ...sql.OrderTermOption) OrderOption {
 // ByVisibleBeforeStart orders the results by the visible_before_start field.
 func ByVisibleBeforeStart(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVisibleBeforeStart, opts...).ToFunc()
+}
+
+// ByProblemVersionID orders the results by the problem_version_id field.
+func ByProblemVersionID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProblemVersionID, opts...).ToFunc()
+}
+
+// ByTestsetRevisionID orders the results by the testset_revision_id field.
+func ByTestsetRevisionID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTestsetRevisionID, opts...).ToFunc()
 }
 
 // ByCheckerKey orders the results by the checker_key field.
@@ -255,20 +229,6 @@ func ByProblemField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
-// ByProblemRevisionField orders the results by problem_revision field.
-func ByProblemRevisionField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newProblemRevisionStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByTestsetRevisionField orders the results by testset_revision field.
-func ByTestsetRevisionField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newTestsetRevisionStep(), sql.OrderByField(field, opts...))
-	}
-}
-
 // ByClarificationsCount orders the results by clarifications count.
 func ByClarificationsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -280,20 +240,6 @@ func ByClarificationsCount(opts ...sql.OrderTermOption) OrderOption {
 func ByClarifications(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newClarificationsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByScoringAttemptsCount orders the results by scoring_attempts count.
-func ByScoringAttemptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newScoringAttemptsStep(), opts...)
-	}
-}
-
-// ByScoringAttempts orders the results by scoring_attempts terms.
-func ByScoringAttempts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newScoringAttemptsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -324,32 +270,11 @@ func newProblemStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, ProblemTable, ProblemColumn),
 	)
 }
-func newProblemRevisionStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ProblemRevisionInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, ProblemRevisionTable, ProblemRevisionColumn),
-	)
-}
-func newTestsetRevisionStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(TestsetRevisionInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, TestsetRevisionTable, TestsetRevisionColumn),
-	)
-}
 func newClarificationsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ClarificationsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, ClarificationsTable, ClarificationsColumn),
-	)
-}
-func newScoringAttemptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ScoringAttemptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ScoringAttemptsTable, ScoringAttemptsColumn),
 	)
 }
 func newScoringResultsStep() *sqlgraph.Step {

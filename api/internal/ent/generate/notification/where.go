@@ -56,9 +56,9 @@ func IDLTE(id uuid.UUID) predicate.Notification {
 	return predicate.Notification(sql.FieldLTE(FieldID, id))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldTenantID, v))
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.Notification {
+	return predicate.Notification(sql.FieldEQ(FieldVersion, v))
 }
 
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
@@ -81,11 +81,6 @@ func BodyKey(v string) predicate.Notification {
 	return predicate.Notification(sql.FieldEQ(FieldBodyKey, v))
 }
 
-// CampaignRevisionID applies equality check predicate on the "campaign_revision_id" field. It's identical to CampaignRevisionIDEQ.
-func CampaignRevisionID(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldCampaignRevisionID, v))
-}
-
 // ActionPath applies equality check predicate on the "action_path" field. It's identical to ActionPathEQ.
 func ActionPath(v string) predicate.Notification {
 	return predicate.Notification(sql.FieldEQ(FieldActionPath, v))
@@ -94,11 +89,6 @@ func ActionPath(v string) predicate.Notification {
 // SourceEventID applies equality check predicate on the "source_event_id" field. It's identical to SourceEventIDEQ.
 func SourceEventID(v uuid.UUID) predicate.Notification {
 	return predicate.Notification(sql.FieldEQ(FieldSourceEventID, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldVersion, v))
 }
 
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
@@ -111,54 +101,44 @@ func ReadAt(v time.Time) predicate.Notification {
 	return predicate.Notification(sql.FieldEQ(FieldReadAt, v))
 }
 
-// ArchivedAt applies equality check predicate on the "archived_at" field. It's identical to ArchivedAtEQ.
-func ArchivedAt(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldArchivedAt, v))
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.Notification {
+	return predicate.Notification(sql.FieldEQ(FieldVersion, v))
 }
 
-// ExpiresAt applies equality check predicate on the "expires_at" field. It's identical to ExpiresAtEQ.
-func ExpiresAt(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldExpiresAt, v))
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.Notification {
+	return predicate.Notification(sql.FieldNEQ(FieldVersion, v))
 }
 
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldTenantID, v))
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.Notification {
+	return predicate.Notification(sql.FieldIn(FieldVersion, vs...))
 }
 
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldNEQ(FieldTenantID, v))
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.Notification {
+	return predicate.Notification(sql.FieldNotIn(FieldVersion, vs...))
 }
 
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldIn(FieldTenantID, vs...))
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.Notification {
+	return predicate.Notification(sql.FieldGT(FieldVersion, v))
 }
 
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldNotIn(FieldTenantID, vs...))
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.Notification {
+	return predicate.Notification(sql.FieldGTE(FieldVersion, v))
 }
 
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldGT(FieldTenantID, v))
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.Notification {
+	return predicate.Notification(sql.FieldLT(FieldVersion, v))
 }
 
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldLTE(FieldTenantID, v))
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.Notification {
+	return predicate.Notification(sql.FieldLTE(FieldVersion, v))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.
@@ -266,26 +246,6 @@ func CategoryNotIn(vs ...Category) predicate.Notification {
 	return predicate.Notification(sql.FieldNotIn(FieldCategory, vs...))
 }
 
-// ContentKindEQ applies the EQ predicate on the "content_kind" field.
-func ContentKindEQ(v ContentKind) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldContentKind, v))
-}
-
-// ContentKindNEQ applies the NEQ predicate on the "content_kind" field.
-func ContentKindNEQ(v ContentKind) predicate.Notification {
-	return predicate.Notification(sql.FieldNEQ(FieldContentKind, v))
-}
-
-// ContentKindIn applies the In predicate on the "content_kind" field.
-func ContentKindIn(vs ...ContentKind) predicate.Notification {
-	return predicate.Notification(sql.FieldIn(FieldContentKind, vs...))
-}
-
-// ContentKindNotIn applies the NotIn predicate on the "content_kind" field.
-func ContentKindNotIn(vs ...ContentKind) predicate.Notification {
-	return predicate.Notification(sql.FieldNotIn(FieldContentKind, vs...))
-}
-
 // TitleKeyEQ applies the EQ predicate on the "title_key" field.
 func TitleKeyEQ(v string) predicate.Notification {
 	return predicate.Notification(sql.FieldEQ(FieldTitleKey, v))
@@ -339,16 +299,6 @@ func TitleKeyHasPrefix(v string) predicate.Notification {
 // TitleKeyHasSuffix applies the HasSuffix predicate on the "title_key" field.
 func TitleKeyHasSuffix(v string) predicate.Notification {
 	return predicate.Notification(sql.FieldHasSuffix(FieldTitleKey, v))
-}
-
-// TitleKeyIsNil applies the IsNil predicate on the "title_key" field.
-func TitleKeyIsNil() predicate.Notification {
-	return predicate.Notification(sql.FieldIsNull(FieldTitleKey))
-}
-
-// TitleKeyNotNil applies the NotNil predicate on the "title_key" field.
-func TitleKeyNotNil() predicate.Notification {
-	return predicate.Notification(sql.FieldNotNull(FieldTitleKey))
 }
 
 // TitleKeyEqualFold applies the EqualFold predicate on the "title_key" field.
@@ -416,16 +366,6 @@ func BodyKeyHasSuffix(v string) predicate.Notification {
 	return predicate.Notification(sql.FieldHasSuffix(FieldBodyKey, v))
 }
 
-// BodyKeyIsNil applies the IsNil predicate on the "body_key" field.
-func BodyKeyIsNil() predicate.Notification {
-	return predicate.Notification(sql.FieldIsNull(FieldBodyKey))
-}
-
-// BodyKeyNotNil applies the NotNil predicate on the "body_key" field.
-func BodyKeyNotNil() predicate.Notification {
-	return predicate.Notification(sql.FieldNotNull(FieldBodyKey))
-}
-
 // BodyKeyEqualFold applies the EqualFold predicate on the "body_key" field.
 func BodyKeyEqualFold(v string) predicate.Notification {
 	return predicate.Notification(sql.FieldEqualFold(FieldBodyKey, v))
@@ -444,36 +384,6 @@ func ParamsIsNil() predicate.Notification {
 // ParamsNotNil applies the NotNil predicate on the "params" field.
 func ParamsNotNil() predicate.Notification {
 	return predicate.Notification(sql.FieldNotNull(FieldParams))
-}
-
-// CampaignRevisionIDEQ applies the EQ predicate on the "campaign_revision_id" field.
-func CampaignRevisionIDEQ(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldCampaignRevisionID, v))
-}
-
-// CampaignRevisionIDNEQ applies the NEQ predicate on the "campaign_revision_id" field.
-func CampaignRevisionIDNEQ(v uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldNEQ(FieldCampaignRevisionID, v))
-}
-
-// CampaignRevisionIDIn applies the In predicate on the "campaign_revision_id" field.
-func CampaignRevisionIDIn(vs ...uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldIn(FieldCampaignRevisionID, vs...))
-}
-
-// CampaignRevisionIDNotIn applies the NotIn predicate on the "campaign_revision_id" field.
-func CampaignRevisionIDNotIn(vs ...uuid.UUID) predicate.Notification {
-	return predicate.Notification(sql.FieldNotIn(FieldCampaignRevisionID, vs...))
-}
-
-// CampaignRevisionIDIsNil applies the IsNil predicate on the "campaign_revision_id" field.
-func CampaignRevisionIDIsNil() predicate.Notification {
-	return predicate.Notification(sql.FieldIsNull(FieldCampaignRevisionID))
-}
-
-// CampaignRevisionIDNotNil applies the NotNil predicate on the "campaign_revision_id" field.
-func CampaignRevisionIDNotNil() predicate.Notification {
-	return predicate.Notification(sql.FieldNotNull(FieldCampaignRevisionID))
 }
 
 // ActionPathEQ applies the EQ predicate on the "action_path" field.
@@ -591,46 +501,6 @@ func SourceEventIDLTE(v uuid.UUID) predicate.Notification {
 	return predicate.Notification(sql.FieldLTE(FieldSourceEventID, v))
 }
 
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.Notification {
-	return predicate.Notification(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.Notification {
-	return predicate.Notification(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.Notification {
-	return predicate.Notification(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.Notification {
-	return predicate.Notification(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.Notification {
-	return predicate.Notification(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.Notification {
-	return predicate.Notification(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.Notification {
-	return predicate.Notification(sql.FieldLTE(FieldVersion, v))
-}
-
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Notification {
 	return predicate.Notification(sql.FieldEQ(FieldCreatedAt, v))
@@ -721,106 +591,6 @@ func ReadAtNotNil() predicate.Notification {
 	return predicate.Notification(sql.FieldNotNull(FieldReadAt))
 }
 
-// ArchivedAtEQ applies the EQ predicate on the "archived_at" field.
-func ArchivedAtEQ(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldArchivedAt, v))
-}
-
-// ArchivedAtNEQ applies the NEQ predicate on the "archived_at" field.
-func ArchivedAtNEQ(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldNEQ(FieldArchivedAt, v))
-}
-
-// ArchivedAtIn applies the In predicate on the "archived_at" field.
-func ArchivedAtIn(vs ...time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldIn(FieldArchivedAt, vs...))
-}
-
-// ArchivedAtNotIn applies the NotIn predicate on the "archived_at" field.
-func ArchivedAtNotIn(vs ...time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldNotIn(FieldArchivedAt, vs...))
-}
-
-// ArchivedAtGT applies the GT predicate on the "archived_at" field.
-func ArchivedAtGT(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldGT(FieldArchivedAt, v))
-}
-
-// ArchivedAtGTE applies the GTE predicate on the "archived_at" field.
-func ArchivedAtGTE(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldGTE(FieldArchivedAt, v))
-}
-
-// ArchivedAtLT applies the LT predicate on the "archived_at" field.
-func ArchivedAtLT(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldLT(FieldArchivedAt, v))
-}
-
-// ArchivedAtLTE applies the LTE predicate on the "archived_at" field.
-func ArchivedAtLTE(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldLTE(FieldArchivedAt, v))
-}
-
-// ArchivedAtIsNil applies the IsNil predicate on the "archived_at" field.
-func ArchivedAtIsNil() predicate.Notification {
-	return predicate.Notification(sql.FieldIsNull(FieldArchivedAt))
-}
-
-// ArchivedAtNotNil applies the NotNil predicate on the "archived_at" field.
-func ArchivedAtNotNil() predicate.Notification {
-	return predicate.Notification(sql.FieldNotNull(FieldArchivedAt))
-}
-
-// ExpiresAtEQ applies the EQ predicate on the "expires_at" field.
-func ExpiresAtEQ(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldEQ(FieldExpiresAt, v))
-}
-
-// ExpiresAtNEQ applies the NEQ predicate on the "expires_at" field.
-func ExpiresAtNEQ(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldNEQ(FieldExpiresAt, v))
-}
-
-// ExpiresAtIn applies the In predicate on the "expires_at" field.
-func ExpiresAtIn(vs ...time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldIn(FieldExpiresAt, vs...))
-}
-
-// ExpiresAtNotIn applies the NotIn predicate on the "expires_at" field.
-func ExpiresAtNotIn(vs ...time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldNotIn(FieldExpiresAt, vs...))
-}
-
-// ExpiresAtGT applies the GT predicate on the "expires_at" field.
-func ExpiresAtGT(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldGT(FieldExpiresAt, v))
-}
-
-// ExpiresAtGTE applies the GTE predicate on the "expires_at" field.
-func ExpiresAtGTE(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldGTE(FieldExpiresAt, v))
-}
-
-// ExpiresAtLT applies the LT predicate on the "expires_at" field.
-func ExpiresAtLT(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldLT(FieldExpiresAt, v))
-}
-
-// ExpiresAtLTE applies the LTE predicate on the "expires_at" field.
-func ExpiresAtLTE(v time.Time) predicate.Notification {
-	return predicate.Notification(sql.FieldLTE(FieldExpiresAt, v))
-}
-
-// ExpiresAtIsNil applies the IsNil predicate on the "expires_at" field.
-func ExpiresAtIsNil() predicate.Notification {
-	return predicate.Notification(sql.FieldIsNull(FieldExpiresAt))
-}
-
-// ExpiresAtNotNil applies the NotNil predicate on the "expires_at" field.
-func ExpiresAtNotNil() predicate.Notification {
-	return predicate.Notification(sql.FieldNotNull(FieldExpiresAt))
-}
-
 // HasUser applies the HasEdge predicate on the "user" edge.
 func HasUser() predicate.Notification {
 	return predicate.Notification(func(s *sql.Selector) {
@@ -836,52 +606,6 @@ func HasUser() predicate.Notification {
 func HasUserWith(preds ...predicate.User) predicate.Notification {
 	return predicate.Notification(func(s *sql.Selector) {
 		step := newUserStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasCampaignRevision applies the HasEdge predicate on the "campaign_revision" edge.
-func HasCampaignRevision() predicate.Notification {
-	return predicate.Notification(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, CampaignRevisionTable, CampaignRevisionColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasCampaignRevisionWith applies the HasEdge predicate on the "campaign_revision" edge with a given conditions (other predicates).
-func HasCampaignRevisionWith(preds ...predicate.NotificationCampaignRevision) predicate.Notification {
-	return predicate.Notification(func(s *sql.Selector) {
-		step := newCampaignRevisionStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasCampaignDelivery applies the HasEdge predicate on the "campaign_delivery" edge.
-func HasCampaignDelivery() predicate.Notification {
-	return predicate.Notification(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, CampaignDeliveryTable, CampaignDeliveryColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasCampaignDeliveryWith applies the HasEdge predicate on the "campaign_delivery" edge with a given conditions (other predicates).
-func HasCampaignDeliveryWith(preds ...predicate.NotificationCampaignRecipient) predicate.Notification {
-	return predicate.Notification(func(s *sql.Selector) {
-		step := newCampaignDeliveryStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

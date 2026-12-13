@@ -19,7 +19,7 @@ import (
 type UserRecoveryContact struct{ ent.Schema }
 
 func (UserRecoveryContact) Mixin() []ent.Mixin {
-	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{}}
+	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{}, commonent.VersionMixin{}}
 }
 
 func (UserRecoveryContact) Fields() []ent.Field {
@@ -27,7 +27,7 @@ func (UserRecoveryContact) Fields() []ent.Field {
 		field.UUID("user_id", uuid.UUID{}).Immutable(),
 		field.Enum("kind").Values("email").Immutable(),
 		field.Enum("purpose").
-			Values(contactPurposeRegistration, contactPurposeReplacement, contactPurposeInvitation, contactPurposeOAuthLink).
+			Values(contactPurposeRegistration, contactPurposeReplacement, contactPurposeOAuthLink).
 			Immutable(),
 		field.Bytes("lookup_hash").NotEmpty().MaxLen(32).Immutable().Sensitive(),
 		field.Bytes("fingerprint_hash").NotEmpty().MaxLen(32).Immutable().Sensitive(),
@@ -36,7 +36,6 @@ func (UserRecoveryContact) Fields() []ent.Field {
 		field.Enum("status").
 			Values(contactStatusPending, contactStatusVerified, contactStatusRevoked).
 			Default(contactStatusPending),
-		field.Int64("version").Min(1).Default(1),
 		field.Time("verified_at").Optional().Nillable(),
 		field.Time("revoked_at").Optional().Nillable(),
 		field.UUID("replaced_contact_id", uuid.UUID{}).Optional().Nillable(),
@@ -52,8 +51,7 @@ func (UserRecoveryContact) Edges() []ent.Edge {
 			Unique().
 			Immutable().
 			Required(),
-		edge.To("verification_tokens", RecoveryContactVerificationToken.Type),
-		edge.To("password_reset_tokens", PasswordResetToken.Type),
+		edge.To("auth_challenges", AuthChallenge.Type),
 		edge.From("source_federated_identity", FederatedIdentity.Type).
 			Ref("recovery_contacts").
 			Field("source_federated_identity_id").
@@ -86,7 +84,7 @@ func (UserRecoveryContact) Annotations() []entschema.Annotation {
 	return []entschema.Annotation{
 		entsql.Checks(map[string]string{
 			"recovery_contact_kind_closed":    "kind = 'email'",
-			"recovery_contact_purpose_closed": "purpose IN ('registration', 'replacement', 'invitation', 'oauth_link')",
+			"recovery_contact_purpose_closed": "purpose IN ('registration', 'replacement', 'oauth_link')",
 			"recovery_contact_oauth_source":   "(purpose = 'oauth_link' AND (source_federated_identity_id IS NOT NULL OR status = 'revoked')) OR (purpose <> 'oauth_link' AND source_federated_identity_id IS NULL)",
 			"recovery_contact_status_closed":  "status IN ('pending', 'verified', 'revoked')",
 			"recovery_contact_verified_at":    "(status = 'verified' AND verified_at IS NOT NULL) OR status <> 'verified'",

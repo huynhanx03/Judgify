@@ -14,10 +14,9 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -57,6 +56,20 @@ func (_c *SubmissionCreate) SetNillableUpdatedAt(v *time.Time) *SubmissionCreate
 	return _c
 }
 
+// SetVersion sets the "version" field.
+func (_c *SubmissionCreate) SetVersion(v int64) *SubmissionCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *SubmissionCreate) SetNillableVersion(v *int64) *SubmissionCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *SubmissionCreate) SetDeletedAt(v time.Time) *SubmissionCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -82,12 +95,6 @@ func (_c *SubmissionCreate) SetNillableDeletedBy(v *string) *SubmissionCreate {
 	if v != nil {
 		_c.SetDeletedBy(*v)
 	}
-	return _c
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (_c *SubmissionCreate) SetTenantID(v uuid.UUID) *SubmissionCreate {
-	_c.mutation.SetTenantID(v)
 	return _c
 }
 
@@ -127,20 +134,6 @@ func (_c *SubmissionCreate) SetContestScoringPolicyVersion(v int64) *SubmissionC
 func (_c *SubmissionCreate) SetNillableContestScoringPolicyVersion(v *int64) *SubmissionCreate {
 	if v != nil {
 		_c.SetContestScoringPolicyVersion(*v)
-	}
-	return _c
-}
-
-// SetSubmittedAt sets the "submitted_at" field.
-func (_c *SubmissionCreate) SetSubmittedAt(v time.Time) *SubmissionCreate {
-	_c.mutation.SetSubmittedAt(v)
-	return _c
-}
-
-// SetNillableSubmittedAt sets the "submitted_at" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableSubmittedAt(v *time.Time) *SubmissionCreate {
-	if v != nil {
-		_c.SetSubmittedAt(*v)
 	}
 	return _c
 }
@@ -191,110 +184,6 @@ func (_c *SubmissionCreate) SetSourceCode(v string) *SubmissionCreate {
 	return _c
 }
 
-// SetSourceSha256 sets the "source_sha256" field.
-func (_c *SubmissionCreate) SetSourceSha256(v []byte) *SubmissionCreate {
-	_c.mutation.SetSourceSha256(v)
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *SubmissionCreate) SetVersion(v int64) *SubmissionCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableVersion(v *int64) *SubmissionCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
-// SetLatestGeneration sets the "latest_generation" field.
-func (_c *SubmissionCreate) SetLatestGeneration(v int64) *SubmissionCreate {
-	_c.mutation.SetLatestGeneration(v)
-	return _c
-}
-
-// SetNillableLatestGeneration sets the "latest_generation" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableLatestGeneration(v *int64) *SubmissionCreate {
-	if v != nil {
-		_c.SetLatestGeneration(*v)
-	}
-	return _c
-}
-
-// SetLatestGenerationPhase sets the "latest_generation_phase" field.
-func (_c *SubmissionCreate) SetLatestGenerationPhase(v submission.LatestGenerationPhase) *SubmissionCreate {
-	_c.mutation.SetLatestGenerationPhase(v)
-	return _c
-}
-
-// SetNillableLatestGenerationPhase sets the "latest_generation_phase" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableLatestGenerationPhase(v *submission.LatestGenerationPhase) *SubmissionCreate {
-	if v != nil {
-		_c.SetLatestGenerationPhase(*v)
-	}
-	return _c
-}
-
-// SetLatestGenerationOutcome sets the "latest_generation_outcome" field.
-func (_c *SubmissionCreate) SetLatestGenerationOutcome(v submission.LatestGenerationOutcome) *SubmissionCreate {
-	_c.mutation.SetLatestGenerationOutcome(v)
-	return _c
-}
-
-// SetNillableLatestGenerationOutcome sets the "latest_generation_outcome" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableLatestGenerationOutcome(v *submission.LatestGenerationOutcome) *SubmissionCreate {
-	if v != nil {
-		_c.SetLatestGenerationOutcome(*v)
-	}
-	return _c
-}
-
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (_c *SubmissionCreate) SetActiveJudgementID(v uuid.UUID) *SubmissionCreate {
-	_c.mutation.SetActiveJudgementID(v)
-	return _c
-}
-
-// SetNillableActiveJudgementID sets the "active_judgement_id" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableActiveJudgementID(v *uuid.UUID) *SubmissionCreate {
-	if v != nil {
-		_c.SetActiveJudgementID(*v)
-	}
-	return _c
-}
-
-// SetActiveJudgementGeneration sets the "active_judgement_generation" field.
-func (_c *SubmissionCreate) SetActiveJudgementGeneration(v int64) *SubmissionCreate {
-	_c.mutation.SetActiveJudgementGeneration(v)
-	return _c
-}
-
-// SetNillableActiveJudgementGeneration sets the "active_judgement_generation" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableActiveJudgementGeneration(v *int64) *SubmissionCreate {
-	if v != nil {
-		_c.SetActiveJudgementGeneration(*v)
-	}
-	return _c
-}
-
-// SetActiveVerdict sets the "active_verdict" field.
-func (_c *SubmissionCreate) SetActiveVerdict(v submission.ActiveVerdict) *SubmissionCreate {
-	_c.mutation.SetActiveVerdict(v)
-	return _c
-}
-
-// SetNillableActiveVerdict sets the "active_verdict" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableActiveVerdict(v *submission.ActiveVerdict) *SubmissionCreate {
-	if v != nil {
-		_c.SetActiveVerdict(*v)
-	}
-	return _c
-}
-
 // SetIdempotencyKey sets the "idempotency_key" field.
 func (_c *SubmissionCreate) SetIdempotencyKey(v string) *SubmissionCreate {
 	_c.mutation.SetIdempotencyKey(v)
@@ -310,160 +199,6 @@ func (_c *SubmissionCreate) SetRequestHash(v []byte) *SubmissionCreate {
 // SetOriginCid sets the "origin_cid" field.
 func (_c *SubmissionCreate) SetOriginCid(v string) *SubmissionCreate {
 	_c.mutation.SetOriginCid(v)
-	return _c
-}
-
-// SetLatestGenerationQueuedAt sets the "latest_generation_queued_at" field.
-func (_c *SubmissionCreate) SetLatestGenerationQueuedAt(v time.Time) *SubmissionCreate {
-	_c.mutation.SetLatestGenerationQueuedAt(v)
-	return _c
-}
-
-// SetNillableLatestGenerationQueuedAt sets the "latest_generation_queued_at" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableLatestGenerationQueuedAt(v *time.Time) *SubmissionCreate {
-	if v != nil {
-		_c.SetLatestGenerationQueuedAt(*v)
-	}
-	return _c
-}
-
-// SetLatestGenerationStartedAt sets the "latest_generation_started_at" field.
-func (_c *SubmissionCreate) SetLatestGenerationStartedAt(v time.Time) *SubmissionCreate {
-	_c.mutation.SetLatestGenerationStartedAt(v)
-	return _c
-}
-
-// SetNillableLatestGenerationStartedAt sets the "latest_generation_started_at" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableLatestGenerationStartedAt(v *time.Time) *SubmissionCreate {
-	if v != nil {
-		_c.SetLatestGenerationStartedAt(*v)
-	}
-	return _c
-}
-
-// SetLatestGenerationCompletedAt sets the "latest_generation_completed_at" field.
-func (_c *SubmissionCreate) SetLatestGenerationCompletedAt(v time.Time) *SubmissionCreate {
-	_c.mutation.SetLatestGenerationCompletedAt(v)
-	return _c
-}
-
-// SetNillableLatestGenerationCompletedAt sets the "latest_generation_completed_at" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableLatestGenerationCompletedAt(v *time.Time) *SubmissionCreate {
-	if v != nil {
-		_c.SetLatestGenerationCompletedAt(*v)
-	}
-	return _c
-}
-
-// SetStatus sets the "status" field.
-func (_c *SubmissionCreate) SetStatus(v submission.Status) *SubmissionCreate {
-	_c.mutation.SetStatus(v)
-	return _c
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableStatus(v *submission.Status) *SubmissionCreate {
-	if v != nil {
-		_c.SetStatus(*v)
-	}
-	return _c
-}
-
-// SetJudgedAt sets the "judged_at" field.
-func (_c *SubmissionCreate) SetJudgedAt(v time.Time) *SubmissionCreate {
-	_c.mutation.SetJudgedAt(v)
-	return _c
-}
-
-// SetNillableJudgedAt sets the "judged_at" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableJudgedAt(v *time.Time) *SubmissionCreate {
-	if v != nil {
-		_c.SetJudgedAt(*v)
-	}
-	return _c
-}
-
-// SetVerdictVersion sets the "verdict_version" field.
-func (_c *SubmissionCreate) SetVerdictVersion(v int64) *SubmissionCreate {
-	_c.mutation.SetVerdictVersion(v)
-	return _c
-}
-
-// SetNillableVerdictVersion sets the "verdict_version" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableVerdictVersion(v *int64) *SubmissionCreate {
-	if v != nil {
-		_c.SetVerdictVersion(*v)
-	}
-	return _c
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (_c *SubmissionCreate) SetPassedCount(v int) *SubmissionCreate {
-	_c.mutation.SetPassedCount(v)
-	return _c
-}
-
-// SetNillablePassedCount sets the "passed_count" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillablePassedCount(v *int) *SubmissionCreate {
-	if v != nil {
-		_c.SetPassedCount(*v)
-	}
-	return _c
-}
-
-// SetTotalCount sets the "total_count" field.
-func (_c *SubmissionCreate) SetTotalCount(v int) *SubmissionCreate {
-	_c.mutation.SetTotalCount(v)
-	return _c
-}
-
-// SetNillableTotalCount sets the "total_count" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableTotalCount(v *int) *SubmissionCreate {
-	if v != nil {
-		_c.SetTotalCount(*v)
-	}
-	return _c
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (_c *SubmissionCreate) SetTimeMs(v int) *SubmissionCreate {
-	_c.mutation.SetTimeMs(v)
-	return _c
-}
-
-// SetNillableTimeMs sets the "time_ms" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableTimeMs(v *int) *SubmissionCreate {
-	if v != nil {
-		_c.SetTimeMs(*v)
-	}
-	return _c
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (_c *SubmissionCreate) SetMemoryKB(v int) *SubmissionCreate {
-	_c.mutation.SetMemoryKB(v)
-	return _c
-}
-
-// SetNillableMemoryKB sets the "memory_kb" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableMemoryKB(v *int) *SubmissionCreate {
-	if v != nil {
-		_c.SetMemoryKB(*v)
-	}
-	return _c
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (_c *SubmissionCreate) SetErrorMessage(v string) *SubmissionCreate {
-	_c.mutation.SetErrorMessage(v)
-	return _c
-}
-
-// SetNillableErrorMessage sets the "error_message" field if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableErrorMessage(v *string) *SubmissionCreate {
-	if v != nil {
-		_c.SetErrorMessage(*v)
-	}
 	return _c
 }
 
@@ -510,38 +245,19 @@ func (_c *SubmissionCreate) SetContest(v *Contest) *SubmissionCreate {
 	return _c.SetContestID(v.ID)
 }
 
-// SetContestScoringAttemptID sets the "contest_scoring_attempt" edge to the ContestScoringAttempt entity by ID.
-func (_c *SubmissionCreate) SetContestScoringAttemptID(id uuid.UUID) *SubmissionCreate {
-	_c.mutation.SetContestScoringAttemptID(id)
+// AddRunIDs adds the "runs" edge to the SubmissionRun entity by IDs.
+func (_c *SubmissionCreate) AddRunIDs(ids ...uuid.UUID) *SubmissionCreate {
+	_c.mutation.AddRunIDs(ids...)
 	return _c
 }
 
-// SetNillableContestScoringAttemptID sets the "contest_scoring_attempt" edge to the ContestScoringAttempt entity by ID if the given value is not nil.
-func (_c *SubmissionCreate) SetNillableContestScoringAttemptID(id *uuid.UUID) *SubmissionCreate {
-	if id != nil {
-		_c = _c.SetContestScoringAttemptID(*id)
-	}
-	return _c
-}
-
-// SetContestScoringAttempt sets the "contest_scoring_attempt" edge to the ContestScoringAttempt entity.
-func (_c *SubmissionCreate) SetContestScoringAttempt(v *ContestScoringAttempt) *SubmissionCreate {
-	return _c.SetContestScoringAttemptID(v.ID)
-}
-
-// AddLastContestProblemResultIDs adds the "last_contest_problem_results" edge to the ContestProblemResult entity by IDs.
-func (_c *SubmissionCreate) AddLastContestProblemResultIDs(ids ...uuid.UUID) *SubmissionCreate {
-	_c.mutation.AddLastContestProblemResultIDs(ids...)
-	return _c
-}
-
-// AddLastContestProblemResults adds the "last_contest_problem_results" edges to the ContestProblemResult entity.
-func (_c *SubmissionCreate) AddLastContestProblemResults(v ...*ContestProblemResult) *SubmissionCreate {
+// AddRuns adds the "runs" edges to the SubmissionRun entity.
+func (_c *SubmissionCreate) AddRuns(v ...*SubmissionRun) *SubmissionCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddLastContestProblemResultIDs(ids...)
+	return _c.AddRunIDs(ids...)
 }
 
 // Mutation returns the SubmissionMutation object of the builder.
@@ -595,47 +311,9 @@ func (_c *SubmissionCreate) defaults() error {
 		v := submission.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.SubmittedAt(); !ok {
-		if submission.DefaultSubmittedAt == nil {
-			return fmt.Errorf("generate: uninitialized submission.DefaultSubmittedAt (forgotten import generate/runtime?)")
-		}
-		v := submission.DefaultSubmittedAt()
-		_c.mutation.SetSubmittedAt(v)
-	}
 	if _, ok := _c.mutation.Version(); !ok {
 		v := submission.DefaultVersion
 		_c.mutation.SetVersion(v)
-	}
-	if _, ok := _c.mutation.LatestGeneration(); !ok {
-		v := submission.DefaultLatestGeneration
-		_c.mutation.SetLatestGeneration(v)
-	}
-	if _, ok := _c.mutation.LatestGenerationPhase(); !ok {
-		v := submission.DefaultLatestGenerationPhase
-		_c.mutation.SetLatestGenerationPhase(v)
-	}
-	if _, ok := _c.mutation.LatestGenerationQueuedAt(); !ok {
-		if submission.DefaultLatestGenerationQueuedAt == nil {
-			return fmt.Errorf("generate: uninitialized submission.DefaultLatestGenerationQueuedAt (forgotten import generate/runtime?)")
-		}
-		v := submission.DefaultLatestGenerationQueuedAt()
-		_c.mutation.SetLatestGenerationQueuedAt(v)
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		v := submission.DefaultStatus
-		_c.mutation.SetStatus(v)
-	}
-	if _, ok := _c.mutation.VerdictVersion(); !ok {
-		v := submission.DefaultVerdictVersion
-		_c.mutation.SetVerdictVersion(v)
-	}
-	if _, ok := _c.mutation.PassedCount(); !ok {
-		v := submission.DefaultPassedCount
-		_c.mutation.SetPassedCount(v)
-	}
-	if _, ok := _c.mutation.TotalCount(); !ok {
-		v := submission.DefaultTotalCount
-		_c.mutation.SetTotalCount(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if submission.DefaultID == nil {
@@ -655,8 +333,13 @@ func (_c *SubmissionCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Submission.updated_at"`)}
 	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "Submission.tenant_id"`)}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Submission.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := submission.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Submission.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.ProblemID(); !ok {
 		return &ValidationError{Name: "problem_id", err: errors.New(`generate: missing required field "Submission.problem_id"`)}
@@ -668,9 +351,6 @@ func (_c *SubmissionCreate) check() error {
 		if err := submission.ContestScoringPolicyVersionValidator(v); err != nil {
 			return &ValidationError{Name: "contest_scoring_policy_version", err: fmt.Errorf(`generate: validator failed for field "Submission.contest_scoring_policy_version": %w`, err)}
 		}
-	}
-	if _, ok := _c.mutation.SubmittedAt(); !ok {
-		return &ValidationError{Name: "submitted_at", err: errors.New(`generate: missing required field "Submission.submitted_at"`)}
 	}
 	if v, ok := _c.mutation.ContestElapsedMs(); ok {
 		if err := submission.ContestElapsedMsValidator(v); err != nil {
@@ -706,53 +386,6 @@ func (_c *SubmissionCreate) check() error {
 			return &ValidationError{Name: "source_code", err: fmt.Errorf(`generate: validator failed for field "Submission.source_code": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.SourceSha256(); !ok {
-		return &ValidationError{Name: "source_sha256", err: errors.New(`generate: missing required field "Submission.source_sha256"`)}
-	}
-	if v, ok := _c.mutation.SourceSha256(); ok {
-		if err := submission.SourceSha256Validator(v); err != nil {
-			return &ValidationError{Name: "source_sha256", err: fmt.Errorf(`generate: validator failed for field "Submission.source_sha256": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Submission.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := submission.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Submission.version": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.LatestGeneration(); !ok {
-		return &ValidationError{Name: "latest_generation", err: errors.New(`generate: missing required field "Submission.latest_generation"`)}
-	}
-	if v, ok := _c.mutation.LatestGeneration(); ok {
-		if err := submission.LatestGenerationValidator(v); err != nil {
-			return &ValidationError{Name: "latest_generation", err: fmt.Errorf(`generate: validator failed for field "Submission.latest_generation": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.LatestGenerationPhase(); !ok {
-		return &ValidationError{Name: "latest_generation_phase", err: errors.New(`generate: missing required field "Submission.latest_generation_phase"`)}
-	}
-	if v, ok := _c.mutation.LatestGenerationPhase(); ok {
-		if err := submission.LatestGenerationPhaseValidator(v); err != nil {
-			return &ValidationError{Name: "latest_generation_phase", err: fmt.Errorf(`generate: validator failed for field "Submission.latest_generation_phase": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.LatestGenerationOutcome(); ok {
-		if err := submission.LatestGenerationOutcomeValidator(v); err != nil {
-			return &ValidationError{Name: "latest_generation_outcome", err: fmt.Errorf(`generate: validator failed for field "Submission.latest_generation_outcome": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.ActiveJudgementGeneration(); ok {
-		if err := submission.ActiveJudgementGenerationValidator(v); err != nil {
-			return &ValidationError{Name: "active_judgement_generation", err: fmt.Errorf(`generate: validator failed for field "Submission.active_judgement_generation": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.ActiveVerdict(); ok {
-		if err := submission.ActiveVerdictValidator(v); err != nil {
-			return &ValidationError{Name: "active_verdict", err: fmt.Errorf(`generate: validator failed for field "Submission.active_verdict": %w`, err)}
-		}
-	}
 	if _, ok := _c.mutation.IdempotencyKey(); !ok {
 		return &ValidationError{Name: "idempotency_key", err: errors.New(`generate: missing required field "Submission.idempotency_key"`)}
 	}
@@ -776,31 +409,6 @@ func (_c *SubmissionCreate) check() error {
 		if err := submission.OriginCidValidator(v); err != nil {
 			return &ValidationError{Name: "origin_cid", err: fmt.Errorf(`generate: validator failed for field "Submission.origin_cid": %w`, err)}
 		}
-	}
-	if _, ok := _c.mutation.LatestGenerationQueuedAt(); !ok {
-		return &ValidationError{Name: "latest_generation_queued_at", err: errors.New(`generate: missing required field "Submission.latest_generation_queued_at"`)}
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`generate: missing required field "Submission.status"`)}
-	}
-	if v, ok := _c.mutation.Status(); ok {
-		if err := submission.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Submission.status": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.VerdictVersion(); !ok {
-		return &ValidationError{Name: "verdict_version", err: errors.New(`generate: missing required field "Submission.verdict_version"`)}
-	}
-	if v, ok := _c.mutation.VerdictVersion(); ok {
-		if err := submission.VerdictVersionValidator(v); err != nil {
-			return &ValidationError{Name: "verdict_version", err: fmt.Errorf(`generate: validator failed for field "Submission.verdict_version": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.PassedCount(); !ok {
-		return &ValidationError{Name: "passed_count", err: errors.New(`generate: missing required field "Submission.passed_count"`)}
-	}
-	if _, ok := _c.mutation.TotalCount(); !ok {
-		return &ValidationError{Name: "total_count", err: errors.New(`generate: missing required field "Submission.total_count"`)}
 	}
 	if len(_c.mutation.ProblemIDs()) == 0 {
 		return &ValidationError{Name: "problem", err: errors.New(`generate: missing required edge "Submission.problem"`)}
@@ -852,6 +460,10 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 		_spec.SetField(submission.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(submission.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(submission.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -860,10 +472,6 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 		_spec.SetField(submission.FieldDeletedBy, field.TypeString, value)
 		_node.DeletedBy = &value
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(submission.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
-	}
 	if value, ok := _c.mutation.ContestProblemID(); ok {
 		_spec.SetField(submission.FieldContestProblemID, field.TypeUUID, value)
 		_node.ContestProblemID = &value
@@ -871,10 +479,6 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ContestScoringPolicyVersion(); ok {
 		_spec.SetField(submission.FieldContestScoringPolicyVersion, field.TypeInt64, value)
 		_node.ContestScoringPolicyVersion = &value
-	}
-	if value, ok := _c.mutation.SubmittedAt(); ok {
-		_spec.SetField(submission.FieldSubmittedAt, field.TypeTime, value)
-		_node.SubmittedAt = value
 	}
 	if value, ok := _c.mutation.ContestElapsedMs(); ok {
 		_spec.SetField(submission.FieldContestElapsedMs, field.TypeInt64, value)
@@ -896,38 +500,6 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 		_spec.SetField(submission.FieldSourceCode, field.TypeString, value)
 		_node.SourceCode = value
 	}
-	if value, ok := _c.mutation.SourceSha256(); ok {
-		_spec.SetField(submission.FieldSourceSha256, field.TypeBytes, value)
-		_node.SourceSha256 = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(submission.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
-	}
-	if value, ok := _c.mutation.LatestGeneration(); ok {
-		_spec.SetField(submission.FieldLatestGeneration, field.TypeInt64, value)
-		_node.LatestGeneration = value
-	}
-	if value, ok := _c.mutation.LatestGenerationPhase(); ok {
-		_spec.SetField(submission.FieldLatestGenerationPhase, field.TypeEnum, value)
-		_node.LatestGenerationPhase = value
-	}
-	if value, ok := _c.mutation.LatestGenerationOutcome(); ok {
-		_spec.SetField(submission.FieldLatestGenerationOutcome, field.TypeEnum, value)
-		_node.LatestGenerationOutcome = &value
-	}
-	if value, ok := _c.mutation.ActiveJudgementID(); ok {
-		_spec.SetField(submission.FieldActiveJudgementID, field.TypeUUID, value)
-		_node.ActiveJudgementID = &value
-	}
-	if value, ok := _c.mutation.ActiveJudgementGeneration(); ok {
-		_spec.SetField(submission.FieldActiveJudgementGeneration, field.TypeInt64, value)
-		_node.ActiveJudgementGeneration = &value
-	}
-	if value, ok := _c.mutation.ActiveVerdict(); ok {
-		_spec.SetField(submission.FieldActiveVerdict, field.TypeEnum, value)
-		_node.ActiveVerdict = &value
-	}
 	if value, ok := _c.mutation.IdempotencyKey(); ok {
 		_spec.SetField(submission.FieldIdempotencyKey, field.TypeString, value)
 		_node.IdempotencyKey = value
@@ -939,50 +511,6 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.OriginCid(); ok {
 		_spec.SetField(submission.FieldOriginCid, field.TypeString, value)
 		_node.OriginCid = value
-	}
-	if value, ok := _c.mutation.LatestGenerationQueuedAt(); ok {
-		_spec.SetField(submission.FieldLatestGenerationQueuedAt, field.TypeTime, value)
-		_node.LatestGenerationQueuedAt = value
-	}
-	if value, ok := _c.mutation.LatestGenerationStartedAt(); ok {
-		_spec.SetField(submission.FieldLatestGenerationStartedAt, field.TypeTime, value)
-		_node.LatestGenerationStartedAt = &value
-	}
-	if value, ok := _c.mutation.LatestGenerationCompletedAt(); ok {
-		_spec.SetField(submission.FieldLatestGenerationCompletedAt, field.TypeTime, value)
-		_node.LatestGenerationCompletedAt = &value
-	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(submission.FieldStatus, field.TypeEnum, value)
-		_node.Status = value
-	}
-	if value, ok := _c.mutation.JudgedAt(); ok {
-		_spec.SetField(submission.FieldJudgedAt, field.TypeTime, value)
-		_node.JudgedAt = &value
-	}
-	if value, ok := _c.mutation.VerdictVersion(); ok {
-		_spec.SetField(submission.FieldVerdictVersion, field.TypeInt64, value)
-		_node.VerdictVersion = value
-	}
-	if value, ok := _c.mutation.PassedCount(); ok {
-		_spec.SetField(submission.FieldPassedCount, field.TypeInt, value)
-		_node.PassedCount = value
-	}
-	if value, ok := _c.mutation.TotalCount(); ok {
-		_spec.SetField(submission.FieldTotalCount, field.TypeInt, value)
-		_node.TotalCount = value
-	}
-	if value, ok := _c.mutation.TimeMs(); ok {
-		_spec.SetField(submission.FieldTimeMs, field.TypeInt, value)
-		_node.TimeMs = &value
-	}
-	if value, ok := _c.mutation.MemoryKB(); ok {
-		_spec.SetField(submission.FieldMemoryKB, field.TypeInt, value)
-		_node.MemoryKB = &value
-	}
-	if value, ok := _c.mutation.ErrorMessage(); ok {
-		_spec.SetField(submission.FieldErrorMessage, field.TypeString, value)
-		_node.ErrorMessage = &value
 	}
 	if nodes := _c.mutation.ProblemIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -1035,31 +563,15 @@ func (_c *SubmissionCreate) createSpec() (*Submission, *sqlgraph.CreateSpec) {
 		_node.ContestID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ContestScoringAttemptIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   submission.ContestScoringAttemptTable,
-			Columns: []string{submission.ContestScoringAttemptColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.LastContestProblemResultsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.RunsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   submission.LastContestProblemResultsTable,
-			Columns: []string{submission.LastContestProblemResultsColumn},
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1131,6 +643,24 @@ func (u *SubmissionUpsert) UpdateUpdatedAt() *SubmissionUpsert {
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *SubmissionUpsert) SetVersion(v int64) *SubmissionUpsert {
+	u.Set(submission.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *SubmissionUpsert) UpdateVersion() *SubmissionUpsert {
+	u.SetExcluded(submission.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *SubmissionUpsert) AddVersion(v int64) *SubmissionUpsert {
+	u.Add(submission.FieldVersion, v)
+	return u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *SubmissionUpsert) SetDeletedAt(v time.Time) *SubmissionUpsert {
 	u.Set(submission.FieldDeletedAt, v)
@@ -1167,330 +697,6 @@ func (u *SubmissionUpsert) ClearDeletedBy() *SubmissionUpsert {
 	return u
 }
 
-// SetVersion sets the "version" field.
-func (u *SubmissionUpsert) SetVersion(v int64) *SubmissionUpsert {
-	u.Set(submission.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateVersion() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *SubmissionUpsert) AddVersion(v int64) *SubmissionUpsert {
-	u.Add(submission.FieldVersion, v)
-	return u
-}
-
-// SetLatestGeneration sets the "latest_generation" field.
-func (u *SubmissionUpsert) SetLatestGeneration(v int64) *SubmissionUpsert {
-	u.Set(submission.FieldLatestGeneration, v)
-	return u
-}
-
-// UpdateLatestGeneration sets the "latest_generation" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateLatestGeneration() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldLatestGeneration)
-	return u
-}
-
-// AddLatestGeneration adds v to the "latest_generation" field.
-func (u *SubmissionUpsert) AddLatestGeneration(v int64) *SubmissionUpsert {
-	u.Add(submission.FieldLatestGeneration, v)
-	return u
-}
-
-// SetLatestGenerationPhase sets the "latest_generation_phase" field.
-func (u *SubmissionUpsert) SetLatestGenerationPhase(v submission.LatestGenerationPhase) *SubmissionUpsert {
-	u.Set(submission.FieldLatestGenerationPhase, v)
-	return u
-}
-
-// UpdateLatestGenerationPhase sets the "latest_generation_phase" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateLatestGenerationPhase() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldLatestGenerationPhase)
-	return u
-}
-
-// SetLatestGenerationOutcome sets the "latest_generation_outcome" field.
-func (u *SubmissionUpsert) SetLatestGenerationOutcome(v submission.LatestGenerationOutcome) *SubmissionUpsert {
-	u.Set(submission.FieldLatestGenerationOutcome, v)
-	return u
-}
-
-// UpdateLatestGenerationOutcome sets the "latest_generation_outcome" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateLatestGenerationOutcome() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldLatestGenerationOutcome)
-	return u
-}
-
-// ClearLatestGenerationOutcome clears the value of the "latest_generation_outcome" field.
-func (u *SubmissionUpsert) ClearLatestGenerationOutcome() *SubmissionUpsert {
-	u.SetNull(submission.FieldLatestGenerationOutcome)
-	return u
-}
-
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (u *SubmissionUpsert) SetActiveJudgementID(v uuid.UUID) *SubmissionUpsert {
-	u.Set(submission.FieldActiveJudgementID, v)
-	return u
-}
-
-// UpdateActiveJudgementID sets the "active_judgement_id" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateActiveJudgementID() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldActiveJudgementID)
-	return u
-}
-
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (u *SubmissionUpsert) ClearActiveJudgementID() *SubmissionUpsert {
-	u.SetNull(submission.FieldActiveJudgementID)
-	return u
-}
-
-// SetActiveJudgementGeneration sets the "active_judgement_generation" field.
-func (u *SubmissionUpsert) SetActiveJudgementGeneration(v int64) *SubmissionUpsert {
-	u.Set(submission.FieldActiveJudgementGeneration, v)
-	return u
-}
-
-// UpdateActiveJudgementGeneration sets the "active_judgement_generation" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateActiveJudgementGeneration() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldActiveJudgementGeneration)
-	return u
-}
-
-// AddActiveJudgementGeneration adds v to the "active_judgement_generation" field.
-func (u *SubmissionUpsert) AddActiveJudgementGeneration(v int64) *SubmissionUpsert {
-	u.Add(submission.FieldActiveJudgementGeneration, v)
-	return u
-}
-
-// ClearActiveJudgementGeneration clears the value of the "active_judgement_generation" field.
-func (u *SubmissionUpsert) ClearActiveJudgementGeneration() *SubmissionUpsert {
-	u.SetNull(submission.FieldActiveJudgementGeneration)
-	return u
-}
-
-// SetActiveVerdict sets the "active_verdict" field.
-func (u *SubmissionUpsert) SetActiveVerdict(v submission.ActiveVerdict) *SubmissionUpsert {
-	u.Set(submission.FieldActiveVerdict, v)
-	return u
-}
-
-// UpdateActiveVerdict sets the "active_verdict" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateActiveVerdict() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldActiveVerdict)
-	return u
-}
-
-// ClearActiveVerdict clears the value of the "active_verdict" field.
-func (u *SubmissionUpsert) ClearActiveVerdict() *SubmissionUpsert {
-	u.SetNull(submission.FieldActiveVerdict)
-	return u
-}
-
-// SetLatestGenerationQueuedAt sets the "latest_generation_queued_at" field.
-func (u *SubmissionUpsert) SetLatestGenerationQueuedAt(v time.Time) *SubmissionUpsert {
-	u.Set(submission.FieldLatestGenerationQueuedAt, v)
-	return u
-}
-
-// UpdateLatestGenerationQueuedAt sets the "latest_generation_queued_at" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateLatestGenerationQueuedAt() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldLatestGenerationQueuedAt)
-	return u
-}
-
-// SetLatestGenerationStartedAt sets the "latest_generation_started_at" field.
-func (u *SubmissionUpsert) SetLatestGenerationStartedAt(v time.Time) *SubmissionUpsert {
-	u.Set(submission.FieldLatestGenerationStartedAt, v)
-	return u
-}
-
-// UpdateLatestGenerationStartedAt sets the "latest_generation_started_at" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateLatestGenerationStartedAt() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldLatestGenerationStartedAt)
-	return u
-}
-
-// ClearLatestGenerationStartedAt clears the value of the "latest_generation_started_at" field.
-func (u *SubmissionUpsert) ClearLatestGenerationStartedAt() *SubmissionUpsert {
-	u.SetNull(submission.FieldLatestGenerationStartedAt)
-	return u
-}
-
-// SetLatestGenerationCompletedAt sets the "latest_generation_completed_at" field.
-func (u *SubmissionUpsert) SetLatestGenerationCompletedAt(v time.Time) *SubmissionUpsert {
-	u.Set(submission.FieldLatestGenerationCompletedAt, v)
-	return u
-}
-
-// UpdateLatestGenerationCompletedAt sets the "latest_generation_completed_at" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateLatestGenerationCompletedAt() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldLatestGenerationCompletedAt)
-	return u
-}
-
-// ClearLatestGenerationCompletedAt clears the value of the "latest_generation_completed_at" field.
-func (u *SubmissionUpsert) ClearLatestGenerationCompletedAt() *SubmissionUpsert {
-	u.SetNull(submission.FieldLatestGenerationCompletedAt)
-	return u
-}
-
-// SetStatus sets the "status" field.
-func (u *SubmissionUpsert) SetStatus(v submission.Status) *SubmissionUpsert {
-	u.Set(submission.FieldStatus, v)
-	return u
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateStatus() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldStatus)
-	return u
-}
-
-// SetJudgedAt sets the "judged_at" field.
-func (u *SubmissionUpsert) SetJudgedAt(v time.Time) *SubmissionUpsert {
-	u.Set(submission.FieldJudgedAt, v)
-	return u
-}
-
-// UpdateJudgedAt sets the "judged_at" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateJudgedAt() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldJudgedAt)
-	return u
-}
-
-// ClearJudgedAt clears the value of the "judged_at" field.
-func (u *SubmissionUpsert) ClearJudgedAt() *SubmissionUpsert {
-	u.SetNull(submission.FieldJudgedAt)
-	return u
-}
-
-// SetVerdictVersion sets the "verdict_version" field.
-func (u *SubmissionUpsert) SetVerdictVersion(v int64) *SubmissionUpsert {
-	u.Set(submission.FieldVerdictVersion, v)
-	return u
-}
-
-// UpdateVerdictVersion sets the "verdict_version" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateVerdictVersion() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldVerdictVersion)
-	return u
-}
-
-// AddVerdictVersion adds v to the "verdict_version" field.
-func (u *SubmissionUpsert) AddVerdictVersion(v int64) *SubmissionUpsert {
-	u.Add(submission.FieldVerdictVersion, v)
-	return u
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (u *SubmissionUpsert) SetPassedCount(v int) *SubmissionUpsert {
-	u.Set(submission.FieldPassedCount, v)
-	return u
-}
-
-// UpdatePassedCount sets the "passed_count" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdatePassedCount() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldPassedCount)
-	return u
-}
-
-// AddPassedCount adds v to the "passed_count" field.
-func (u *SubmissionUpsert) AddPassedCount(v int) *SubmissionUpsert {
-	u.Add(submission.FieldPassedCount, v)
-	return u
-}
-
-// SetTotalCount sets the "total_count" field.
-func (u *SubmissionUpsert) SetTotalCount(v int) *SubmissionUpsert {
-	u.Set(submission.FieldTotalCount, v)
-	return u
-}
-
-// UpdateTotalCount sets the "total_count" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateTotalCount() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldTotalCount)
-	return u
-}
-
-// AddTotalCount adds v to the "total_count" field.
-func (u *SubmissionUpsert) AddTotalCount(v int) *SubmissionUpsert {
-	u.Add(submission.FieldTotalCount, v)
-	return u
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (u *SubmissionUpsert) SetTimeMs(v int) *SubmissionUpsert {
-	u.Set(submission.FieldTimeMs, v)
-	return u
-}
-
-// UpdateTimeMs sets the "time_ms" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateTimeMs() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldTimeMs)
-	return u
-}
-
-// AddTimeMs adds v to the "time_ms" field.
-func (u *SubmissionUpsert) AddTimeMs(v int) *SubmissionUpsert {
-	u.Add(submission.FieldTimeMs, v)
-	return u
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (u *SubmissionUpsert) ClearTimeMs() *SubmissionUpsert {
-	u.SetNull(submission.FieldTimeMs)
-	return u
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (u *SubmissionUpsert) SetMemoryKB(v int) *SubmissionUpsert {
-	u.Set(submission.FieldMemoryKB, v)
-	return u
-}
-
-// UpdateMemoryKB sets the "memory_kb" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateMemoryKB() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldMemoryKB)
-	return u
-}
-
-// AddMemoryKB adds v to the "memory_kb" field.
-func (u *SubmissionUpsert) AddMemoryKB(v int) *SubmissionUpsert {
-	u.Add(submission.FieldMemoryKB, v)
-	return u
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (u *SubmissionUpsert) ClearMemoryKB() *SubmissionUpsert {
-	u.SetNull(submission.FieldMemoryKB)
-	return u
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (u *SubmissionUpsert) SetErrorMessage(v string) *SubmissionUpsert {
-	u.Set(submission.FieldErrorMessage, v)
-	return u
-}
-
-// UpdateErrorMessage sets the "error_message" field to the value that was provided on create.
-func (u *SubmissionUpsert) UpdateErrorMessage() *SubmissionUpsert {
-	u.SetExcluded(submission.FieldErrorMessage)
-	return u
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (u *SubmissionUpsert) ClearErrorMessage() *SubmissionUpsert {
-	u.SetNull(submission.FieldErrorMessage)
-	return u
-}
-
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -1511,9 +717,6 @@ func (u *SubmissionUpsertOne) UpdateNewValues() *SubmissionUpsertOne {
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(submission.FieldCreatedAt)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(submission.FieldTenantID)
-		}
 		if _, exists := u.create.mutation.ProblemID(); exists {
 			s.SetIgnore(submission.FieldProblemID)
 		}
@@ -1525,9 +728,6 @@ func (u *SubmissionUpsertOne) UpdateNewValues() *SubmissionUpsertOne {
 		}
 		if _, exists := u.create.mutation.ContestScoringPolicyVersion(); exists {
 			s.SetIgnore(submission.FieldContestScoringPolicyVersion)
-		}
-		if _, exists := u.create.mutation.SubmittedAt(); exists {
-			s.SetIgnore(submission.FieldSubmittedAt)
 		}
 		if _, exists := u.create.mutation.ContestElapsedMs(); exists {
 			s.SetIgnore(submission.FieldContestElapsedMs)
@@ -1543,9 +743,6 @@ func (u *SubmissionUpsertOne) UpdateNewValues() *SubmissionUpsertOne {
 		}
 		if _, exists := u.create.mutation.SourceCode(); exists {
 			s.SetIgnore(submission.FieldSourceCode)
-		}
-		if _, exists := u.create.mutation.SourceSha256(); exists {
-			s.SetIgnore(submission.FieldSourceSha256)
 		}
 		if _, exists := u.create.mutation.IdempotencyKey(); exists {
 			s.SetIgnore(submission.FieldIdempotencyKey)
@@ -1604,6 +801,27 @@ func (u *SubmissionUpsertOne) UpdateUpdatedAt() *SubmissionUpsertOne {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *SubmissionUpsertOne) SetVersion(v int64) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *SubmissionUpsertOne) AddVersion(v int64) *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *SubmissionUpsertOne) UpdateVersion() *SubmissionUpsertOne {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *SubmissionUpsertOne) SetDeletedAt(v time.Time) *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
@@ -1643,384 +861,6 @@ func (u *SubmissionUpsertOne) UpdateDeletedBy() *SubmissionUpsertOne {
 func (u *SubmissionUpsertOne) ClearDeletedBy() *SubmissionUpsertOne {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.ClearDeletedBy()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *SubmissionUpsertOne) SetVersion(v int64) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *SubmissionUpsertOne) AddVersion(v int64) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateVersion() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateVersion()
-	})
-}
-
-// SetLatestGeneration sets the "latest_generation" field.
-func (u *SubmissionUpsertOne) SetLatestGeneration(v int64) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGeneration(v)
-	})
-}
-
-// AddLatestGeneration adds v to the "latest_generation" field.
-func (u *SubmissionUpsertOne) AddLatestGeneration(v int64) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddLatestGeneration(v)
-	})
-}
-
-// UpdateLatestGeneration sets the "latest_generation" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateLatestGeneration() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGeneration()
-	})
-}
-
-// SetLatestGenerationPhase sets the "latest_generation_phase" field.
-func (u *SubmissionUpsertOne) SetLatestGenerationPhase(v submission.LatestGenerationPhase) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationPhase(v)
-	})
-}
-
-// UpdateLatestGenerationPhase sets the "latest_generation_phase" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateLatestGenerationPhase() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationPhase()
-	})
-}
-
-// SetLatestGenerationOutcome sets the "latest_generation_outcome" field.
-func (u *SubmissionUpsertOne) SetLatestGenerationOutcome(v submission.LatestGenerationOutcome) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationOutcome(v)
-	})
-}
-
-// UpdateLatestGenerationOutcome sets the "latest_generation_outcome" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateLatestGenerationOutcome() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationOutcome()
-	})
-}
-
-// ClearLatestGenerationOutcome clears the value of the "latest_generation_outcome" field.
-func (u *SubmissionUpsertOne) ClearLatestGenerationOutcome() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearLatestGenerationOutcome()
-	})
-}
-
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (u *SubmissionUpsertOne) SetActiveJudgementID(v uuid.UUID) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetActiveJudgementID(v)
-	})
-}
-
-// UpdateActiveJudgementID sets the "active_judgement_id" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateActiveJudgementID() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateActiveJudgementID()
-	})
-}
-
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (u *SubmissionUpsertOne) ClearActiveJudgementID() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearActiveJudgementID()
-	})
-}
-
-// SetActiveJudgementGeneration sets the "active_judgement_generation" field.
-func (u *SubmissionUpsertOne) SetActiveJudgementGeneration(v int64) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetActiveJudgementGeneration(v)
-	})
-}
-
-// AddActiveJudgementGeneration adds v to the "active_judgement_generation" field.
-func (u *SubmissionUpsertOne) AddActiveJudgementGeneration(v int64) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddActiveJudgementGeneration(v)
-	})
-}
-
-// UpdateActiveJudgementGeneration sets the "active_judgement_generation" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateActiveJudgementGeneration() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateActiveJudgementGeneration()
-	})
-}
-
-// ClearActiveJudgementGeneration clears the value of the "active_judgement_generation" field.
-func (u *SubmissionUpsertOne) ClearActiveJudgementGeneration() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearActiveJudgementGeneration()
-	})
-}
-
-// SetActiveVerdict sets the "active_verdict" field.
-func (u *SubmissionUpsertOne) SetActiveVerdict(v submission.ActiveVerdict) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetActiveVerdict(v)
-	})
-}
-
-// UpdateActiveVerdict sets the "active_verdict" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateActiveVerdict() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateActiveVerdict()
-	})
-}
-
-// ClearActiveVerdict clears the value of the "active_verdict" field.
-func (u *SubmissionUpsertOne) ClearActiveVerdict() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearActiveVerdict()
-	})
-}
-
-// SetLatestGenerationQueuedAt sets the "latest_generation_queued_at" field.
-func (u *SubmissionUpsertOne) SetLatestGenerationQueuedAt(v time.Time) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationQueuedAt(v)
-	})
-}
-
-// UpdateLatestGenerationQueuedAt sets the "latest_generation_queued_at" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateLatestGenerationQueuedAt() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationQueuedAt()
-	})
-}
-
-// SetLatestGenerationStartedAt sets the "latest_generation_started_at" field.
-func (u *SubmissionUpsertOne) SetLatestGenerationStartedAt(v time.Time) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationStartedAt(v)
-	})
-}
-
-// UpdateLatestGenerationStartedAt sets the "latest_generation_started_at" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateLatestGenerationStartedAt() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationStartedAt()
-	})
-}
-
-// ClearLatestGenerationStartedAt clears the value of the "latest_generation_started_at" field.
-func (u *SubmissionUpsertOne) ClearLatestGenerationStartedAt() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearLatestGenerationStartedAt()
-	})
-}
-
-// SetLatestGenerationCompletedAt sets the "latest_generation_completed_at" field.
-func (u *SubmissionUpsertOne) SetLatestGenerationCompletedAt(v time.Time) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationCompletedAt(v)
-	})
-}
-
-// UpdateLatestGenerationCompletedAt sets the "latest_generation_completed_at" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateLatestGenerationCompletedAt() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationCompletedAt()
-	})
-}
-
-// ClearLatestGenerationCompletedAt clears the value of the "latest_generation_completed_at" field.
-func (u *SubmissionUpsertOne) ClearLatestGenerationCompletedAt() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearLatestGenerationCompletedAt()
-	})
-}
-
-// SetStatus sets the "status" field.
-func (u *SubmissionUpsertOne) SetStatus(v submission.Status) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetStatus(v)
-	})
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateStatus() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetJudgedAt sets the "judged_at" field.
-func (u *SubmissionUpsertOne) SetJudgedAt(v time.Time) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetJudgedAt(v)
-	})
-}
-
-// UpdateJudgedAt sets the "judged_at" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateJudgedAt() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateJudgedAt()
-	})
-}
-
-// ClearJudgedAt clears the value of the "judged_at" field.
-func (u *SubmissionUpsertOne) ClearJudgedAt() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearJudgedAt()
-	})
-}
-
-// SetVerdictVersion sets the "verdict_version" field.
-func (u *SubmissionUpsertOne) SetVerdictVersion(v int64) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetVerdictVersion(v)
-	})
-}
-
-// AddVerdictVersion adds v to the "verdict_version" field.
-func (u *SubmissionUpsertOne) AddVerdictVersion(v int64) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddVerdictVersion(v)
-	})
-}
-
-// UpdateVerdictVersion sets the "verdict_version" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateVerdictVersion() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateVerdictVersion()
-	})
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (u *SubmissionUpsertOne) SetPassedCount(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetPassedCount(v)
-	})
-}
-
-// AddPassedCount adds v to the "passed_count" field.
-func (u *SubmissionUpsertOne) AddPassedCount(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddPassedCount(v)
-	})
-}
-
-// UpdatePassedCount sets the "passed_count" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdatePassedCount() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdatePassedCount()
-	})
-}
-
-// SetTotalCount sets the "total_count" field.
-func (u *SubmissionUpsertOne) SetTotalCount(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetTotalCount(v)
-	})
-}
-
-// AddTotalCount adds v to the "total_count" field.
-func (u *SubmissionUpsertOne) AddTotalCount(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddTotalCount(v)
-	})
-}
-
-// UpdateTotalCount sets the "total_count" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateTotalCount() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateTotalCount()
-	})
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (u *SubmissionUpsertOne) SetTimeMs(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetTimeMs(v)
-	})
-}
-
-// AddTimeMs adds v to the "time_ms" field.
-func (u *SubmissionUpsertOne) AddTimeMs(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddTimeMs(v)
-	})
-}
-
-// UpdateTimeMs sets the "time_ms" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateTimeMs() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateTimeMs()
-	})
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (u *SubmissionUpsertOne) ClearTimeMs() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearTimeMs()
-	})
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (u *SubmissionUpsertOne) SetMemoryKB(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetMemoryKB(v)
-	})
-}
-
-// AddMemoryKB adds v to the "memory_kb" field.
-func (u *SubmissionUpsertOne) AddMemoryKB(v int) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddMemoryKB(v)
-	})
-}
-
-// UpdateMemoryKB sets the "memory_kb" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateMemoryKB() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateMemoryKB()
-	})
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (u *SubmissionUpsertOne) ClearMemoryKB() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearMemoryKB()
-	})
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (u *SubmissionUpsertOne) SetErrorMessage(v string) *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetErrorMessage(v)
-	})
-}
-
-// UpdateErrorMessage sets the "error_message" field to the value that was provided on create.
-func (u *SubmissionUpsertOne) UpdateErrorMessage() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateErrorMessage()
-	})
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (u *SubmissionUpsertOne) ClearErrorMessage() *SubmissionUpsertOne {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearErrorMessage()
 	})
 }
 
@@ -2210,9 +1050,6 @@ func (u *SubmissionUpsertBulk) UpdateNewValues() *SubmissionUpsertBulk {
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(submission.FieldCreatedAt)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(submission.FieldTenantID)
-			}
 			if _, exists := b.mutation.ProblemID(); exists {
 				s.SetIgnore(submission.FieldProblemID)
 			}
@@ -2224,9 +1061,6 @@ func (u *SubmissionUpsertBulk) UpdateNewValues() *SubmissionUpsertBulk {
 			}
 			if _, exists := b.mutation.ContestScoringPolicyVersion(); exists {
 				s.SetIgnore(submission.FieldContestScoringPolicyVersion)
-			}
-			if _, exists := b.mutation.SubmittedAt(); exists {
-				s.SetIgnore(submission.FieldSubmittedAt)
 			}
 			if _, exists := b.mutation.ContestElapsedMs(); exists {
 				s.SetIgnore(submission.FieldContestElapsedMs)
@@ -2242,9 +1076,6 @@ func (u *SubmissionUpsertBulk) UpdateNewValues() *SubmissionUpsertBulk {
 			}
 			if _, exists := b.mutation.SourceCode(); exists {
 				s.SetIgnore(submission.FieldSourceCode)
-			}
-			if _, exists := b.mutation.SourceSha256(); exists {
-				s.SetIgnore(submission.FieldSourceSha256)
 			}
 			if _, exists := b.mutation.IdempotencyKey(); exists {
 				s.SetIgnore(submission.FieldIdempotencyKey)
@@ -2304,6 +1135,27 @@ func (u *SubmissionUpsertBulk) UpdateUpdatedAt() *SubmissionUpsertBulk {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *SubmissionUpsertBulk) SetVersion(v int64) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *SubmissionUpsertBulk) AddVersion(v int64) *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *SubmissionUpsertBulk) UpdateVersion() *SubmissionUpsertBulk {
+	return u.Update(func(s *SubmissionUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *SubmissionUpsertBulk) SetDeletedAt(v time.Time) *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
@@ -2343,384 +1195,6 @@ func (u *SubmissionUpsertBulk) UpdateDeletedBy() *SubmissionUpsertBulk {
 func (u *SubmissionUpsertBulk) ClearDeletedBy() *SubmissionUpsertBulk {
 	return u.Update(func(s *SubmissionUpsert) {
 		s.ClearDeletedBy()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *SubmissionUpsertBulk) SetVersion(v int64) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *SubmissionUpsertBulk) AddVersion(v int64) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateVersion() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateVersion()
-	})
-}
-
-// SetLatestGeneration sets the "latest_generation" field.
-func (u *SubmissionUpsertBulk) SetLatestGeneration(v int64) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGeneration(v)
-	})
-}
-
-// AddLatestGeneration adds v to the "latest_generation" field.
-func (u *SubmissionUpsertBulk) AddLatestGeneration(v int64) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddLatestGeneration(v)
-	})
-}
-
-// UpdateLatestGeneration sets the "latest_generation" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateLatestGeneration() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGeneration()
-	})
-}
-
-// SetLatestGenerationPhase sets the "latest_generation_phase" field.
-func (u *SubmissionUpsertBulk) SetLatestGenerationPhase(v submission.LatestGenerationPhase) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationPhase(v)
-	})
-}
-
-// UpdateLatestGenerationPhase sets the "latest_generation_phase" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateLatestGenerationPhase() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationPhase()
-	})
-}
-
-// SetLatestGenerationOutcome sets the "latest_generation_outcome" field.
-func (u *SubmissionUpsertBulk) SetLatestGenerationOutcome(v submission.LatestGenerationOutcome) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationOutcome(v)
-	})
-}
-
-// UpdateLatestGenerationOutcome sets the "latest_generation_outcome" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateLatestGenerationOutcome() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationOutcome()
-	})
-}
-
-// ClearLatestGenerationOutcome clears the value of the "latest_generation_outcome" field.
-func (u *SubmissionUpsertBulk) ClearLatestGenerationOutcome() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearLatestGenerationOutcome()
-	})
-}
-
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (u *SubmissionUpsertBulk) SetActiveJudgementID(v uuid.UUID) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetActiveJudgementID(v)
-	})
-}
-
-// UpdateActiveJudgementID sets the "active_judgement_id" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateActiveJudgementID() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateActiveJudgementID()
-	})
-}
-
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (u *SubmissionUpsertBulk) ClearActiveJudgementID() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearActiveJudgementID()
-	})
-}
-
-// SetActiveJudgementGeneration sets the "active_judgement_generation" field.
-func (u *SubmissionUpsertBulk) SetActiveJudgementGeneration(v int64) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetActiveJudgementGeneration(v)
-	})
-}
-
-// AddActiveJudgementGeneration adds v to the "active_judgement_generation" field.
-func (u *SubmissionUpsertBulk) AddActiveJudgementGeneration(v int64) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddActiveJudgementGeneration(v)
-	})
-}
-
-// UpdateActiveJudgementGeneration sets the "active_judgement_generation" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateActiveJudgementGeneration() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateActiveJudgementGeneration()
-	})
-}
-
-// ClearActiveJudgementGeneration clears the value of the "active_judgement_generation" field.
-func (u *SubmissionUpsertBulk) ClearActiveJudgementGeneration() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearActiveJudgementGeneration()
-	})
-}
-
-// SetActiveVerdict sets the "active_verdict" field.
-func (u *SubmissionUpsertBulk) SetActiveVerdict(v submission.ActiveVerdict) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetActiveVerdict(v)
-	})
-}
-
-// UpdateActiveVerdict sets the "active_verdict" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateActiveVerdict() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateActiveVerdict()
-	})
-}
-
-// ClearActiveVerdict clears the value of the "active_verdict" field.
-func (u *SubmissionUpsertBulk) ClearActiveVerdict() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearActiveVerdict()
-	})
-}
-
-// SetLatestGenerationQueuedAt sets the "latest_generation_queued_at" field.
-func (u *SubmissionUpsertBulk) SetLatestGenerationQueuedAt(v time.Time) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationQueuedAt(v)
-	})
-}
-
-// UpdateLatestGenerationQueuedAt sets the "latest_generation_queued_at" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateLatestGenerationQueuedAt() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationQueuedAt()
-	})
-}
-
-// SetLatestGenerationStartedAt sets the "latest_generation_started_at" field.
-func (u *SubmissionUpsertBulk) SetLatestGenerationStartedAt(v time.Time) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationStartedAt(v)
-	})
-}
-
-// UpdateLatestGenerationStartedAt sets the "latest_generation_started_at" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateLatestGenerationStartedAt() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationStartedAt()
-	})
-}
-
-// ClearLatestGenerationStartedAt clears the value of the "latest_generation_started_at" field.
-func (u *SubmissionUpsertBulk) ClearLatestGenerationStartedAt() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearLatestGenerationStartedAt()
-	})
-}
-
-// SetLatestGenerationCompletedAt sets the "latest_generation_completed_at" field.
-func (u *SubmissionUpsertBulk) SetLatestGenerationCompletedAt(v time.Time) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetLatestGenerationCompletedAt(v)
-	})
-}
-
-// UpdateLatestGenerationCompletedAt sets the "latest_generation_completed_at" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateLatestGenerationCompletedAt() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateLatestGenerationCompletedAt()
-	})
-}
-
-// ClearLatestGenerationCompletedAt clears the value of the "latest_generation_completed_at" field.
-func (u *SubmissionUpsertBulk) ClearLatestGenerationCompletedAt() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearLatestGenerationCompletedAt()
-	})
-}
-
-// SetStatus sets the "status" field.
-func (u *SubmissionUpsertBulk) SetStatus(v submission.Status) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetStatus(v)
-	})
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateStatus() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetJudgedAt sets the "judged_at" field.
-func (u *SubmissionUpsertBulk) SetJudgedAt(v time.Time) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetJudgedAt(v)
-	})
-}
-
-// UpdateJudgedAt sets the "judged_at" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateJudgedAt() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateJudgedAt()
-	})
-}
-
-// ClearJudgedAt clears the value of the "judged_at" field.
-func (u *SubmissionUpsertBulk) ClearJudgedAt() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearJudgedAt()
-	})
-}
-
-// SetVerdictVersion sets the "verdict_version" field.
-func (u *SubmissionUpsertBulk) SetVerdictVersion(v int64) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetVerdictVersion(v)
-	})
-}
-
-// AddVerdictVersion adds v to the "verdict_version" field.
-func (u *SubmissionUpsertBulk) AddVerdictVersion(v int64) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddVerdictVersion(v)
-	})
-}
-
-// UpdateVerdictVersion sets the "verdict_version" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateVerdictVersion() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateVerdictVersion()
-	})
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (u *SubmissionUpsertBulk) SetPassedCount(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetPassedCount(v)
-	})
-}
-
-// AddPassedCount adds v to the "passed_count" field.
-func (u *SubmissionUpsertBulk) AddPassedCount(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddPassedCount(v)
-	})
-}
-
-// UpdatePassedCount sets the "passed_count" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdatePassedCount() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdatePassedCount()
-	})
-}
-
-// SetTotalCount sets the "total_count" field.
-func (u *SubmissionUpsertBulk) SetTotalCount(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetTotalCount(v)
-	})
-}
-
-// AddTotalCount adds v to the "total_count" field.
-func (u *SubmissionUpsertBulk) AddTotalCount(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddTotalCount(v)
-	})
-}
-
-// UpdateTotalCount sets the "total_count" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateTotalCount() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateTotalCount()
-	})
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (u *SubmissionUpsertBulk) SetTimeMs(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetTimeMs(v)
-	})
-}
-
-// AddTimeMs adds v to the "time_ms" field.
-func (u *SubmissionUpsertBulk) AddTimeMs(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddTimeMs(v)
-	})
-}
-
-// UpdateTimeMs sets the "time_ms" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateTimeMs() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateTimeMs()
-	})
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (u *SubmissionUpsertBulk) ClearTimeMs() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearTimeMs()
-	})
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (u *SubmissionUpsertBulk) SetMemoryKB(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetMemoryKB(v)
-	})
-}
-
-// AddMemoryKB adds v to the "memory_kb" field.
-func (u *SubmissionUpsertBulk) AddMemoryKB(v int) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.AddMemoryKB(v)
-	})
-}
-
-// UpdateMemoryKB sets the "memory_kb" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateMemoryKB() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateMemoryKB()
-	})
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (u *SubmissionUpsertBulk) ClearMemoryKB() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearMemoryKB()
-	})
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (u *SubmissionUpsertBulk) SetErrorMessage(v string) *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.SetErrorMessage(v)
-	})
-}
-
-// UpdateErrorMessage sets the "error_message" field to the value that was provided on create.
-func (u *SubmissionUpsertBulk) UpdateErrorMessage() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.UpdateErrorMessage()
-	})
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (u *SubmissionUpsertBulk) ClearErrorMessage() *SubmissionUpsertBulk {
-	return u.Update(func(s *SubmissionUpsert) {
-		s.ClearErrorMessage()
 	})
 }
 

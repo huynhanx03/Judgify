@@ -11,6 +11,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/platform/correlation"
 
 	"github.com/huynhanx03/judgify/internal/platform/audit"
+	"github.com/huynhanx03/judgify/internal/platform/eventing"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
@@ -30,6 +31,7 @@ type Starter struct {
 	repository         Repository
 	transactions       UnitOfWork
 	audit              audit.Appender
+	outbox             eventing.OutboxAppender
 	requireTransaction func(context.Context) error
 }
 
@@ -37,12 +39,14 @@ func NewStarter(
 	repository Repository,
 	transactions UnitOfWork,
 	auditAppender audit.Appender,
+	outbox eventing.OutboxAppender,
 ) (*Starter, error) {
-	if repository == nil || transactions == nil || auditAppender == nil {
+	if repository == nil || transactions == nil || auditAppender == nil || outbox == nil {
 		return nil, ErrInvalidStarter
 	}
 	return &Starter{
 		repository: repository, transactions: transactions, audit: auditAppender,
+		outbox: outbox,
 		requireTransaction: requireActiveTransaction,
 	}, nil
 }
@@ -94,6 +98,7 @@ func (starter *Starter) prepare(
 ) (context.Context, StartRequest, error) {
 	if starter == nil || starter.repository == nil || starter.transactions == nil ||
 		starter.audit == nil || starter.requireTransaction == nil ||
+		starter.outbox == nil ||
 		ctx == nil || ctx.Err() != nil ||
 		request.Audit.Action == "" || request.Audit.Resource == "" {
 		return nil, StartRequest{}, ErrInvalidStarter
@@ -179,6 +184,12 @@ func (starter *Starter) startPrepared(
 	}
 	if created.Replay {
 		return CreateResult{}, ErrConflict
+	}
+	if err := appendChanged(
+		ctx, starter.outbox, created.Operation.ID,
+		created.Operation.TenantID, created.Operation.Version,
+	); err != nil {
+		return CreateResult{}, err
 	}
 	return created, nil
 }

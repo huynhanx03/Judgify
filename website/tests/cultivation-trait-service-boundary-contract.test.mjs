@@ -19,7 +19,7 @@ test("trait service parses every network response and preserves durable public o
   assert.match(service, /schema: traitOfferSchema/);
   assert.match(service, /getAllTraits\(signal\?: AbortSignal\)/);
   assert.match(service, /findTraits\([\s\S]*signal\?: AbortSignal/);
-  assert.match(service, /createTraitOffer\(signal\?: AbortSignal\)/);
+  assert.match(service, /createTraitOffer\(userId: string, signal\?: AbortSignal\)/);
   assert.match(service, /method: "POST"/);
   assert.match(service, /auth: "none"/);
   assert.match(service, /runIdempotentCommand/);
@@ -45,18 +45,17 @@ test("trait schema closes the reward language and reuses catalog identity invari
   assert.match(types, /interface TraitResponse extends TraitPresentation/);
 });
 
-test("reward profile service parses reads, previews, and idempotent applies", async () => {
+test("reward profile service reads the assigned immutable profile", async () => {
   const [service, schema] = await Promise.all([
     source("services/reward-profile.service.ts"),
     source("lib/cultivation/reward-profile-schema.ts"),
   ]);
-  assert.equal(service.match(/schema: rewardProfileSchema/g)?.length, 3);
-  assert.match(service, /schema: rewardProfilePreviewSchema/);
-  assert.match(service, /commandPurpose\("reward-profile-assignment"/);
-  assert.match(service, /runIdempotentCommand/);
-  assert.match(service, /expected_revision/);
-  assert.match(service, /preview_checksum/);
-  assert.match(schema, /reward profile provenance is invalid/);
-  assert.match(schema, /reward profile references a future effect/);
+  assert.equal(service.match(/schema: rewardProfileSchema/g)?.length, 1);
+  assert.match(service, /rewardProfileService\s*=\s*\{[\s\S]*current\(/);
+  assert.match(service, /REWARD_PROFILE_API\.CURRENT/);
+  assert.doesNotMatch(service, /preview|apply|expected_revision/);
+  assert.match(schema, /identities\.has\(trait\.trait_id\)/);
+  assert.match(schema, /roots !== 1/);
+  assert.match(schema, /talentOrders\.length !== 3/);
   assert.match(schema, /invalid reward profile slot topology/);
 });

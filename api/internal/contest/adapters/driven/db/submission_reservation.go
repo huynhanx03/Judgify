@@ -120,21 +120,21 @@ func (repository *SubmissionReservationRepository) ReserveContestSubmission(
 	}
 	return ports.ContestSubmissionReservation{
 		ContestID: contest.id, ContestProblemID: problem.ID, ProblemID: problem.ProblemID,
-		ProblemRevisionID: problem.ProblemRevisionID, TestsetRevisionID: problem.TestsetRevisionID,
+		ProblemVersionID: problem.ProblemVersionID, TestsetRevisionID: problem.TestsetRevisionID,
 		ScoringPolicy: contest.scoringPolicy, ScoringPolicyVersion: contest.scoringPolicyVersion,
 		Lane: "contest", SubmittedAt: now, SubmissionElapsedMillis: elapsed,
 		ContestSubmissionSequence: sequence, CheckerKey: problem.CheckerKey,
-		CheckerVersion:                 problem.CheckerVersion,
-		CheckerConfig:                  append(json.RawMessage(nil), problem.CheckerConfig...),
-		AllowedRuntimeKeys:             append([]string(nil), problem.AllowedRuntimeKeys...),
-		ProblemSnapshotChecksum:        problem.SnapshotChecksum,
-		ImplicitRegistrationTransition: implicitRegistration,
+		CheckerVersion:             problem.CheckerVersion,
+		CheckerConfig:              append(json.RawMessage(nil), problem.CheckerConfig...),
+		AllowedRuntimeKeys:         append([]string(nil), problem.AllowedRuntimeKeys...),
+		ProblemSnapshotChecksum:    problem.SnapshotChecksum,
+		ImplicitRegistrationChange: implicitRegistration,
 	}, nil
 }
 
 func lockContestAdmission(ctx context.Context, client *generate.Client, contestID uuid.UUID) (lockedContestAdmission, error) {
 	rows, err := client.Contest.QueryContext(ctx, `
-SELECT id, status, start_time, end_time, registration_mode, max_participants,
+	SELECT id, status_id, start_time, end_time, registration_mode, max_participants,
        next_submission_sequence, scoring_policy, scoring_policy_version
 FROM contests
 WHERE id = $1 AND deleted_at IS NULL
@@ -150,13 +150,15 @@ FOR UPDATE`, contestID)
 		return lockedContestAdmission{}, entity.ErrContestNotFound
 	}
 	var result lockedContestAdmission
+	var stateID int
 	if err := rows.Scan(
-		&result.id, &result.state, &result.startTime, &result.endTime,
+		&result.id, &stateID, &result.startTime, &result.endTime,
 		&result.registrationMode, &result.maxParticipants, &result.nextSequence,
 		&result.scoringPolicy, &result.scoringPolicyVersion,
 	); err != nil {
 		return lockedContestAdmission{}, fmt.Errorf("scan contest admission: %w", err)
 	}
+	result.state = contestStateFromID(stateID)
 	if rows.Next() {
 		return lockedContestAdmission{}, ErrInvalidSubmissionReservationRepository
 	}
@@ -170,7 +172,7 @@ func lockContestRegistration(
 	userID uuid.UUID,
 ) (lockedRegistration, error) {
 	rows, err := client.Contest.QueryContext(ctx, `
-SELECT id, status, source, version, official_submission_count
+SELECT id, status_id, source, version, official_submission_count
 FROM contest_registrations
 WHERE contest_id = $1 AND user_id = $2
 FOR UPDATE`, contestID, userID)
@@ -185,9 +187,11 @@ FOR UPDATE`, contestID, userID)
 		return lockedRegistration{}, nil
 	}
 	var result lockedRegistration
-	if err := rows.Scan(&result.id, &result.status, &result.source, &result.version, &result.officialSubmissionCount); err != nil {
+	var statusID int
+	if err := rows.Scan(&result.id, &statusID, &result.source, &result.version, &result.officialSubmissionCount); err != nil {
 		return lockedRegistration{}, fmt.Errorf("scan contest registration: %w", err)
 	}
+	result.status = registrationStatusFromID(statusID)
 	result.exists = true
 	if rows.Next() {
 		return lockedRegistration{}, ErrInvalidSubmissionReservationRepository
@@ -200,15 +204,15 @@ func lockContestProblem(
 	client *generate.Client,
 	request ports.ReserveContestSubmissionRequest,
 ) (entity.ContestProblem, error) {
-	// contest_problems is append-only: the trigger and ACL revocation prevent any
-	// UPDATE or DELETE, so FOR KEY SHARE would guard against mutations that can
-	// never occur. The plain SELECT is sufficient — the snapshot is immutable by
-	// construction once the contest is published.
+	// Draft rows are mutable, but publication fills the snapshot once and the
+	// database guard freezes it after the contest leaves draft. Only complete
+	// snapshots can be used to reserve official submissions.
 	rows, err := client.Contest.QueryContext(ctx, `
-SELECT id, contest_id, problem_id, problem_revision_id, testset_revision_id,
+SELECT id, contest_id, problem_id, problem_version_id, testset_revision_id,
        checker_key, checker_version, checker_config, allowed_runtime_keys, snapshot_checksum
 FROM contest_problems
-WHERE id = $1 AND contest_id = $2 AND problem_id = $3`, request.ContestProblemID, request.ContestID, request.ProblemID)
+WHERE id = $1 AND contest_id = $2 AND problem_id = $3
+  AND snapshot_checksum IS NOT NULL`, request.ContestProblemID, request.ContestID, request.ProblemID)
 	if err != nil {
 		return entity.ContestProblem{}, fmt.Errorf("lock contest problem snapshot: %w", err)
 	}
@@ -222,7 +226,7 @@ WHERE id = $1 AND contest_id = $2 AND problem_id = $3`, request.ContestProblemID
 	var result entity.ContestProblem
 	var runtimes, checksum []byte
 	if err := rows.Scan(
-		&result.ID, &result.ContestID, &result.ProblemID, &result.ProblemRevisionID,
+		&result.ID, &result.ContestID, &result.ProblemID, &result.ProblemVersionID,
 		&result.TestsetRevisionID, &result.CheckerKey, &result.CheckerVersion,
 		&result.CheckerConfig, &runtimes, &checksum,
 	); err != nil {
@@ -242,7 +246,7 @@ func (repository *SubmissionReservationRepository) ensureParticipant(
 	registration lockedRegistration,
 	userID uuid.UUID,
 	now time.Time,
-) (*entity.ContestRegistrationTransition, error) {
+) (*entity.ImplicitRegistrationChange, error) {
 	if registration.exists && registration.status == entity.RegistrationBanned {
 		return nil, entity.ErrContestRegistrationBanned
 	}
@@ -275,10 +279,6 @@ func (repository *SubmissionReservationRepository) ensureParticipant(
 			return nil, fmt.Errorf("create open registration identity: %w", err)
 		}
 	}
-	transitionID, err := uuid.NewV7()
-	if err != nil {
-		return nil, fmt.Errorf("create open registration transition identity: %w", err)
-	}
 	commandID, err := uuid.NewV7()
 	if err != nil {
 		return nil, fmt.Errorf("create open registration command identity: %w", err)
@@ -291,22 +291,16 @@ func (repository *SubmissionReservationRepository) ensureParticipant(
 		Version: nextVersion, OfficialSubmissionCount: registration.officialSubmissionCount,
 		RegisteredAt: &now, CreatedAt: now, UpdatedAt: now,
 	}
-	command := ports.RegistrationCommand{
-		ContestID: contest.id, UserID: userID, IdempotencyKey: commandID,
-		ActorUserID: userID, CommandHash: commandHash,
-	}
 	fromStatus := "absent"
 	if registration.exists {
 		fromStatus = string(registration.status)
-		if err := appendRegistrationTransition(ctx, client, transitionID, command, ports.RegistrationRegister, fromStatus, next); err != nil {
-			return nil, err
-		}
 		result, err := client.Contest.ExecContext(ctx, `
-UPDATE contest_registrations
-SET status = 'registered', source = 'implicit_open', version = version + 1,
+		UPDATE contest_registrations
+		SET status_id = $4, source = 'implicit_open', version = version + 1,
     registered_at = $3, withdrawn_at = NULL, banned_at = NULL, reason = NULL,
     updated_at = $3
-WHERE contest_id = $1 AND user_id = $2 AND status = 'withdrawn'`, contest.id, userID, now)
+		WHERE contest_id = $1 AND user_id = $2 AND status_id = $5`, contest.id, userID, now,
+			registrationStatusID(entity.RegistrationRegistered), registrationStatusID(entity.RegistrationWithdrawn))
 		if err != nil {
 			return nil, fmt.Errorf("reactivate open contest registration: %w", err)
 		}
@@ -317,21 +311,26 @@ WHERE contest_id = $1 AND user_id = $2 AND status = 'withdrawn'`, contest.id, us
 	} else {
 		if _, err := client.Contest.ExecContext(ctx, `
 INSERT INTO contest_registrations
-    (id, contest_id, user_id, status, source, version, official_submission_count,
+			(id, contest_id, user_id, status_id, source, version, official_submission_count,
      registered_at, created_at, updated_at)
-VALUES ($1, $2, $3, 'registered', 'implicit_open', 1, 0, $4, $4, $4)`,
-			registrationID, contest.id, userID, now,
+		VALUES ($1, $2, $3, $4, 'implicit_open', 1, 0, $5, $5, $5)`,
+			registrationID, contest.id, userID, registrationStatusID(entity.RegistrationRegistered), now,
 		); err != nil {
 			return nil, fmt.Errorf("reserve open contest registration: %w", err)
 		}
-		if err := appendRegistrationTransition(ctx, client, transitionID, command, ports.RegistrationRegister, fromStatus, next); err != nil {
-			return nil, err
-		}
 	}
-	return &entity.ContestRegistrationTransition{
-		ID: transitionID, ContestID: contest.id, RegistrationID: registrationID,
-		UserID: userID, CommandID: commandID, CommandHash: commandHash,
-		RegistrationVersion: nextVersion, Mutation: string(ports.RegistrationRegister),
+	if err := storeContestCommandReceipt(
+		ctx, client, contestRegistrationReceiptType, contestRegistrationScopeType,
+		registrationReceiptScope(contest.id, userID), commandID, commandHash,
+		ports.RegistrationResult{
+			Registration: next, PreviousStatus: fromStatus, OccurredAt: now, CommandID: commandID,
+		},
+	); err != nil {
+		return nil, err
+	}
+	return &entity.ImplicitRegistrationChange{
+		ContestID: contest.id, RegistrationID: registrationID,
+		UserID: userID, RegistrationVersion: nextVersion,
 		FromStatus: fromStatus, ToStatus: entity.RegistrationRegistered,
 		Source: entity.RegistrationSourceImplicitOpen, ActorUserID: &userID, OccurredAt: now,
 	}, nil
@@ -341,7 +340,7 @@ func countActiveContestRegistrations(ctx context.Context, client *generate.Clien
 	rows, err := client.Contest.QueryContext(ctx, `
 SELECT COUNT(*)
 FROM contest_registrations
-WHERE contest_id = $1 AND status = 'registered'`, contestID)
+WHERE contest_id = $1 AND status_id = $2`, contestID, registrationStatusID(entity.RegistrationRegistered))
 	if err != nil {
 		return 0, fmt.Errorf("count active contest registrations: %w", err)
 	}
@@ -388,7 +387,8 @@ func incrementOfficialSubmissionCount(
 UPDATE contest_registrations
 SET official_submission_count = official_submission_count + 1,
     updated_at = $3
-WHERE contest_id = $1 AND user_id = $2 AND status = 'registered'`, contestID, userID, now)
+WHERE contest_id = $1 AND user_id = $2 AND status_id = $4`, contestID, userID, now,
+		registrationStatusID(entity.RegistrationRegistered))
 	if err != nil {
 		return fmt.Errorf("record official contest submission: %w", err)
 	}

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/constant"
 )
 
 // SessionStatus is a closed persisted authentication-session state.
@@ -17,6 +18,13 @@ const (
 
 // UserSecurityStatus is the closed account state relevant to authentication.
 type UserSecurityStatus string
+
+const (
+	UserStatusInvitedID   = constant.UserStatusInvitedID
+	UserStatusActiveID    = constant.UserStatusActiveID
+	UserStatusSuspendedID = constant.UserStatusSuspendedID
+	UserStatusDeletedID   = constant.UserStatusDeletedID
+)
 
 const (
 	UserSecurityStatusInvited   UserSecurityStatus = "invited"

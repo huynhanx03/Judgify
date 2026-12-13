@@ -15,9 +15,11 @@ import (
 	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 	commondto "github.com/huynhanx03/go-common/pkg/dto"
 
+	entity "github.com/huynhanx03/judgify/internal/contest/domain"
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 type capturedContestQueries struct {
@@ -40,10 +42,11 @@ func (c *capturedContestQueries) snapshot() []string {
 
 func TestContestFindMapsGenericNameSearchToTitle(t *testing.T) {
 	repository, mock, captured := newContestQuerySafetyRepository(t)
+	ctx := contestTenantContext(t)
 	mock.ExpectQuery("count").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	mock.ExpectQuery("records").WillReturnRows(sqlmock.NewRows(contest.Columns))
 
-	_, err := repository.Find(context.Background(), &commondto.QueryOptions{
+	_, err := repository.Find(ctx, &commondto.QueryOptions{
 		Filters: []commondto.SearchFilter{{
 			Key: "name", Value: "weekly", Type: commonent.SearchTypeSearch,
 		}},
@@ -61,12 +64,13 @@ func TestContestFindMapsGenericNameSearchToTitle(t *testing.T) {
 
 func TestContestFindForPublicCannotBeWidenedByDraftStatusFilter(t *testing.T) {
 	repository, mock, captured := newContestQuerySafetyRepository(t)
+	ctx := contestTenantContext(t)
 	mock.ExpectQuery("count").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	mock.ExpectQuery("records").WillReturnRows(sqlmock.NewRows(contest.Columns))
 
-	_, err := repository.FindForPublic(context.Background(), &commondto.QueryOptions{
+	_, err := repository.FindForPublic(ctx, &commondto.QueryOptions{
 		Filters: []commondto.SearchFilter{{
-			Key: "status", Value: contest.StatusDraft.String(), Type: commonent.SearchTypeExact,
+			Key: "status", Value: string(entity.ContestDraft), Type: commonent.SearchTypeExact,
 		}},
 	})
 	require.NoError(t, err)
@@ -75,37 +79,46 @@ func TestContestFindForPublicCannotBeWidenedByDraftStatusFilter(t *testing.T) {
 	queries := captured.snapshot()
 	require.Len(t, queries, 2)
 	for _, query := range queries {
-		require.Contains(t, query, `"status" <>`, "public predicate must exclude drafts independently of input filters")
-		require.Contains(t, query, `"status" IN`, "malicious caller filter must only narrow the hard public predicate")
+		require.Contains(t, query, `"status_id" <>`, "public predicate must exclude drafts independently of input filters")
+		require.Contains(t, query, `"status_id" =`, "caller filters must only narrow the hard public predicate")
 	}
 }
 
 func TestContestGetPublicRejectsDirectDraftIDAtDatabaseBoundary(t *testing.T) {
 	repository, mock, captured := newContestQuerySafetyRepository(t)
+	ctx := contestTenantContext(t)
 	mock.ExpectQuery("public detail").WillReturnRows(sqlmock.NewRows(contest.Columns))
 
-	result, err := repository.GetPublic(context.Background(), uuid.New())
+	result, err := repository.GetPublic(ctx, uuid.New())
 
 	require.Nil(t, result)
 	require.Error(t, err)
 	require.NoError(t, mock.ExpectationsWereMet())
 	queries := captured.snapshot()
 	require.Len(t, queries, 1)
-	require.Contains(t, queries[0], `"status" <>`, "direct-ID public reads must carry the non-draft predicate")
+	require.Contains(t, queries[0], `"status_id" <>`, "direct-ID public reads must carry the non-draft predicate")
 }
 
 func TestContestFindForAdminDoesNotApplyPublicVisibilityPredicate(t *testing.T) {
 	repository, mock, captured := newContestQuerySafetyRepository(t)
+	ctx := contestTenantContext(t)
 	mock.ExpectQuery("count").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	mock.ExpectQuery("records").WillReturnRows(sqlmock.NewRows(contest.Columns))
 
-	_, err := repository.Find(context.Background(), &commondto.QueryOptions{})
+	_, err := repository.Find(ctx, &commondto.QueryOptions{})
 	require.NoError(t, err)
 	require.NoError(t, mock.ExpectationsWereMet())
 
 	for _, query := range captured.snapshot() {
-		require.NotContains(t, query, `"status" <>`, "authorized administration must include drafts")
+		require.NotContains(t, query, `"status_id" <>`, "authorized administration must include drafts")
 	}
+}
+
+func contestTenantContext(t *testing.T) context.Context {
+	t.Helper()
+	scope, err := tenantctx.Tenant(uuid.MustParse("00000000-0000-7000-8000-000000000001"))
+	require.NoError(t, err)
+	return tenantctx.WithContext(context.Background(), scope)
 }
 
 func newContestQuerySafetyRepository(t *testing.T) (*ContestRepository, sqlmock.Sqlmock, *capturedContestQueries) {

@@ -60,7 +60,7 @@ type Command struct {
 
 type Result struct {
 	SubmissionID     uuid.UUID
-	Generation       int64
+	RunNumber        int64
 	Phase            entity.Phase
 	AggregateVersion int64
 	SubmittedAt      time.Time
@@ -77,7 +77,7 @@ type CommandIdentity struct {
 
 type ProblemRequest struct {
 	ProblemID                  uuid.UUID
-	ExpectedProblemRevisionID  *uuid.UUID
+	ExpectedProblemVersionID   *uuid.UUID
 	ExpectedTestsetRevisionID  *uuid.UUID
 	ExpectedCheckerKey         string
 	ExpectedCheckerVersion     string
@@ -89,8 +89,9 @@ type ProblemRequest struct {
 
 type ProblemSnapshot struct {
 	ProblemID              uuid.UUID
-	ProblemRevisionID      uuid.UUID
+	ProblemVersionID       uuid.UUID
 	TestsetRevisionID      uuid.UUID
+	TestPackageSHA256      [32]byte
 	CheckerKey             string
 	CheckerVersion         string
 	CheckerConfig          json.RawMessage
@@ -112,10 +113,11 @@ type CapabilityRequest struct {
 }
 
 type CapabilitySnapshot struct {
+	ActivatedCapabilityID           uuid.UUID
 	ReleaseID                       string
 	ApprovedReleaseManifestChecksum string
 	Language                        string
-	JudgeSpecProtocol               string
+	RunExecutionProtocol            string
 	RuntimeProfileVersion           string
 	CompilerVersion                 string
 	RuntimeBootstrapVersion         string
@@ -145,7 +147,7 @@ type AcceptedSubmission struct {
 
 type WakeupHint struct {
 	SubmissionID  uuid.UUID
-	Generation    int64
+	RunNumber     int64
 	CorrelationID string
 }
 
@@ -273,7 +275,7 @@ func (workflow *Workflow) Execute(ctx context.Context, command Command) (Result,
 				return classifyContestError(reserveErr)
 			}
 			contestReservation = &reserved
-			problemRequest.ExpectedProblemRevisionID = &reserved.ProblemRevisionID
+			problemRequest.ExpectedProblemVersionID = &reserved.ProblemVersionID
 			problemRequest.ExpectedTestsetRevisionID = &reserved.TestsetRevisionID
 			problemRequest.ExpectedCheckerKey = reserved.CheckerKey
 			problemRequest.ExpectedCheckerVersion = reserved.CheckerVersion
@@ -346,7 +348,7 @@ func (workflow *Workflow) registerBestEffortWakeup(ctx context.Context, result R
 		return
 	}
 	hint := WakeupHint{
-		SubmissionID: result.SubmissionID, Generation: result.Generation,
+		SubmissionID: result.SubmissionID, RunNumber: result.RunNumber,
 		CorrelationID: result.CorrelationID,
 	}
 	err := platformtx.AfterCommit(ctx, func(callbackContext context.Context) error {
@@ -372,7 +374,7 @@ func wakeupLogContext(ctx context.Context, hint WakeupHint) context.Context {
 	return logger.WithFields(
 		ctx,
 		logger.String("submission_id", hint.SubmissionID.String()),
-		logger.String("generation", strconv.FormatInt(hint.Generation, 10)),
+		logger.String("run_number", strconv.FormatInt(hint.RunNumber, 10)),
 	)
 }
 

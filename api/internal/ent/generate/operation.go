@@ -24,6 +24,8 @@ type Operation struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// TenantID holds the value of the "tenant_id" field.
 	TenantID *uuid.UUID `json:"tenant_id,omitempty"`
 	// Kind holds the value of the "kind" field.
@@ -62,8 +64,6 @@ type Operation struct {
 	BatchSize int `json:"batch_size,omitempty"`
 	// Checkpoint holds the value of the "checkpoint" field.
 	Checkpoint jsontext.Value `json:"checkpoint,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// LeaseOwner holds the value of the "lease_owner" field.
 	LeaseOwner *string `json:"lease_owner,omitempty"`
 	// LeaseToken holds the value of the "lease_token" field.
@@ -92,11 +92,9 @@ type Operation struct {
 type OperationEdges struct {
 	// Batches holds the value of the batches edge.
 	Batches []*OperationBatch `json:"batches,omitempty"`
-	// ControlReceipts holds the value of the control_receipts edge.
-	ControlReceipts []*OperationControlReceipt `json:"control_receipts,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [1]bool
 }
 
 // BatchesOrErr returns the Batches value or an error if the edge
@@ -108,15 +106,6 @@ func (e OperationEdges) BatchesOrErr() ([]*OperationBatch, error) {
 	return nil, &NotLoadedError{edge: "batches"}
 }
 
-// ControlReceiptsOrErr returns the ControlReceipts value or an error if the edge
-// was not loaded in eager-loading.
-func (e OperationEdges) ControlReceiptsOrErr() ([]*OperationControlReceipt, error) {
-	if e.loadedTypes[1] {
-		return e.ControlReceipts, nil
-	}
-	return nil, &NotLoadedError{edge: "control_receipts"}
-}
-
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Operation) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -126,7 +115,7 @@ func (*Operation) scanValues(columns []string) ([]any, error) {
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case operation.FieldRequestHash, operation.FieldRequestPayload, operation.FieldCheckpoint:
 			values[i] = new([]byte)
-		case operation.FieldTotalCount, operation.FieldProcessedCount, operation.FieldSucceededCount, operation.FieldFailedCount, operation.FieldNextBatchSequence, operation.FieldBatchSize, operation.FieldVersion, operation.FieldAttemptCount:
+		case operation.FieldVersion, operation.FieldTotalCount, operation.FieldProcessedCount, operation.FieldSucceededCount, operation.FieldFailedCount, operation.FieldNextBatchSequence, operation.FieldBatchSize, operation.FieldAttemptCount:
 			values[i] = new(sql.NullInt64)
 		case operation.FieldKind, operation.FieldReason, operation.FieldCorrelationID, operation.FieldStatus, operation.FieldRequestedAction, operation.FieldLeaseOwner, operation.FieldLastErrorCode:
 			values[i] = new(sql.NullString)
@@ -166,6 +155,12 @@ func (_m *Operation) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case operation.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
 			}
 		case operation.FieldTenantID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
@@ -287,12 +282,6 @@ func (_m *Operation) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field checkpoint: %w", err)
 				}
 			}
-		case operation.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		case operation.FieldLeaseOwner:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field lease_owner", values[i])
@@ -372,11 +361,6 @@ func (_m *Operation) QueryBatches() *OperationBatchQuery {
 	return NewOperationClient(_m.config).QueryBatches(_m)
 }
 
-// QueryControlReceipts queries the "control_receipts" edge of the Operation entity.
-func (_m *Operation) QueryControlReceipts() *OperationControlReceiptQuery {
-	return NewOperationClient(_m.config).QueryControlReceipts(_m)
-}
-
 // Update returns a builder for updating this Operation.
 // Note that you need to call Operation.Unwrap() before calling this method if this Operation
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -405,6 +389,9 @@ func (_m *Operation) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	if v := _m.TenantID; v != nil {
 		builder.WriteString("tenant_id=")
@@ -463,9 +450,6 @@ func (_m *Operation) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("checkpoint=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Checkpoint))
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	if v := _m.LeaseOwner; v != nil {
 		builder.WriteString("lease_owner=")

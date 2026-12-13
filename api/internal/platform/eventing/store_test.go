@@ -31,9 +31,11 @@ func TestStoreClaimUsesAtomicSkipLockedLease(t *testing.T) {
 	eventID := uuid.MustParse("00000000-0000-7000-8000-000000000011")
 	aggregateID := uuid.MustParse("00000000-0000-7000-8000-000000000021")
 	mock.ExpectBegin()
+	expectOutboxWorkerScope(mock)
 	mock.ExpectQuery(`SELECT .* FROM "outbox_events".*FOR UPDATE SKIP LOCKED`).
 		WillReturnRows(sqlmock.NewRows(generatedoutbox.Columns).AddRow(
 			eventID.String(),
+			"00000000-0000-5000-8000-000000000001",
 			"submission.judge.requested.v1",
 			"submission",
 			aggregateID.String(),
@@ -42,6 +44,8 @@ func TestStoreClaimUsesAtomicSkipLockedLease(t *testing.T) {
 			nil,
 			nil,
 			[]byte(`{"submission_id":"00000000-0000-7000-8000-000000000021"}`),
+			nil,
+			nil,
 			now.Add(-time.Second),
 			now.Add(-time.Second),
 			"pending",
@@ -50,6 +54,7 @@ func TestStoreClaimUsesAtomicSkipLockedLease(t *testing.T) {
 			nil,
 			nil,
 			now.Add(-time.Second),
+			nil,
 			nil,
 			nil,
 			nil,
@@ -83,6 +88,7 @@ func TestStoreClaimReturnsNoMessagesWhenCommitFails(t *testing.T) {
 	store.clock = func() time.Time { return now }
 
 	mock.ExpectBegin()
+	expectOutboxWorkerScope(mock)
 	mock.ExpectQuery(`SELECT .* FROM "outbox_events".*FOR UPDATE SKIP LOCKED`).
 		WillReturnRows(sqlmock.NewRows(generatedoutbox.Columns))
 	commitErr := errors.New("commit outcome unknown")
@@ -106,6 +112,7 @@ func TestStoreClaimRestrictsRowsToRequestedDestinations(t *testing.T) {
 	store.clock = func() time.Time { return now }
 
 	mock.ExpectBegin()
+	expectOutboxWorkerScope(mock)
 	mock.ExpectQuery(`SELECT .* FROM "outbox_events".*"event_type" IN \(\$[0-9]+\).*FOR UPDATE SKIP LOCKED`).
 		WithArgs(
 			generatedoutbox.StatePending,
@@ -128,6 +135,11 @@ func TestStoreClaimRestrictsRowsToRequestedDestinations(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
+func expectOutboxWorkerScope(mock sqlmock.Sqlmock) {
+	mock.ExpectExec(`SELECT pg_catalog.set_config\('app.outbox_worker', 'on', true\)`).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+}
+
 func TestStoreFinalizationIsFencedByMessageTokenAndAttempt(t *testing.T) {
 	client, mock := newStoreMockClient(t)
 	store, err := NewStore(client)
@@ -136,8 +148,11 @@ func TestStoreFinalizationIsFencedByMessageTokenAndAttempt(t *testing.T) {
 		return time.Date(2026, time.July, 19, 5, 0, 0, 0, time.UTC)
 	}
 
+	mock.ExpectBegin()
+	expectOutboxWorkerScope(mock)
 	mock.ExpectExec(regexp.QuoteMeta(`UPDATE "outbox_events"`)).
 		WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.ExpectRollback()
 	err = store.MarkPublished(context.Background(), commonoutbox.Lease{
 		MessageID: "00000000-0000-7000-8000-000000000011",
 		Token:     "00000000-0000-7000-8000-000000000099",
@@ -155,8 +170,11 @@ func TestStoreReplayDeadUsesObservedAttemptFenceAndFreshBudget(t *testing.T) {
 	store.clock = func() time.Time { return now }
 	eventID := uuid.MustParse("00000000-0000-7000-8000-000000000011")
 
+	mock.ExpectBegin()
+	expectOutboxWorkerScope(mock)
 	mock.ExpectExec(regexp.QuoteMeta(`UPDATE "outbox_events"`)).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
 	replayed, err := store.ReplayDead(context.Background(), ReplayDeadRequest{
 		EventID: eventID, ExpectedAttempts: 20,
 	})
@@ -172,8 +190,11 @@ func TestStoreReplayDeadReturnsFalseWhenFenceChanged(t *testing.T) {
 	store.clock = func() time.Time {
 		return time.Date(2026, time.July, 30, 5, 0, 0, 0, time.UTC)
 	}
+	mock.ExpectBegin()
+	expectOutboxWorkerScope(mock)
 	mock.ExpectExec(regexp.QuoteMeta(`UPDATE "outbox_events"`)).
 		WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.ExpectCommit()
 	replayed, err := store.ReplayDead(context.Background(), ReplayDeadRequest{
 		EventID:          uuid.MustParse("00000000-0000-7000-8000-000000000011"),
 		ExpectedAttempts: 20,

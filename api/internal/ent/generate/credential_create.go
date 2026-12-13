@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/credential"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -49,6 +50,20 @@ func (_c *CredentialCreate) SetUpdatedAt(v time.Time) *CredentialCreate {
 func (_c *CredentialCreate) SetNillableUpdatedAt(v *time.Time) *CredentialCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
+// SetVersion sets the "version" field.
+func (_c *CredentialCreate) SetVersion(v int64) *CredentialCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *CredentialCreate) SetNillableVersion(v *int64) *CredentialCreate {
+	if v != nil {
+		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -99,20 +114,6 @@ func (_c *CredentialCreate) SetCredentialData(v map[string]interface{}) *Credent
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *CredentialCreate) SetVersion(v int64) *CredentialCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *CredentialCreate) SetNillableVersion(v *int64) *CredentialCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetActive sets the "active" field.
 func (_c *CredentialCreate) SetActive(v bool) *CredentialCreate {
 	_c.mutation.SetActive(v)
@@ -158,6 +159,21 @@ func (_c *CredentialCreate) SetNillableID(v *uuid.UUID) *CredentialCreate {
 // SetUser sets the "user" edge to the User entity.
 func (_c *CredentialCreate) SetUser(v *User) *CredentialCreate {
 	return _c.SetUserID(v.ID)
+}
+
+// AddAuthChallengeIDs adds the "auth_challenges" edge to the AuthChallenge entity by IDs.
+func (_c *CredentialCreate) AddAuthChallengeIDs(ids ...uuid.UUID) *CredentialCreate {
+	_c.mutation.AddAuthChallengeIDs(ids...)
+	return _c
+}
+
+// AddAuthChallenges adds the "auth_challenges" edges to the AuthChallenge entity.
+func (_c *CredentialCreate) AddAuthChallenges(v ...*AuthChallenge) *CredentialCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAuthChallengeIDs(ids...)
 }
 
 // Mutation returns the CredentialMutation object of the builder.
@@ -237,6 +253,14 @@ func (_c *CredentialCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Credential.updated_at"`)}
 	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Credential.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := credential.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Credential.version": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "Credential.user_id"`)}
 	}
@@ -250,14 +274,6 @@ func (_c *CredentialCreate) check() error {
 	}
 	if _, ok := _c.mutation.CredentialData(); !ok {
 		return &ValidationError{Name: "credential_data", err: errors.New(`generate: missing required field "Credential.credential_data"`)}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Credential.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := credential.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Credential.version": %w`, err)}
-		}
 	}
 	if _, ok := _c.mutation.Active(); !ok {
 		return &ValidationError{Name: "active", err: errors.New(`generate: missing required field "Credential.active"`)}
@@ -309,6 +325,10 @@ func (_c *CredentialCreate) createSpec() (*Credential, *sqlgraph.CreateSpec) {
 		_spec.SetField(credential.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(credential.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(credential.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -324,10 +344,6 @@ func (_c *CredentialCreate) createSpec() (*Credential, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.CredentialData(); ok {
 		_spec.SetField(credential.FieldCredentialData, field.TypeJSON, value)
 		_node.CredentialData = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(credential.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(credential.FieldActive, field.TypeBool, value)
@@ -352,6 +368,22 @@ func (_c *CredentialCreate) createSpec() (*Credential, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.UserID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AuthChallengesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   credential.AuthChallengesTable,
+			Columns: []string{credential.AuthChallengesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(authchallenge.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -415,6 +447,24 @@ func (u *CredentialUpsert) SetUpdatedAt(v time.Time) *CredentialUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *CredentialUpsert) UpdateUpdatedAt() *CredentialUpsert {
 	u.SetExcluded(credential.FieldUpdatedAt)
+	return u
+}
+
+// SetVersion sets the "version" field.
+func (u *CredentialUpsert) SetVersion(v int64) *CredentialUpsert {
+	u.Set(credential.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *CredentialUpsert) UpdateVersion() *CredentialUpsert {
+	u.SetExcluded(credential.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *CredentialUpsert) AddVersion(v int64) *CredentialUpsert {
+	u.Add(credential.FieldVersion, v)
 	return u
 }
 
@@ -487,24 +537,6 @@ func (u *CredentialUpsert) SetCredentialData(v map[string]interface{}) *Credenti
 // UpdateCredentialData sets the "credential_data" field to the value that was provided on create.
 func (u *CredentialUpsert) UpdateCredentialData() *CredentialUpsert {
 	u.SetExcluded(credential.FieldCredentialData)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *CredentialUpsert) SetVersion(v int64) *CredentialUpsert {
-	u.Set(credential.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *CredentialUpsert) UpdateVersion() *CredentialUpsert {
-	u.SetExcluded(credential.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *CredentialUpsert) AddVersion(v int64) *CredentialUpsert {
-	u.Add(credential.FieldVersion, v)
 	return u
 }
 
@@ -603,6 +635,27 @@ func (u *CredentialUpsertOne) UpdateUpdatedAt() *CredentialUpsertOne {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *CredentialUpsertOne) SetVersion(v int64) *CredentialUpsertOne {
+	return u.Update(func(s *CredentialUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *CredentialUpsertOne) AddVersion(v int64) *CredentialUpsertOne {
+	return u.Update(func(s *CredentialUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *CredentialUpsertOne) UpdateVersion() *CredentialUpsertOne {
+	return u.Update(func(s *CredentialUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *CredentialUpsertOne) SetDeletedAt(v time.Time) *CredentialUpsertOne {
 	return u.Update(func(s *CredentialUpsert) {
@@ -684,27 +737,6 @@ func (u *CredentialUpsertOne) SetCredentialData(v map[string]interface{}) *Crede
 func (u *CredentialUpsertOne) UpdateCredentialData() *CredentialUpsertOne {
 	return u.Update(func(s *CredentialUpsert) {
 		s.UpdateCredentialData()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *CredentialUpsertOne) SetVersion(v int64) *CredentialUpsertOne {
-	return u.Update(func(s *CredentialUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *CredentialUpsertOne) AddVersion(v int64) *CredentialUpsertOne {
-	return u.Update(func(s *CredentialUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *CredentialUpsertOne) UpdateVersion() *CredentialUpsertOne {
-	return u.Update(func(s *CredentialUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -975,6 +1007,27 @@ func (u *CredentialUpsertBulk) UpdateUpdatedAt() *CredentialUpsertBulk {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *CredentialUpsertBulk) SetVersion(v int64) *CredentialUpsertBulk {
+	return u.Update(func(s *CredentialUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *CredentialUpsertBulk) AddVersion(v int64) *CredentialUpsertBulk {
+	return u.Update(func(s *CredentialUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *CredentialUpsertBulk) UpdateVersion() *CredentialUpsertBulk {
+	return u.Update(func(s *CredentialUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *CredentialUpsertBulk) SetDeletedAt(v time.Time) *CredentialUpsertBulk {
 	return u.Update(func(s *CredentialUpsert) {
@@ -1056,27 +1109,6 @@ func (u *CredentialUpsertBulk) SetCredentialData(v map[string]interface{}) *Cred
 func (u *CredentialUpsertBulk) UpdateCredentialData() *CredentialUpsertBulk {
 	return u.Update(func(s *CredentialUpsert) {
 		s.UpdateCredentialData()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *CredentialUpsertBulk) SetVersion(v int64) *CredentialUpsertBulk {
-	return u.Update(func(s *CredentialUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *CredentialUpsertBulk) AddVersion(v int64) *CredentialUpsertBulk {
-	return u.Update(func(s *CredentialUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *CredentialUpsertBulk) UpdateVersion() *CredentialUpsertBulk {
-	return u.Update(func(s *CredentialUpsert) {
-		s.UpdateVersion()
 	})
 }
 

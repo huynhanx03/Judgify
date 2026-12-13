@@ -11,6 +11,7 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
 	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	"github.com/huynhanx03/judgify/internal/platform/logging"
+	"github.com/huynhanx03/judgify/internal/status"
 
 	intake "github.com/huynhanx03/judgify/internal/application/workflow/submissionintake"
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -97,7 +98,7 @@ func (service *submissionCommandService) Submit(
 		return nil, mapIntakeError(err)
 	}
 	if result.SubmissionID == uuid.Nil ||
-		result.Generation != 1 ||
+		result.RunNumber != 1 ||
 		result.Phase != entity.PhaseQueued ||
 		result.AggregateVersion != 1 ||
 		result.SubmittedAt.IsZero() ||
@@ -110,11 +111,14 @@ func (service *submissionCommandService) Submit(
 		)
 	}
 	response := &contract.SubmissionAcceptedResponse{
-		ID:                    result.SubmissionID,
-		AggregateVersion:      result.AggregateVersion,
-		LatestGeneration:      result.Generation,
-		LatestGenerationPhase: string(result.Phase),
-		SubmittedAt:           result.SubmittedAt,
+		ID:                   result.SubmissionID,
+		AggregateVersion:     result.AggregateVersion,
+		LatestRunNumber:      result.RunNumber,
+		LatestRunPhase:       string(result.Phase),
+		StatusID:             status.SubmissionQueued,
+		StatusNameKey:        status.SubmissionQueuedNameKey,
+		StatusDescriptionKey: status.SubmissionQueuedDescriptionKey,
+		SubmittedAt:          result.SubmittedAt,
 		ContestSubmissionSequence: cloneSubmissionInt64(
 			result.ContestSequence,
 		),
@@ -124,7 +128,7 @@ func (service *submissionCommandService) Submit(
 	logger.FromContext(ctx).Info(
 		"durable submission intake accepted",
 		zap.String("submission_id", result.SubmissionID.String()),
-		zap.Int64("generation", result.Generation),
+		zap.Int64("run_number", result.RunNumber),
 		zap.Bool("idempotent_replay", result.ExactReplay),
 	)
 	return response, nil

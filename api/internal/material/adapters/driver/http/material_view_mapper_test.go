@@ -7,15 +7,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestToMaterialViewID(t *testing.T) {
+func TestParseMaterialID(t *testing.T) {
 	id := uuid.New()
-	actual, err := toMaterialViewID(&RecordMaterialViewRequest{ID: id.String()})
+	actual, err := parseID(id.String())
 
 	require.NoError(t, err)
 	require.Equal(t, id, actual)
 }
 
-func TestToMaterialViewIDRejectsInvalidUUID(t *testing.T) {
-	_, err := toMaterialViewID(&RecordMaterialViewRequest{ID: "invalid"})
+func TestParseMaterialIDRejectsInvalidUUID(t *testing.T) {
+	_, err := parseID("invalid")
 	require.Error(t, err)
 }

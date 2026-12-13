@@ -2,7 +2,6 @@ package schema
 
 import (
 	"fmt"
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,8 +24,7 @@ import (
 type ContestContentRevision struct{ ent.Schema }
 
 func (ContestContentRevision) Mixin() []ent.Mixin {
-	return []ent.Mixin{commonent.AppendOnlyMixin{},
-		mixin.TenantOwnedMixin{}}
+	return []ent.Mixin{commonent.AppendOnlyMixin{}}
 }
 
 func (ContestContentRevision) Fields() []ent.Field {
@@ -34,6 +32,7 @@ func (ContestContentRevision) Fields() []ent.Field {
 		field.UUID("id", uuid.UUID{}).Default(commonent.NewUUID).Immutable(),
 		field.Enum("owner_type").Values("announcement", "clarification").Immutable(),
 		field.UUID("owner_id", uuid.UUID{}).Immutable(),
+		field.UUID("contest_id", uuid.UUID{}).Immutable(),
 		field.Enum("content_kind").Values("announcement_body", "question", "public_question_summary", "answer").Immutable(),
 		field.Int64("revision_number").Min(1).Immutable(),
 		field.String("title").MaxLen(contestentity.MaximumAnnouncementTitleBytes).Optional().Nillable().Immutable(),
@@ -52,6 +51,11 @@ func (ContestContentRevision) Fields() []ent.Field {
 
 func (ContestContentRevision) Edges() []ent.Edge {
 	return []ent.Edge{
+		edge.From("contest", Contest.Type).
+			Ref("content_revisions").
+			Field("contest_id").
+			Unique().Required().Immutable().
+			Annotations(entsql.OnDelete(entsql.NoAction)),
 		edge.From("author", User.Type).
 			Ref("contest_content_revisions").
 			Field("author_id").
@@ -62,11 +66,11 @@ func (ContestContentRevision) Edges() []ent.Edge {
 
 func (ContestContentRevision) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("owner_type", "owner_id", "content_kind", "revision_number").Unique(),
+		index.Fields("contest_id", "owner_type", "owner_id", "content_kind", "revision_number").Unique(),
 		index.Fields("id", "render_source_id", "render_source_kind", "normalized_source_checksum").Unique(),
 		index.Fields("id", "owner_type", "owner_id", "content_kind", "render_source_id", "render_source_kind", "normalized_source_checksum").Unique(),
 		index.Fields("render_artifact_id", "render_source_id", "render_source_kind", "normalized_source_checksum").Unique(),
-		index.Fields("owner_type", "owner_id", "created_at", "id"),
+		index.Fields("contest_id", "owner_type", "owner_id", "created_at", "id"),
 	}
 }
 
@@ -74,6 +78,7 @@ func (ContestContentRevision) Annotations() []entschema.Annotation {
 	return []entschema.Annotation{entsql.Checks(map[string]string{
 		"contest_content_revision_nonzero_identity": "id <> " + contentRenderNilUUIDSQL +
 			" AND owner_id <> " + contentRenderNilUUIDSQL +
+			" AND contest_id <> " + contentRenderNilUUIDSQL +
 			" AND author_id <> " + contentRenderNilUUIDSQL +
 			" AND render_source_id <> " + contentRenderNilUUIDSQL +
 			" AND render_artifact_id <> " + contentRenderNilUUIDSQL,

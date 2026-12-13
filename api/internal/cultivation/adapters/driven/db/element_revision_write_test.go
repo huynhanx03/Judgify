@@ -2,8 +2,6 @@ package db
 
 import (
 	"context"
-	"encoding/hex"
-	"errors"
 	"testing"
 	"time"
 
@@ -21,50 +19,36 @@ import (
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
-// Element writers use the same stable-version concurrency contract as the
-// Problem taxonomy writers.
-func TestElementRevisionDomainCarriesStableVersion(t *testing.T) {
-	element := entity.Element{Version: 1}
-	require.Equal(t, int64(1), element.Version)
-}
-
-func TestElementRevisionChecksumMatchesGoldenVector(t *testing.T) {
-	id := uuid.MustParse("10213243-5465-7687-98a9-bacbdcedfe0f")
-	checksum := elementRevisionChecksum(id, 3, "Water", "water", "flow")
-	require.Equal(t, "16149cd28204212ca26ef035d78f8fbc5a5b2a96d2a5aca4153dec7a8415e114", hex.EncodeToString(checksum[:]))
-}
-
-func TestElementRevisionCreateRollsBackStableProjectionOnRevisionFailure(t *testing.T) {
+func TestElementCreateCommitsStableCatalogRow(t *testing.T) {
 	repository, mock := newElementWriterMockRepository(t)
 	mock.ExpectBegin()
 	mock.ExpectExec(`INSERT INTO "elements"`).WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`INSERT INTO "element_revisions"`).WillReturnError(errors.New("revision write failed"))
-	mock.ExpectRollback()
+	mock.ExpectCommit()
 
-	value := &entity.Element{Name: "Water", Code: "water", Description: "flow"}
+	value := &entity.Element{Name: "element.water.name", Code: "water", Description: "element.water.description"}
 	err := repository.Create(context.Background(), value)
-	require.Error(t, err)
-	require.Equal(t, uuid.Nil, value.ID, "caller state changes only after commit")
+	require.NoError(t, err)
+	require.NotEqual(t, uuid.Nil, value.ID)
+	require.Equal(t, int64(1), value.Version)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestElementRevisionUpdateAppendsThenAdvancesWithVersionCAS(t *testing.T) {
+func TestElementUpdateWritesMutableCatalogFieldsWithVersionCAS(t *testing.T) {
 	repository, mock := newElementWriterMockRepository(t)
 	id := uuid.New()
 	now := time.Now().UTC()
 	mock.ExpectBegin()
 	mock.ExpectQuery(`SELECT .* FROM "elements".*FOR UPDATE`).WillReturnRows(elementWriterRows(
-		id, now, "Water", "water", "old", 1,
+		id, now, "element.water.name", "water", "element.water.description", 1,
 	))
-	mock.ExpectExec(`INSERT INTO "element_revisions"`).WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE "elements".*"version"`).WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec(`UPDATE "elements" SET`).WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(`SELECT .* FROM "elements" WHERE "id"`).WillReturnRows(elementWriterRows(
-		id, now, "Ice", "ice", "new", 2,
+		id, now, "element.water.name", "ice", "element.water.description", 2,
 	))
 	mock.ExpectCommit()
 
 	value := &entity.Element{
-		ID: id, Name: "Ice", Code: "ice", Description: "new", Version: 1,
+		ID: id, Name: "element.water.name", Code: "ice", Description: "element.water.description", Version: 1,
 	}
 	require.NoError(t, repository.Update(context.Background(), value))
 	require.Equal(t, int64(2), value.Version)
@@ -72,13 +56,13 @@ func TestElementRevisionUpdateAppendsThenAdvancesWithVersionCAS(t *testing.T) {
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestElementRevisionStaleUpdateReturnsTypedConflictWithoutAppend(t *testing.T) {
+func TestElementStaleUpdateRollsBackWithoutWriting(t *testing.T) {
 	repository, mock := newElementWriterMockRepository(t)
 	id := uuid.New()
 	now := time.Now().UTC()
 	mock.ExpectBegin()
 	mock.ExpectQuery(`SELECT .* FROM "elements".*FOR UPDATE`).WillReturnRows(elementWriterRows(
-		id, now, "Water", "water", "old", 2,
+		id, now, "element.water.name", "water", "element.water.description", 2,
 	))
 	mock.ExpectRollback()
 
@@ -107,5 +91,5 @@ func elementWriterRows(
 	version int64,
 ) *sqlmock.Rows {
 	return sqlmock.NewRows(generatedelement.Columns).
-		AddRow(id, now, now, nil, nil, name, code, description, version)
+		AddRow(id, now, now, version, nil, nil, name, code, description)
 }

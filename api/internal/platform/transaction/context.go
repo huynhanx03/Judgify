@@ -5,20 +5,23 @@ import (
 	"sync"
 	"sync/atomic"
 
+	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
+
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 )
 
 type scopeKey struct{}
 
 type scope struct {
+	manager   *commonent.TxManager[*generate.Tx]
 	client    *generate.Client
 	valid     atomic.Bool
 	mu        sync.Mutex
 	callbacks []AfterCompletionFunc
 }
 
-func newScope(client *generate.Client) *scope {
-	value := &scope{client: client}
+func newScope(manager *commonent.TxManager[*generate.Tx], client *generate.Client) *scope {
+	value := &scope{manager: manager, client: client}
 	value.valid.Store(true)
 	return value
 }
@@ -124,6 +127,20 @@ func Client(ctx context.Context, fallback *generate.Client) (*generate.Client, e
 		return nil, ErrTransactionRequired
 	}
 	return fallback, nil
+}
+
+// ClientFor resolves the transaction client only when its active scope belongs
+// to manager. This prevents a context from one Ent pool being reused with a
+// different EntClient.
+func ClientFor(
+	ctx context.Context,
+	manager *commonent.TxManager[*generate.Tx],
+	fallback *generate.Client,
+) (*generate.Client, error) {
+	if value, ok := scopeFrom(ctx); ok && value.manager != manager {
+		return nil, ErrTransactionMismatch
+	}
+	return Client(ctx, fallback)
 }
 
 func completionCallbacksError(committed bool, causes []error) error {

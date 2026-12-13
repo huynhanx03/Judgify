@@ -8,9 +8,15 @@ import (
 
 type RoleStatus string
 
+type RoleType int8
+
 const (
 	RoleStatusActive   RoleStatus = "active"
 	RoleStatusArchived RoleStatus = "archived"
+
+	RoleTypeSystem RoleType = 1
+	RoleTypeTenant RoleType = 2
+	RoleTypeTeam   RoleType = 3
 )
 
 func (status RoleStatus) Valid() bool {
@@ -23,7 +29,7 @@ type Role struct {
 	Key         string     `json:"key"`
 	Name        string     `json:"name"`
 	Description string     `json:"description,omitempty"`
-	IsSystem    bool       `json:"is_system"`
+	Type        RoleType   `json:"type"`
 	Status      RoleStatus `json:"status"`
 	Version     int64      `json:"version"`
 	CreatedAt   time.Time  `json:"created_at"`

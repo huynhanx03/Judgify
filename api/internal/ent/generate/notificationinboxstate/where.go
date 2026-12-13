@@ -55,11 +55,6 @@ func IDLTE(id uuid.UUID) predicate.NotificationInboxState {
 	return predicate.NotificationInboxState(sql.FieldLTE(FieldID, id))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.NotificationInboxState {
-	return predicate.NotificationInboxState(sql.FieldEQ(FieldTenantID, v))
-}
-
 // Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
 func Version(v int64) predicate.NotificationInboxState {
 	return predicate.NotificationInboxState(sql.FieldEQ(FieldVersion, v))
@@ -70,49 +65,14 @@ func UnreadCount(v int64) predicate.NotificationInboxState {
 	return predicate.NotificationInboxState(sql.FieldEQ(FieldUnreadCount, v))
 }
 
+// CampaignReadThroughAt applies equality check predicate on the "campaign_read_through_at" field. It's identical to CampaignReadThroughAtEQ.
+func CampaignReadThroughAt(v time.Time) predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldEQ(FieldCampaignReadThroughAt, v))
+}
+
 // UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
 func UpdatedAt(v time.Time) predicate.NotificationInboxState {
 	return predicate.NotificationInboxState(sql.FieldEQ(FieldUpdatedAt, v))
-}
-
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.NotificationInboxState {
-	return predicate.NotificationInboxState(sql.FieldEQ(FieldTenantID, v))
-}
-
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.NotificationInboxState {
-	return predicate.NotificationInboxState(sql.FieldNEQ(FieldTenantID, v))
-}
-
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.NotificationInboxState {
-	return predicate.NotificationInboxState(sql.FieldIn(FieldTenantID, vs...))
-}
-
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.NotificationInboxState {
-	return predicate.NotificationInboxState(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.NotificationInboxState {
-	return predicate.NotificationInboxState(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.NotificationInboxState {
-	return predicate.NotificationInboxState(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.NotificationInboxState {
-	return predicate.NotificationInboxState(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.NotificationInboxState {
-	return predicate.NotificationInboxState(sql.FieldLTE(FieldTenantID, v))
 }
 
 // VersionEQ applies the EQ predicate on the "version" field.
@@ -193,6 +153,56 @@ func UnreadCountLT(v int64) predicate.NotificationInboxState {
 // UnreadCountLTE applies the LTE predicate on the "unread_count" field.
 func UnreadCountLTE(v int64) predicate.NotificationInboxState {
 	return predicate.NotificationInboxState(sql.FieldLTE(FieldUnreadCount, v))
+}
+
+// CampaignReadThroughAtEQ applies the EQ predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtEQ(v time.Time) predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldEQ(FieldCampaignReadThroughAt, v))
+}
+
+// CampaignReadThroughAtNEQ applies the NEQ predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtNEQ(v time.Time) predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldNEQ(FieldCampaignReadThroughAt, v))
+}
+
+// CampaignReadThroughAtIn applies the In predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtIn(vs ...time.Time) predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldIn(FieldCampaignReadThroughAt, vs...))
+}
+
+// CampaignReadThroughAtNotIn applies the NotIn predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtNotIn(vs ...time.Time) predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldNotIn(FieldCampaignReadThroughAt, vs...))
+}
+
+// CampaignReadThroughAtGT applies the GT predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtGT(v time.Time) predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldGT(FieldCampaignReadThroughAt, v))
+}
+
+// CampaignReadThroughAtGTE applies the GTE predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtGTE(v time.Time) predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldGTE(FieldCampaignReadThroughAt, v))
+}
+
+// CampaignReadThroughAtLT applies the LT predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtLT(v time.Time) predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldLT(FieldCampaignReadThroughAt, v))
+}
+
+// CampaignReadThroughAtLTE applies the LTE predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtLTE(v time.Time) predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldLTE(FieldCampaignReadThroughAt, v))
+}
+
+// CampaignReadThroughAtIsNil applies the IsNil predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtIsNil() predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldIsNull(FieldCampaignReadThroughAt))
+}
+
+// CampaignReadThroughAtNotNil applies the NotNil predicate on the "campaign_read_through_at" field.
+func CampaignReadThroughAtNotNil() predicate.NotificationInboxState {
+	return predicate.NotificationInboxState(sql.FieldNotNull(FieldCampaignReadThroughAt))
 }
 
 // UpdatedAtEQ applies the EQ predicate on the "updated_at" field.

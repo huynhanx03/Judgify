@@ -17,8 +17,6 @@ const (
 	Label = "progression_ledger_entry"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldKind holds the string denoting the kind field in the database.
@@ -29,16 +27,12 @@ const (
 	FieldSourceAggregateID = "source_aggregate_id"
 	// FieldSourceAggregateVersion holds the string denoting the source_aggregate_version field in the database.
 	FieldSourceAggregateVersion = "source_aggregate_version"
-	// FieldSourceTransitionID holds the string denoting the source_transition_id field in the database.
-	FieldSourceTransitionID = "source_transition_id"
 	// FieldSourceEventID holds the string denoting the source_event_id field in the database.
 	FieldSourceEventID = "source_event_id"
 	// FieldReversedEntryID holds the string denoting the reversed_entry_id field in the database.
 	FieldReversedEntryID = "reversed_entry_id"
 	// FieldRewardRuleRevisionID holds the string denoting the reward_rule_revision_id field in the database.
 	FieldRewardRuleRevisionID = "reward_rule_revision_id"
-	// FieldRewardProfileRevisionID holds the string denoting the reward_profile_revision_id field in the database.
-	FieldRewardProfileRevisionID = "reward_profile_revision_id"
 	// FieldTotalExpDelta holds the string denoting the total_exp_delta field in the database.
 	FieldTotalExpDelta = "total_exp_delta"
 	// FieldBalanceBefore holds the string denoting the balance_before field in the database.
@@ -69,8 +63,6 @@ const (
 	EdgeReversal = "reversal"
 	// EdgeRewardRuleRevision holds the string denoting the reward_rule_revision edge name in mutations.
 	EdgeRewardRuleRevision = "reward_rule_revision"
-	// EdgeRewardProfileRevision holds the string denoting the reward_profile_revision edge name in mutations.
-	EdgeRewardProfileRevision = "reward_profile_revision"
 	// Table holds the table name of the progressionledgerentry in the database.
 	Table = "progression_ledger_entries"
 	// ReversedEntryTable is the table that holds the reversed_entry relation/edge.
@@ -88,29 +80,19 @@ const (
 	RewardRuleRevisionInverseTable = "reward_rule_revisions"
 	// RewardRuleRevisionColumn is the table column denoting the reward_rule_revision relation/edge.
 	RewardRuleRevisionColumn = "reward_rule_revision_id"
-	// RewardProfileRevisionTable is the table that holds the reward_profile_revision relation/edge.
-	RewardProfileRevisionTable = "progression_ledger_entries"
-	// RewardProfileRevisionInverseTable is the table name for the UserRewardProfileRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "userrewardprofilerevision" package.
-	RewardProfileRevisionInverseTable = "user_reward_profile_revisions"
-	// RewardProfileRevisionColumn is the table column denoting the reward_profile_revision relation/edge.
-	RewardProfileRevisionColumn = "reward_profile_revision_id"
 )
 
 // Columns holds all SQL columns for progressionledgerentry fields.
 var Columns = []string{
 	FieldID,
-	FieldTenantID,
 	FieldUserID,
 	FieldKind,
 	FieldSourceType,
 	FieldSourceAggregateID,
 	FieldSourceAggregateVersion,
-	FieldSourceTransitionID,
 	FieldSourceEventID,
 	FieldReversedEntryID,
 	FieldRewardRuleRevisionID,
-	FieldRewardProfileRevisionID,
 	FieldTotalExpDelta,
 	FieldBalanceBefore,
 	FieldBalanceAfter,
@@ -194,11 +176,6 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
-}
-
 // ByUserID orders the results by the user_id field.
 func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
@@ -224,11 +201,6 @@ func BySourceAggregateVersion(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSourceAggregateVersion, opts...).ToFunc()
 }
 
-// BySourceTransitionID orders the results by the source_transition_id field.
-func BySourceTransitionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSourceTransitionID, opts...).ToFunc()
-}
-
 // BySourceEventID orders the results by the source_event_id field.
 func BySourceEventID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSourceEventID, opts...).ToFunc()
@@ -242,11 +214,6 @@ func ByReversedEntryID(opts ...sql.OrderTermOption) OrderOption {
 // ByRewardRuleRevisionID orders the results by the reward_rule_revision_id field.
 func ByRewardRuleRevisionID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRewardRuleRevisionID, opts...).ToFunc()
-}
-
-// ByRewardProfileRevisionID orders the results by the reward_profile_revision_id field.
-func ByRewardProfileRevisionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRewardProfileRevisionID, opts...).ToFunc()
 }
 
 // ByTotalExpDelta orders the results by the total_exp_delta field.
@@ -304,13 +271,6 @@ func ByRewardRuleRevisionField(field string, opts ...sql.OrderTermOption) OrderO
 		sqlgraph.OrderByNeighborTerms(s, newRewardRuleRevisionStep(), sql.OrderByField(field, opts...))
 	}
 }
-
-// ByRewardProfileRevisionField orders the results by reward_profile_revision field.
-func ByRewardProfileRevisionField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newRewardProfileRevisionStep(), sql.OrderByField(field, opts...))
-	}
-}
 func newReversedEntryStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -330,12 +290,5 @@ func newRewardRuleRevisionStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(RewardRuleRevisionInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, RewardRuleRevisionTable, RewardRuleRevisionColumn),
-	)
-}
-func newRewardProfileRevisionStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(RewardProfileRevisionInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, RewardProfileRevisionTable, RewardProfileRevisionColumn),
 	)
 }

@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 
 	"github.com/google/uuid"
 
@@ -144,16 +143,6 @@ func (s *problemService) Create(ctx context.Context, authorID uuid.UUID, req *co
 		created, err = s.problemRepo.Get(txCtx, problem.ID)
 		return err
 	}); err != nil {
-		if errors.Is(err, ports.ErrProblemSlugConflict) {
-			return nil, apperr.New(
-				apperr.CodeConflict,
-				"problem slug is already in use",
-				err,
-			).WithDetails(map[string]any{
-				"field":  "slug",
-				"reason": "already_exists",
-			})
-		}
 		return nil, err
 	}
 

@@ -80,7 +80,7 @@ func (store *recordingActivationStore) Retire(
 func activationTestTuple(t *testing.T) CapabilityTuple {
 	t.Helper()
 	tuple := CapabilityTuple{
-		JudgeSpecProtocol: "judge-spec.v1", RuntimeKey: "cpp17", RuntimeProfileVersion: "2026.07.1",
+		RunExecutionProtocol: "run-execution.v1", RuntimeKey: "cpp17", RuntimeProfileVersion: "2026.07.1",
 		CompilerVersion: "gcc-15.2.0", RuntimeBootstrapVersion: "alpine3.23-musl",
 		CompileCommandID: "cpp17.compile.v1", RunCommandID: "cpp17.run.v1",
 		ImageDigest:        "sha256:aaed1b901a2090c1b63ee5cacd1bc2536f78f741f9a750a85a7f9f9fe1dd6f34",

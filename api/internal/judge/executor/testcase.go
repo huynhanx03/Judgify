@@ -47,7 +47,7 @@ func (executor *TestcaseExecutor) Run(
 ) (CaseResult, error) {
 	if executor == nil || executor.supervisor == nil || ctx == nil ||
 		ctx.Err() != nil || request.TestcaseID == uuid.Nil ||
-		request.Identity.JobID == uuid.Nil || request.Identity.AttemptID == uuid.Nil ||
+		request.Identity.RunID == uuid.Nil || request.Identity.AttemptID == uuid.Nil ||
 		request.Identity.WorkerBootID == uuid.Nil || request.Artifact == nil ||
 		request.Artifact.AttemptID != request.Identity.AttemptID ||
 		request.Artifact.ManifestChecksum == "" ||

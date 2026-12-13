@@ -9,9 +9,7 @@ type CreateElementCommand struct {
 }
 
 type UpdateElementCommand struct {
-	Name        *string
-	Code        *string
-	Description *string
+	Code *string
 }
 
 type ElementResponse struct {

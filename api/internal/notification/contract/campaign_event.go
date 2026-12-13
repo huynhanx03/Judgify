@@ -2,23 +2,29 @@ package contract
 
 import "github.com/google/uuid"
 
-// CampaignLifecycleEvent is the closed, non-sensitive outbox projection for
-// campaign draft and status transitions. The outbox aggregate ID/version must
-// equal CampaignID/Version when a dispatcher validates the envelope.
-type CampaignLifecycleEvent struct {
-	CampaignID  uuid.UUID  `json:"campaign_id"`
-	Status      string     `json:"status"`
-	Version     int64      `json:"version"`
-	OperationID *uuid.UUID `json:"operation_id,omitempty"`
+// CampaignChanged is the transactional outbox payload consumed by the stable
+// Temporal workflow for one campaign.
+type CampaignChanged struct {
+	TenantID   uuid.UUID `json:"tenant_id"`
+	CampaignID uuid.UUID `json:"campaign_id"`
+	Version    int64     `json:"version"`
 }
 
-func (event CampaignLifecycleEvent) Validate() error {
-	if event.CampaignID == uuid.Nil || event.Version < 1 ||
-		!ValidCampaignStatus(event.Status) ||
-		(event.OperationID != nil && *event.OperationID == uuid.Nil) {
+func (event CampaignChanged) Validate() error {
+	if event.TenantID == uuid.Nil || event.CampaignID == uuid.Nil || event.Version < 1 {
 		return ErrInvalidCampaign
 	}
-	if event.Status == CampaignStatusDraft && event.OperationID != nil {
+	return nil
+}
+
+// CampaignInteractionRecorded requests a rebuildable stats projection refresh.
+type CampaignInteractionRecorded struct {
+	TenantID   uuid.UUID `json:"tenant_id"`
+	CampaignID uuid.UUID `json:"campaign_id"`
+}
+
+func (event CampaignInteractionRecorded) Validate() error {
+	if event.TenantID == uuid.Nil || event.CampaignID == uuid.Nil {
 		return ErrInvalidCampaign
 	}
 	return nil

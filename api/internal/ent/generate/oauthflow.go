@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
 	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
+	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
 // OAuthFlow is the model entity for the OAuthFlow schema.
@@ -39,6 +40,20 @@ type OAuthFlow struct {
 	PkceVerifierCiphertext []byte `json:"-"`
 	// KeyID holds the value of the "key_id" field.
 	KeyID string `json:"key_id,omitempty"`
+	// CompletionTicketID holds the value of the "completion_ticket_id" field.
+	CompletionTicketID *uuid.UUID `json:"completion_ticket_id,omitempty"`
+	// TicketHash holds the value of the "ticket_hash" field.
+	TicketHash *[]byte `json:"-"`
+	// ProviderSubject holds the value of the "provider_subject" field.
+	ProviderSubject *string `json:"-"`
+	// ProviderProfileCiphertext holds the value of the "provider_profile_ciphertext" field.
+	ProviderProfileCiphertext *[]byte `json:"-"`
+	// BoundUserID holds the value of the "bound_user_id" field.
+	BoundUserID *uuid.UUID `json:"bound_user_id,omitempty"`
+	// CompletionExpiresAt holds the value of the "completion_expires_at" field.
+	CompletionExpiresAt *time.Time `json:"completion_expires_at,omitempty"`
+	// CompletionConsumedAt holds the value of the "completion_consumed_at" field.
+	CompletionConsumedAt *time.Time `json:"completion_consumed_at,omitempty"`
 	// Status holds the value of the "status" field.
 	Status oauthflow.Status `json:"status,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
@@ -55,8 +70,8 @@ type OAuthFlow struct {
 type OAuthFlowEdges struct {
 	// Session holds the value of the session edge.
 	Session *AuthSession `json:"session,omitempty"`
-	// CompletionTickets holds the value of the completion_tickets edge.
-	CompletionTickets []*OAuthCompletionTicket `json:"completion_tickets,omitempty"`
+	// BoundUser holds the value of the bound_user edge.
+	BoundUser *User `json:"bound_user,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [2]bool
@@ -73,13 +88,15 @@ func (e OAuthFlowEdges) SessionOrErr() (*AuthSession, error) {
 	return nil, &NotLoadedError{edge: "session"}
 }
 
-// CompletionTicketsOrErr returns the CompletionTickets value or an error if the edge
-// was not loaded in eager-loading.
-func (e OAuthFlowEdges) CompletionTicketsOrErr() ([]*OAuthCompletionTicket, error) {
-	if e.loadedTypes[1] {
-		return e.CompletionTickets, nil
+// BoundUserOrErr returns the BoundUser value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e OAuthFlowEdges) BoundUserOrErr() (*User, error) {
+	if e.BoundUser != nil {
+		return e.BoundUser, nil
+	} else if e.loadedTypes[1] {
+		return nil, &NotFoundError{label: user.Label}
 	}
-	return nil, &NotLoadedError{edge: "completion_tickets"}
+	return nil, &NotLoadedError{edge: "bound_user"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -87,13 +104,13 @@ func (*OAuthFlow) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case oauthflow.FieldPreSessionID, oauthflow.FieldSessionID:
+		case oauthflow.FieldPreSessionID, oauthflow.FieldSessionID, oauthflow.FieldCompletionTicketID, oauthflow.FieldBoundUserID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case oauthflow.FieldStateHash, oauthflow.FieldPkceVerifierCiphertext:
+		case oauthflow.FieldStateHash, oauthflow.FieldPkceVerifierCiphertext, oauthflow.FieldTicketHash, oauthflow.FieldProviderProfileCiphertext:
 			values[i] = new([]byte)
-		case oauthflow.FieldProvider, oauthflow.FieldPurpose, oauthflow.FieldRedirectURI, oauthflow.FieldKeyID, oauthflow.FieldStatus:
+		case oauthflow.FieldProvider, oauthflow.FieldPurpose, oauthflow.FieldRedirectURI, oauthflow.FieldKeyID, oauthflow.FieldProviderSubject, oauthflow.FieldStatus:
 			values[i] = new(sql.NullString)
-		case oauthflow.FieldCreatedAt, oauthflow.FieldUpdatedAt, oauthflow.FieldExpiresAt, oauthflow.FieldConsumedAt:
+		case oauthflow.FieldCreatedAt, oauthflow.FieldUpdatedAt, oauthflow.FieldCompletionExpiresAt, oauthflow.FieldCompletionConsumedAt, oauthflow.FieldExpiresAt, oauthflow.FieldConsumedAt:
 			values[i] = new(sql.NullTime)
 		case oauthflow.FieldID:
 			values[i] = new(uuid.UUID)
@@ -180,6 +197,53 @@ func (_m *OAuthFlow) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.KeyID = value.String
 			}
+		case oauthflow.FieldCompletionTicketID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field completion_ticket_id", values[i])
+			} else if value.Valid {
+				_m.CompletionTicketID = new(uuid.UUID)
+				*_m.CompletionTicketID = *value.S.(*uuid.UUID)
+			}
+		case oauthflow.FieldTicketHash:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field ticket_hash", values[i])
+			} else if value != nil {
+				_m.TicketHash = value
+			}
+		case oauthflow.FieldProviderSubject:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field provider_subject", values[i])
+			} else if value.Valid {
+				_m.ProviderSubject = new(string)
+				*_m.ProviderSubject = value.String
+			}
+		case oauthflow.FieldProviderProfileCiphertext:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field provider_profile_ciphertext", values[i])
+			} else if value != nil {
+				_m.ProviderProfileCiphertext = value
+			}
+		case oauthflow.FieldBoundUserID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field bound_user_id", values[i])
+			} else if value.Valid {
+				_m.BoundUserID = new(uuid.UUID)
+				*_m.BoundUserID = *value.S.(*uuid.UUID)
+			}
+		case oauthflow.FieldCompletionExpiresAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field completion_expires_at", values[i])
+			} else if value.Valid {
+				_m.CompletionExpiresAt = new(time.Time)
+				*_m.CompletionExpiresAt = value.Time
+			}
+		case oauthflow.FieldCompletionConsumedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field completion_consumed_at", values[i])
+			} else if value.Valid {
+				_m.CompletionConsumedAt = new(time.Time)
+				*_m.CompletionConsumedAt = value.Time
+			}
 		case oauthflow.FieldStatus:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
@@ -217,9 +281,9 @@ func (_m *OAuthFlow) QuerySession() *AuthSessionQuery {
 	return NewOAuthFlowClient(_m.config).QuerySession(_m)
 }
 
-// QueryCompletionTickets queries the "completion_tickets" edge of the OAuthFlow entity.
-func (_m *OAuthFlow) QueryCompletionTickets() *OAuthCompletionTicketQuery {
-	return NewOAuthFlowClient(_m.config).QueryCompletionTickets(_m)
+// QueryBoundUser queries the "bound_user" edge of the OAuthFlow entity.
+func (_m *OAuthFlow) QueryBoundUser() *UserQuery {
+	return NewOAuthFlowClient(_m.config).QueryBoundUser(_m)
 }
 
 // Update returns a builder for updating this OAuthFlow.
@@ -275,6 +339,32 @@ func (_m *OAuthFlow) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("key_id=")
 	builder.WriteString(_m.KeyID)
+	builder.WriteString(", ")
+	if v := _m.CompletionTicketID; v != nil {
+		builder.WriteString("completion_ticket_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("ticket_hash=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("provider_subject=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("provider_profile_ciphertext=<sensitive>")
+	builder.WriteString(", ")
+	if v := _m.BoundUserID; v != nil {
+		builder.WriteString("bound_user_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	if v := _m.CompletionExpiresAt; v != nil {
+		builder.WriteString("completion_expires_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.CompletionConsumedAt; v != nil {
+		builder.WriteString("completion_consumed_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))

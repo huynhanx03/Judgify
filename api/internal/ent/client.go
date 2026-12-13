@@ -5,11 +5,12 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sync"
 
 	"entgo.io/ent/dialect"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/go-common/pkg/common/tx"
-	"github.com/huynhanx03/go-common/pkg/database/ent"
+	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 	commonlogger "github.com/huynhanx03/go-common/pkg/logger"
 
 	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
@@ -25,14 +26,19 @@ import (
 // EntClient wraps the generated client and resolves the single platform
 // transaction scope used by identity, audit, outbox, judge, and submissions.
 type EntClient struct {
-	client *generate.Client
-	driver dialect.Driver
-	log    *zap.Logger
+	client       *generate.Client
+	txManager    *commonent.TxManager[*generate.Tx]
+	unitOfWork   *platformtx.EntUnitOfWork
+	driver       dialect.Driver
+	log          *zap.Logger
+	shutdownOnce sync.Once
+	shutdownDone chan struct{}
+	shutdownErr  error
 }
 
 // NewEntClient creates a new EntClient.
 func NewEntClient(dbSettings configuration.Database, debug bool, log *zap.Logger) (*EntClient, error) {
-	baseDriver, err := ent.NewDriver(dbSettings)
+	baseDriver, err := commonent.NewDriver(dbSettings)
 	if err != nil {
 		return nil, err
 	}
@@ -41,18 +47,18 @@ func NewEntClient(dbSettings configuration.Database, debug bool, log *zap.Logger
 		// Ent's generated Debug logger includes raw query text and arguments.
 		// The shared driver wrapper retains contextual timing while exposing
 		// only a statement hash and operation name.
-		driver = ent.WrapLogging(commonlogger.Wrap(log), driver, 0)
+		driver = commonent.WrapLogging(commonlogger.Wrap(log), driver, 0)
 	}
 	client := generate.NewClient(generate.Driver(driver))
 	installTenantIsolation(client)
 
-	return &EntClient{client: client, driver: driver, log: log}, nil
+	return newEntClient(client, driver, log), nil
 }
 
 // WrapClient wraps an existing generated client.
 func WrapClient(client *generate.Client, log *zap.Logger) *EntClient {
 	installTenantIsolation(client)
-	return &EntClient{client: client, log: log}
+	return newEntClient(client, nil, log)
 }
 
 // WrapClientWithDriver records the already-owned Ent driver for read-only
@@ -64,7 +70,28 @@ func WrapClientWithDriver(
 	log *zap.Logger,
 ) *EntClient {
 	installTenantIsolation(client)
-	return &EntClient{client: client, driver: driver, log: log}
+	return newEntClient(client, driver, log)
+}
+
+func newEntClient(client *generate.Client, driver dialect.Driver, log *zap.Logger) *EntClient {
+	manager := newTransactionManager(client)
+	return &EntClient{
+		client: client, txManager: manager,
+		unitOfWork: platformtx.NewEntUnitOfWorkWithManager(client, manager),
+		driver:     driver, log: log, shutdownDone: make(chan struct{}),
+	}
+}
+
+func newTransactionManager(client *generate.Client) *commonent.TxManager[*generate.Tx] {
+	if client == nil {
+		return nil
+	}
+	return commonent.NewTxManager(
+		client.Tx,
+		func(ctx context.Context, tx *generate.Tx) context.Context {
+			return generate.NewTxContext(ctx, tx)
+		},
+	)
 }
 
 // DialectDriver exposes the concrete process-owned driver to adapters which
@@ -77,15 +104,50 @@ func (c *EntClient) DialectDriver() (dialect.Driver, bool) {
 	if c == nil || c.driver == nil {
 		return nil, false
 	}
-	return ent.UnwrapLogging(c.driver), true
+	return commonent.UnwrapLogging(c.driver), true
 }
 
 func (c *EntClient) Client() *generate.Client {
 	return c.client
 }
 
-func (c *EntClient) Close() error {
-	return c.client.Close()
+// UnitOfWork returns the process-shared transaction boundary for this Ent
+// client. Every domain using this database should obtain its boundary here.
+func (c *EntClient) UnitOfWork() *platformtx.EntUnitOfWork {
+	if c == nil {
+		return platformtx.NewEntUnitOfWorkWithManager(nil, nil)
+	}
+	return c.unitOfWork
+}
+
+// Shutdown releases the database after lifecycle components have drained
+// their requests, jobs, and transactions. The generated Ent Close has no
+// context API, so a timed-out caller stops waiting while the one close attempt
+// continues in the background.
+func (c *EntClient) Shutdown(ctx context.Context) error {
+	if ctx == nil {
+		return platformtx.ErrInvalidUnitOfWork
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	c.shutdownOnce.Do(func() {
+		go func() {
+			c.shutdownErr = c.client.Close()
+			close(c.shutdownDone)
+		}()
+	})
+	select {
+	case <-c.shutdownDone:
+		return c.shutdownErr
+	case <-ctx.Done():
+		select {
+		case <-c.shutdownDone:
+			return c.shutdownErr
+		default:
+			return ctx.Err()
+		}
+	}
 }
 
 // DB returns the transactional client if present, otherwise the standard client.
@@ -93,7 +155,7 @@ func (c *EntClient) DB(ctx context.Context) *generate.Client {
 	if c == nil || c.client == nil {
 		panic(platformtx.ErrInvalidUnitOfWork)
 	}
-	client, err := platformtx.Client(ctx, c.client)
+	client, err := platformtx.ClientFor(ctx, c.txManager, c.client)
 	if err != nil {
 		// A closed transaction context is a programmer error. Panicking is
 		// intentionally fail-closed: falling back to the root client here would
@@ -101,7 +163,7 @@ func (c *EntClient) DB(ctx context.Context) *generate.Client {
 		panic(err)
 	}
 	if scope, ok := tenantctx.FromContext(ctx); ok && !scope.SQLBound() {
-		if _, transactionErr := platformtx.Client(ctx, nil); transactionErr == nil {
+		if _, transactionErr := platformtx.ClientFor(ctx, c.txManager, nil); transactionErr == nil {
 			arrayValue, arrayErr := scope.PostgreSQLUUIDArray()
 			if arrayErr != nil {
 				panic(arrayErr)
@@ -123,13 +185,13 @@ func (c *EntClient) GetOutboxEvent(ctx context.Context, id uuid.UUID) (*generate
 	if c == nil || c.client == nil || ctx == nil || id == uuid.Nil {
 		return nil, platformtx.ErrInvalidUnitOfWork
 	}
-	if _, err := platformtx.Client(ctx, nil); err == nil {
+	if _, err := platformtx.ClientFor(ctx, c.txManager, nil); err == nil {
 		return c.DB(ctx).OutboxEvent.Get(ctx, id)
 	} else if !errors.Is(err, platformtx.ErrTransactionRequired) {
 		return nil, err
 	}
 	var record *generate.OutboxEvent
-	err := ent.WithTx(ctx, c.client.Tx, func(transaction *generate.Tx) error {
+	err := commonent.WithTx(ctx, c.client.Tx, func(transaction *generate.Tx) error {
 		if _, scoped := tenantctx.FromContext(ctx); scoped {
 			if err := tenantctx.BindSQLScope(ctx, transaction); err != nil {
 				return err
@@ -148,7 +210,7 @@ func (c *EntClient) WithPrincipalRead(ctx context.Context, userID uuid.UUID, fn 
 	if c == nil || c.client == nil || ctx == nil || userID == uuid.Nil || fn == nil {
 		return platformtx.ErrInvalidUnitOfWork
 	}
-	if _, err := platformtx.Client(ctx, nil); err == nil {
+	if _, err := platformtx.ClientFor(ctx, c.txManager, nil); err == nil {
 		client := c.DB(ctx)
 		if err := tenantctx.BindPrincipalSQL(ctx, userID, client); err != nil {
 			return err
@@ -157,7 +219,7 @@ func (c *EntClient) WithPrincipalRead(ctx context.Context, userID uuid.UUID, fn 
 	} else if !errors.Is(err, platformtx.ErrTransactionRequired) {
 		return err
 	}
-	return ent.WithTx(ctx, c.client.Tx, func(transaction *generate.Tx) error {
+	return commonent.WithTx(ctx, c.client.Tx, func(transaction *generate.Tx) error {
 		if _, scoped := tenantctx.FromContext(ctx); scoped {
 			if err := tenantctx.BindSQLScope(ctx, transaction); err != nil {
 				return err
@@ -203,17 +265,17 @@ func (m *entTxManager) DoInTx(ctx context.Context, fn func(ctx context.Context) 
 	if m == nil || m.client == nil || m.client.client == nil || ctx == nil || fn == nil {
 		return platformtx.ErrInvalidUnitOfWork
 	}
-	if _, err := platformtx.Client(ctx, nil); err == nil {
-		// Nested service units join the existing physical transaction. The
-		// direct platform UnitOfWork API remains strict and rejects nesting.
+	if _, err := m.client.txManager.Transaction(ctx); err == nil {
 		return fn(ctx)
-	} else if !errors.Is(err, platformtx.ErrTransactionRequired) {
+	} else if !errors.Is(err, commonent.ErrTransactionRequired) {
 		return err
 	}
 	if m.options != nil {
-		return platformtx.NewEntUnitOfWorkWithOptions(m.client.client, *m.options).Within(ctx, fn)
+		return platformtx.NewEntUnitOfWorkWithManagerAndOptions(
+			m.client.client, m.client.txManager, *m.options,
+		).Within(ctx, fn)
 	}
-	return platformtx.NewEntUnitOfWork(m.client.client).Within(ctx, fn)
+	return m.client.UnitOfWork().Within(ctx, fn)
 }
 
 // RegisterAfterCommit is an optional capability discovered by services that

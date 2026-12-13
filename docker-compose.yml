@@ -54,6 +54,8 @@ services:
       - ./api/.env
     environment:
       <<: *local-database
+      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: http://alloy:4318/v1/logs
+      OTEL_EXPORTER_OTLP_ENDPOINT: alloy:4317
       JUDGIFY_VERSION: local
       SERVER_HOST: 0.0.0.0
       SERVER_PORT: "8000"
@@ -71,6 +73,8 @@ services:
       RESEND_RESET_URL: http://localhost:8080/reset-password
       RESEND_VERIFICATION_URL: http://localhost:8080/verify-recovery-contact
       RESEND_INVITATION_URL: http://localhost:8080/accept-invitation
+    ports:
+      - "127.0.0.1:${JUDGIFY_API_PORT:-8000}:8000"
     volumes:
       - ./api/config/local.yaml:/app/config/local.yaml:ro
       - ./api/certs:/app/certs:ro
@@ -83,6 +87,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    networks:
+      - default
+      - observability
 
   website:
     image: judgify/website:local
@@ -124,7 +131,15 @@ services:
         condition: service_healthy
       website:
         condition: service_healthy
+    networks:
+      - default
+      - observability
 
 volumes:
   postgres_data:
   local_state:
+
+networks:
+  observability:
+    external: true
+    name: observability_telemetry

@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"runtime/debug"
 	"strconv"
-	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 
 	"github.com/huynhanx03/judgify/internal/platform/correlation"
@@ -16,12 +16,9 @@ import (
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
-var ErrRunnerUnavailable = errors.New("operation runner: unavailable")
-
 const (
 	defaultLeaseDuration     = 45 * time.Second
 	defaultBatchTimeout      = 30 * time.Second
-	defaultIdleWait          = 250 * time.Millisecond
 	defaultRetryBaseDelay    = 500 * time.Millisecond
 	defaultRetryMaximumDelay = 30 * time.Second
 	defaultMaximumAttempts   = 8
@@ -76,7 +73,6 @@ type RunnerOptions struct {
 	Owner             string
 	LeaseDuration     time.Duration
 	BatchTimeout      time.Duration
-	IdleWait          time.Duration
 	RetryBaseDelay    time.Duration
 	RetryMaximumDelay time.Duration
 	MaximumAttempts   uint32
@@ -90,14 +86,10 @@ type Runner struct {
 	owner             string
 	leaseDuration     time.Duration
 	batchTimeout      time.Duration
-	idleWait          time.Duration
 	retryBaseDelay    time.Duration
 	retryMaximumDelay time.Duration
 	maximumAttempts   uint32
 	now               func() time.Time
-
-	mu      sync.RWMutex
-	running bool
 }
 
 func NewRunner(
@@ -116,9 +108,6 @@ func NewRunner(
 	if options.BatchTimeout == 0 {
 		options.BatchTimeout = defaultBatchTimeout
 	}
-	if options.IdleWait == 0 {
-		options.IdleWait = defaultIdleWait
-	}
 	if options.RetryBaseDelay == 0 {
 		options.RetryBaseDelay = defaultRetryBaseDelay
 	}
@@ -135,7 +124,6 @@ func NewRunner(
 		options.LeaseDuration > maximumLeaseDuration ||
 		options.BatchTimeout <= 0 ||
 		options.BatchTimeout >= options.LeaseDuration ||
-		options.IdleWait <= 0 || options.IdleWait > time.Minute ||
 		options.RetryBaseDelay <= 0 ||
 		options.RetryMaximumDelay < options.RetryBaseDelay ||
 		options.RetryMaximumDelay > maximumRetryDelay ||
@@ -149,7 +137,7 @@ func NewRunner(
 	return &Runner{
 		repository: repository, transactions: transactions, registry: registry,
 		owner: options.Owner, leaseDuration: options.LeaseDuration,
-		batchTimeout: options.BatchTimeout, idleWait: options.IdleWait,
+		batchTimeout:      options.BatchTimeout,
 		retryBaseDelay:    options.RetryBaseDelay,
 		retryMaximumDelay: options.RetryMaximumDelay,
 		maximumAttempts:   options.MaximumAttempts,
@@ -157,88 +145,21 @@ func NewRunner(
 	}, nil
 }
 
-func (*Runner) Name() string { return "operation-runner" }
-
-func (runner *Runner) Run(ctx context.Context) error {
-	if runner == nil || ctx == nil {
-		return ErrInvalidOperation
-	}
-	var consecutiveErrors uint32
-	runner.mu.Lock()
-	if runner.running {
-		runner.mu.Unlock()
-		return ErrRunnerUnavailable
-	}
-	runner.running = true
-	runner.mu.Unlock()
-	defer func() {
-		runner.mu.Lock()
-		runner.running = false
-		runner.mu.Unlock()
-	}()
-	for {
-		if err := ctx.Err(); err != nil {
-			return nil
-		}
-		claimed, err := runner.RunOnce(ctx)
-		if err != nil {
-			if ctx.Err() != nil {
-				return nil
-			}
-			consecutiveErrors++
-			logger.FromContext(ctx).Error(
-				"operation runner iteration failed",
-				zap.String("cause_type", fmt.Sprintf("%T", err)),
-				zap.Uint32("consecutive_errors", consecutiveErrors),
-			)
-			if !waitOperationContext(
-				ctx,
-				runner.exponentialDelay(consecutiveErrors),
-			) {
-				return nil
-			}
-			continue
-		}
-		consecutiveErrors = 0
-		if claimed {
-			continue
-		}
-		if !waitOperationContext(ctx, runner.idleWait) {
-			return nil
-		}
-	}
-}
-
-func (*Runner) Shutdown(context.Context) error { return nil }
-
-// Kinds returns the runner's bounded code-owned operation catalog.
-func (runner *Runner) Kinds() []string {
-	if runner == nil || runner.registry == nil {
-		return nil
-	}
-	return runner.registry.Kinds()
-}
-
-// Check reports lifecycle admission only. Database availability is already a
-// separate critical probe, so this checker does not duplicate SQL traffic.
-func (runner *Runner) Check(ctx context.Context) error {
-	if runner == nil || ctx == nil {
-		return ErrRunnerUnavailable
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	runner.mu.RLock()
-	running := runner.running
-	runner.mu.RUnlock()
-	if !running {
-		return ErrRunnerUnavailable
-	}
-	return nil
-}
-
 // RunOnce claims and processes at most one bounded batch.
 func (runner *Runner) RunOnce(ctx context.Context) (bool, error) {
+	return runner.runOnce(ctx, uuid.Nil)
+}
+
+// RunOnceFor claims and processes one batch only for the requested operation.
+// Temporal uses the persisted operation ID as its durable unit of work.
+func (runner *Runner) RunOnceFor(ctx context.Context, operationID uuid.UUID) (bool, error) {
+	if operationID == uuid.Nil {
+		return false, ErrInvalidOperation
+	}
+	return runner.runOnce(ctx, operationID)
+}
+
+func (runner *Runner) runOnce(ctx context.Context, operationID uuid.UUID) (bool, error) {
 	if runner == nil || runner.repository == nil || runner.transactions == nil ||
 		runner.registry == nil || ctx == nil || ctx.Err() != nil {
 		return false, ErrInvalidOperation
@@ -250,6 +171,7 @@ func (runner *Runner) RunOnce(ctx context.Context) (bool, error) {
 		var claimErr error
 		current, found, claimErr = runner.repository.Claim(txCtx, ClaimCommand{
 			Owner: runner.owner, LeaseDuration: runner.leaseDuration,
+			OperationID: operationID,
 		})
 		return claimErr
 	})
@@ -540,22 +462,4 @@ func executeOperationBatch(
 		}
 	}()
 	return executor.ExecuteBatch(ctx, input)
-}
-
-func waitOperationContext(ctx context.Context, delay time.Duration) bool {
-	timer := time.NewTimer(delay)
-	defer func() {
-		if !timer.Stop() {
-			select {
-			case <-timer.C:
-			default:
-			}
-		}
-	}()
-	select {
-	case <-ctx.Done():
-		return false
-	case <-timer.C:
-		return true
-	}
 }

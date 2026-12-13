@@ -7,9 +7,6 @@ import {
 	progressionAdjustmentPreviewSchema,
 	progressionAdjustmentResultSchema,
 	progressionLedgerPageSchema,
-	rankingReconciliationPreviewSchema,
-	rankingReconciliationStartSchema,
-	rankingReconciliationStatusSchema,
 	rewardRulePageSchema,
 	rewardRulePreviewSchema,
 	rewardRuleSchema,
@@ -24,9 +21,6 @@ import type {
 	RewardRuleConfiguration,
 	RewardRulePage,
 	RewardRulePublicationPreview,
-	RankingReconciliationStart,
-	RankingReconciliationPreview,
-	RankingReconciliationStatus,
 } from "@/types/progression";
 
 function ledgerQuery(userID: string, cursor?: string, limit = 25): string {
@@ -120,47 +114,4 @@ export const progressionService = {
 		);
 	},
 
-	rankingReconciliationStatus(signal?: AbortSignal): Promise<RankingReconciliationStatus> {
-		return api<RankingReconciliationStatus, never>(
-			ADMIN_CULTIVATION_API.RANKING_RECONCILIATION,
-			{ method: "GET", signal, schema: rankingReconciliationStatusSchema },
-		);
-	},
-
-	rankingReconciliationPreview(): Promise<RankingReconciliationPreview> {
-		return api<RankingReconciliationPreview, Record<string, never>>(
-			ADMIN_CULTIVATION_API.RANKING_RECONCILIATION_PREVIEW,
-			{ method: "POST", body: {}, schema: rankingReconciliationPreviewSchema },
-		);
-	},
-
-	async startRankingReconciliation(
-		reason: string,
-		preview: RankingReconciliationPreview,
-	): Promise<RankingReconciliationStart> {
-		const confirmed = rankingReconciliationPreviewSchema.parse(preview);
-		const body = {
-			reason: reason.trim(),
-			source_cutoff: confirmed.source_cutoff,
-			expected_revision: confirmed.projection_revision,
-			source_count: confirmed.source_count,
-			repair_count: confirmed.repair_count,
-			preview_checksum: confirmed.preview_checksum,
-		};
-		if (body.reason.length < 3 || body.reason.length > 1024) {
-			throw new TypeError("ranking reconciliation reason is invalid");
-		}
-		const purpose = await commandPurpose("ranking-reconciliation", body);
-		return runIdempotentCommand(purpose, (idempotencyKey) =>
-			api<RankingReconciliationStart, typeof body>(
-				ADMIN_CULTIVATION_API.RANKING_RECONCILIATION,
-				{
-					method: "POST",
-					body,
-					idempotencyKey,
-					schema: rankingReconciliationStartSchema,
-				},
-			),
-		);
-	},
 };

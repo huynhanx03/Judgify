@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/activatedjudgecapability"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 )
 
 // ActivatedJudgeCapabilityUpdate is the builder for updating ActivatedJudgeCapability entities.
@@ -130,9 +131,45 @@ func (_u *ActivatedJudgeCapabilityUpdate) ClearRetirementReason() *ActivatedJudg
 	return _u
 }
 
+// AddSubmissionRunIDs adds the "submission_runs" edge to the SubmissionRun entity by IDs.
+func (_u *ActivatedJudgeCapabilityUpdate) AddSubmissionRunIDs(ids ...uuid.UUID) *ActivatedJudgeCapabilityUpdate {
+	_u.mutation.AddSubmissionRunIDs(ids...)
+	return _u
+}
+
+// AddSubmissionRuns adds the "submission_runs" edges to the SubmissionRun entity.
+func (_u *ActivatedJudgeCapabilityUpdate) AddSubmissionRuns(v ...*SubmissionRun) *ActivatedJudgeCapabilityUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSubmissionRunIDs(ids...)
+}
+
 // Mutation returns the ActivatedJudgeCapabilityMutation object of the builder.
 func (_u *ActivatedJudgeCapabilityUpdate) Mutation() *ActivatedJudgeCapabilityMutation {
 	return _u.mutation
+}
+
+// ClearSubmissionRuns clears all "submission_runs" edges to the SubmissionRun entity.
+func (_u *ActivatedJudgeCapabilityUpdate) ClearSubmissionRuns() *ActivatedJudgeCapabilityUpdate {
+	_u.mutation.ClearSubmissionRuns()
+	return _u
+}
+
+// RemoveSubmissionRunIDs removes the "submission_runs" edge to SubmissionRun entities by IDs.
+func (_u *ActivatedJudgeCapabilityUpdate) RemoveSubmissionRunIDs(ids ...uuid.UUID) *ActivatedJudgeCapabilityUpdate {
+	_u.mutation.RemoveSubmissionRunIDs(ids...)
+	return _u
+}
+
+// RemoveSubmissionRuns removes "submission_runs" edges to SubmissionRun entities.
+func (_u *ActivatedJudgeCapabilityUpdate) RemoveSubmissionRuns(v ...*SubmissionRun) *ActivatedJudgeCapabilityUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSubmissionRunIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -236,6 +273,51 @@ func (_u *ActivatedJudgeCapabilityUpdate) sqlSave(ctx context.Context) (_node in
 	}
 	if _u.mutation.RetirementReasonCleared() {
 		_spec.ClearField(activatedjudgecapability.FieldRetirementReason, field.TypeString)
+	}
+	if _u.mutation.SubmissionRunsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   activatedjudgecapability.SubmissionRunsTable,
+			Columns: []string{activatedjudgecapability.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSubmissionRunsIDs(); len(nodes) > 0 && !_u.mutation.SubmissionRunsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   activatedjudgecapability.SubmissionRunsTable,
+			Columns: []string{activatedjudgecapability.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SubmissionRunsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   activatedjudgecapability.SubmissionRunsTable,
+			Columns: []string{activatedjudgecapability.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -359,9 +441,45 @@ func (_u *ActivatedJudgeCapabilityUpdateOne) ClearRetirementReason() *ActivatedJ
 	return _u
 }
 
+// AddSubmissionRunIDs adds the "submission_runs" edge to the SubmissionRun entity by IDs.
+func (_u *ActivatedJudgeCapabilityUpdateOne) AddSubmissionRunIDs(ids ...uuid.UUID) *ActivatedJudgeCapabilityUpdateOne {
+	_u.mutation.AddSubmissionRunIDs(ids...)
+	return _u
+}
+
+// AddSubmissionRuns adds the "submission_runs" edges to the SubmissionRun entity.
+func (_u *ActivatedJudgeCapabilityUpdateOne) AddSubmissionRuns(v ...*SubmissionRun) *ActivatedJudgeCapabilityUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSubmissionRunIDs(ids...)
+}
+
 // Mutation returns the ActivatedJudgeCapabilityMutation object of the builder.
 func (_u *ActivatedJudgeCapabilityUpdateOne) Mutation() *ActivatedJudgeCapabilityMutation {
 	return _u.mutation
+}
+
+// ClearSubmissionRuns clears all "submission_runs" edges to the SubmissionRun entity.
+func (_u *ActivatedJudgeCapabilityUpdateOne) ClearSubmissionRuns() *ActivatedJudgeCapabilityUpdateOne {
+	_u.mutation.ClearSubmissionRuns()
+	return _u
+}
+
+// RemoveSubmissionRunIDs removes the "submission_runs" edge to SubmissionRun entities by IDs.
+func (_u *ActivatedJudgeCapabilityUpdateOne) RemoveSubmissionRunIDs(ids ...uuid.UUID) *ActivatedJudgeCapabilityUpdateOne {
+	_u.mutation.RemoveSubmissionRunIDs(ids...)
+	return _u
+}
+
+// RemoveSubmissionRuns removes "submission_runs" edges to SubmissionRun entities.
+func (_u *ActivatedJudgeCapabilityUpdateOne) RemoveSubmissionRuns(v ...*SubmissionRun) *ActivatedJudgeCapabilityUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSubmissionRunIDs(ids...)
 }
 
 // Where appends a list predicates to the ActivatedJudgeCapabilityUpdate builder.
@@ -495,6 +613,51 @@ func (_u *ActivatedJudgeCapabilityUpdateOne) sqlSave(ctx context.Context) (_node
 	}
 	if _u.mutation.RetirementReasonCleared() {
 		_spec.ClearField(activatedjudgecapability.FieldRetirementReason, field.TypeString)
+	}
+	if _u.mutation.SubmissionRunsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   activatedjudgecapability.SubmissionRunsTable,
+			Columns: []string{activatedjudgecapability.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSubmissionRunsIDs(); len(nodes) > 0 && !_u.mutation.SubmissionRunsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   activatedjudgecapability.SubmissionRunsTable,
+			Columns: []string{activatedjudgecapability.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SubmissionRunsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   activatedjudgecapability.SubmissionRunsTable,
+			Columns: []string{activatedjudgecapability.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &ActivatedJudgeCapability{config: _u.config}

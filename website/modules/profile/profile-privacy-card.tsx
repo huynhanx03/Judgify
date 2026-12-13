@@ -27,12 +27,10 @@ import { Switch } from "@/components/ui/switch";
 import { APP_ROUTES } from "@/constants/routes";
 import { TEXT } from "@/constants/text";
 import { useRetryableResource } from "@/hooks/use-retryable-resource";
-import { ApiError } from "@/lib/api/error";
-import { formatDateTimeMinute } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { publicProfileService } from "@/services/public-profile.service";
 import type { EntityID } from "@/types/api";
-import type { ProfilePrivacy, ProfileVisibility } from "@/types/public-profile";
+import type { ProfilePrivacy } from "@/types/public-profile";
 
 interface ProfilePrivacyCardProps {
   userID: EntityID;
@@ -52,7 +50,7 @@ interface PrivacyFeedback {
 
 interface PendingPrivacyMutation {
   userID: EntityID;
-  visibility: ProfileVisibility;
+  public: boolean;
 }
 
 export function ProfilePrivacyCard({
@@ -71,54 +69,41 @@ export function ProfilePrivacyCard({
   });
   const serverState = privacyResource.data;
   const privacy =
-    localSnapshot?.userID === userID &&
-    (!serverState || localSnapshot.state.version >= serverState.version)
+    localSnapshot?.userID === userID
       ? localSnapshot.state
       : serverState;
   const currentFeedback = feedback?.userID === userID ? feedback : null;
   const currentPending = pending?.userID === userID ? pending : null;
-  const isPublic = privacy?.visibility === "public";
+  const isPublic = privacy?.public === true;
 
-  async function updateVisibility(checked: boolean) {
+  async function updatePrivacy(checked: boolean) {
     if (!privacy || currentPending) return;
-    const visibility: ProfileVisibility = checked ? "public" : "private";
-    if (visibility === privacy.visibility) return;
+    if (checked === privacy.public) return;
 
     setFeedback(null);
-    setPending({ userID, visibility });
+    setPending({ userID, public: checked });
     try {
       const receipt = await publicProfileService.updatePrivacy(userID, {
-        visibility,
-        expected_version: privacy.version,
+        public: checked,
       });
       setLocalSnapshot({ userID, state: receipt.state });
       setFeedback({
         userID,
         tone: "success",
         message:
-          visibility === "public"
+          checked
             ? TEXT.PROFILE.PRIVACY.PUBLIC_SUCCESS
             : TEXT.PROFILE.PRIVACY.PRIVATE_SUCCESS,
       });
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
-        setLocalSnapshot(null);
-        privacyResource.retry();
-        setFeedback({
-          userID,
-          tone: "error",
-          message: TEXT.PROFILE.PRIVACY.CONFLICT,
-        });
-      } else {
-        setFeedback({
-          userID,
-          tone: "error",
-          message: TEXT.PROFILE.PRIVACY.UPDATE_ERROR,
-        });
-      }
+    } catch {
+      setFeedback({
+        userID,
+        tone: "error",
+        message: TEXT.PROFILE.PRIVACY.UPDATE_ERROR,
+      });
     } finally {
       setPending((current) =>
-        current?.userID === userID && current.visibility === visibility
+        current?.userID === userID && current.public === checked
           ? null
           : current,
       );
@@ -238,11 +223,6 @@ export function ProfilePrivacyCard({
                     ? TEXT.PROFILE.PRIVACY.PUBLIC_DESCRIPTION
                     : TEXT.PROFILE.PRIVACY.PRIVATE_DESCRIPTION}
                 </p>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {TEXT.PROFILE.PRIVACY.UPDATED_AT(
-                    formatDateTimeMinute(privacy.updated_at),
-                  )}
-                </p>
               </div>
               <div className="flex min-h-11 min-w-11 shrink-0 items-center justify-center">
                 {currentPending ? (
@@ -254,7 +234,7 @@ export function ProfilePrivacyCard({
                   <Switch
                     checked={isPublic}
                     onCheckedChange={(checked) => {
-                      void updateVisibility(checked);
+                      void updatePrivacy(checked);
                     }}
                     aria-label={
                       isPublic

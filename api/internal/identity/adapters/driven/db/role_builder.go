@@ -11,9 +11,9 @@ import (
 // BuildCreateRole builds the create mutation for Role entity.
 func BuildCreateRole(client *generate.Client, e *entity.Role) *generate.RoleCreate {
 	builder := client.Role.Create().
+		SetType(int8(e.Type)).
 		SetKey(e.Key).
-		SetName(e.Name).
-		SetIsSystem(e.IsSystem)
+		SetName(e.Name)
 	if e.Status.Valid() {
 		builder.SetStatus(generatedrole.Status(e.Status))
 	}

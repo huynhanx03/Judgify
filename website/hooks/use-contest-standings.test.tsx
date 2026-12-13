@@ -58,11 +58,9 @@ vi.mock("@/lib/realtime/contest-standings-event-schema", () => ({
 
 const snapshot = {
   contest_id: "contest-1",
-  frozen_at: "2026-01-01T00:00:00.000Z",
-  items: [{ rank: 1, user_id: "user-1", username: "ada", solved_count: 3, penalty: 12, problem_results: {}, pending_attempts: 0, pending_by_problem: {} }],
+  items: [{ rank: 1, user_id: "user-1", username: "ada", score: 300, penalty_seconds: 12, problem_results: {} }],
   last_cursor: "cursor-1",
   projection_version: 7,
-  view: "official" as const,
 };
 
 function resetDependencies() {
@@ -91,7 +89,6 @@ test("loads the public projection without requesting a private standing for an a
 
   await waitFor(() => assert.equal(result.current.hasLoaded, true));
   assert.deepEqual(result.current.standings, snapshot.items);
-  assert.equal(result.current.view, "official");
   assert.equal(result.current.projectionVersion, 7);
   assert.equal(result.current.myStanding, null);
   assert.equal(dependencies.getMyStanding.mock.calls.length, 0);

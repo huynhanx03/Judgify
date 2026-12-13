@@ -12,7 +12,7 @@ import (
 // attempt identifiers belong to bounded metadata on specific log events.
 func leaseLogContext(
 	ctx context.Context,
-	lease submissionports.JobLease,
+	lease submissionports.RunLease,
 ) context.Context {
-	return correlation.WithContext(ctx, lease.Job.OriginCID)
+	return correlation.WithContext(ctx, lease.Dispatch.OriginCID)
 }

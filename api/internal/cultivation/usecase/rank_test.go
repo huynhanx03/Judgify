@@ -119,12 +119,16 @@ func TestCreateRank_RepoError(t *testing.T) {
 
 func TestUpdateRank_Success(t *testing.T) {
 	svc, repo := newRankTestEnv(t)
-	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Rank{ID: testutil.ID(1), Name: "Bronze"}, nil)
-	repo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(nil)
-	newName := "Silver"
-	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateRankCommand{Name: &newName})
+	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Rank{ID: testutil.ID(1), Name: "Bronze", MinRating: 0}, nil)
+	newMinRating := 1200
+	repo.EXPECT().Update(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, current *entity.Rank) error {
+		assert.Equal(t, 1200, current.MinRating)
+		return nil
+	})
+	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateRankCommand{MinRating: &newMinRating})
 	assert.NoError(t, err)
-	assert.Equal(t, "Silver", resp.Name)
+	assert.Equal(t, "Bronze", resp.Name, "translation identity remains immutable during catalog updates")
+	assert.Equal(t, 1200, resp.MinRating)
 }
 
 func TestUpdateRank_NotFound(t *testing.T) {
@@ -139,8 +143,8 @@ func TestUpdateRank_RepoError(t *testing.T) {
 	svc, repo := newRankTestEnv(t)
 	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Rank{ID: testutil.ID(1)}, nil)
 	repo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(apperr.New(apperr.CodeDatabaseError, "err", nil))
-	n := "x"
-	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateRankCommand{Name: &n})
+	n := 1200
+	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateRankCommand{MinRating: &n})
 	assert.Nil(t, resp)
 	assert.Error(t, err)
 }

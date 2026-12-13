@@ -105,7 +105,7 @@ const catalog = new Set(fs.readFileSync(path.join(root, "ops", "observability", 
 const allowedLabels = new Set([
   "role", "environment", "version", "method", "route", "status_class", "state",
   "query_class", "outcome", "kind", "direction", "class", "projection", "probe",
-  "check", "storage", "event", "le",
+  "check", "storage", "event", "consumer", "stream", "le",
 ]);
 function baseMetric(name) {
   if (catalog.has(name)) return name;

@@ -23,6 +23,7 @@ func (Element) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		e.UUIDMixin{},
 		e.TimeMixin{},
+		e.VersionMixin{},
 		mixin.SoftDeleteMixin{},
 	}
 }
@@ -32,17 +33,18 @@ func (Element) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("name").
 			NotEmpty().
-			MaxLen(50),
+			MaxLen(50).
+			Match(catalogTranslationKey("element", "name")).
+			Immutable(),
 		field.String("code").
 			NotEmpty().
 			MaxLen(20).
 			Comment("Unique code: fire, water, wood, metal, earth"),
 		field.String("description").
 			Optional().
-			MaxLen(255),
-		field.Int64("version").
-			Min(1).
-			Default(1),
+			MaxLen(255).
+			Match(catalogTranslationKey("element", "description")).
+			Immutable(),
 	}
 }
 
@@ -53,8 +55,6 @@ func (Element) Indexes() []ent.Index {
 // Edges of the Element.
 func (Element) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("revisions", ElementRevision.Type),
-		edge.To("tag_revision_elements", TagRevisionElement.Type),
 		edge.From("tags", Tag.Type).Ref("elements"),
 		edge.To("user_element_exps", UserElementExp.Type),
 	}

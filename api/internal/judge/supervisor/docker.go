@@ -708,7 +708,7 @@ func validContainerLabels(labels map[string]string) bool {
 		return false
 	}
 	for _, key := range []string{
-		"io.judgify.job_id",
+		"io.judgify.run_id",
 		"io.judgify.attempt_id",
 		"io.judgify.worker_boot_id",
 		"io.judgify.boundary_id",

@@ -18,13 +18,6 @@ const profile = {
   cultivation: {
     total_exp: 100,
     rating: 1_200,
-    reward_profile: {
-      id: "018f5fbe-3d77-7e10-8fd1-8b6f1ca32e18",
-      revision: 1,
-      checksum: "a".repeat(64),
-      source: "onboarding",
-      effective_at: JOINED_AT,
-    },
     level: {
       name: "Nhập môn",
       tier_index: 0,

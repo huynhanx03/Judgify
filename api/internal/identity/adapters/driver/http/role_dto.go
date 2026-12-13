@@ -30,7 +30,7 @@ type roleResponse struct {
 	Key         string `json:"key"`
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
-	IsSystem    bool   `json:"is_system"`
+	Type        int8   `json:"type"`
 	IsProtected bool   `json:"is_protected"`
 	Status      string `json:"status"`
 	Version     int64  `json:"version"`

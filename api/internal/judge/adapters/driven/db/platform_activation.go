@@ -17,6 +17,7 @@ import (
 	generatedworker "github.com/huynhanx03/judgify/internal/ent/generate/judgeworkerinstance"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/judge/capability"
+	"github.com/huynhanx03/judgify/internal/status"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
@@ -115,7 +116,7 @@ func (store *PlatformActivationStore) CreateIfFreshWorkerProves(
 			SetActorID(activation.ActorID).
 			SetAuditID(activation.AuditID).
 			SetReason(activation.Reason).
-			SetJudgeSpecProtocol(tuple.JudgeSpecProtocol).
+			SetRunExecutionProtocol(tuple.RunExecutionProtocol).
 			SetRuntimeKey(tuple.RuntimeKey).
 			SetRuntimeProfileVersion(tuple.RuntimeProfileVersion).
 			SetCompilerVersion(tuple.CompilerVersion).
@@ -187,26 +188,27 @@ func (store *PlatformActivationStore) Retire(
 			return ErrInvalidPlatformActivationStore
 		}
 
-		// Lock one matching job before deciding. A concurrent worker claim
-		// therefore either waits for this transaction or skips the row, and
-		// intake cannot create a new matching job until the activation lock is
+		// Lock the matching submission before deciding. A concurrent worker
+		// claim therefore either waits for this transaction or skips the row,
+		// and intake cannot create matching work until the activation lock is
 		// released. The exact tuple comparison is deliberate: a release may
 		// contain several profiles, and retiring one must not block unrelated
 		// work.
 		jobInspectionQuery := `
-SELECT job.id
-FROM judge_jobs AS job
-JOIN judge_specs AS spec
-  ON spec.id = job.judge_spec_id
- AND spec.submission_id = job.submission_id
- AND spec.generation = job.generation
+SELECT spec.id
+FROM submission_run_execution AS spec
+JOIN submissions AS submission ON submission.id = spec.submission_id
+JOIN submission_runs AS run
+  ON run.submission_id = submission.id
+ AND run.run_number = spec.run_number
 JOIN activated_judge_capabilities AS activation
   ON activation.id = $1
-WHERE job.state IN ('ready', 'leased', 'retry_wait')
+WHERE run.status_id IN ($2, $3)
+  AND run.attempt_count < run.max_attempts
   AND spec.release_id = activation.release_id
   AND spec.approved_release_manifest_checksum =
       activation.approved_release_manifest_checksum
-  AND spec.judge_spec_protocol = activation.judge_spec_protocol
+  AND spec.run_execution_protocol = activation.run_execution_protocol
   AND spec.runtime_key = activation.runtime_key
   AND spec.runtime_profile_version = activation.runtime_profile_version
   AND spec.compiler_version = activation.compiler_version
@@ -223,24 +225,26 @@ WHERE job.state IN ('ready', 'leased', 'retry_wait')
       activation.checker_implementation_checksum
   AND spec.capability_profile_hash = activation.capability_profile_hash`
 		if store.isPostgres() {
-			jobInspectionQuery += "\nFOR UPDATE OF job"
+			jobInspectionQuery += "\nFOR UPDATE OF submission"
 		}
 		jobInspectionQuery += "\nLIMIT 1"
 		rows, queryErr := client.ActivatedJudgeCapability.QueryContext(
 			txCtx,
 			jobInspectionQuery,
 			request.ActivationID,
+			status.SubmissionQueued,
+			status.SubmissionJudging,
 		)
 		if queryErr != nil {
 			return fmt.Errorf("inspect activation jobs: %w", queryErr)
 		}
 		defer func() { _ = rows.Close() }()
 		if rows.Next() {
-			var jobID uuid.UUID
-			if scanErr := rows.Scan(&jobID); scanErr != nil {
+			var runID uuid.UUID
+			if scanErr := rows.Scan(&runID); scanErr != nil {
 				return fmt.Errorf("scan activation job: %w", scanErr)
 			}
-			if jobID == uuid.Nil {
+			if runID == uuid.Nil {
 				return ErrInvalidPlatformActivationStore
 			}
 			return capability.ErrActivationHasNonTerminalJobs
@@ -272,7 +276,7 @@ func (store *PlatformActivationStore) Active(
 		Where(
 			generatedactivation.ReleaseIDEQ(releaseID),
 			generatedactivation.StateEQ(generatedactivation.StateActive),
-			generatedactivation.JudgeSpecProtocolEQ(tuple.JudgeSpecProtocol),
+			generatedactivation.RunExecutionProtocolEQ(tuple.RunExecutionProtocol),
 			generatedactivation.RuntimeKeyEQ(tuple.RuntimeKey),
 			generatedactivation.RuntimeProfileVersionEQ(tuple.RuntimeProfileVersion),
 			generatedactivation.CompilerVersionEQ(tuple.CompilerVersion),
@@ -311,9 +315,8 @@ func (store *PlatformActivationStore) Active(
 func exactEvidencePredicates(activation capability.ActivatedCapability) []predicate.JudgeWorkerCapability {
 	tuple := activation.Tuple
 	return []predicate.JudgeWorkerCapability{
-		generatedevidence.PassingEQ(true),
 		generatedevidence.ProbedAtLTE(activation.ActivatedAt.UTC()),
-		generatedevidence.JudgeSpecProtocolEQ(tuple.JudgeSpecProtocol),
+		generatedevidence.RunExecutionProtocolEQ(tuple.RunExecutionProtocol),
 		generatedevidence.RuntimeKeyEQ(tuple.RuntimeKey),
 		generatedevidence.RuntimeProfileVersionEQ(tuple.RuntimeProfileVersion),
 		generatedevidence.CompilerVersionEQ(tuple.CompilerVersion),
@@ -408,7 +411,7 @@ func mapCapabilityEvidence(record *generate.JudgeWorkerCapability) capability.Ca
 	}
 	return capability.CapabilityEvidence{
 		Tuple: capability.CapabilityTuple{
-			JudgeSpecProtocol: record.JudgeSpecProtocol, RuntimeKey: record.RuntimeKey,
+			RunExecutionProtocol: record.RunExecutionProtocol, RuntimeKey: record.RuntimeKey,
 			RuntimeProfileVersion:   record.RuntimeProfileVersion,
 			CompilerVersion:         record.CompilerVersion,
 			RuntimeBootstrapVersion: record.RuntimeBootstrapVersion,
@@ -423,7 +426,7 @@ func mapCapabilityEvidence(record *generate.JudgeWorkerCapability) capability.Ca
 		BootID:                        record.BootID,
 		CheckerImplementationChecksum: record.CheckerImplementationChecksum,
 		SmokeChecksum:                 record.SmokeChecksum, GoldenChecksum: record.GoldenChecksum,
-		ProbedAt: record.ProbedAt.UTC(), Passing: record.Passing,
+		ProbedAt: record.ProbedAt.UTC(), Passing: true,
 	}
 }
 
@@ -441,7 +444,7 @@ func mapActivatedCapability(record *generate.ActivatedJudgeCapability) capabilit
 		ApprovedReleaseManifestChecksum: record.ApprovedReleaseManifestChecksum,
 		AuditID:                         record.AuditID, Reason: record.Reason,
 		Tuple: capability.CapabilityTuple{
-			JudgeSpecProtocol: record.JudgeSpecProtocol, RuntimeKey: record.RuntimeKey,
+			RunExecutionProtocol: record.RunExecutionProtocol, RuntimeKey: record.RuntimeKey,
 			RuntimeProfileVersion:   record.RuntimeProfileVersion,
 			CompilerVersion:         record.CompilerVersion,
 			RuntimeBootstrapVersion: record.RuntimeBootstrapVersion,

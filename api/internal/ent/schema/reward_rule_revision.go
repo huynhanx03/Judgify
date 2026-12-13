@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	"entgo.io/ent"
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -38,7 +37,7 @@ func (RewardRuleRevision) Fields() []ent.Field {
 		field.Int64("revision").Min(1).Immutable(),
 		field.String("algorithm_version").NotEmpty().MaxLen(64).Immutable(),
 		field.JSON("configuration", json.RawMessage{}).
-			SchemaType(map[string]string{dialect.Postgres: "jsonb", dialect.SQLite: "json"}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.Bytes("checksum").Immutable(),
 		field.Bytes("request_checksum").Immutable(),

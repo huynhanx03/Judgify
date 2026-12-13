@@ -134,6 +134,8 @@ run_production_migrator() {
       DATABASE_USERNAME=judgify_migrator \
       DATABASE_PASSWORD="$migrator_password" \
       DATABASE_DATABASE="$database_name" \
+      JUDGIFY_LOG_OUTPUT=stdout \
+      LOGGER_LOG_LEVEL=error \
       LOGGER_FILE_LOG_NAME="$migrator_log" \
       "$migrator_binary"
   )
@@ -206,7 +208,7 @@ expect_sqlstate() {
 revision_contract_sql="
   SELECT count(*)::text || '|' ||
          count(*) FILTER (
-           WHERE version = '20260722073038'
+           WHERE version = '20261206000000'
              AND type = 2
              AND applied = total
              AND total > 0
@@ -218,7 +220,7 @@ revision_contract_sql="
   FROM public.atlas_schema_revisions;
 "
 revision_fingerprint_sql="
-  SELECT md5(row_to_json(revision_row)::text)
+  SELECT md5(string_agg(row_to_json(revision_row)::text, E'\\n' ORDER BY version))
   FROM (
     SELECT version, description, type, applied, total, executed_at,
            execution_time, error, error_stmt, hash, partial_hashes,
@@ -230,8 +232,8 @@ revision_fingerprint_sql="
 
 run_production_migrator
 revision_contract="$(admin_query "$revision_contract_sql")"
-if [[ "$revision_contract" != "1|1" ]]; then
-  fail "production migration revision contract is invalid"
+if [[ "$revision_contract" != "5|1" ]]; then
+	fail "production migration revision contract must contain the four tracked foundations and one closeout migration"
 fi
 revision_before="$(admin_query "$revision_fingerprint_sql")"
 if [[ ! "$revision_before" =~ ^[0-9a-f]{32}$ ]]; then
@@ -242,7 +244,7 @@ fi
 run_production_migrator
 revision_contract="$(admin_query "$revision_contract_sql")"
 revision_after="$(admin_query "$revision_fingerprint_sql")"
-if [[ "$revision_contract" != "1|1" ]] || [[ "$revision_after" != "$revision_before" ]]; then
+if [[ "$revision_contract" != "5|1" ]] || [[ "$revision_after" != "$revision_before" ]]; then
   fail "production migration command is not idempotent"
 fi
 
@@ -363,15 +365,21 @@ if [[ "$platform_activation_acl_contract" != $'judgify_api|true\njudgify_worker|
   fail "platform activation table does not have the expected runtime DML ACL"
 fi
 
-# Derive the taxonomy-history subset (tables where judgify_worker also lacks INSERT)
-# from the REVOKE INSERT ... FROM judgify_worker statements in the ACL DO block.
-sql_taxonomy_tables="$(
-  grep -E 'REVOKE INSERT ON TABLE "public"\."[a-z_]+" FROM judgify_worker' "$migration_sql" \
-    | sed 's/.*REVOKE INSERT ON TABLE "public"\.\"\([a-z_]*\)\" FROM judgify_worker.*/\1/' \
-    | sort
+# The current catalog stores difficulty, element, and tag state directly on
+# their entities. The removed revision graph must not reappear in a fresh DB.
+removed_catalog_revision_tables="$(
+  admin_query "
+    SELECT count(*)::text
+    FROM pg_tables
+    WHERE schemaname = 'public'
+      AND tablename = ANY (ARRAY[
+        'difficulty_revisions', 'element_revisions', 'tag_revisions',
+        'tag_revision_elements'
+      ]);
+  "
 )"
-if [[ -z "$sql_taxonomy_tables" ]]; then
-  fail "could not derive taxonomy append-only table set from migration SQL — extraction yielded empty result"
+if [[ "$removed_catalog_revision_tables" != "0" ]]; then
+  fail "fresh schema contains removed catalog revision tables"
 fi
 
 # Drift guard: the append-only table set derived from migration SQL must be
@@ -400,22 +408,15 @@ if [[ "$sql_append_only_tables" != "$live_append_only_tables" ]]; then
   fail "append-only table set from migration SQL does not match live pg_trigger catalog — migration drift detected"
 fi
 
-# Build VALUES list annotated with the taxonomy_history flag.
-append_only_acl_values="$(
-  printf "%s\n" $sql_append_only_tables | while IFS= read -r t; do
-    if echo "$sql_taxonomy_tables" | grep -qx "$t"; then
-      printf "('%s', true)\n" "$t"
-    else
-      printf "('%s', false)\n" "$t"
-    fi
-  done | paste -sd ',' -
-)"
+# Runtime roles can append immutable records, but cannot rewrite or truncate
+# them. There is no per-catalog INSERT exception in the current schema.
+append_only_acl_values="$(printf "%s\n" $sql_append_only_tables | sed "s/.*/('&')/" | paste -sd ',' -)"
 
 runtime_append_only_acl_contract="$(
   admin_query "
     WITH runtime_roles(role_name) AS (
       VALUES ('judgify_api'), ('judgify_worker')
-    ), append_only_tables(tablename, taxonomy_history) AS (
+    ), append_only_tables(tablename) AS (
       VALUES $append_only_acl_values
     )
     SELECT runtime_roles.role_name || '|' ||
@@ -424,15 +425,7 @@ runtime_append_only_acl_contract="$(
              AND NOT has_table_privilege(runtime_roles.role_name, format('%I.%I', 'public', append_only_tables.tablename), 'UPDATE')
              AND NOT has_table_privilege(runtime_roles.role_name, format('%I.%I', 'public', append_only_tables.tablename), 'DELETE')
              AND NOT has_table_privilege(runtime_roles.role_name, format('%I.%I', 'public', append_only_tables.tablename), 'TRUNCATE')
-             AND (
-               runtime_roles.role_name = 'judgify_api'
-               OR NOT append_only_tables.taxonomy_history
-               OR NOT has_table_privilege(runtime_roles.role_name, format('%I.%I', 'public', append_only_tables.tablename), 'INSERT')
-             )
-             AND (
-               runtime_roles.role_name <> 'judgify_api'
-               OR has_table_privilege(runtime_roles.role_name, format('%I.%I', 'public', append_only_tables.tablename), 'INSERT')
-             )
+             AND has_table_privilege(runtime_roles.role_name, format('%I.%I', 'public', append_only_tables.tablename), 'INSERT')
            )::text
     FROM runtime_roles
     CROSS JOIN append_only_tables
@@ -520,32 +513,26 @@ if [[ "$append_only_trigger_contract" != "$expected_trigger_contract" ]]; then
 fi
 
 source_id="019c0000-0000-7000-8000-000000000101"
+source_tenant_id="019c0000-0000-7000-8000-000000000103"
 source_revision_id="019c0000-0000-7000-8000-000000000102"
 artifact_id="019c0000-0000-7000-8000-000000000201"
 audit_id="019c0000-0000-7000-8000-000000000301"
-taxonomy_difficulty_id="019c0000-0000-7000-8000-000000000401"
-taxonomy_difficulty_revision_id="019c0000-0000-7000-8000-000000000402"
-taxonomy_element_id="019c0000-0000-7000-8000-000000000403"
-taxonomy_element_revision_id="019c0000-0000-7000-8000-000000000404"
-taxonomy_tag_id="019c0000-0000-7000-8000-000000000405"
-taxonomy_tag_revision_id="019c0000-0000-7000-8000-000000000406"
-taxonomy_tag_element_id="019c0000-0000-7000-8000-000000000407"
 
 # Runtime writes use the API role. These inserts prove authentication,
 # privileges, relational constraints, and the allowed append-only paths.
 role_query judgify_api "$api_password" "
   BEGIN;
   INSERT INTO public.content_render_sources (
-    id, owner_revision_id, source_kind, source_checksum
+    id, tenant_id, owner_revision_id, source_kind, source_checksum
   ) VALUES (
-    '$source_id', '$source_revision_id', 'problem_statement',
+    '$source_id', '$source_tenant_id', '$source_revision_id', 'problem_statement',
     decode(repeat('11', 32), 'hex')
   );
   INSERT INTO public.content_render_artifacts (
-    id, render_source_kind, source_checksum, renderer_version,
+    id, tenant_id, render_source_kind, source_checksum, renderer_version,
     sanitizer_policy_version, status, diagnostics, render_source_id
   ) VALUES (
-    '$artifact_id', 'problem_statement', decode(repeat('11', 32), 'hex'),
+    '$artifact_id', '$source_tenant_id', 'problem_statement', decode(repeat('11', 32), 'hex'),
     'verify-renderer-v1', 'verify-sanitizer-v1', 'rejected',
     '[{\"code\":\"render_rejected\"}]'::jsonb, '$source_id'
   );
@@ -564,16 +551,16 @@ role_query judgify_api "$api_password" "
 # enter the UPDATE trigger path.
 role_query judgify_api "$api_password" "
   INSERT INTO public.content_render_sources (
-    id, owner_revision_id, source_kind, source_checksum
+    id, tenant_id, owner_revision_id, source_kind, source_checksum
   ) VALUES (
-    '$source_id', '$source_revision_id', 'problem_statement',
+    '$source_id', '$source_tenant_id', '$source_revision_id', 'problem_statement',
     decode(repeat('11', 32), 'hex')
   ) ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.content_render_artifacts (
-    id, render_source_kind, source_checksum, renderer_version,
+    id, tenant_id, render_source_kind, source_checksum, renderer_version,
     sanitizer_policy_version, status, diagnostics, render_source_id
   ) VALUES (
-    '$artifact_id', 'problem_statement', decode(repeat('11', 32), 'hex'),
+    '$artifact_id', '$source_tenant_id', 'problem_statement', decode(repeat('11', 32), 'hex'),
     'verify-renderer-v1', 'verify-sanitizer-v1', 'rejected',
     '[{\"code\":\"render_rejected\"}]'::jsonb, '$source_id'
   ) ON CONFLICT (id) DO NOTHING;
@@ -600,71 +587,6 @@ inserted_counts="$(
 if [[ "$inserted_counts" != "1|1|1" ]]; then
   fail "append-only insert or ON CONFLICT DO NOTHING behavior is invalid"
 fi
-
-# Seed one valid immutable taxonomy graph as the migrator. It lets the owner
-# trigger checks exercise the actual ON CONFLICT DO UPDATE path, rather than
-# failing earlier on a missing row or a row-shape constraint.
-role_query judgify_migrator "$migrator_password" "
-  BEGIN;
-  INSERT INTO public.difficulties (id, name, level, exp_reward, version)
-    VALUES ('$taxonomy_difficulty_id', 'verify-taxonomy-difficulty', 900001, 0, 1);
-  INSERT INTO public.elements (id, name, code, version)
-    VALUES ('$taxonomy_element_id', 'verify-taxonomy-element', 'verify-taxonomy-element', 1);
-  INSERT INTO public.tags (id, name, version)
-    VALUES ('$taxonomy_tag_id', 'verify-taxonomy-tag', 1);
-  INSERT INTO public.difficulty_revisions
-    (id, difficulty_id, revision, name, level, exp_reward, checksum)
-    VALUES ('$taxonomy_difficulty_revision_id', '$taxonomy_difficulty_id', 1,
-      'verify-taxonomy-difficulty', 900001, 0, decode(repeat('41', 32), 'hex'));
-  INSERT INTO public.element_revisions
-    (id, element_id, revision, name, code, checksum)
-    VALUES ('$taxonomy_element_revision_id', '$taxonomy_element_id', 1,
-      'verify-taxonomy-element', 'verify-taxonomy-element', decode(repeat('42', 32), 'hex'));
-  INSERT INTO public.tag_revisions
-    (id, tag_id, revision, name, checksum)
-    VALUES ('$taxonomy_tag_revision_id', '$taxonomy_tag_id', 1,
-      'verify-taxonomy-tag', decode(repeat('43', 32), 'hex'));
-  INSERT INTO public.tag_revision_elements
-    (id, tag_revision_id, element_id, element_revision)
-    VALUES ('$taxonomy_tag_element_id', '$taxonomy_tag_revision_id', '$taxonomy_element_id', 1);
-  COMMIT;
-" >/dev/null
-
-# Taxonomy revision history is authored only by the API/admin transaction.
-# The worker must fail the ACL check before row validation can matter.
-for table in difficulty_revisions element_revisions tag_revisions tag_revision_elements; do
-  expect_sqlstate 42501 judgify_worker "$worker_password" \
-    "INSERT INTO public.$table DEFAULT VALUES;" \
-    "judgify_worker $table INSERT privilege"
-done
-
-expect_taxonomy_upsert_acl() {
-  local role="$1"
-  local password="$2"
-  local table="$3"
-  local statement
-  case "$table" in
-    difficulty_revisions)
-      statement="INSERT INTO public.difficulty_revisions (id, difficulty_id, revision, name, level, exp_reward, checksum) VALUES ('$taxonomy_difficulty_revision_id', '$taxonomy_difficulty_id', 1, 'verify-taxonomy-difficulty', 900001, 0, decode(repeat('41', 32), 'hex')) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;"
-      ;;
-    element_revisions)
-      statement="INSERT INTO public.element_revisions (id, element_id, revision, name, code, checksum) VALUES ('$taxonomy_element_revision_id', '$taxonomy_element_id', 1, 'verify-taxonomy-element', 'verify-taxonomy-element', decode(repeat('42', 32), 'hex')) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;"
-      ;;
-    tag_revisions)
-      statement="INSERT INTO public.tag_revisions (id, tag_id, revision, name, checksum) VALUES ('$taxonomy_tag_revision_id', '$taxonomy_tag_id', 1, 'verify-taxonomy-tag', decode(repeat('43', 32), 'hex')) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;"
-      ;;
-    tag_revision_elements)
-      statement="INSERT INTO public.tag_revision_elements (id, tag_revision_id, element_id, element_revision) VALUES ('$taxonomy_tag_element_id', '$taxonomy_tag_revision_id', '$taxonomy_element_id', 1) ON CONFLICT (id) DO UPDATE SET element_revision = EXCLUDED.element_revision;"
-      ;;
-    *) fail "unknown taxonomy append-only table $table" ;;
-  esac
-  expect_sqlstate 42501 "$role" "$password" "$statement" "$role $table ON CONFLICT DO UPDATE"
-}
-
-for table in difficulty_revisions element_revisions tag_revisions tag_revision_elements; do
-  expect_taxonomy_upsert_acl judgify_api "$api_password" "$table"
-  expect_taxonomy_upsert_acl judgify_worker "$worker_password" "$table"
-done
 
 for table in $sql_append_only_tables; do
   expect_sqlstate 42501 judgify_api "$api_password" \
@@ -695,48 +617,20 @@ for table in $sql_append_only_tables; do
     "migrator $table DELETE"
 done
 
-expect_sqlstate 55000 judgify_migrator "$migrator_password" "
-  INSERT INTO public.difficulty_revisions
-    (id, difficulty_id, revision, name, level, exp_reward, checksum)
-    VALUES ('$taxonomy_difficulty_revision_id', '$taxonomy_difficulty_id', 1,
-      'verify-taxonomy-difficulty', 900001, 0, decode(repeat('41', 32), 'hex'))
-  ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;
-" "migrator difficulty_revisions ON CONFLICT DO UPDATE"
-expect_sqlstate 55000 judgify_migrator "$migrator_password" "
-  INSERT INTO public.element_revisions
-    (id, element_id, revision, name, code, checksum)
-    VALUES ('$taxonomy_element_revision_id', '$taxonomy_element_id', 1,
-      'verify-taxonomy-element', 'verify-taxonomy-element', decode(repeat('42', 32), 'hex'))
-  ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;
-" "migrator element_revisions ON CONFLICT DO UPDATE"
-expect_sqlstate 55000 judgify_migrator "$migrator_password" "
-  INSERT INTO public.tag_revisions
-    (id, tag_id, revision, name, checksum)
-    VALUES ('$taxonomy_tag_revision_id', '$taxonomy_tag_id', 1,
-      'verify-taxonomy-tag', decode(repeat('43', 32), 'hex'))
-  ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name;
-" "migrator tag_revisions ON CONFLICT DO UPDATE"
-expect_sqlstate 55000 judgify_migrator "$migrator_password" "
-  INSERT INTO public.tag_revision_elements
-    (id, tag_revision_id, element_id, element_revision)
-    VALUES ('$taxonomy_tag_element_id', '$taxonomy_tag_revision_id', '$taxonomy_element_id', 1)
-  ON CONFLICT (id) DO UPDATE SET element_revision = EXCLUDED.element_revision;
-" "migrator tag_revision_elements ON CONFLICT DO UPDATE"
-
 expect_sqlstate 42501 judgify_api "$api_password" "
   INSERT INTO public.content_render_sources (
-    id, owner_revision_id, source_kind, source_checksum
+    id, tenant_id, owner_revision_id, source_kind, source_checksum
   ) VALUES (
-    '$source_id', '$source_revision_id', 'problem_statement',
+    '$source_id', '$source_tenant_id', '$source_revision_id', 'problem_statement',
     decode(repeat('11', 32), 'hex')
   ) ON CONFLICT (id) DO UPDATE SET source_kind = EXCLUDED.source_kind;
 " "content_render_sources ON CONFLICT DO UPDATE"
 expect_sqlstate 42501 judgify_api "$api_password" "
   INSERT INTO public.content_render_artifacts (
-    id, render_source_kind, source_checksum, renderer_version,
+    id, tenant_id, render_source_kind, source_checksum, renderer_version,
     sanitizer_policy_version, status, diagnostics, render_source_id
   ) VALUES (
-    '$artifact_id', 'problem_statement', decode(repeat('11', 32), 'hex'),
+    '$artifact_id', '$source_tenant_id', 'problem_statement', decode(repeat('11', 32), 'hex'),
     'verify-renderer-v1', 'verify-sanitizer-v1', 'rejected',
     '[{\"code\":\"render_rejected\"}]'::jsonb, '$source_id'
   ) ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status;

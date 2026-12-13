@@ -14,9 +14,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaign"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignconfirmation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrecipient"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaigninteraction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -56,108 +55,6 @@ func (_c *NotificationCampaignCreate) SetNillableUpdatedAt(v *time.Time) *Notifi
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *NotificationCampaignCreate) SetTenantID(v uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetStatus sets the "status" field.
-func (_c *NotificationCampaignCreate) SetStatus(v notificationcampaign.Status) *NotificationCampaignCreate {
-	_c.mutation.SetStatus(v)
-	return _c
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableStatus(v *notificationcampaign.Status) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetStatus(*v)
-	}
-	return _c
-}
-
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (_c *NotificationCampaignCreate) SetCurrentDraftRevisionID(v uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.SetCurrentDraftRevisionID(v)
-	return _c
-}
-
-// SetScheduledRevisionID sets the "scheduled_revision_id" field.
-func (_c *NotificationCampaignCreate) SetScheduledRevisionID(v uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.SetScheduledRevisionID(v)
-	return _c
-}
-
-// SetNillableScheduledRevisionID sets the "scheduled_revision_id" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableScheduledRevisionID(v *uuid.UUID) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetScheduledRevisionID(*v)
-	}
-	return _c
-}
-
-// SetScheduledRenderSourceID sets the "scheduled_render_source_id" field.
-func (_c *NotificationCampaignCreate) SetScheduledRenderSourceID(v uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.SetScheduledRenderSourceID(v)
-	return _c
-}
-
-// SetNillableScheduledRenderSourceID sets the "scheduled_render_source_id" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableScheduledRenderSourceID(v *uuid.UUID) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetScheduledRenderSourceID(*v)
-	}
-	return _c
-}
-
-// SetScheduledRenderSourceKind sets the "scheduled_render_source_kind" field.
-func (_c *NotificationCampaignCreate) SetScheduledRenderSourceKind(v notificationcampaign.ScheduledRenderSourceKind) *NotificationCampaignCreate {
-	_c.mutation.SetScheduledRenderSourceKind(v)
-	return _c
-}
-
-// SetNillableScheduledRenderSourceKind sets the "scheduled_render_source_kind" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableScheduledRenderSourceKind(v *notificationcampaign.ScheduledRenderSourceKind) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetScheduledRenderSourceKind(*v)
-	}
-	return _c
-}
-
-// SetScheduledNormalizedSourceChecksum sets the "scheduled_normalized_source_checksum" field.
-func (_c *NotificationCampaignCreate) SetScheduledNormalizedSourceChecksum(v []byte) *NotificationCampaignCreate {
-	_c.mutation.SetScheduledNormalizedSourceChecksum(v)
-	return _c
-}
-
-// SetScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field.
-func (_c *NotificationCampaignCreate) SetScheduledRenderArtifactID(v uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.SetScheduledRenderArtifactID(v)
-	return _c
-}
-
-// SetNillableScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableScheduledRenderArtifactID(v *uuid.UUID) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetScheduledRenderArtifactID(*v)
-	}
-	return _c
-}
-
-// SetOperationID sets the "operation_id" field.
-func (_c *NotificationCampaignCreate) SetOperationID(v uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.SetOperationID(v)
-	return _c
-}
-
-// SetNillableOperationID sets the "operation_id" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableOperationID(v *uuid.UUID) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetOperationID(*v)
-	}
-	return _c
-}
-
 // SetVersion sets the "version" field.
 func (_c *NotificationCampaignCreate) SetVersion(v int64) *NotificationCampaignCreate {
 	_c.mutation.SetVersion(v)
@@ -168,6 +65,40 @@ func (_c *NotificationCampaignCreate) SetVersion(v int64) *NotificationCampaignC
 func (_c *NotificationCampaignCreate) SetNillableVersion(v *int64) *NotificationCampaignCreate {
 	if v != nil {
 		_c.SetVersion(*v)
+	}
+	return _c
+}
+
+// SetTenantID sets the "tenant_id" field.
+func (_c *NotificationCampaignCreate) SetTenantID(v uuid.UUID) *NotificationCampaignCreate {
+	_c.mutation.SetTenantID(v)
+	return _c
+}
+
+// SetCurrentVersionID sets the "current_version_id" field.
+func (_c *NotificationCampaignCreate) SetCurrentVersionID(v uuid.UUID) *NotificationCampaignCreate {
+	_c.mutation.SetCurrentVersionID(v)
+	return _c
+}
+
+// SetNillableCurrentVersionID sets the "current_version_id" field if the given value is not nil.
+func (_c *NotificationCampaignCreate) SetNillableCurrentVersionID(v *uuid.UUID) *NotificationCampaignCreate {
+	if v != nil {
+		_c.SetCurrentVersionID(*v)
+	}
+	return _c
+}
+
+// SetStatus sets the "status" field.
+func (_c *NotificationCampaignCreate) SetStatus(v int8) *NotificationCampaignCreate {
+	_c.mutation.SetStatus(v)
+	return _c
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_c *NotificationCampaignCreate) SetNillableStatus(v *int8) *NotificationCampaignCreate {
+	if v != nil {
+		_c.SetStatus(*v)
 	}
 	return _c
 }
@@ -186,16 +117,16 @@ func (_c *NotificationCampaignCreate) SetNillableScheduledFor(v *time.Time) *Not
 	return _c
 }
 
-// SetLastFailureCode sets the "last_failure_code" field.
-func (_c *NotificationCampaignCreate) SetLastFailureCode(v string) *NotificationCampaignCreate {
-	_c.mutation.SetLastFailureCode(v)
+// SetPublishedAt sets the "published_at" field.
+func (_c *NotificationCampaignCreate) SetPublishedAt(v time.Time) *NotificationCampaignCreate {
+	_c.mutation.SetPublishedAt(v)
 	return _c
 }
 
-// SetNillableLastFailureCode sets the "last_failure_code" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableLastFailureCode(v *string) *NotificationCampaignCreate {
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_c *NotificationCampaignCreate) SetNillablePublishedAt(v *time.Time) *NotificationCampaignCreate {
 	if v != nil {
-		_c.SetLastFailureCode(*v)
+		_c.SetPublishedAt(*v)
 	}
 	return _c
 }
@@ -203,118 +134,6 @@ func (_c *NotificationCampaignCreate) SetNillableLastFailureCode(v *string) *Not
 // SetCreatedBy sets the "created_by" field.
 func (_c *NotificationCampaignCreate) SetCreatedBy(v uuid.UUID) *NotificationCampaignCreate {
 	_c.mutation.SetCreatedBy(v)
-	return _c
-}
-
-// SetScheduledBy sets the "scheduled_by" field.
-func (_c *NotificationCampaignCreate) SetScheduledBy(v uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.SetScheduledBy(v)
-	return _c
-}
-
-// SetNillableScheduledBy sets the "scheduled_by" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableScheduledBy(v *uuid.UUID) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetScheduledBy(*v)
-	}
-	return _c
-}
-
-// SetCancelledBy sets the "cancelled_by" field.
-func (_c *NotificationCampaignCreate) SetCancelledBy(v uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.SetCancelledBy(v)
-	return _c
-}
-
-// SetNillableCancelledBy sets the "cancelled_by" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableCancelledBy(v *uuid.UUID) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetCancelledBy(*v)
-	}
-	return _c
-}
-
-// SetScheduleReason sets the "schedule_reason" field.
-func (_c *NotificationCampaignCreate) SetScheduleReason(v string) *NotificationCampaignCreate {
-	_c.mutation.SetScheduleReason(v)
-	return _c
-}
-
-// SetNillableScheduleReason sets the "schedule_reason" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableScheduleReason(v *string) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetScheduleReason(*v)
-	}
-	return _c
-}
-
-// SetCancelReason sets the "cancel_reason" field.
-func (_c *NotificationCampaignCreate) SetCancelReason(v string) *NotificationCampaignCreate {
-	_c.mutation.SetCancelReason(v)
-	return _c
-}
-
-// SetNillableCancelReason sets the "cancel_reason" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableCancelReason(v *string) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetCancelReason(*v)
-	}
-	return _c
-}
-
-// SetScheduledAt sets the "scheduled_at" field.
-func (_c *NotificationCampaignCreate) SetScheduledAt(v time.Time) *NotificationCampaignCreate {
-	_c.mutation.SetScheduledAt(v)
-	return _c
-}
-
-// SetNillableScheduledAt sets the "scheduled_at" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableScheduledAt(v *time.Time) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetScheduledAt(*v)
-	}
-	return _c
-}
-
-// SetStartedAt sets the "started_at" field.
-func (_c *NotificationCampaignCreate) SetStartedAt(v time.Time) *NotificationCampaignCreate {
-	_c.mutation.SetStartedAt(v)
-	return _c
-}
-
-// SetNillableStartedAt sets the "started_at" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableStartedAt(v *time.Time) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetStartedAt(*v)
-	}
-	return _c
-}
-
-// SetCompletedAt sets the "completed_at" field.
-func (_c *NotificationCampaignCreate) SetCompletedAt(v time.Time) *NotificationCampaignCreate {
-	_c.mutation.SetCompletedAt(v)
-	return _c
-}
-
-// SetNillableCompletedAt sets the "completed_at" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableCompletedAt(v *time.Time) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetCompletedAt(*v)
-	}
-	return _c
-}
-
-// SetCancelledAt sets the "cancelled_at" field.
-func (_c *NotificationCampaignCreate) SetCancelledAt(v time.Time) *NotificationCampaignCreate {
-	_c.mutation.SetCancelledAt(v)
-	return _c
-}
-
-// SetNillableCancelledAt sets the "cancelled_at" field if the given value is not nil.
-func (_c *NotificationCampaignCreate) SetNillableCancelledAt(v *time.Time) *NotificationCampaignCreate {
-	if v != nil {
-		_c.SetCancelledAt(*v)
-	}
 	return _c
 }
 
@@ -343,49 +162,34 @@ func (_c *NotificationCampaignCreate) SetCreator(v *User) *NotificationCampaignC
 	return _c.SetCreatorID(v.ID)
 }
 
-// AddRevisionIDs adds the "revisions" edge to the NotificationCampaignRevision entity by IDs.
-func (_c *NotificationCampaignCreate) AddRevisionIDs(ids ...uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.AddRevisionIDs(ids...)
+// AddVersionIDs adds the "versions" edge to the NotificationCampaignVersion entity by IDs.
+func (_c *NotificationCampaignCreate) AddVersionIDs(ids ...uuid.UUID) *NotificationCampaignCreate {
+	_c.mutation.AddVersionIDs(ids...)
 	return _c
 }
 
-// AddRevisions adds the "revisions" edges to the NotificationCampaignRevision entity.
-func (_c *NotificationCampaignCreate) AddRevisions(v ...*NotificationCampaignRevision) *NotificationCampaignCreate {
+// AddVersions adds the "versions" edges to the NotificationCampaignVersion entity.
+func (_c *NotificationCampaignCreate) AddVersions(v ...*NotificationCampaignVersion) *NotificationCampaignCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddRevisionIDs(ids...)
+	return _c.AddVersionIDs(ids...)
 }
 
-// AddConfirmationIDs adds the "confirmations" edge to the NotificationCampaignConfirmation entity by IDs.
-func (_c *NotificationCampaignCreate) AddConfirmationIDs(ids ...uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.AddConfirmationIDs(ids...)
+// AddInteractionIDs adds the "interactions" edge to the NotificationCampaignInteraction entity by IDs.
+func (_c *NotificationCampaignCreate) AddInteractionIDs(ids ...uuid.UUID) *NotificationCampaignCreate {
+	_c.mutation.AddInteractionIDs(ids...)
 	return _c
 }
 
-// AddConfirmations adds the "confirmations" edges to the NotificationCampaignConfirmation entity.
-func (_c *NotificationCampaignCreate) AddConfirmations(v ...*NotificationCampaignConfirmation) *NotificationCampaignCreate {
+// AddInteractions adds the "interactions" edges to the NotificationCampaignInteraction entity.
+func (_c *NotificationCampaignCreate) AddInteractions(v ...*NotificationCampaignInteraction) *NotificationCampaignCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddConfirmationIDs(ids...)
-}
-
-// AddRecipientIDs adds the "recipients" edge to the NotificationCampaignRecipient entity by IDs.
-func (_c *NotificationCampaignCreate) AddRecipientIDs(ids ...uuid.UUID) *NotificationCampaignCreate {
-	_c.mutation.AddRecipientIDs(ids...)
-	return _c
-}
-
-// AddRecipients adds the "recipients" edges to the NotificationCampaignRecipient entity.
-func (_c *NotificationCampaignCreate) AddRecipients(v ...*NotificationCampaignRecipient) *NotificationCampaignCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddRecipientIDs(ids...)
+	return _c.AddInteractionIDs(ids...)
 }
 
 // Mutation returns the NotificationCampaignMutation object of the builder.
@@ -395,7 +199,9 @@ func (_c *NotificationCampaignCreate) Mutation() *NotificationCampaignMutation {
 
 // Save creates the NotificationCampaign in the database.
 func (_c *NotificationCampaignCreate) Save(ctx context.Context) (*NotificationCampaign, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -422,27 +228,37 @@ func (_c *NotificationCampaignCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *NotificationCampaignCreate) defaults() {
+func (_c *NotificationCampaignCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if notificationcampaign.DefaultCreatedAt == nil {
+			return fmt.Errorf("generate: uninitialized notificationcampaign.DefaultCreatedAt (forgotten import generate/runtime?)")
+		}
 		v := notificationcampaign.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if notificationcampaign.DefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized notificationcampaign.DefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := notificationcampaign.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		v := notificationcampaign.DefaultStatus
-		_c.mutation.SetStatus(v)
 	}
 	if _, ok := _c.mutation.Version(); !ok {
 		v := notificationcampaign.DefaultVersion
 		_c.mutation.SetVersion(v)
 	}
+	if _, ok := _c.mutation.Status(); !ok {
+		v := notificationcampaign.DefaultStatus
+		_c.mutation.SetStatus(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if notificationcampaign.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized notificationcampaign.DefaultID (forgotten import generate/runtime?)")
+		}
 		v := notificationcampaign.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -452,6 +268,14 @@ func (_c *NotificationCampaignCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "NotificationCampaign.updated_at"`)}
+	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "NotificationCampaign.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := notificationcampaign.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.TenantID(); !ok {
 		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "NotificationCampaign.tenant_id"`)}
@@ -464,39 +288,8 @@ func (_c *NotificationCampaignCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.status": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.CurrentDraftRevisionID(); !ok {
-		return &ValidationError{Name: "current_draft_revision_id", err: errors.New(`generate: missing required field "NotificationCampaign.current_draft_revision_id"`)}
-	}
-	if v, ok := _c.mutation.ScheduledRenderSourceKind(); ok {
-		if err := notificationcampaign.ScheduledRenderSourceKindValidator(v); err != nil {
-			return &ValidationError{Name: "scheduled_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.scheduled_render_source_kind": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "NotificationCampaign.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := notificationcampaign.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.version": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.LastFailureCode(); ok {
-		if err := notificationcampaign.LastFailureCodeValidator(v); err != nil {
-			return &ValidationError{Name: "last_failure_code", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.last_failure_code": %w`, err)}
-		}
-	}
 	if _, ok := _c.mutation.CreatedBy(); !ok {
 		return &ValidationError{Name: "created_by", err: errors.New(`generate: missing required field "NotificationCampaign.created_by"`)}
-	}
-	if v, ok := _c.mutation.ScheduleReason(); ok {
-		if err := notificationcampaign.ScheduleReasonValidator(v); err != nil {
-			return &ValidationError{Name: "schedule_reason", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.schedule_reason": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.CancelReason(); ok {
-		if err := notificationcampaign.CancelReasonValidator(v); err != nil {
-			return &ValidationError{Name: "cancel_reason", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.cancel_reason": %w`, err)}
-		}
 	}
 	if len(_c.mutation.CreatorIDs()) == 0 {
 		return &ValidationError{Name: "creator", err: errors.New(`generate: missing required edge "NotificationCampaign.creator"`)}
@@ -545,85 +338,29 @@ func (_c *NotificationCampaignCreate) createSpec() (*NotificationCampaign, *sqlg
 		_spec.SetField(notificationcampaign.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(notificationcampaign.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.TenantID(); ok {
 		_spec.SetField(notificationcampaign.FieldTenantID, field.TypeUUID, value)
 		_node.TenantID = value
 	}
+	if value, ok := _c.mutation.CurrentVersionID(); ok {
+		_spec.SetField(notificationcampaign.FieldCurrentVersionID, field.TypeUUID, value)
+		_node.CurrentVersionID = &value
+	}
 	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(notificationcampaign.FieldStatus, field.TypeEnum, value)
+		_spec.SetField(notificationcampaign.FieldStatus, field.TypeInt8, value)
 		_node.Status = value
-	}
-	if value, ok := _c.mutation.CurrentDraftRevisionID(); ok {
-		_spec.SetField(notificationcampaign.FieldCurrentDraftRevisionID, field.TypeUUID, value)
-		_node.CurrentDraftRevisionID = value
-	}
-	if value, ok := _c.mutation.ScheduledRevisionID(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRevisionID, field.TypeUUID, value)
-		_node.ScheduledRevisionID = &value
-	}
-	if value, ok := _c.mutation.ScheduledRenderSourceID(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRenderSourceID, field.TypeUUID, value)
-		_node.ScheduledRenderSourceID = &value
-	}
-	if value, ok := _c.mutation.ScheduledRenderSourceKind(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRenderSourceKind, field.TypeEnum, value)
-		_node.ScheduledRenderSourceKind = &value
-	}
-	if value, ok := _c.mutation.ScheduledNormalizedSourceChecksum(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledNormalizedSourceChecksum, field.TypeBytes, value)
-		_node.ScheduledNormalizedSourceChecksum = &value
-	}
-	if value, ok := _c.mutation.ScheduledRenderArtifactID(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRenderArtifactID, field.TypeUUID, value)
-		_node.ScheduledRenderArtifactID = &value
-	}
-	if value, ok := _c.mutation.OperationID(); ok {
-		_spec.SetField(notificationcampaign.FieldOperationID, field.TypeUUID, value)
-		_node.OperationID = &value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(notificationcampaign.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	if value, ok := _c.mutation.ScheduledFor(); ok {
 		_spec.SetField(notificationcampaign.FieldScheduledFor, field.TypeTime, value)
 		_node.ScheduledFor = &value
 	}
-	if value, ok := _c.mutation.LastFailureCode(); ok {
-		_spec.SetField(notificationcampaign.FieldLastFailureCode, field.TypeString, value)
-		_node.LastFailureCode = &value
-	}
-	if value, ok := _c.mutation.ScheduledBy(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledBy, field.TypeUUID, value)
-		_node.ScheduledBy = &value
-	}
-	if value, ok := _c.mutation.CancelledBy(); ok {
-		_spec.SetField(notificationcampaign.FieldCancelledBy, field.TypeUUID, value)
-		_node.CancelledBy = &value
-	}
-	if value, ok := _c.mutation.ScheduleReason(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduleReason, field.TypeString, value)
-		_node.ScheduleReason = &value
-	}
-	if value, ok := _c.mutation.CancelReason(); ok {
-		_spec.SetField(notificationcampaign.FieldCancelReason, field.TypeString, value)
-		_node.CancelReason = &value
-	}
-	if value, ok := _c.mutation.ScheduledAt(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledAt, field.TypeTime, value)
-		_node.ScheduledAt = &value
-	}
-	if value, ok := _c.mutation.StartedAt(); ok {
-		_spec.SetField(notificationcampaign.FieldStartedAt, field.TypeTime, value)
-		_node.StartedAt = &value
-	}
-	if value, ok := _c.mutation.CompletedAt(); ok {
-		_spec.SetField(notificationcampaign.FieldCompletedAt, field.TypeTime, value)
-		_node.CompletedAt = &value
-	}
-	if value, ok := _c.mutation.CancelledAt(); ok {
-		_spec.SetField(notificationcampaign.FieldCancelledAt, field.TypeTime, value)
-		_node.CancelledAt = &value
+	if value, ok := _c.mutation.PublishedAt(); ok {
+		_spec.SetField(notificationcampaign.FieldPublishedAt, field.TypeTime, value)
+		_node.PublishedAt = &value
 	}
 	if nodes := _c.mutation.CreatorIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -642,15 +379,15 @@ func (_c *NotificationCampaignCreate) createSpec() (*NotificationCampaign, *sqlg
 		_node.CreatedBy = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.RevisionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.VersionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.RevisionsTable,
-			Columns: []string{notificationcampaign.RevisionsColumn},
+			Table:   notificationcampaign.VersionsTable,
+			Columns: []string{notificationcampaign.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -658,31 +395,15 @@ func (_c *NotificationCampaignCreate) createSpec() (*NotificationCampaign, *sqlg
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ConfirmationsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.InteractionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.ConfirmationsTable,
-			Columns: []string{notificationcampaign.ConfirmationsColumn},
+			Table:   notificationcampaign.InteractionsTable,
+			Columns: []string{notificationcampaign.InteractionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignconfirmation.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.RecipientsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   notificationcampaign.RecipientsTable,
-			Columns: []string{notificationcampaign.RecipientsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrecipient.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaigninteraction.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -754,138 +475,6 @@ func (u *NotificationCampaignUpsert) UpdateUpdatedAt() *NotificationCampaignUpse
 	return u
 }
 
-// SetStatus sets the "status" field.
-func (u *NotificationCampaignUpsert) SetStatus(v notificationcampaign.Status) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldStatus, v)
-	return u
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateStatus() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldStatus)
-	return u
-}
-
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (u *NotificationCampaignUpsert) SetCurrentDraftRevisionID(v uuid.UUID) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldCurrentDraftRevisionID, v)
-	return u
-}
-
-// UpdateCurrentDraftRevisionID sets the "current_draft_revision_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateCurrentDraftRevisionID() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldCurrentDraftRevisionID)
-	return u
-}
-
-// SetScheduledRevisionID sets the "scheduled_revision_id" field.
-func (u *NotificationCampaignUpsert) SetScheduledRevisionID(v uuid.UUID) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldScheduledRevisionID, v)
-	return u
-}
-
-// UpdateScheduledRevisionID sets the "scheduled_revision_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateScheduledRevisionID() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldScheduledRevisionID)
-	return u
-}
-
-// ClearScheduledRevisionID clears the value of the "scheduled_revision_id" field.
-func (u *NotificationCampaignUpsert) ClearScheduledRevisionID() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldScheduledRevisionID)
-	return u
-}
-
-// SetScheduledRenderSourceID sets the "scheduled_render_source_id" field.
-func (u *NotificationCampaignUpsert) SetScheduledRenderSourceID(v uuid.UUID) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldScheduledRenderSourceID, v)
-	return u
-}
-
-// UpdateScheduledRenderSourceID sets the "scheduled_render_source_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateScheduledRenderSourceID() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldScheduledRenderSourceID)
-	return u
-}
-
-// ClearScheduledRenderSourceID clears the value of the "scheduled_render_source_id" field.
-func (u *NotificationCampaignUpsert) ClearScheduledRenderSourceID() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldScheduledRenderSourceID)
-	return u
-}
-
-// SetScheduledRenderSourceKind sets the "scheduled_render_source_kind" field.
-func (u *NotificationCampaignUpsert) SetScheduledRenderSourceKind(v notificationcampaign.ScheduledRenderSourceKind) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldScheduledRenderSourceKind, v)
-	return u
-}
-
-// UpdateScheduledRenderSourceKind sets the "scheduled_render_source_kind" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateScheduledRenderSourceKind() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldScheduledRenderSourceKind)
-	return u
-}
-
-// ClearScheduledRenderSourceKind clears the value of the "scheduled_render_source_kind" field.
-func (u *NotificationCampaignUpsert) ClearScheduledRenderSourceKind() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldScheduledRenderSourceKind)
-	return u
-}
-
-// SetScheduledNormalizedSourceChecksum sets the "scheduled_normalized_source_checksum" field.
-func (u *NotificationCampaignUpsert) SetScheduledNormalizedSourceChecksum(v []byte) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldScheduledNormalizedSourceChecksum, v)
-	return u
-}
-
-// UpdateScheduledNormalizedSourceChecksum sets the "scheduled_normalized_source_checksum" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateScheduledNormalizedSourceChecksum() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldScheduledNormalizedSourceChecksum)
-	return u
-}
-
-// ClearScheduledNormalizedSourceChecksum clears the value of the "scheduled_normalized_source_checksum" field.
-func (u *NotificationCampaignUpsert) ClearScheduledNormalizedSourceChecksum() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldScheduledNormalizedSourceChecksum)
-	return u
-}
-
-// SetScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field.
-func (u *NotificationCampaignUpsert) SetScheduledRenderArtifactID(v uuid.UUID) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldScheduledRenderArtifactID, v)
-	return u
-}
-
-// UpdateScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateScheduledRenderArtifactID() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldScheduledRenderArtifactID)
-	return u
-}
-
-// ClearScheduledRenderArtifactID clears the value of the "scheduled_render_artifact_id" field.
-func (u *NotificationCampaignUpsert) ClearScheduledRenderArtifactID() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldScheduledRenderArtifactID)
-	return u
-}
-
-// SetOperationID sets the "operation_id" field.
-func (u *NotificationCampaignUpsert) SetOperationID(v uuid.UUID) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldOperationID, v)
-	return u
-}
-
-// UpdateOperationID sets the "operation_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateOperationID() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldOperationID)
-	return u
-}
-
-// ClearOperationID clears the value of the "operation_id" field.
-func (u *NotificationCampaignUpsert) ClearOperationID() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldOperationID)
-	return u
-}
-
 // SetVersion sets the "version" field.
 func (u *NotificationCampaignUpsert) SetVersion(v int64) *NotificationCampaignUpsert {
 	u.Set(notificationcampaign.FieldVersion, v)
@@ -901,6 +490,42 @@ func (u *NotificationCampaignUpsert) UpdateVersion() *NotificationCampaignUpsert
 // AddVersion adds v to the "version" field.
 func (u *NotificationCampaignUpsert) AddVersion(v int64) *NotificationCampaignUpsert {
 	u.Add(notificationcampaign.FieldVersion, v)
+	return u
+}
+
+// SetCurrentVersionID sets the "current_version_id" field.
+func (u *NotificationCampaignUpsert) SetCurrentVersionID(v uuid.UUID) *NotificationCampaignUpsert {
+	u.Set(notificationcampaign.FieldCurrentVersionID, v)
+	return u
+}
+
+// UpdateCurrentVersionID sets the "current_version_id" field to the value that was provided on create.
+func (u *NotificationCampaignUpsert) UpdateCurrentVersionID() *NotificationCampaignUpsert {
+	u.SetExcluded(notificationcampaign.FieldCurrentVersionID)
+	return u
+}
+
+// ClearCurrentVersionID clears the value of the "current_version_id" field.
+func (u *NotificationCampaignUpsert) ClearCurrentVersionID() *NotificationCampaignUpsert {
+	u.SetNull(notificationcampaign.FieldCurrentVersionID)
+	return u
+}
+
+// SetStatus sets the "status" field.
+func (u *NotificationCampaignUpsert) SetStatus(v int8) *NotificationCampaignUpsert {
+	u.Set(notificationcampaign.FieldStatus, v)
+	return u
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *NotificationCampaignUpsert) UpdateStatus() *NotificationCampaignUpsert {
+	u.SetExcluded(notificationcampaign.FieldStatus)
+	return u
+}
+
+// AddStatus adds v to the "status" field.
+func (u *NotificationCampaignUpsert) AddStatus(v int8) *NotificationCampaignUpsert {
+	u.Add(notificationcampaign.FieldStatus, v)
 	return u
 }
 
@@ -922,165 +547,21 @@ func (u *NotificationCampaignUpsert) ClearScheduledFor() *NotificationCampaignUp
 	return u
 }
 
-// SetLastFailureCode sets the "last_failure_code" field.
-func (u *NotificationCampaignUpsert) SetLastFailureCode(v string) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldLastFailureCode, v)
+// SetPublishedAt sets the "published_at" field.
+func (u *NotificationCampaignUpsert) SetPublishedAt(v time.Time) *NotificationCampaignUpsert {
+	u.Set(notificationcampaign.FieldPublishedAt, v)
 	return u
 }
 
-// UpdateLastFailureCode sets the "last_failure_code" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateLastFailureCode() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldLastFailureCode)
+// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
+func (u *NotificationCampaignUpsert) UpdatePublishedAt() *NotificationCampaignUpsert {
+	u.SetExcluded(notificationcampaign.FieldPublishedAt)
 	return u
 }
 
-// ClearLastFailureCode clears the value of the "last_failure_code" field.
-func (u *NotificationCampaignUpsert) ClearLastFailureCode() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldLastFailureCode)
-	return u
-}
-
-// SetScheduledBy sets the "scheduled_by" field.
-func (u *NotificationCampaignUpsert) SetScheduledBy(v uuid.UUID) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldScheduledBy, v)
-	return u
-}
-
-// UpdateScheduledBy sets the "scheduled_by" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateScheduledBy() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldScheduledBy)
-	return u
-}
-
-// ClearScheduledBy clears the value of the "scheduled_by" field.
-func (u *NotificationCampaignUpsert) ClearScheduledBy() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldScheduledBy)
-	return u
-}
-
-// SetCancelledBy sets the "cancelled_by" field.
-func (u *NotificationCampaignUpsert) SetCancelledBy(v uuid.UUID) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldCancelledBy, v)
-	return u
-}
-
-// UpdateCancelledBy sets the "cancelled_by" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateCancelledBy() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldCancelledBy)
-	return u
-}
-
-// ClearCancelledBy clears the value of the "cancelled_by" field.
-func (u *NotificationCampaignUpsert) ClearCancelledBy() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldCancelledBy)
-	return u
-}
-
-// SetScheduleReason sets the "schedule_reason" field.
-func (u *NotificationCampaignUpsert) SetScheduleReason(v string) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldScheduleReason, v)
-	return u
-}
-
-// UpdateScheduleReason sets the "schedule_reason" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateScheduleReason() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldScheduleReason)
-	return u
-}
-
-// ClearScheduleReason clears the value of the "schedule_reason" field.
-func (u *NotificationCampaignUpsert) ClearScheduleReason() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldScheduleReason)
-	return u
-}
-
-// SetCancelReason sets the "cancel_reason" field.
-func (u *NotificationCampaignUpsert) SetCancelReason(v string) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldCancelReason, v)
-	return u
-}
-
-// UpdateCancelReason sets the "cancel_reason" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateCancelReason() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldCancelReason)
-	return u
-}
-
-// ClearCancelReason clears the value of the "cancel_reason" field.
-func (u *NotificationCampaignUpsert) ClearCancelReason() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldCancelReason)
-	return u
-}
-
-// SetScheduledAt sets the "scheduled_at" field.
-func (u *NotificationCampaignUpsert) SetScheduledAt(v time.Time) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldScheduledAt, v)
-	return u
-}
-
-// UpdateScheduledAt sets the "scheduled_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateScheduledAt() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldScheduledAt)
-	return u
-}
-
-// ClearScheduledAt clears the value of the "scheduled_at" field.
-func (u *NotificationCampaignUpsert) ClearScheduledAt() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldScheduledAt)
-	return u
-}
-
-// SetStartedAt sets the "started_at" field.
-func (u *NotificationCampaignUpsert) SetStartedAt(v time.Time) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldStartedAt, v)
-	return u
-}
-
-// UpdateStartedAt sets the "started_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateStartedAt() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldStartedAt)
-	return u
-}
-
-// ClearStartedAt clears the value of the "started_at" field.
-func (u *NotificationCampaignUpsert) ClearStartedAt() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldStartedAt)
-	return u
-}
-
-// SetCompletedAt sets the "completed_at" field.
-func (u *NotificationCampaignUpsert) SetCompletedAt(v time.Time) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldCompletedAt, v)
-	return u
-}
-
-// UpdateCompletedAt sets the "completed_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateCompletedAt() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldCompletedAt)
-	return u
-}
-
-// ClearCompletedAt clears the value of the "completed_at" field.
-func (u *NotificationCampaignUpsert) ClearCompletedAt() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldCompletedAt)
-	return u
-}
-
-// SetCancelledAt sets the "cancelled_at" field.
-func (u *NotificationCampaignUpsert) SetCancelledAt(v time.Time) *NotificationCampaignUpsert {
-	u.Set(notificationcampaign.FieldCancelledAt, v)
-	return u
-}
-
-// UpdateCancelledAt sets the "cancelled_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsert) UpdateCancelledAt() *NotificationCampaignUpsert {
-	u.SetExcluded(notificationcampaign.FieldCancelledAt)
-	return u
-}
-
-// ClearCancelledAt clears the value of the "cancelled_at" field.
-func (u *NotificationCampaignUpsert) ClearCancelledAt() *NotificationCampaignUpsert {
-	u.SetNull(notificationcampaign.FieldCancelledAt)
+// ClearPublishedAt clears the value of the "published_at" field.
+func (u *NotificationCampaignUpsert) ClearPublishedAt() *NotificationCampaignUpsert {
+	u.SetNull(notificationcampaign.FieldPublishedAt)
 	return u
 }
 
@@ -1155,160 +636,6 @@ func (u *NotificationCampaignUpsertOne) UpdateUpdatedAt() *NotificationCampaignU
 	})
 }
 
-// SetStatus sets the "status" field.
-func (u *NotificationCampaignUpsertOne) SetStatus(v notificationcampaign.Status) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetStatus(v)
-	})
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateStatus() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (u *NotificationCampaignUpsertOne) SetCurrentDraftRevisionID(v uuid.UUID) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCurrentDraftRevisionID(v)
-	})
-}
-
-// UpdateCurrentDraftRevisionID sets the "current_draft_revision_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateCurrentDraftRevisionID() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCurrentDraftRevisionID()
-	})
-}
-
-// SetScheduledRevisionID sets the "scheduled_revision_id" field.
-func (u *NotificationCampaignUpsertOne) SetScheduledRevisionID(v uuid.UUID) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledRevisionID(v)
-	})
-}
-
-// UpdateScheduledRevisionID sets the "scheduled_revision_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateScheduledRevisionID() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledRevisionID()
-	})
-}
-
-// ClearScheduledRevisionID clears the value of the "scheduled_revision_id" field.
-func (u *NotificationCampaignUpsertOne) ClearScheduledRevisionID() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledRevisionID()
-	})
-}
-
-// SetScheduledRenderSourceID sets the "scheduled_render_source_id" field.
-func (u *NotificationCampaignUpsertOne) SetScheduledRenderSourceID(v uuid.UUID) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledRenderSourceID(v)
-	})
-}
-
-// UpdateScheduledRenderSourceID sets the "scheduled_render_source_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateScheduledRenderSourceID() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledRenderSourceID()
-	})
-}
-
-// ClearScheduledRenderSourceID clears the value of the "scheduled_render_source_id" field.
-func (u *NotificationCampaignUpsertOne) ClearScheduledRenderSourceID() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledRenderSourceID()
-	})
-}
-
-// SetScheduledRenderSourceKind sets the "scheduled_render_source_kind" field.
-func (u *NotificationCampaignUpsertOne) SetScheduledRenderSourceKind(v notificationcampaign.ScheduledRenderSourceKind) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledRenderSourceKind(v)
-	})
-}
-
-// UpdateScheduledRenderSourceKind sets the "scheduled_render_source_kind" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateScheduledRenderSourceKind() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledRenderSourceKind()
-	})
-}
-
-// ClearScheduledRenderSourceKind clears the value of the "scheduled_render_source_kind" field.
-func (u *NotificationCampaignUpsertOne) ClearScheduledRenderSourceKind() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledRenderSourceKind()
-	})
-}
-
-// SetScheduledNormalizedSourceChecksum sets the "scheduled_normalized_source_checksum" field.
-func (u *NotificationCampaignUpsertOne) SetScheduledNormalizedSourceChecksum(v []byte) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledNormalizedSourceChecksum(v)
-	})
-}
-
-// UpdateScheduledNormalizedSourceChecksum sets the "scheduled_normalized_source_checksum" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateScheduledNormalizedSourceChecksum() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledNormalizedSourceChecksum()
-	})
-}
-
-// ClearScheduledNormalizedSourceChecksum clears the value of the "scheduled_normalized_source_checksum" field.
-func (u *NotificationCampaignUpsertOne) ClearScheduledNormalizedSourceChecksum() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledNormalizedSourceChecksum()
-	})
-}
-
-// SetScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field.
-func (u *NotificationCampaignUpsertOne) SetScheduledRenderArtifactID(v uuid.UUID) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledRenderArtifactID(v)
-	})
-}
-
-// UpdateScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateScheduledRenderArtifactID() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledRenderArtifactID()
-	})
-}
-
-// ClearScheduledRenderArtifactID clears the value of the "scheduled_render_artifact_id" field.
-func (u *NotificationCampaignUpsertOne) ClearScheduledRenderArtifactID() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledRenderArtifactID()
-	})
-}
-
-// SetOperationID sets the "operation_id" field.
-func (u *NotificationCampaignUpsertOne) SetOperationID(v uuid.UUID) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetOperationID(v)
-	})
-}
-
-// UpdateOperationID sets the "operation_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateOperationID() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateOperationID()
-	})
-}
-
-// ClearOperationID clears the value of the "operation_id" field.
-func (u *NotificationCampaignUpsertOne) ClearOperationID() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearOperationID()
-	})
-}
-
 // SetVersion sets the "version" field.
 func (u *NotificationCampaignUpsertOne) SetVersion(v int64) *NotificationCampaignUpsertOne {
 	return u.Update(func(s *NotificationCampaignUpsert) {
@@ -1327,6 +654,48 @@ func (u *NotificationCampaignUpsertOne) AddVersion(v int64) *NotificationCampaig
 func (u *NotificationCampaignUpsertOne) UpdateVersion() *NotificationCampaignUpsertOne {
 	return u.Update(func(s *NotificationCampaignUpsert) {
 		s.UpdateVersion()
+	})
+}
+
+// SetCurrentVersionID sets the "current_version_id" field.
+func (u *NotificationCampaignUpsertOne) SetCurrentVersionID(v uuid.UUID) *NotificationCampaignUpsertOne {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.SetCurrentVersionID(v)
+	})
+}
+
+// UpdateCurrentVersionID sets the "current_version_id" field to the value that was provided on create.
+func (u *NotificationCampaignUpsertOne) UpdateCurrentVersionID() *NotificationCampaignUpsertOne {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.UpdateCurrentVersionID()
+	})
+}
+
+// ClearCurrentVersionID clears the value of the "current_version_id" field.
+func (u *NotificationCampaignUpsertOne) ClearCurrentVersionID() *NotificationCampaignUpsertOne {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.ClearCurrentVersionID()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *NotificationCampaignUpsertOne) SetStatus(v int8) *NotificationCampaignUpsertOne {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// AddStatus adds v to the "status" field.
+func (u *NotificationCampaignUpsertOne) AddStatus(v int8) *NotificationCampaignUpsertOne {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.AddStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *NotificationCampaignUpsertOne) UpdateStatus() *NotificationCampaignUpsertOne {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.UpdateStatus()
 	})
 }
 
@@ -1351,192 +720,24 @@ func (u *NotificationCampaignUpsertOne) ClearScheduledFor() *NotificationCampaig
 	})
 }
 
-// SetLastFailureCode sets the "last_failure_code" field.
-func (u *NotificationCampaignUpsertOne) SetLastFailureCode(v string) *NotificationCampaignUpsertOne {
+// SetPublishedAt sets the "published_at" field.
+func (u *NotificationCampaignUpsertOne) SetPublishedAt(v time.Time) *NotificationCampaignUpsertOne {
 	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetLastFailureCode(v)
+		s.SetPublishedAt(v)
 	})
 }
 
-// UpdateLastFailureCode sets the "last_failure_code" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateLastFailureCode() *NotificationCampaignUpsertOne {
+// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
+func (u *NotificationCampaignUpsertOne) UpdatePublishedAt() *NotificationCampaignUpsertOne {
 	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateLastFailureCode()
+		s.UpdatePublishedAt()
 	})
 }
 
-// ClearLastFailureCode clears the value of the "last_failure_code" field.
-func (u *NotificationCampaignUpsertOne) ClearLastFailureCode() *NotificationCampaignUpsertOne {
+// ClearPublishedAt clears the value of the "published_at" field.
+func (u *NotificationCampaignUpsertOne) ClearPublishedAt() *NotificationCampaignUpsertOne {
 	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearLastFailureCode()
-	})
-}
-
-// SetScheduledBy sets the "scheduled_by" field.
-func (u *NotificationCampaignUpsertOne) SetScheduledBy(v uuid.UUID) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledBy(v)
-	})
-}
-
-// UpdateScheduledBy sets the "scheduled_by" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateScheduledBy() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledBy()
-	})
-}
-
-// ClearScheduledBy clears the value of the "scheduled_by" field.
-func (u *NotificationCampaignUpsertOne) ClearScheduledBy() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledBy()
-	})
-}
-
-// SetCancelledBy sets the "cancelled_by" field.
-func (u *NotificationCampaignUpsertOne) SetCancelledBy(v uuid.UUID) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCancelledBy(v)
-	})
-}
-
-// UpdateCancelledBy sets the "cancelled_by" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateCancelledBy() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCancelledBy()
-	})
-}
-
-// ClearCancelledBy clears the value of the "cancelled_by" field.
-func (u *NotificationCampaignUpsertOne) ClearCancelledBy() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearCancelledBy()
-	})
-}
-
-// SetScheduleReason sets the "schedule_reason" field.
-func (u *NotificationCampaignUpsertOne) SetScheduleReason(v string) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduleReason(v)
-	})
-}
-
-// UpdateScheduleReason sets the "schedule_reason" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateScheduleReason() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduleReason()
-	})
-}
-
-// ClearScheduleReason clears the value of the "schedule_reason" field.
-func (u *NotificationCampaignUpsertOne) ClearScheduleReason() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduleReason()
-	})
-}
-
-// SetCancelReason sets the "cancel_reason" field.
-func (u *NotificationCampaignUpsertOne) SetCancelReason(v string) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCancelReason(v)
-	})
-}
-
-// UpdateCancelReason sets the "cancel_reason" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateCancelReason() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCancelReason()
-	})
-}
-
-// ClearCancelReason clears the value of the "cancel_reason" field.
-func (u *NotificationCampaignUpsertOne) ClearCancelReason() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearCancelReason()
-	})
-}
-
-// SetScheduledAt sets the "scheduled_at" field.
-func (u *NotificationCampaignUpsertOne) SetScheduledAt(v time.Time) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledAt(v)
-	})
-}
-
-// UpdateScheduledAt sets the "scheduled_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateScheduledAt() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledAt()
-	})
-}
-
-// ClearScheduledAt clears the value of the "scheduled_at" field.
-func (u *NotificationCampaignUpsertOne) ClearScheduledAt() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledAt()
-	})
-}
-
-// SetStartedAt sets the "started_at" field.
-func (u *NotificationCampaignUpsertOne) SetStartedAt(v time.Time) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetStartedAt(v)
-	})
-}
-
-// UpdateStartedAt sets the "started_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateStartedAt() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateStartedAt()
-	})
-}
-
-// ClearStartedAt clears the value of the "started_at" field.
-func (u *NotificationCampaignUpsertOne) ClearStartedAt() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearStartedAt()
-	})
-}
-
-// SetCompletedAt sets the "completed_at" field.
-func (u *NotificationCampaignUpsertOne) SetCompletedAt(v time.Time) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCompletedAt(v)
-	})
-}
-
-// UpdateCompletedAt sets the "completed_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateCompletedAt() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCompletedAt()
-	})
-}
-
-// ClearCompletedAt clears the value of the "completed_at" field.
-func (u *NotificationCampaignUpsertOne) ClearCompletedAt() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearCompletedAt()
-	})
-}
-
-// SetCancelledAt sets the "cancelled_at" field.
-func (u *NotificationCampaignUpsertOne) SetCancelledAt(v time.Time) *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCancelledAt(v)
-	})
-}
-
-// UpdateCancelledAt sets the "cancelled_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertOne) UpdateCancelledAt() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCancelledAt()
-	})
-}
-
-// ClearCancelledAt clears the value of the "cancelled_at" field.
-func (u *NotificationCampaignUpsertOne) ClearCancelledAt() *NotificationCampaignUpsertOne {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearCancelledAt()
+		s.ClearPublishedAt()
 	})
 }
 
@@ -1778,160 +979,6 @@ func (u *NotificationCampaignUpsertBulk) UpdateUpdatedAt() *NotificationCampaign
 	})
 }
 
-// SetStatus sets the "status" field.
-func (u *NotificationCampaignUpsertBulk) SetStatus(v notificationcampaign.Status) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetStatus(v)
-	})
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateStatus() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (u *NotificationCampaignUpsertBulk) SetCurrentDraftRevisionID(v uuid.UUID) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCurrentDraftRevisionID(v)
-	})
-}
-
-// UpdateCurrentDraftRevisionID sets the "current_draft_revision_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateCurrentDraftRevisionID() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCurrentDraftRevisionID()
-	})
-}
-
-// SetScheduledRevisionID sets the "scheduled_revision_id" field.
-func (u *NotificationCampaignUpsertBulk) SetScheduledRevisionID(v uuid.UUID) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledRevisionID(v)
-	})
-}
-
-// UpdateScheduledRevisionID sets the "scheduled_revision_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateScheduledRevisionID() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledRevisionID()
-	})
-}
-
-// ClearScheduledRevisionID clears the value of the "scheduled_revision_id" field.
-func (u *NotificationCampaignUpsertBulk) ClearScheduledRevisionID() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledRevisionID()
-	})
-}
-
-// SetScheduledRenderSourceID sets the "scheduled_render_source_id" field.
-func (u *NotificationCampaignUpsertBulk) SetScheduledRenderSourceID(v uuid.UUID) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledRenderSourceID(v)
-	})
-}
-
-// UpdateScheduledRenderSourceID sets the "scheduled_render_source_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateScheduledRenderSourceID() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledRenderSourceID()
-	})
-}
-
-// ClearScheduledRenderSourceID clears the value of the "scheduled_render_source_id" field.
-func (u *NotificationCampaignUpsertBulk) ClearScheduledRenderSourceID() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledRenderSourceID()
-	})
-}
-
-// SetScheduledRenderSourceKind sets the "scheduled_render_source_kind" field.
-func (u *NotificationCampaignUpsertBulk) SetScheduledRenderSourceKind(v notificationcampaign.ScheduledRenderSourceKind) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledRenderSourceKind(v)
-	})
-}
-
-// UpdateScheduledRenderSourceKind sets the "scheduled_render_source_kind" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateScheduledRenderSourceKind() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledRenderSourceKind()
-	})
-}
-
-// ClearScheduledRenderSourceKind clears the value of the "scheduled_render_source_kind" field.
-func (u *NotificationCampaignUpsertBulk) ClearScheduledRenderSourceKind() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledRenderSourceKind()
-	})
-}
-
-// SetScheduledNormalizedSourceChecksum sets the "scheduled_normalized_source_checksum" field.
-func (u *NotificationCampaignUpsertBulk) SetScheduledNormalizedSourceChecksum(v []byte) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledNormalizedSourceChecksum(v)
-	})
-}
-
-// UpdateScheduledNormalizedSourceChecksum sets the "scheduled_normalized_source_checksum" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateScheduledNormalizedSourceChecksum() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledNormalizedSourceChecksum()
-	})
-}
-
-// ClearScheduledNormalizedSourceChecksum clears the value of the "scheduled_normalized_source_checksum" field.
-func (u *NotificationCampaignUpsertBulk) ClearScheduledNormalizedSourceChecksum() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledNormalizedSourceChecksum()
-	})
-}
-
-// SetScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field.
-func (u *NotificationCampaignUpsertBulk) SetScheduledRenderArtifactID(v uuid.UUID) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledRenderArtifactID(v)
-	})
-}
-
-// UpdateScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateScheduledRenderArtifactID() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledRenderArtifactID()
-	})
-}
-
-// ClearScheduledRenderArtifactID clears the value of the "scheduled_render_artifact_id" field.
-func (u *NotificationCampaignUpsertBulk) ClearScheduledRenderArtifactID() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledRenderArtifactID()
-	})
-}
-
-// SetOperationID sets the "operation_id" field.
-func (u *NotificationCampaignUpsertBulk) SetOperationID(v uuid.UUID) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetOperationID(v)
-	})
-}
-
-// UpdateOperationID sets the "operation_id" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateOperationID() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateOperationID()
-	})
-}
-
-// ClearOperationID clears the value of the "operation_id" field.
-func (u *NotificationCampaignUpsertBulk) ClearOperationID() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearOperationID()
-	})
-}
-
 // SetVersion sets the "version" field.
 func (u *NotificationCampaignUpsertBulk) SetVersion(v int64) *NotificationCampaignUpsertBulk {
 	return u.Update(func(s *NotificationCampaignUpsert) {
@@ -1950,6 +997,48 @@ func (u *NotificationCampaignUpsertBulk) AddVersion(v int64) *NotificationCampai
 func (u *NotificationCampaignUpsertBulk) UpdateVersion() *NotificationCampaignUpsertBulk {
 	return u.Update(func(s *NotificationCampaignUpsert) {
 		s.UpdateVersion()
+	})
+}
+
+// SetCurrentVersionID sets the "current_version_id" field.
+func (u *NotificationCampaignUpsertBulk) SetCurrentVersionID(v uuid.UUID) *NotificationCampaignUpsertBulk {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.SetCurrentVersionID(v)
+	})
+}
+
+// UpdateCurrentVersionID sets the "current_version_id" field to the value that was provided on create.
+func (u *NotificationCampaignUpsertBulk) UpdateCurrentVersionID() *NotificationCampaignUpsertBulk {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.UpdateCurrentVersionID()
+	})
+}
+
+// ClearCurrentVersionID clears the value of the "current_version_id" field.
+func (u *NotificationCampaignUpsertBulk) ClearCurrentVersionID() *NotificationCampaignUpsertBulk {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.ClearCurrentVersionID()
+	})
+}
+
+// SetStatus sets the "status" field.
+func (u *NotificationCampaignUpsertBulk) SetStatus(v int8) *NotificationCampaignUpsertBulk {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.SetStatus(v)
+	})
+}
+
+// AddStatus adds v to the "status" field.
+func (u *NotificationCampaignUpsertBulk) AddStatus(v int8) *NotificationCampaignUpsertBulk {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.AddStatus(v)
+	})
+}
+
+// UpdateStatus sets the "status" field to the value that was provided on create.
+func (u *NotificationCampaignUpsertBulk) UpdateStatus() *NotificationCampaignUpsertBulk {
+	return u.Update(func(s *NotificationCampaignUpsert) {
+		s.UpdateStatus()
 	})
 }
 
@@ -1974,192 +1063,24 @@ func (u *NotificationCampaignUpsertBulk) ClearScheduledFor() *NotificationCampai
 	})
 }
 
-// SetLastFailureCode sets the "last_failure_code" field.
-func (u *NotificationCampaignUpsertBulk) SetLastFailureCode(v string) *NotificationCampaignUpsertBulk {
+// SetPublishedAt sets the "published_at" field.
+func (u *NotificationCampaignUpsertBulk) SetPublishedAt(v time.Time) *NotificationCampaignUpsertBulk {
 	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetLastFailureCode(v)
+		s.SetPublishedAt(v)
 	})
 }
 
-// UpdateLastFailureCode sets the "last_failure_code" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateLastFailureCode() *NotificationCampaignUpsertBulk {
+// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
+func (u *NotificationCampaignUpsertBulk) UpdatePublishedAt() *NotificationCampaignUpsertBulk {
 	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateLastFailureCode()
+		s.UpdatePublishedAt()
 	})
 }
 
-// ClearLastFailureCode clears the value of the "last_failure_code" field.
-func (u *NotificationCampaignUpsertBulk) ClearLastFailureCode() *NotificationCampaignUpsertBulk {
+// ClearPublishedAt clears the value of the "published_at" field.
+func (u *NotificationCampaignUpsertBulk) ClearPublishedAt() *NotificationCampaignUpsertBulk {
 	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearLastFailureCode()
-	})
-}
-
-// SetScheduledBy sets the "scheduled_by" field.
-func (u *NotificationCampaignUpsertBulk) SetScheduledBy(v uuid.UUID) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledBy(v)
-	})
-}
-
-// UpdateScheduledBy sets the "scheduled_by" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateScheduledBy() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledBy()
-	})
-}
-
-// ClearScheduledBy clears the value of the "scheduled_by" field.
-func (u *NotificationCampaignUpsertBulk) ClearScheduledBy() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledBy()
-	})
-}
-
-// SetCancelledBy sets the "cancelled_by" field.
-func (u *NotificationCampaignUpsertBulk) SetCancelledBy(v uuid.UUID) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCancelledBy(v)
-	})
-}
-
-// UpdateCancelledBy sets the "cancelled_by" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateCancelledBy() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCancelledBy()
-	})
-}
-
-// ClearCancelledBy clears the value of the "cancelled_by" field.
-func (u *NotificationCampaignUpsertBulk) ClearCancelledBy() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearCancelledBy()
-	})
-}
-
-// SetScheduleReason sets the "schedule_reason" field.
-func (u *NotificationCampaignUpsertBulk) SetScheduleReason(v string) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduleReason(v)
-	})
-}
-
-// UpdateScheduleReason sets the "schedule_reason" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateScheduleReason() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduleReason()
-	})
-}
-
-// ClearScheduleReason clears the value of the "schedule_reason" field.
-func (u *NotificationCampaignUpsertBulk) ClearScheduleReason() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduleReason()
-	})
-}
-
-// SetCancelReason sets the "cancel_reason" field.
-func (u *NotificationCampaignUpsertBulk) SetCancelReason(v string) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCancelReason(v)
-	})
-}
-
-// UpdateCancelReason sets the "cancel_reason" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateCancelReason() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCancelReason()
-	})
-}
-
-// ClearCancelReason clears the value of the "cancel_reason" field.
-func (u *NotificationCampaignUpsertBulk) ClearCancelReason() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearCancelReason()
-	})
-}
-
-// SetScheduledAt sets the "scheduled_at" field.
-func (u *NotificationCampaignUpsertBulk) SetScheduledAt(v time.Time) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetScheduledAt(v)
-	})
-}
-
-// UpdateScheduledAt sets the "scheduled_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateScheduledAt() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateScheduledAt()
-	})
-}
-
-// ClearScheduledAt clears the value of the "scheduled_at" field.
-func (u *NotificationCampaignUpsertBulk) ClearScheduledAt() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearScheduledAt()
-	})
-}
-
-// SetStartedAt sets the "started_at" field.
-func (u *NotificationCampaignUpsertBulk) SetStartedAt(v time.Time) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetStartedAt(v)
-	})
-}
-
-// UpdateStartedAt sets the "started_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateStartedAt() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateStartedAt()
-	})
-}
-
-// ClearStartedAt clears the value of the "started_at" field.
-func (u *NotificationCampaignUpsertBulk) ClearStartedAt() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearStartedAt()
-	})
-}
-
-// SetCompletedAt sets the "completed_at" field.
-func (u *NotificationCampaignUpsertBulk) SetCompletedAt(v time.Time) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCompletedAt(v)
-	})
-}
-
-// UpdateCompletedAt sets the "completed_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateCompletedAt() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCompletedAt()
-	})
-}
-
-// ClearCompletedAt clears the value of the "completed_at" field.
-func (u *NotificationCampaignUpsertBulk) ClearCompletedAt() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearCompletedAt()
-	})
-}
-
-// SetCancelledAt sets the "cancelled_at" field.
-func (u *NotificationCampaignUpsertBulk) SetCancelledAt(v time.Time) *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.SetCancelledAt(v)
-	})
-}
-
-// UpdateCancelledAt sets the "cancelled_at" field to the value that was provided on create.
-func (u *NotificationCampaignUpsertBulk) UpdateCancelledAt() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.UpdateCancelledAt()
-	})
-}
-
-// ClearCancelledAt clears the value of the "cancelled_at" field.
-func (u *NotificationCampaignUpsertBulk) ClearCancelledAt() *NotificationCampaignUpsertBulk {
-	return u.Update(func(s *NotificationCampaignUpsert) {
-		s.ClearCancelledAt()
+		s.ClearPublishedAt()
 	})
 }
 

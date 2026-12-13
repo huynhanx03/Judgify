@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"entgo.io/ent"
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -17,8 +16,9 @@ import (
 	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 )
 
-// OutboxEvent stores immutable integration-event identity and payload beside
-// mutable, fenced delivery state. Domain writes use the transaction-bound
+// OutboxEvent stores immutable integration-event identity beside mutable,
+// fenced delivery state. Security-email payloads can be erased after delivery.
+// Domain writes use the transaction-bound
 // appender; a later adapter owns claiming and maps rows to go-common outbox
 // contracts.
 type OutboxEvent struct {
@@ -62,11 +62,9 @@ func (OutboxEvent) Fields() []ent.Field {
 			Nillable().
 			Immutable(),
 		field.JSON("payload", json.RawMessage{}).
-			SchemaType(map[string]string{
-				dialect.Postgres: "jsonb",
-				dialect.SQLite:   "json",
-			}).
-			Immutable(),
+			SchemaType(postgresJSONBType()).Optional().Immutable(),
+		field.Time("payload_expires_at").Optional().Nillable().Immutable(),
+		field.Time("payload_erased_at").Optional().Nillable().Immutable(),
 		field.Time("occurred_at").
 			Immutable(),
 		field.Time("created_at").
@@ -75,7 +73,7 @@ func (OutboxEvent) Fields() []ent.Field {
 			Annotations(entsql.Default("CURRENT_TIMESTAMP")),
 
 		field.Enum("state").
-			Values("pending", "leased", "published", "dead").
+			Values("pending", "leased", "published", "dead", "cancelled").
 			Default("pending"),
 		field.Uint32("attempt_count").
 			Default(0),
@@ -100,6 +98,9 @@ func (OutboxEvent) Fields() []ent.Field {
 		field.Time("dead_at").
 			Optional().
 			Nillable(),
+		field.Time("cancelled_at").
+			Optional().
+			Nillable(),
 		field.String("publish_reference").
 			MaxLen(256).
 			Optional().
@@ -115,12 +116,11 @@ func (OutboxEvent) Fields() []ent.Field {
 
 func (OutboxEvent) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.From("tenant", Tenant.Type).
+		edge.From("tenant", Organization.Type).
 			Ref("outbox_events").
 			Field("tenant_id").
 			Unique().
-			Immutable().
-			Annotations(entsql.OnDelete(entsql.Restrict)),
+			Immutable(),
 	}
 }
 
@@ -133,6 +133,8 @@ func (OutboxEvent) Indexes() []ent.Index {
 		index.Fields("state", "leased_until"),
 		index.Fields("state", "published_at"),
 		index.Fields("state", "dead_at"),
+		index.Fields("state", "cancelled_at"),
+		index.Fields("payload_expires_at").Annotations(entsql.IndexWhere("payload_expires_at IS NOT NULL")),
 		index.Fields("aggregate_type", "aggregate_id", "aggregate_version"),
 		index.Fields("correlation_id", "occurred_at", "id"),
 		index.Fields("tenant_id", "state", "next_attempt_at", "occurred_at", "id"),
@@ -144,15 +146,26 @@ func (OutboxEvent) Indexes() []ent.Index {
 func (OutboxEvent) Annotations() []entschema.Annotation {
 	return []entschema.Annotation{
 		entsql.Checks(map[string]string{
+			"outbox_payload_retention_shape": `(
+				(event_type IN ('identity.security_email.password_reset.v1', 'identity.security_email.recovery_contact_verification.v1') AND
+				 payload_expires_at IS NOT NULL AND (
+					(payload IS NOT NULL AND payload_erased_at IS NULL AND state IN ('pending', 'leased')) OR
+					(payload IS NULL AND payload_erased_at IS NOT NULL AND state IN ('published', 'dead', 'cancelled'))
+				)) OR (
+				 event_type NOT IN ('identity.security_email.password_reset.v1', 'identity.security_email.recovery_contact_verification.v1') AND
+				 payload IS NOT NULL AND payload_expires_at IS NULL AND payload_erased_at IS NULL AND cancelled_at IS NULL
+				)
+			)`,
 			"outbox_lease_fields_complete": `(
 				(lease_owner IS NULL AND lease_token IS NULL AND leased_until IS NULL) OR
 				(lease_owner IS NOT NULL AND lease_token IS NOT NULL AND leased_until IS NOT NULL)
 			)`,
 			"outbox_state_timestamps": `(
-				(state = 'pending' AND lease_owner IS NULL AND published_at IS NULL AND dead_at IS NULL) OR
-				(state = 'leased' AND lease_owner IS NOT NULL AND published_at IS NULL AND dead_at IS NULL) OR
-				(state = 'published' AND lease_owner IS NULL AND published_at IS NOT NULL AND dead_at IS NULL) OR
-				(state = 'dead' AND lease_owner IS NULL AND published_at IS NULL AND dead_at IS NOT NULL)
+				(state = 'pending' AND lease_owner IS NULL AND published_at IS NULL AND dead_at IS NULL AND cancelled_at IS NULL) OR
+				(state = 'leased' AND lease_owner IS NOT NULL AND published_at IS NULL AND dead_at IS NULL AND cancelled_at IS NULL) OR
+				(state = 'published' AND lease_owner IS NULL AND published_at IS NOT NULL AND dead_at IS NULL AND cancelled_at IS NULL) OR
+				(state = 'dead' AND lease_owner IS NULL AND published_at IS NULL AND dead_at IS NOT NULL AND cancelled_at IS NULL) OR
+				(state = 'cancelled' AND lease_owner IS NULL AND published_at IS NULL AND dead_at IS NULL AND cancelled_at IS NOT NULL)
 			)`,
 		}),
 	}

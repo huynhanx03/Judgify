@@ -31,10 +31,11 @@ import type {
   Submission,
   SubmissionAcceptedSnapshot,
   SubmissionCursorPage,
-  SubmissionGenerationOutcome,
-  SubmissionGenerationPhase,
+  SubmissionRunOutcome,
+  SubmissionRunPhase,
   SubmissionStatus,
   SubmissionSummary,
+  SubmissionTestResult,
 } from "@/types/submission";
 import type { Paginated } from "@/types/api";
 
@@ -92,6 +93,9 @@ const submissionSummaryShape = {
   contest_id: optionalSchema(entityIDSchema),
   language: submissionLanguageSchema,
   status: submissionStatusSchema,
+  status_id: optionalSchema(integerSchema({ minimum: 1, label: "submission status id" })),
+  status_name: optionalSchema(stringSchema({ maximumLength: 256, label: "submission status name" })),
+  status_description: optionalSchema(stringSchema({ maximumLength: 1024, label: "submission status description" })),
   passed_count: submissionTestCountSchema,
   total_count: submissionTestCountSchema,
   time_ms: optionalSchema(submissionResourceUsageSchema),
@@ -99,9 +103,19 @@ const submissionSummaryShape = {
   created_at: isoDateTimeSchema,
 } as const;
 
+const submissionTestResultSchema: Schema<SubmissionTestResult> = strictObjectSchema({
+  test_number: integerSchema({ minimum: 1, label: "submission test number" }),
+  status: submissionStatusSchema,
+  status_id: optionalSchema(integerSchema({ minimum: 1, label: "submission test status id" })),
+  status_name: optionalSchema(stringSchema({ maximumLength: 256, label: "submission test status name" })),
+  status_description: optionalSchema(stringSchema({ maximumLength: 1024, label: "submission test status description" })),
+  time_ms: submissionResourceUsageSchema,
+  memory_kb: submissionResourceUsageSchema,
+}) as Schema<SubmissionTestResult>;
+
 const adminSubmissionSummaryShape = {
   ...submissionSummaryShape,
-  latest_generation_started_at: optionalSchema(isoDateTimeSchema),
+  latest_run_started_at: optionalSchema(isoDateTimeSchema),
   judged_at: optionalSchema(isoDateTimeSchema),
   verdict_version: integerSchema({
     minimum: 0,
@@ -211,6 +225,8 @@ const rawSubmissionSchema = strictObjectSchema({
   ...submissionSummaryShape,
   source_code: sourceCodeSchema,
   error_message: optionalSchema(errorMessageSchema),
+  latest_run_number: optionalSchema(integerSchema({ minimum: 1, label: "submission run number" })),
+  test_results: optionalSchema(arraySchema(submissionTestResultSchema, { maximumLength: 256 })),
 });
 
 export const submissionSchema: Schema<Submission> = {
@@ -257,7 +273,7 @@ export const adminSubmissionPageSchema: Schema<
   Paginated<AdminSubmissionSummary>
 > = paginatedSchema(adminSubmissionSummarySchema);
 
-const detailGenerationPhaseSchema = enumSchema([
+const detailRunPhaseSchema = enumSchema([
   "queued",
   "claimed",
   "compiling",
@@ -265,9 +281,9 @@ const detailGenerationPhaseSchema = enumSchema([
   "finalizing",
   "terminal",
   "cancelled",
-] as const) as Schema<SubmissionGenerationPhase>;
+] as const) as Schema<SubmissionRunPhase>;
 
-const detailGenerationOutcomeSchema = enumSchema([
+const detailRunOutcomeSchema = enumSchema([
   "accepted",
   "wrong_answer",
   "compile_error",
@@ -278,7 +294,7 @@ const detailGenerationOutcomeSchema = enumSchema([
   "output_limit_exceeded",
   "system_error",
   "cancelled",
-] as const) as Schema<SubmissionGenerationOutcome>;
+] as const) as Schema<SubmissionRunOutcome>;
 
 const rawAdminSubmissionDetailSchema = strictObjectSchema({
   ...adminSubmissionSummaryShape,
@@ -288,31 +304,31 @@ const rawAdminSubmissionDetailSchema = strictObjectSchema({
     minimum: 1,
     label: "submission aggregate version",
   }),
-  latest_generation: integerSchema({
+  latest_run_number: integerSchema({
     minimum: 1,
-    label: "submission generation",
+    label: "submission run number",
   }),
-  latest_generation_phase: detailGenerationPhaseSchema,
-  latest_generation_outcome: optionalSchema(detailGenerationOutcomeSchema),
+  latest_run_phase: detailRunPhaseSchema,
+  latest_run_outcome: optionalSchema(detailRunOutcomeSchema),
 });
 
-function assertGenerationProjectionInvariant(
+function assertLatestRunStateInvariant(
   submission: Pick<
     AdminSubmissionDetail,
-    "latest_generation_phase" | "latest_generation_outcome"
+    "latest_run_phase" | "latest_run_outcome"
   >,
   path: string,
 ): void {
   if (
-    (submission.latest_generation_phase === "terminal" &&
-      submission.latest_generation_outcome === undefined) ||
-    (submission.latest_generation_phase === "cancelled" &&
-      submission.latest_generation_outcome !== "cancelled") ||
-    (submission.latest_generation_phase !== "terminal" &&
-      submission.latest_generation_phase !== "cancelled" &&
-      submission.latest_generation_outcome !== undefined)
+    (submission.latest_run_phase === "terminal" &&
+      submission.latest_run_outcome === undefined) ||
+    (submission.latest_run_phase === "cancelled" &&
+      submission.latest_run_outcome !== "cancelled") ||
+    (submission.latest_run_phase !== "terminal" &&
+      submission.latest_run_phase !== "cancelled" &&
+      submission.latest_run_outcome !== undefined)
   ) {
-    throw new TypeError(`${path}: invalid latest generation state`);
+    throw new TypeError(`${path}: invalid latest run state`);
   }
 }
 
@@ -330,12 +346,12 @@ export const adminSubmissionDetailSchema: Schema<AdminSubmissionDetail> = {
       submission.total_count,
       path,
     );
-    assertGenerationProjectionInvariant(submission, path);
+    assertLatestRunStateInvariant(submission, path);
     return submission;
   },
 };
 
-const generationPhaseSchema = enumSchema([
+const runPhaseSchema = enumSchema([
   "queued",
   "claimed",
   "compiling",
@@ -343,9 +359,9 @@ const generationPhaseSchema = enumSchema([
   "finalizing",
   "terminal",
   "cancelled",
-] as const) as Schema<SubmissionGenerationPhase>;
+] as const) as Schema<SubmissionRunPhase>;
 
-const generationOutcomeSchema = enumSchema([
+const runOutcomeSchema = enumSchema([
   "accepted",
   "wrong_answer",
   "compile_error",
@@ -356,7 +372,7 @@ const generationOutcomeSchema = enumSchema([
   "output_limit_exceeded",
   "system_error",
   "cancelled",
-] as const) as Schema<SubmissionGenerationOutcome>;
+] as const) as Schema<SubmissionRunOutcome>;
 
 const activeVerdictSchema = enumSchema([
   "accepted",
@@ -371,14 +387,14 @@ const activeVerdictSchema = enumSchema([
 
 const rawAdminJudgeOperationReceiptSchema = strictObjectSchema({
   submission_id: entityIDSchema,
-  generation: integerSchema({ minimum: 1, label: "operation generation" }),
+  run_number: integerSchema({ minimum: 1, label: "operation run number" }),
   aggregate_version: integerSchema({
     minimum: 1,
     label: "operation aggregate version",
   }),
-  phase: generationPhaseSchema,
-  outcome: optionalSchema(generationOutcomeSchema),
-  job_id: optionalSchema(entityIDSchema),
+  phase: runPhaseSchema,
+  outcome: optionalSchema(runOutcomeSchema),
+  run_id: optionalSchema(entityIDSchema),
   idempotent_replay: booleanSchema,
 });
 
@@ -404,15 +420,18 @@ const rawAcceptedSnapshotSchema = strictObjectSchema({
     minimum: 1,
     label: "submission aggregate version",
   }),
-  latest_generation: integerSchema({
+  latest_run_number: integerSchema({
     minimum: 1,
-    label: "submission generation",
+    label: "submission run number",
   }),
-  latest_generation_phase: generationPhaseSchema,
-  latest_generation_outcome: nullableSchema(generationOutcomeSchema),
-  active_judgement_id: nullableSchema(entityIDSchema),
-  active_judgement_generation: nullableSchema(
-    integerSchema({ minimum: 1, label: "active judgement generation" }),
+  latest_run_phase: runPhaseSchema,
+  latest_run_outcome: nullableSchema(runOutcomeSchema),
+  status_id: optionalSchema(integerSchema({ minimum: 1, label: "submission status id" })),
+  status_name: optionalSchema(stringSchema({ maximumLength: 256, label: "submission status name" })),
+  status_description: optionalSchema(stringSchema({ maximumLength: 1024, label: "submission status description" })),
+  active_run_id: nullableSchema(entityIDSchema),
+  active_run_number: nullableSchema(
+    integerSchema({ minimum: 1, label: "active run number" }),
   ),
   active_verdict: nullableSchema(activeVerdictSchema),
   submitted_at: isoDateTimeSchema,
@@ -427,38 +446,38 @@ export const submissionAcceptedSnapshotSchema: Schema<SubmissionAcceptedSnapshot
   parse(value: unknown, path = "$"): SubmissionAcceptedSnapshot {
     const snapshot = rawAcceptedSnapshotSchema.parse(value, path);
     const activeFields = [
-      snapshot.active_judgement_id,
-      snapshot.active_judgement_generation,
+      snapshot.active_run_id,
+      snapshot.active_run_number,
       snapshot.active_verdict,
     ];
     const activeCount = activeFields.filter((entry) => entry !== null).length;
     if (activeCount !== 0 && activeCount !== activeFields.length) {
-      throw new TypeError(`${path}: active judgement projection is partial`);
+      throw new TypeError(`${path}: active run projection is partial`);
     }
     if (
-      snapshot.active_judgement_generation !== null &&
-      snapshot.active_judgement_generation > snapshot.latest_generation
+      snapshot.active_run_number !== null &&
+      snapshot.active_run_number > snapshot.latest_run_number
     ) {
-      throw new TypeError(`${path}: active generation exceeds latest generation`);
+      throw new TypeError(`${path}: active run exceeds latest run`);
     }
     if (
-      snapshot.latest_generation_phase === "terminal" &&
-      snapshot.latest_generation_outcome === null
+      snapshot.latest_run_phase === "terminal" &&
+      snapshot.latest_run_outcome === null
     ) {
-      throw new TypeError(`${path}: terminal generation is missing an outcome`);
+      throw new TypeError(`${path}: terminal run is missing an outcome`);
     }
     if (
-      snapshot.latest_generation_phase === "cancelled" &&
-      snapshot.latest_generation_outcome !== "cancelled"
+      snapshot.latest_run_phase === "cancelled" &&
+      snapshot.latest_run_outcome !== "cancelled"
     ) {
-      throw new TypeError(`${path}: cancelled generation has an invalid outcome`);
+      throw new TypeError(`${path}: cancelled run has an invalid outcome`);
     }
     if (
-      snapshot.latest_generation_phase !== "terminal" &&
-      snapshot.latest_generation_phase !== "cancelled" &&
-      snapshot.latest_generation_outcome !== null
+      snapshot.latest_run_phase !== "terminal" &&
+      snapshot.latest_run_phase !== "cancelled" &&
+      snapshot.latest_run_outcome !== null
     ) {
-      throw new TypeError(`${path}: active generation cannot have an outcome`);
+      throw new TypeError(`${path}: active run cannot have an outcome`);
     }
     return snapshot;
   },

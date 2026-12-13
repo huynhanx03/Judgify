@@ -31,6 +31,27 @@ func (_u *ContestStandingUpdate) Where(ps ...predicate.ContestStanding) *Contest
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *ContestStandingUpdate) SetVersion(v int64) *ContestStandingUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ContestStandingUpdate) SetNillableVersion(v *int64) *ContestStandingUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ContestStandingUpdate) AddVersion(v int64) *ContestStandingUpdate {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetContestID sets the "contest_id" field.
 func (_u *ContestStandingUpdate) SetContestID(v uuid.UUID) *ContestStandingUpdate {
 	_u.mutation.SetContestID(v)
@@ -59,57 +80,45 @@ func (_u *ContestStandingUpdate) SetNillableUserID(v *uuid.UUID) *ContestStandin
 	return _u
 }
 
-// SetSolvedCount sets the "solved_count" field.
-func (_u *ContestStandingUpdate) SetSolvedCount(v int) *ContestStandingUpdate {
-	_u.mutation.ResetSolvedCount()
-	_u.mutation.SetSolvedCount(v)
+// SetScore sets the "score" field.
+func (_u *ContestStandingUpdate) SetScore(v int) *ContestStandingUpdate {
+	_u.mutation.ResetScore()
+	_u.mutation.SetScore(v)
 	return _u
 }
 
-// SetNillableSolvedCount sets the "solved_count" field if the given value is not nil.
-func (_u *ContestStandingUpdate) SetNillableSolvedCount(v *int) *ContestStandingUpdate {
+// SetNillableScore sets the "score" field if the given value is not nil.
+func (_u *ContestStandingUpdate) SetNillableScore(v *int) *ContestStandingUpdate {
 	if v != nil {
-		_u.SetSolvedCount(*v)
+		_u.SetScore(*v)
 	}
 	return _u
 }
 
-// AddSolvedCount adds value to the "solved_count" field.
-func (_u *ContestStandingUpdate) AddSolvedCount(v int) *ContestStandingUpdate {
-	_u.mutation.AddSolvedCount(v)
+// AddScore adds value to the "score" field.
+func (_u *ContestStandingUpdate) AddScore(v int) *ContestStandingUpdate {
+	_u.mutation.AddScore(v)
 	return _u
 }
 
-// SetPenalty sets the "penalty" field.
-func (_u *ContestStandingUpdate) SetPenalty(v int) *ContestStandingUpdate {
-	_u.mutation.ResetPenalty()
-	_u.mutation.SetPenalty(v)
+// SetPenaltySeconds sets the "penalty_seconds" field.
+func (_u *ContestStandingUpdate) SetPenaltySeconds(v int) *ContestStandingUpdate {
+	_u.mutation.ResetPenaltySeconds()
+	_u.mutation.SetPenaltySeconds(v)
 	return _u
 }
 
-// SetNillablePenalty sets the "penalty" field if the given value is not nil.
-func (_u *ContestStandingUpdate) SetNillablePenalty(v *int) *ContestStandingUpdate {
+// SetNillablePenaltySeconds sets the "penalty_seconds" field if the given value is not nil.
+func (_u *ContestStandingUpdate) SetNillablePenaltySeconds(v *int) *ContestStandingUpdate {
 	if v != nil {
-		_u.SetPenalty(*v)
+		_u.SetPenaltySeconds(*v)
 	}
 	return _u
 }
 
-// AddPenalty adds value to the "penalty" field.
-func (_u *ContestStandingUpdate) AddPenalty(v int) *ContestStandingUpdate {
-	_u.mutation.AddPenalty(v)
-	return _u
-}
-
-// SetProblemResults sets the "problem_results" field.
-func (_u *ContestStandingUpdate) SetProblemResults(v map[string]interface{}) *ContestStandingUpdate {
-	_u.mutation.SetProblemResults(v)
-	return _u
-}
-
-// ClearProblemResults clears the value of the "problem_results" field.
-func (_u *ContestStandingUpdate) ClearProblemResults() *ContestStandingUpdate {
-	_u.mutation.ClearProblemResults()
+// AddPenaltySeconds adds value to the "penalty_seconds" field.
+func (_u *ContestStandingUpdate) AddPenaltySeconds(v int) *ContestStandingUpdate {
+	_u.mutation.AddPenaltySeconds(v)
 	return _u
 }
 
@@ -137,162 +146,6 @@ func (_u *ContestStandingUpdate) AddLastAcceptedElapsedMs(v int64) *ContestStand
 // ClearLastAcceptedElapsedMs clears the value of the "last_accepted_elapsed_ms" field.
 func (_u *ContestStandingUpdate) ClearLastAcceptedElapsedMs() *ContestStandingUpdate {
 	_u.mutation.ClearLastAcceptedElapsedMs()
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *ContestStandingUpdate) SetVersion(v int64) *ContestStandingUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ContestStandingUpdate) SetNillableVersion(v *int64) *ContestStandingUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ContestStandingUpdate) AddVersion(v int64) *ContestStandingUpdate {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// SetFrozenSolvedCount sets the "frozen_solved_count" field.
-func (_u *ContestStandingUpdate) SetFrozenSolvedCount(v int) *ContestStandingUpdate {
-	_u.mutation.ResetFrozenSolvedCount()
-	_u.mutation.SetFrozenSolvedCount(v)
-	return _u
-}
-
-// SetNillableFrozenSolvedCount sets the "frozen_solved_count" field if the given value is not nil.
-func (_u *ContestStandingUpdate) SetNillableFrozenSolvedCount(v *int) *ContestStandingUpdate {
-	if v != nil {
-		_u.SetFrozenSolvedCount(*v)
-	}
-	return _u
-}
-
-// AddFrozenSolvedCount adds value to the "frozen_solved_count" field.
-func (_u *ContestStandingUpdate) AddFrozenSolvedCount(v int) *ContestStandingUpdate {
-	_u.mutation.AddFrozenSolvedCount(v)
-	return _u
-}
-
-// SetFrozenPenalty sets the "frozen_penalty" field.
-func (_u *ContestStandingUpdate) SetFrozenPenalty(v int) *ContestStandingUpdate {
-	_u.mutation.ResetFrozenPenalty()
-	_u.mutation.SetFrozenPenalty(v)
-	return _u
-}
-
-// SetNillableFrozenPenalty sets the "frozen_penalty" field if the given value is not nil.
-func (_u *ContestStandingUpdate) SetNillableFrozenPenalty(v *int) *ContestStandingUpdate {
-	if v != nil {
-		_u.SetFrozenPenalty(*v)
-	}
-	return _u
-}
-
-// AddFrozenPenalty adds value to the "frozen_penalty" field.
-func (_u *ContestStandingUpdate) AddFrozenPenalty(v int) *ContestStandingUpdate {
-	_u.mutation.AddFrozenPenalty(v)
-	return _u
-}
-
-// SetFrozenProblemResults sets the "frozen_problem_results" field.
-func (_u *ContestStandingUpdate) SetFrozenProblemResults(v map[string]interface{}) *ContestStandingUpdate {
-	_u.mutation.SetFrozenProblemResults(v)
-	return _u
-}
-
-// ClearFrozenProblemResults clears the value of the "frozen_problem_results" field.
-func (_u *ContestStandingUpdate) ClearFrozenProblemResults() *ContestStandingUpdate {
-	_u.mutation.ClearFrozenProblemResults()
-	return _u
-}
-
-// SetFrozenPendingProblemAttempts sets the "frozen_pending_problem_attempts" field.
-func (_u *ContestStandingUpdate) SetFrozenPendingProblemAttempts(v map[string]int) *ContestStandingUpdate {
-	_u.mutation.SetFrozenPendingProblemAttempts(v)
-	return _u
-}
-
-// ClearFrozenPendingProblemAttempts clears the value of the "frozen_pending_problem_attempts" field.
-func (_u *ContestStandingUpdate) ClearFrozenPendingProblemAttempts() *ContestStandingUpdate {
-	_u.mutation.ClearFrozenPendingProblemAttempts()
-	return _u
-}
-
-// SetFrozenPendingAttempts sets the "frozen_pending_attempts" field.
-func (_u *ContestStandingUpdate) SetFrozenPendingAttempts(v int) *ContestStandingUpdate {
-	_u.mutation.ResetFrozenPendingAttempts()
-	_u.mutation.SetFrozenPendingAttempts(v)
-	return _u
-}
-
-// SetNillableFrozenPendingAttempts sets the "frozen_pending_attempts" field if the given value is not nil.
-func (_u *ContestStandingUpdate) SetNillableFrozenPendingAttempts(v *int) *ContestStandingUpdate {
-	if v != nil {
-		_u.SetFrozenPendingAttempts(*v)
-	}
-	return _u
-}
-
-// AddFrozenPendingAttempts adds value to the "frozen_pending_attempts" field.
-func (_u *ContestStandingUpdate) AddFrozenPendingAttempts(v int) *ContestStandingUpdate {
-	_u.mutation.AddFrozenPendingAttempts(v)
-	return _u
-}
-
-// SetFrozenLastAcceptedElapsedMs sets the "frozen_last_accepted_elapsed_ms" field.
-func (_u *ContestStandingUpdate) SetFrozenLastAcceptedElapsedMs(v int64) *ContestStandingUpdate {
-	_u.mutation.ResetFrozenLastAcceptedElapsedMs()
-	_u.mutation.SetFrozenLastAcceptedElapsedMs(v)
-	return _u
-}
-
-// SetNillableFrozenLastAcceptedElapsedMs sets the "frozen_last_accepted_elapsed_ms" field if the given value is not nil.
-func (_u *ContestStandingUpdate) SetNillableFrozenLastAcceptedElapsedMs(v *int64) *ContestStandingUpdate {
-	if v != nil {
-		_u.SetFrozenLastAcceptedElapsedMs(*v)
-	}
-	return _u
-}
-
-// AddFrozenLastAcceptedElapsedMs adds value to the "frozen_last_accepted_elapsed_ms" field.
-func (_u *ContestStandingUpdate) AddFrozenLastAcceptedElapsedMs(v int64) *ContestStandingUpdate {
-	_u.mutation.AddFrozenLastAcceptedElapsedMs(v)
-	return _u
-}
-
-// ClearFrozenLastAcceptedElapsedMs clears the value of the "frozen_last_accepted_elapsed_ms" field.
-func (_u *ContestStandingUpdate) ClearFrozenLastAcceptedElapsedMs() *ContestStandingUpdate {
-	_u.mutation.ClearFrozenLastAcceptedElapsedMs()
-	return _u
-}
-
-// SetFrozenVersion sets the "frozen_version" field.
-func (_u *ContestStandingUpdate) SetFrozenVersion(v int64) *ContestStandingUpdate {
-	_u.mutation.ResetFrozenVersion()
-	_u.mutation.SetFrozenVersion(v)
-	return _u
-}
-
-// SetNillableFrozenVersion sets the "frozen_version" field if the given value is not nil.
-func (_u *ContestStandingUpdate) SetNillableFrozenVersion(v *int64) *ContestStandingUpdate {
-	if v != nil {
-		_u.SetFrozenVersion(*v)
-	}
-	return _u
-}
-
-// AddFrozenVersion adds value to the "frozen_version" field.
-func (_u *ContestStandingUpdate) AddFrozenVersion(v int64) *ContestStandingUpdate {
-	_u.mutation.AddFrozenVersion(v)
 	return _u
 }
 
@@ -352,39 +205,24 @@ func (_u *ContestStandingUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestStandingUpdate) check() error {
-	if v, ok := _u.mutation.LastAcceptedElapsedMs(); ok {
-		if err := conteststanding.LastAcceptedElapsedMsValidator(v); err != nil {
-			return &ValidationError{Name: "last_accepted_elapsed_ms", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.last_accepted_elapsed_ms": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := conteststanding.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.version": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.FrozenSolvedCount(); ok {
-		if err := conteststanding.FrozenSolvedCountValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_solved_count", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_solved_count": %w`, err)}
+	if v, ok := _u.mutation.Score(); ok {
+		if err := conteststanding.ScoreValidator(v); err != nil {
+			return &ValidationError{Name: "score", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.score": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.FrozenPenalty(); ok {
-		if err := conteststanding.FrozenPenaltyValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_penalty", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_penalty": %w`, err)}
+	if v, ok := _u.mutation.PenaltySeconds(); ok {
+		if err := conteststanding.PenaltySecondsValidator(v); err != nil {
+			return &ValidationError{Name: "penalty_seconds", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.penalty_seconds": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.FrozenPendingAttempts(); ok {
-		if err := conteststanding.FrozenPendingAttemptsValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_pending_attempts", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_pending_attempts": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.FrozenLastAcceptedElapsedMs(); ok {
-		if err := conteststanding.FrozenLastAcceptedElapsedMsValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_last_accepted_elapsed_ms", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_last_accepted_elapsed_ms": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.FrozenVersion(); ok {
-		if err := conteststanding.FrozenVersionValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_version", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_version": %w`, err)}
+	if v, ok := _u.mutation.LastAcceptedElapsedMs(); ok {
+		if err := conteststanding.LastAcceptedElapsedMsValidator(v); err != nil {
+			return &ValidationError{Name: "last_accepted_elapsed_ms", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.last_accepted_elapsed_ms": %w`, err)}
 		}
 	}
 	if _u.mutation.ContestCleared() && len(_u.mutation.ContestIDs()) > 0 {
@@ -414,23 +252,23 @@ func (_u *ContestStandingUpdate) sqlSave(ctx context.Context) (_node int, err er
 			}
 		}
 	}
-	if value, ok := _u.mutation.SolvedCount(); ok {
-		_spec.SetField(conteststanding.FieldSolvedCount, field.TypeInt, value)
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(conteststanding.FieldVersion, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.AddedSolvedCount(); ok {
-		_spec.AddField(conteststanding.FieldSolvedCount, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(conteststanding.FieldVersion, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.Penalty(); ok {
-		_spec.SetField(conteststanding.FieldPenalty, field.TypeInt, value)
+	if value, ok := _u.mutation.Score(); ok {
+		_spec.SetField(conteststanding.FieldScore, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedPenalty(); ok {
-		_spec.AddField(conteststanding.FieldPenalty, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedScore(); ok {
+		_spec.AddField(conteststanding.FieldScore, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.ProblemResults(); ok {
-		_spec.SetField(conteststanding.FieldProblemResults, field.TypeJSON, value)
+	if value, ok := _u.mutation.PenaltySeconds(); ok {
+		_spec.SetField(conteststanding.FieldPenaltySeconds, field.TypeInt, value)
 	}
-	if _u.mutation.ProblemResultsCleared() {
-		_spec.ClearField(conteststanding.FieldProblemResults, field.TypeJSON)
+	if value, ok := _u.mutation.AddedPenaltySeconds(); ok {
+		_spec.AddField(conteststanding.FieldPenaltySeconds, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.LastAcceptedElapsedMs(); ok {
 		_spec.SetField(conteststanding.FieldLastAcceptedElapsedMs, field.TypeInt64, value)
@@ -440,57 +278,6 @@ func (_u *ContestStandingUpdate) sqlSave(ctx context.Context) (_node int, err er
 	}
 	if _u.mutation.LastAcceptedElapsedMsCleared() {
 		_spec.ClearField(conteststanding.FieldLastAcceptedElapsedMs, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(conteststanding.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(conteststanding.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.FrozenSolvedCount(); ok {
-		_spec.SetField(conteststanding.FieldFrozenSolvedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenSolvedCount(); ok {
-		_spec.AddField(conteststanding.FieldFrozenSolvedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.FrozenPenalty(); ok {
-		_spec.SetField(conteststanding.FieldFrozenPenalty, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenPenalty(); ok {
-		_spec.AddField(conteststanding.FieldFrozenPenalty, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.FrozenProblemResults(); ok {
-		_spec.SetField(conteststanding.FieldFrozenProblemResults, field.TypeJSON, value)
-	}
-	if _u.mutation.FrozenProblemResultsCleared() {
-		_spec.ClearField(conteststanding.FieldFrozenProblemResults, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.FrozenPendingProblemAttempts(); ok {
-		_spec.SetField(conteststanding.FieldFrozenPendingProblemAttempts, field.TypeJSON, value)
-	}
-	if _u.mutation.FrozenPendingProblemAttemptsCleared() {
-		_spec.ClearField(conteststanding.FieldFrozenPendingProblemAttempts, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.FrozenPendingAttempts(); ok {
-		_spec.SetField(conteststanding.FieldFrozenPendingAttempts, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenPendingAttempts(); ok {
-		_spec.AddField(conteststanding.FieldFrozenPendingAttempts, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.FrozenLastAcceptedElapsedMs(); ok {
-		_spec.SetField(conteststanding.FieldFrozenLastAcceptedElapsedMs, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenLastAcceptedElapsedMs(); ok {
-		_spec.AddField(conteststanding.FieldFrozenLastAcceptedElapsedMs, field.TypeInt64, value)
-	}
-	if _u.mutation.FrozenLastAcceptedElapsedMsCleared() {
-		_spec.ClearField(conteststanding.FieldFrozenLastAcceptedElapsedMs, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.FrozenVersion(); ok {
-		_spec.SetField(conteststanding.FieldFrozenVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenVersion(); ok {
-		_spec.AddField(conteststanding.FieldFrozenVersion, field.TypeInt64, value)
 	}
 	if _u.mutation.ContestCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -572,6 +359,27 @@ type ContestStandingUpdateOne struct {
 	modifiers []func(*sql.UpdateBuilder)
 }
 
+// SetVersion sets the "version" field.
+func (_u *ContestStandingUpdateOne) SetVersion(v int64) *ContestStandingUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ContestStandingUpdateOne) SetNillableVersion(v *int64) *ContestStandingUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ContestStandingUpdateOne) AddVersion(v int64) *ContestStandingUpdateOne {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetContestID sets the "contest_id" field.
 func (_u *ContestStandingUpdateOne) SetContestID(v uuid.UUID) *ContestStandingUpdateOne {
 	_u.mutation.SetContestID(v)
@@ -600,57 +408,45 @@ func (_u *ContestStandingUpdateOne) SetNillableUserID(v *uuid.UUID) *ContestStan
 	return _u
 }
 
-// SetSolvedCount sets the "solved_count" field.
-func (_u *ContestStandingUpdateOne) SetSolvedCount(v int) *ContestStandingUpdateOne {
-	_u.mutation.ResetSolvedCount()
-	_u.mutation.SetSolvedCount(v)
+// SetScore sets the "score" field.
+func (_u *ContestStandingUpdateOne) SetScore(v int) *ContestStandingUpdateOne {
+	_u.mutation.ResetScore()
+	_u.mutation.SetScore(v)
 	return _u
 }
 
-// SetNillableSolvedCount sets the "solved_count" field if the given value is not nil.
-func (_u *ContestStandingUpdateOne) SetNillableSolvedCount(v *int) *ContestStandingUpdateOne {
+// SetNillableScore sets the "score" field if the given value is not nil.
+func (_u *ContestStandingUpdateOne) SetNillableScore(v *int) *ContestStandingUpdateOne {
 	if v != nil {
-		_u.SetSolvedCount(*v)
+		_u.SetScore(*v)
 	}
 	return _u
 }
 
-// AddSolvedCount adds value to the "solved_count" field.
-func (_u *ContestStandingUpdateOne) AddSolvedCount(v int) *ContestStandingUpdateOne {
-	_u.mutation.AddSolvedCount(v)
+// AddScore adds value to the "score" field.
+func (_u *ContestStandingUpdateOne) AddScore(v int) *ContestStandingUpdateOne {
+	_u.mutation.AddScore(v)
 	return _u
 }
 
-// SetPenalty sets the "penalty" field.
-func (_u *ContestStandingUpdateOne) SetPenalty(v int) *ContestStandingUpdateOne {
-	_u.mutation.ResetPenalty()
-	_u.mutation.SetPenalty(v)
+// SetPenaltySeconds sets the "penalty_seconds" field.
+func (_u *ContestStandingUpdateOne) SetPenaltySeconds(v int) *ContestStandingUpdateOne {
+	_u.mutation.ResetPenaltySeconds()
+	_u.mutation.SetPenaltySeconds(v)
 	return _u
 }
 
-// SetNillablePenalty sets the "penalty" field if the given value is not nil.
-func (_u *ContestStandingUpdateOne) SetNillablePenalty(v *int) *ContestStandingUpdateOne {
+// SetNillablePenaltySeconds sets the "penalty_seconds" field if the given value is not nil.
+func (_u *ContestStandingUpdateOne) SetNillablePenaltySeconds(v *int) *ContestStandingUpdateOne {
 	if v != nil {
-		_u.SetPenalty(*v)
+		_u.SetPenaltySeconds(*v)
 	}
 	return _u
 }
 
-// AddPenalty adds value to the "penalty" field.
-func (_u *ContestStandingUpdateOne) AddPenalty(v int) *ContestStandingUpdateOne {
-	_u.mutation.AddPenalty(v)
-	return _u
-}
-
-// SetProblemResults sets the "problem_results" field.
-func (_u *ContestStandingUpdateOne) SetProblemResults(v map[string]interface{}) *ContestStandingUpdateOne {
-	_u.mutation.SetProblemResults(v)
-	return _u
-}
-
-// ClearProblemResults clears the value of the "problem_results" field.
-func (_u *ContestStandingUpdateOne) ClearProblemResults() *ContestStandingUpdateOne {
-	_u.mutation.ClearProblemResults()
+// AddPenaltySeconds adds value to the "penalty_seconds" field.
+func (_u *ContestStandingUpdateOne) AddPenaltySeconds(v int) *ContestStandingUpdateOne {
+	_u.mutation.AddPenaltySeconds(v)
 	return _u
 }
 
@@ -678,162 +474,6 @@ func (_u *ContestStandingUpdateOne) AddLastAcceptedElapsedMs(v int64) *ContestSt
 // ClearLastAcceptedElapsedMs clears the value of the "last_accepted_elapsed_ms" field.
 func (_u *ContestStandingUpdateOne) ClearLastAcceptedElapsedMs() *ContestStandingUpdateOne {
 	_u.mutation.ClearLastAcceptedElapsedMs()
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *ContestStandingUpdateOne) SetVersion(v int64) *ContestStandingUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ContestStandingUpdateOne) SetNillableVersion(v *int64) *ContestStandingUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ContestStandingUpdateOne) AddVersion(v int64) *ContestStandingUpdateOne {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// SetFrozenSolvedCount sets the "frozen_solved_count" field.
-func (_u *ContestStandingUpdateOne) SetFrozenSolvedCount(v int) *ContestStandingUpdateOne {
-	_u.mutation.ResetFrozenSolvedCount()
-	_u.mutation.SetFrozenSolvedCount(v)
-	return _u
-}
-
-// SetNillableFrozenSolvedCount sets the "frozen_solved_count" field if the given value is not nil.
-func (_u *ContestStandingUpdateOne) SetNillableFrozenSolvedCount(v *int) *ContestStandingUpdateOne {
-	if v != nil {
-		_u.SetFrozenSolvedCount(*v)
-	}
-	return _u
-}
-
-// AddFrozenSolvedCount adds value to the "frozen_solved_count" field.
-func (_u *ContestStandingUpdateOne) AddFrozenSolvedCount(v int) *ContestStandingUpdateOne {
-	_u.mutation.AddFrozenSolvedCount(v)
-	return _u
-}
-
-// SetFrozenPenalty sets the "frozen_penalty" field.
-func (_u *ContestStandingUpdateOne) SetFrozenPenalty(v int) *ContestStandingUpdateOne {
-	_u.mutation.ResetFrozenPenalty()
-	_u.mutation.SetFrozenPenalty(v)
-	return _u
-}
-
-// SetNillableFrozenPenalty sets the "frozen_penalty" field if the given value is not nil.
-func (_u *ContestStandingUpdateOne) SetNillableFrozenPenalty(v *int) *ContestStandingUpdateOne {
-	if v != nil {
-		_u.SetFrozenPenalty(*v)
-	}
-	return _u
-}
-
-// AddFrozenPenalty adds value to the "frozen_penalty" field.
-func (_u *ContestStandingUpdateOne) AddFrozenPenalty(v int) *ContestStandingUpdateOne {
-	_u.mutation.AddFrozenPenalty(v)
-	return _u
-}
-
-// SetFrozenProblemResults sets the "frozen_problem_results" field.
-func (_u *ContestStandingUpdateOne) SetFrozenProblemResults(v map[string]interface{}) *ContestStandingUpdateOne {
-	_u.mutation.SetFrozenProblemResults(v)
-	return _u
-}
-
-// ClearFrozenProblemResults clears the value of the "frozen_problem_results" field.
-func (_u *ContestStandingUpdateOne) ClearFrozenProblemResults() *ContestStandingUpdateOne {
-	_u.mutation.ClearFrozenProblemResults()
-	return _u
-}
-
-// SetFrozenPendingProblemAttempts sets the "frozen_pending_problem_attempts" field.
-func (_u *ContestStandingUpdateOne) SetFrozenPendingProblemAttempts(v map[string]int) *ContestStandingUpdateOne {
-	_u.mutation.SetFrozenPendingProblemAttempts(v)
-	return _u
-}
-
-// ClearFrozenPendingProblemAttempts clears the value of the "frozen_pending_problem_attempts" field.
-func (_u *ContestStandingUpdateOne) ClearFrozenPendingProblemAttempts() *ContestStandingUpdateOne {
-	_u.mutation.ClearFrozenPendingProblemAttempts()
-	return _u
-}
-
-// SetFrozenPendingAttempts sets the "frozen_pending_attempts" field.
-func (_u *ContestStandingUpdateOne) SetFrozenPendingAttempts(v int) *ContestStandingUpdateOne {
-	_u.mutation.ResetFrozenPendingAttempts()
-	_u.mutation.SetFrozenPendingAttempts(v)
-	return _u
-}
-
-// SetNillableFrozenPendingAttempts sets the "frozen_pending_attempts" field if the given value is not nil.
-func (_u *ContestStandingUpdateOne) SetNillableFrozenPendingAttempts(v *int) *ContestStandingUpdateOne {
-	if v != nil {
-		_u.SetFrozenPendingAttempts(*v)
-	}
-	return _u
-}
-
-// AddFrozenPendingAttempts adds value to the "frozen_pending_attempts" field.
-func (_u *ContestStandingUpdateOne) AddFrozenPendingAttempts(v int) *ContestStandingUpdateOne {
-	_u.mutation.AddFrozenPendingAttempts(v)
-	return _u
-}
-
-// SetFrozenLastAcceptedElapsedMs sets the "frozen_last_accepted_elapsed_ms" field.
-func (_u *ContestStandingUpdateOne) SetFrozenLastAcceptedElapsedMs(v int64) *ContestStandingUpdateOne {
-	_u.mutation.ResetFrozenLastAcceptedElapsedMs()
-	_u.mutation.SetFrozenLastAcceptedElapsedMs(v)
-	return _u
-}
-
-// SetNillableFrozenLastAcceptedElapsedMs sets the "frozen_last_accepted_elapsed_ms" field if the given value is not nil.
-func (_u *ContestStandingUpdateOne) SetNillableFrozenLastAcceptedElapsedMs(v *int64) *ContestStandingUpdateOne {
-	if v != nil {
-		_u.SetFrozenLastAcceptedElapsedMs(*v)
-	}
-	return _u
-}
-
-// AddFrozenLastAcceptedElapsedMs adds value to the "frozen_last_accepted_elapsed_ms" field.
-func (_u *ContestStandingUpdateOne) AddFrozenLastAcceptedElapsedMs(v int64) *ContestStandingUpdateOne {
-	_u.mutation.AddFrozenLastAcceptedElapsedMs(v)
-	return _u
-}
-
-// ClearFrozenLastAcceptedElapsedMs clears the value of the "frozen_last_accepted_elapsed_ms" field.
-func (_u *ContestStandingUpdateOne) ClearFrozenLastAcceptedElapsedMs() *ContestStandingUpdateOne {
-	_u.mutation.ClearFrozenLastAcceptedElapsedMs()
-	return _u
-}
-
-// SetFrozenVersion sets the "frozen_version" field.
-func (_u *ContestStandingUpdateOne) SetFrozenVersion(v int64) *ContestStandingUpdateOne {
-	_u.mutation.ResetFrozenVersion()
-	_u.mutation.SetFrozenVersion(v)
-	return _u
-}
-
-// SetNillableFrozenVersion sets the "frozen_version" field if the given value is not nil.
-func (_u *ContestStandingUpdateOne) SetNillableFrozenVersion(v *int64) *ContestStandingUpdateOne {
-	if v != nil {
-		_u.SetFrozenVersion(*v)
-	}
-	return _u
-}
-
-// AddFrozenVersion adds value to the "frozen_version" field.
-func (_u *ContestStandingUpdateOne) AddFrozenVersion(v int64) *ContestStandingUpdateOne {
-	_u.mutation.AddFrozenVersion(v)
 	return _u
 }
 
@@ -906,39 +546,24 @@ func (_u *ContestStandingUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestStandingUpdateOne) check() error {
-	if v, ok := _u.mutation.LastAcceptedElapsedMs(); ok {
-		if err := conteststanding.LastAcceptedElapsedMsValidator(v); err != nil {
-			return &ValidationError{Name: "last_accepted_elapsed_ms", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.last_accepted_elapsed_ms": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := conteststanding.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.version": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.FrozenSolvedCount(); ok {
-		if err := conteststanding.FrozenSolvedCountValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_solved_count", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_solved_count": %w`, err)}
+	if v, ok := _u.mutation.Score(); ok {
+		if err := conteststanding.ScoreValidator(v); err != nil {
+			return &ValidationError{Name: "score", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.score": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.FrozenPenalty(); ok {
-		if err := conteststanding.FrozenPenaltyValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_penalty", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_penalty": %w`, err)}
+	if v, ok := _u.mutation.PenaltySeconds(); ok {
+		if err := conteststanding.PenaltySecondsValidator(v); err != nil {
+			return &ValidationError{Name: "penalty_seconds", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.penalty_seconds": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.FrozenPendingAttempts(); ok {
-		if err := conteststanding.FrozenPendingAttemptsValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_pending_attempts", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_pending_attempts": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.FrozenLastAcceptedElapsedMs(); ok {
-		if err := conteststanding.FrozenLastAcceptedElapsedMsValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_last_accepted_elapsed_ms", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_last_accepted_elapsed_ms": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.FrozenVersion(); ok {
-		if err := conteststanding.FrozenVersionValidator(v); err != nil {
-			return &ValidationError{Name: "frozen_version", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.frozen_version": %w`, err)}
+	if v, ok := _u.mutation.LastAcceptedElapsedMs(); ok {
+		if err := conteststanding.LastAcceptedElapsedMsValidator(v); err != nil {
+			return &ValidationError{Name: "last_accepted_elapsed_ms", err: fmt.Errorf(`generate: validator failed for field "ContestStanding.last_accepted_elapsed_ms": %w`, err)}
 		}
 	}
 	if _u.mutation.ContestCleared() && len(_u.mutation.ContestIDs()) > 0 {
@@ -985,23 +610,23 @@ func (_u *ContestStandingUpdateOne) sqlSave(ctx context.Context) (_node *Contest
 			}
 		}
 	}
-	if value, ok := _u.mutation.SolvedCount(); ok {
-		_spec.SetField(conteststanding.FieldSolvedCount, field.TypeInt, value)
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(conteststanding.FieldVersion, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.AddedSolvedCount(); ok {
-		_spec.AddField(conteststanding.FieldSolvedCount, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(conteststanding.FieldVersion, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.Penalty(); ok {
-		_spec.SetField(conteststanding.FieldPenalty, field.TypeInt, value)
+	if value, ok := _u.mutation.Score(); ok {
+		_spec.SetField(conteststanding.FieldScore, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedPenalty(); ok {
-		_spec.AddField(conteststanding.FieldPenalty, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedScore(); ok {
+		_spec.AddField(conteststanding.FieldScore, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.ProblemResults(); ok {
-		_spec.SetField(conteststanding.FieldProblemResults, field.TypeJSON, value)
+	if value, ok := _u.mutation.PenaltySeconds(); ok {
+		_spec.SetField(conteststanding.FieldPenaltySeconds, field.TypeInt, value)
 	}
-	if _u.mutation.ProblemResultsCleared() {
-		_spec.ClearField(conteststanding.FieldProblemResults, field.TypeJSON)
+	if value, ok := _u.mutation.AddedPenaltySeconds(); ok {
+		_spec.AddField(conteststanding.FieldPenaltySeconds, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.LastAcceptedElapsedMs(); ok {
 		_spec.SetField(conteststanding.FieldLastAcceptedElapsedMs, field.TypeInt64, value)
@@ -1011,57 +636,6 @@ func (_u *ContestStandingUpdateOne) sqlSave(ctx context.Context) (_node *Contest
 	}
 	if _u.mutation.LastAcceptedElapsedMsCleared() {
 		_spec.ClearField(conteststanding.FieldLastAcceptedElapsedMs, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(conteststanding.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(conteststanding.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.FrozenSolvedCount(); ok {
-		_spec.SetField(conteststanding.FieldFrozenSolvedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenSolvedCount(); ok {
-		_spec.AddField(conteststanding.FieldFrozenSolvedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.FrozenPenalty(); ok {
-		_spec.SetField(conteststanding.FieldFrozenPenalty, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenPenalty(); ok {
-		_spec.AddField(conteststanding.FieldFrozenPenalty, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.FrozenProblemResults(); ok {
-		_spec.SetField(conteststanding.FieldFrozenProblemResults, field.TypeJSON, value)
-	}
-	if _u.mutation.FrozenProblemResultsCleared() {
-		_spec.ClearField(conteststanding.FieldFrozenProblemResults, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.FrozenPendingProblemAttempts(); ok {
-		_spec.SetField(conteststanding.FieldFrozenPendingProblemAttempts, field.TypeJSON, value)
-	}
-	if _u.mutation.FrozenPendingProblemAttemptsCleared() {
-		_spec.ClearField(conteststanding.FieldFrozenPendingProblemAttempts, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.FrozenPendingAttempts(); ok {
-		_spec.SetField(conteststanding.FieldFrozenPendingAttempts, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenPendingAttempts(); ok {
-		_spec.AddField(conteststanding.FieldFrozenPendingAttempts, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.FrozenLastAcceptedElapsedMs(); ok {
-		_spec.SetField(conteststanding.FieldFrozenLastAcceptedElapsedMs, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenLastAcceptedElapsedMs(); ok {
-		_spec.AddField(conteststanding.FieldFrozenLastAcceptedElapsedMs, field.TypeInt64, value)
-	}
-	if _u.mutation.FrozenLastAcceptedElapsedMsCleared() {
-		_spec.ClearField(conteststanding.FieldFrozenLastAcceptedElapsedMs, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.FrozenVersion(); ok {
-		_spec.SetField(conteststanding.FieldFrozenVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedFrozenVersion(); ok {
-		_spec.AddField(conteststanding.FieldFrozenVersion, field.TypeInt64, value)
 	}
 	if _u.mutation.ContestCleared() {
 		edge := &sqlgraph.EdgeSpec{

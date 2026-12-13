@@ -47,10 +47,6 @@ const ADMIN_ROUTE_POLICIES: readonly AdminRoutePolicy[] = [
     ],
   },
   {
-    pattern: /^\/admin\/materials\/categories$/,
-    allOf: read(AUTHORIZATION_RESOURCE.MATERIAL_CATEGORY),
-  },
-  {
     pattern: /^\/admin\/materials$/,
     allOf: read(AUTHORIZATION_RESOURCE.MATERIAL),
   },
@@ -130,16 +126,6 @@ const ADMIN_ROUTE_POLICIES: readonly AdminRoutePolicy[] = [
   {
     pattern: /^\/admin\/ranks$/,
     allOf: read(AUTHORIZATION_RESOURCE.RANK),
-  },
-  {
-    pattern: /^\/admin\/user-traits$/,
-    allOf: [
-      requirement(
-        AUTHORIZATION_RESOURCE.CULTIVATION_REWARD_RULE,
-        AUTHORIZATION_ACTION.READ,
-      ),
-      requirement(AUTHORIZATION_RESOURCE.USER, AUTHORIZATION_ACTION.READ),
-    ],
   },
   {
 	pattern: /^\/admin\/progression$/,

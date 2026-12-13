@@ -27,27 +27,31 @@ var (
 )
 
 type DurableJobRepository interface {
-	Claim(context.Context, ports.JobClaimRequest) ([]ports.JobLease, error)
+	Claim(context.Context, ports.RunClaimRequest) ([]ports.RunLease, error)
 	HeartbeatWorkerBoot(context.Context, ports.WorkerBootHeartbeat) error
 	Heartbeat(
 		context.Context,
 		ports.LeaseHeartbeat,
 	) (acceptedLeaseUntil time.Time, err error)
 	ReapExpired(context.Context, ports.ReapRequest) (ports.ReapResult, error)
-	AcknowledgeCancellation(context.Context, ports.JobLease) error
+	AcknowledgeCancellation(context.Context, ports.RunLease) error
 	TransitionPhase(
 		context.Context,
-		ports.JobLease,
+		ports.RunLease,
 		int64,
 		entity.Phase,
 	) (entity.SubmissionState, error)
-	RecordRetry(context.Context, ports.JobLease, ports.InfrastructureFailure) error
+	RecordRetry(context.Context, ports.RunLease, ports.InfrastructureFailure) error
+}
+
+type dispatchStatusReader interface {
+	DispatchStatus(context.Context, uuid.UUID) (entity.DispatchState, time.Time, error)
 }
 
 // LeaseSink is a bounded, process-local accelerator. TryEnqueueBatch is
 // atomic: it accepts every lease or returns overload without blocking.
 type LeaseSink interface {
-	TryEnqueueBatch([]ports.JobLease) error
+	TryEnqueueBatch([]ports.RunLease) error
 	Remaining() int
 	Depth() int
 	OldestAge(time.Time) time.Duration
@@ -134,6 +138,33 @@ func NewJobService(
 // PostgreSQL for work. PostgreSQL remains authoritative for compatibility,
 // fairness bounds, and capacity.
 func (service *JobService) ClaimAndSchedule(ctx context.Context) (int, error) {
+	return service.claimAndSchedule(ctx, uuid.Nil)
+}
+
+// ClaimDispatchAndSchedule claims only the dispatch delivered by JetStream.
+// A broker message can never cause PostgreSQL to lease unrelated work.
+func (service *JobService) ClaimDispatchAndSchedule(ctx context.Context, runID uuid.UUID) (int, error) {
+	if runID == uuid.Nil {
+		return 0, ErrJobServiceInvalid
+	}
+	return service.claimAndSchedule(ctx, runID)
+}
+
+func (service *JobService) DispatchStatus(
+	ctx context.Context,
+	runID uuid.UUID,
+) (entity.DispatchState, time.Time, error) {
+	if service == nil || ctx == nil || runID == uuid.Nil {
+		return "", time.Time{}, ErrJobServiceInvalid
+	}
+	reader, ok := service.repository.(dispatchStatusReader)
+	if !ok {
+		return "", time.Time{}, ErrJobServiceInvalid
+	}
+	return reader.DispatchStatus(ctx, runID)
+}
+
+func (service *JobService) claimAndSchedule(ctx context.Context, runID uuid.UUID) (int, error) {
 	if service == nil || ctx == nil {
 		return 0, ErrJobServiceInvalid
 	}
@@ -153,10 +184,14 @@ func (service *JobService) ClaimAndSchedule(ctx context.Context) (int, error) {
 	}
 	capacity := minServiceInt(snapshot.FreeSandboxes, service.sink.Remaining())
 	capacity = minServiceInt(capacity, service.config.MaximumLocalDepth-localDepth)
+	if runID != uuid.Nil {
+		capacity = minServiceInt(capacity, 1)
+	}
 	if snapshot.DiskAvailableBytes < service.config.MinimumDiskBytes || capacity <= 0 {
 		return 0, ErrJobAdmissionClosed
 	}
-	leases, err := service.repository.Claim(ctx, ports.JobClaimRequest{
+	leases, err := service.repository.Claim(ctx, ports.RunClaimRequest{
+		RunID:    runID,
 		WorkerID: service.config.WorkerID, WorkerBootID: service.config.WorkerBootID,
 		LeaseOwner: service.config.LeaseOwner, LeaseDuration: service.config.LeaseDuration,
 		HeartbeatFreshness: service.config.HeartbeatFreshness, Capacity: capacity,
@@ -193,13 +228,13 @@ func (service *JobService) HeartbeatWorkerBoot(ctx context.Context) error {
 
 func (service *JobService) Heartbeat(
 	ctx context.Context,
-	lease ports.JobLease,
+	lease ports.RunLease,
 ) (time.Time, error) {
 	if service == nil || ctx == nil || len(lease.LeaseToken) == 0 {
 		return time.Time{}, ErrJobServiceInvalid
 	}
 	return service.repository.Heartbeat(ctx, ports.LeaseHeartbeat{
-		JobID: lease.Job.ID, AttemptID: lease.Attempt.ID,
+		RunID: lease.Dispatch.RunID, AttemptID: lease.Attempt.ID,
 		WorkerID: service.config.WorkerID, WorkerBootID: service.config.WorkerBootID,
 		LeaseOwner: service.config.LeaseOwner, LeaseToken: lease.LeaseToken,
 		ExtendTo: service.now().Add(service.config.LeaseDuration),
@@ -230,10 +265,10 @@ func (service *JobService) ReapExpired(ctx context.Context) (ports.ReapResult, e
 // retry: cancellation is a requested outcome, never an infrastructure fault.
 func (service *JobService) AcknowledgeCancellation(
 	ctx context.Context,
-	lease ports.JobLease,
+	lease ports.RunLease,
 ) error {
 	if service == nil || ctx == nil || len(lease.LeaseToken) == 0 ||
-		lease.Job.ID == uuid.Nil || lease.Attempt.ID == uuid.Nil {
+		lease.Dispatch.RunID == uuid.Nil || lease.Attempt.ID == uuid.Nil {
 		return ErrJobServiceInvalid
 	}
 	log := logger.FromContext(ctx)
@@ -248,12 +283,12 @@ func (service *JobService) AcknowledgeCancellation(
 	return nil
 }
 
-// TransitionPhase advances both the durable attempt and submission aggregate
-// behind the active lease fence. The returned aggregate version is the only
-// version a caller may use for the next transition or finalization.
+// TransitionPhase validates the active durable lease before the worker enters
+// an execution phase. Phase remains worker-local; the durable run stores only
+// queued, judging, or a terminal result.
 func (service *JobService) TransitionPhase(
 	ctx context.Context,
-	lease ports.JobLease,
+	lease ports.RunLease,
 	expectedSubmissionVersion int64,
 	next entity.Phase,
 ) (entity.SubmissionState, error) {
@@ -279,7 +314,7 @@ func (service *JobService) TransitionPhase(
 		return entity.SubmissionState{}, err
 	}
 	log.Info(
-		"judge phase transition committed",
+		"judge phase lease validated",
 		zap.Int64("submission_version", state.AggregateVersion),
 	)
 	return state, nil
@@ -289,7 +324,7 @@ func (service *JobService) TransitionPhase(
 // service-owned full-jitter retry schedule. Callers cannot choose RetryAt.
 func (service *JobService) RecordRetry(
 	ctx context.Context,
-	lease ports.JobLease,
+	lease ports.RunLease,
 	incident ports.InfrastructureIncident,
 ) error {
 	if service == nil || ctx == nil || len(lease.LeaseToken) == 0 ||
@@ -423,7 +458,7 @@ func minServiceInt(left, right int) int {
 	return right
 }
 
-func wipeLeaseTokens(leases []ports.JobLease) {
+func wipeLeaseTokens(leases []ports.RunLease) {
 	for index := range leases {
 		for byteIndex := range leases[index].LeaseToken {
 			leases[index].LeaseToken[byteIndex] = 0

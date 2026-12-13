@@ -187,9 +187,10 @@ func (cache *taxonomyTrackingCache) SetWithTTL(_ context.Context, key string, va
 	return cache.Set(key, value)
 }
 
-func (*taxonomyTrackingCache) Close() {}
+func (*taxonomyTrackingCache) Close()                         {}
+func (*taxonomyTrackingCache) Shutdown(context.Context) error { return nil }
 func (cache *taxonomyTrackingCache) Has(key string) bool {
-	_, ok := cache.Get(key)
+	_, ok := cache.Get(context.Background(), key)
 	return ok
 }
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -20,8 +21,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldContestID holds the string denoting the contest_id field in the database.
 	FieldContestID = "contest_id"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -56,8 +57,6 @@ const (
 	FieldPublishedNormalizedSourceChecksum = "published_normalized_source_checksum"
 	// FieldPublishedRenderArtifactID holds the string denoting the published_render_artifact_id field in the database.
 	FieldPublishedRenderArtifactID = "published_render_artifact_id"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
 	// FieldScheduledFor holds the string denoting the scheduled_for field in the database.
 	FieldScheduledFor = "scheduled_for"
 	// FieldPublishedAt holds the string denoting the published_at field in the database.
@@ -82,7 +81,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-	FieldTenantID,
+	FieldVersion,
 	FieldContestID,
 	FieldStatus,
 	FieldAudience,
@@ -100,7 +99,6 @@ var Columns = []string{
 	FieldPublishedRenderSourceKind,
 	FieldPublishedNormalizedSourceChecksum,
 	FieldPublishedRenderArtifactID,
-	FieldVersion,
 	FieldScheduledFor,
 	FieldPublishedAt,
 	FieldWithdrawnAt,
@@ -116,19 +114,25 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
-	// CurrentDraftNormalizedSourceChecksumValidator is a validator for the "current_draft_normalized_source_checksum" field. It is called by the builders before save.
-	CurrentDraftNormalizedSourceChecksumValidator func([]byte) error
 	// DefaultVersion holds the default value on creation for the "version" field.
 	DefaultVersion int64
 	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
 	VersionValidator func(int64) error
+	// CurrentDraftNormalizedSourceChecksumValidator is a validator for the "current_draft_normalized_source_checksum" field. It is called by the builders before save.
+	CurrentDraftNormalizedSourceChecksumValidator func([]byte) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -340,9 +344,9 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByContestID orders the results by the contest_id field.
@@ -418,11 +422,6 @@ func ByPublishedRenderSourceKind(opts ...sql.OrderTermOption) OrderOption {
 // ByPublishedRenderArtifactID orders the results by the published_render_artifact_id field.
 func ByPublishedRenderArtifactID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPublishedRenderArtifactID, opts...).ToFunc()
-}
-
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByScheduledFor orders the results by the scheduled_for field.

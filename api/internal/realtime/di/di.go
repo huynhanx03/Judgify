@@ -16,7 +16,8 @@ import (
 )
 
 // RealtimeContainer owns API-process live delivery. It never constructs or
-// opens Forge; PostgreSQL is the durable source and REST remains truth.
+// subscribes to the judge dispatch stream; PostgreSQL remains the source of
+// truth for submission state and REST remains authoritative after reconnect.
 type RealtimeContainer struct {
 	Handler                   *realtimehttp.HandlerGroup
 	TicketStore               *realtime.TicketStore

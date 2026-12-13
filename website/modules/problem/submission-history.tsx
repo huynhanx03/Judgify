@@ -256,7 +256,7 @@ export function SubmissionHistory({
                         variant="outline"
                         className={`text-xs font-bold ${config.className}`}
                       >
-                        {config.label}
+                        {submission.status_name || config.label}
                       </Badge>
                       <Button
                         type="button"
@@ -358,7 +358,7 @@ export function SubmissionHistory({
                             variant="outline"
                             className={`text-xs font-bold whitespace-nowrap ${config.className}`}
                           >
-                            {config.label}
+                            {submission.status_name || config.label}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
@@ -434,7 +434,8 @@ export function SubmissionHistory({
       <span className="sr-only" role="status" aria-live="polite">
         {latestSubmission
           ? TEXT.PROBLEM.HISTORY_LATEST_RESULT(
-              STATUS_CONFIG[latestSubmission.status].label,
+              latestSubmission.status_name ||
+                STATUS_CONFIG[latestSubmission.status].label,
             )
           : ""}
       </span>

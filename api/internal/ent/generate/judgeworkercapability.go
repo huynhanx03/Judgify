@@ -23,8 +23,8 @@ type JudgeWorkerCapability struct {
 	WorkerInstanceID uuid.UUID `json:"worker_instance_id,omitempty"`
 	// BootID holds the value of the "boot_id" field.
 	BootID uuid.UUID `json:"boot_id,omitempty"`
-	// JudgeSpecProtocol holds the value of the "judge_spec_protocol" field.
-	JudgeSpecProtocol string `json:"judge_spec_protocol,omitempty"`
+	// RunExecutionProtocol holds the value of the "run_execution_protocol" field.
+	RunExecutionProtocol string `json:"run_execution_protocol,omitempty"`
 	// RuntimeKey holds the value of the "runtime_key" field.
 	RuntimeKey string `json:"runtime_key,omitempty"`
 	// RuntimeProfileVersion holds the value of the "runtime_profile_version" field.
@@ -59,8 +59,6 @@ type JudgeWorkerCapability struct {
 	GoldenChecksum string `json:"golden_checksum,omitempty"`
 	// ProbedAt holds the value of the "probed_at" field.
 	ProbedAt time.Time `json:"probed_at,omitempty"`
-	// Passing holds the value of the "passing" field.
-	Passing bool `json:"passing,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -105,9 +103,7 @@ func (*JudgeWorkerCapability) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case judgeworkercapability.FieldPassing:
-			values[i] = new(sql.NullBool)
-		case judgeworkercapability.FieldJudgeSpecProtocol, judgeworkercapability.FieldRuntimeKey, judgeworkercapability.FieldRuntimeProfileVersion, judgeworkercapability.FieldCompilerVersion, judgeworkercapability.FieldRuntimeBootstrapVersion, judgeworkercapability.FieldCompileCommandID, judgeworkercapability.FieldRunCommandID, judgeworkercapability.FieldImageDigest, judgeworkercapability.FieldManifestVersion, judgeworkercapability.FieldManifestChecksum, judgeworkercapability.FieldSupervisorProtocol, judgeworkercapability.FieldCheckerKey, judgeworkercapability.FieldCheckerVersion, judgeworkercapability.FieldCapabilityProfileHash, judgeworkercapability.FieldSmokeChecksum, judgeworkercapability.FieldCheckerImplementationChecksum, judgeworkercapability.FieldGoldenChecksum:
+		case judgeworkercapability.FieldRunExecutionProtocol, judgeworkercapability.FieldRuntimeKey, judgeworkercapability.FieldRuntimeProfileVersion, judgeworkercapability.FieldCompilerVersion, judgeworkercapability.FieldRuntimeBootstrapVersion, judgeworkercapability.FieldCompileCommandID, judgeworkercapability.FieldRunCommandID, judgeworkercapability.FieldImageDigest, judgeworkercapability.FieldManifestVersion, judgeworkercapability.FieldManifestChecksum, judgeworkercapability.FieldSupervisorProtocol, judgeworkercapability.FieldCheckerKey, judgeworkercapability.FieldCheckerVersion, judgeworkercapability.FieldCapabilityProfileHash, judgeworkercapability.FieldSmokeChecksum, judgeworkercapability.FieldCheckerImplementationChecksum, judgeworkercapability.FieldGoldenChecksum:
 			values[i] = new(sql.NullString)
 		case judgeworkercapability.FieldProbedAt, judgeworkercapability.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -146,11 +142,11 @@ func (_m *JudgeWorkerCapability) assignValues(columns []string, values []any) er
 			} else if value != nil {
 				_m.BootID = *value
 			}
-		case judgeworkercapability.FieldJudgeSpecProtocol:
+		case judgeworkercapability.FieldRunExecutionProtocol:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field judge_spec_protocol", values[i])
+				return fmt.Errorf("unexpected type %T for field run_execution_protocol", values[i])
 			} else if value.Valid {
-				_m.JudgeSpecProtocol = value.String
+				_m.RunExecutionProtocol = value.String
 			}
 		case judgeworkercapability.FieldRuntimeKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -254,12 +250,6 @@ func (_m *JudgeWorkerCapability) assignValues(columns []string, values []any) er
 			} else if value.Valid {
 				_m.ProbedAt = value.Time
 			}
-		case judgeworkercapability.FieldPassing:
-			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field passing", values[i])
-			} else if value.Valid {
-				_m.Passing = value.Bool
-			}
 		case judgeworkercapability.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
@@ -318,8 +308,8 @@ func (_m *JudgeWorkerCapability) String() string {
 	builder.WriteString("boot_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.BootID))
 	builder.WriteString(", ")
-	builder.WriteString("judge_spec_protocol=")
-	builder.WriteString(_m.JudgeSpecProtocol)
+	builder.WriteString("run_execution_protocol=")
+	builder.WriteString(_m.RunExecutionProtocol)
 	builder.WriteString(", ")
 	builder.WriteString("runtime_key=")
 	builder.WriteString(_m.RuntimeKey)
@@ -371,9 +361,6 @@ func (_m *JudgeWorkerCapability) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("probed_at=")
 	builder.WriteString(_m.ProbedAt.Format(time.ANSIC))
-	builder.WriteString(", ")
-	builder.WriteString("passing=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Passing))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

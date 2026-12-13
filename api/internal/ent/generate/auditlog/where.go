@@ -653,7 +653,7 @@ func HasTenant() predicate.AuditLog {
 }
 
 // HasTenantWith applies the HasEdge predicate on the "tenant" edge with a given conditions (other predicates).
-func HasTenantWith(preds ...predicate.Tenant) predicate.AuditLog {
+func HasTenantWith(preds ...predicate.Organization) predicate.AuditLog {
 	return predicate.AuditLog(func(s *sql.Selector) {
 		step := newTenantStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {

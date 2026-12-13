@@ -180,9 +180,6 @@ func (repository *ProgressionRepository) ApplyAdjustment(
 	if err != nil || affected != 1 {
 		return entity.AdjustmentResult{}, entity.ErrProgressionConflict
 	}
-	if err := synchronizeProgressionRanking(ctx, executor, command.UserID, now); err != nil {
-		return entity.AdjustmentResult{}, err
-	}
 	provenance, err := manualAdjustmentProvenance(command)
 	if err != nil {
 		return entity.AdjustmentResult{}, err
@@ -195,12 +192,12 @@ func (repository *ProgressionRepository) ApplyAdjustment(
 	_, err = executor.ExecContext(ctx, `
 		INSERT INTO progression_ledger_entries (
 			id, user_id, kind, source_type, source_aggregate_id,
-			source_aggregate_version, source_transition_id, source_event_id,
+			source_aggregate_version, source_event_id,
 			reversed_entry_id, reward_rule_revision_id, total_exp_delta,
 			balance_before, balance_after, progression_version,
 			element_deltas, difficulty_deltas, tag_deltas, source_checksum,
 			provenance, correlation_id, occurred_at, created_at
-		) VALUES ($1,$2,$3,$4,$2,$5,$6,$6,$7,NULL,$8,$9,$10,$5,
+		) VALUES ($1,$2,$3,$4,$2,$5,$6,$7,NULL,$8,$9,$10,$5,
 			'[]'::jsonb,'[]'::jsonb,'[]'::jsonb,$11,$12,$13,$14,$14)`,
 		ledgerID, command.UserID, kind, manualProgressionSourceType,
 		newVersion, command.ID, command.ReversedEntryID, command.Delta,
@@ -219,7 +216,7 @@ func (repository *ProgressionRepository) ApplyAdjustment(
 
 func readAdjustmentReplay(
 	ctx context.Context,
-	executor rankingSQLExecutor,
+	executor sqlExecutor,
 	command entity.AdjustmentCommand,
 	checksum [32]byte,
 ) (entity.AdjustmentResult, bool, error) {
@@ -267,7 +264,7 @@ func readAdjustmentReplay(
 
 func validateManualReversal(
 	ctx context.Context,
-	executor rankingSQLExecutor,
+	executor sqlExecutor,
 	command entity.AdjustmentCommand,
 ) error {
 	var originalDelta int64
@@ -318,7 +315,7 @@ func manualAdjustmentProvenance(command entity.AdjustmentCommand) ([]byte, error
 	return encoded, nil
 }
 
-func progressionDatabaseNow(ctx context.Context, executor rankingSQLExecutor) (time.Time, error) {
+func progressionDatabaseNow(ctx context.Context, executor sqlExecutor) (time.Time, error) {
 	var now time.Time
 	if err := querySingleRow(ctx, executor, `SELECT CURRENT_TIMESTAMP`).Scan(&now); err != nil {
 		return time.Time{}, fmt.Errorf("read progression database time: %w", err)
@@ -356,7 +353,7 @@ func (repository *ProgressionRepository) FindLedger(
 	rows, err := executor.QueryContext(ctx, `
 		SELECT id, user_id, kind, source_type, source_aggregate_id,
 			source_aggregate_version, source_event_id, reversed_entry_id,
-			reward_rule_revision_id, reward_profile_revision_id, source_checksum,
+			reward_rule_revision_id, source_checksum,
 			total_exp_delta, balance_before, balance_after,
 			progression_version, provenance, correlation_id, occurred_at
 		FROM progression_ledger_entries
@@ -375,14 +372,13 @@ func (repository *ProgressionRepository) FindLedger(
 			entry          entity.ProgressionLedgerEntry
 			reversal       uuid.NullUUID
 			rewardRule     uuid.NullUUID
-			rewardProfile  uuid.NullUUID
 			sourceChecksum []byte
 			provenance     []byte
 		)
 		if err := rows.Scan(
 			&entry.ID, &entry.UserID, &entry.Kind, &entry.SourceType,
 			&entry.SourceAggregateID, &entry.SourceVersion, &entry.SourceEventID,
-			&reversal, &rewardRule, &rewardProfile, &sourceChecksum,
+			&reversal, &rewardRule, &sourceChecksum,
 			&entry.Delta, &entry.BalanceBefore, &entry.BalanceAfter,
 			&entry.ProgressionVersion, &provenance, &entry.CorrelationID,
 			&entry.OccurredAt,
@@ -396,10 +392,6 @@ func (repository *ProgressionRepository) FindLedger(
 		if rewardRule.Valid {
 			value := rewardRule.UUID
 			entry.RewardRuleRevisionID = &value
-		}
-		if rewardProfile.Valid {
-			value := rewardProfile.UUID
-			entry.RewardProfileRevisionID = &value
 		}
 		if len(sourceChecksum) != 32 {
 			return ports.ProgressionLedgerPage{}, ErrSolveRewardInvariant

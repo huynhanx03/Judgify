@@ -226,26 +226,26 @@ test("admin contest list and overview totals use protected all-status reads", as
   assert.match(dashboard, /contestService\.findForAdmin\(countQuery, signal\)/);
 });
 
-test("material service uses publication-aware slug and admin revision endpoints", async () => {
+test("material service uses ID-based public reads and admin version endpoints", async () => {
   const [service, endpoints] = await Promise.all([
     source("services/material.service.ts"),
     source("constants/api/material.ts"),
   ]);
 
-  assert.match(service, /MATERIAL_API\.SEARCH/);
-  assert.match(service, /MATERIAL_API\.GET_BY_SLUG/);
-  assert.match(service, /MATERIAL_API\.ADMIN_SEARCH/);
+  assert.match(service, /MATERIAL_API\.FIND/);
+  assert.match(service, /MATERIAL_API\.GET\(entityIDSchema\.parse\(id\)\)/);
+  assert.match(service, /MATERIAL_API\.FIND_ADMIN/);
+  assert.match(service, /MATERIAL_API\.GET_ADMIN/);
+  assert.match(service, /MATERIAL_API\.VERSIONS/);
   assert.match(service, /MATERIAL_API\.RECORD_VIEW/);
-  assert.doesNotMatch(endpoints, /"\/materials\/find"/);
-  assert.doesNotMatch(service, /materialService\.getById/);
+  assert.match(endpoints, /FIND:\s*"\/materials\/find"/);
+  assert.match(endpoints, /GET:\s*\(id: EntityID\)/);
+  assert.doesNotMatch(`${service}\n${endpoints}`, /SLUG|slug|GET_BY_SLUG/);
 });
 
-test("admin material pages use protected read services", async () => {
-  const [materialsPage, categoriesPage] = await Promise.all([
-    source("modules/admin/materials/materials-page.tsx"),
-    source("modules/admin/materials/categories-page.tsx"),
-  ]);
+test("admin material page uses the protected read service and shared tags", async () => {
+  const materialsPage = await source("modules/admin/materials/materials-page.tsx");
 
   assert.match(materialsPage, /materialService\.findForAdmin/);
-  assert.match(categoriesPage, /materialService\.findCategories/);
+  assert.doesNotMatch(materialsPage, /category/);
 });

@@ -82,7 +82,7 @@ func TestProductionMigrationCommandIsOperatorOnly(t *testing.T) {
 			if importedPath == modulePath+"/internal/ent/migrate" {
 				importsRunner = true
 			}
-			if isForbiddenMigrationCommandImport(importedPath) {
+			if isForbiddenMigrationCommandImport(importedPath) && !isMigrationSchemaDependency(importedPath) {
 				violations = append(violations, formatViolation("migration-command", pkg.PkgPath, importedPath))
 			}
 			visit(importedPackage)
@@ -96,6 +96,22 @@ func TestProductionMigrationCommandIsOperatorOnly(t *testing.T) {
 	}
 	if len(violations) > 0 {
 		t.Fatalf("production migrate command imports product/long-running graph: %v", violations)
+	}
+}
+
+// Desired-schema generation needs the Ent declarations and their shared domain
+// validation contracts. The migrate binary still must not pull in handlers,
+// repositories, application workflows, or long-running infrastructure.
+func isMigrationSchemaDependency(importedPath string) bool {
+	switch importedPath {
+	case modulePath + "/internal/ent/schema",
+		modulePath + "/internal/contest/domain",
+		modulePath + "/internal/submission/domain",
+		modulePath + "/internal/problem/contract",
+		modulePath + "/internal/material/contract":
+		return true
+	default:
+		return false
 	}
 }
 
@@ -128,7 +144,6 @@ func isForbiddenMigrationRuntimeImport(importedPath string) bool {
 		modulePath + "/internal/ent/generate",
 		"github.com/docker/docker",
 		"github.com/gin-gonic/gin",
-		"github.com/huynhanx03/go-common/pkg/mq/forge",
 	} {
 		if importedPath == prefix || strings.HasPrefix(importedPath, prefix+"/") {
 			return true
@@ -149,7 +164,6 @@ func isForbiddenMigrationCommandImport(importedPath string) bool {
 		modulePath + "/internal/infrastructure/worker",
 		"github.com/docker/docker",
 		"github.com/gin-gonic/gin",
-		"github.com/huynhanx03/go-common/pkg/mq/forge",
 	} {
 		if importedPath == prefix || strings.HasPrefix(importedPath, prefix+"/") {
 			return true

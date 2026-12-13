@@ -15,10 +15,8 @@ const (
 	Label = "onboarding_trait_offer"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
-	// FieldPreSessionID holds the string denoting the pre_session_id field in the database.
-	FieldPreSessionID = "pre_session_id"
+	// FieldUserID holds the string denoting the user_id field in the database.
+	FieldUserID = "user_id"
 	// FieldIdempotencyKey holds the string denoting the idempotency_key field in the database.
 	FieldIdempotencyKey = "idempotency_key"
 	// FieldOfferSequence holds the string denoting the offer_sequence field in the database.
@@ -31,6 +29,8 @@ const (
 	FieldRootBoneTraitID = "root_bone_trait_id"
 	// FieldRootBoneTraitRevision holds the string denoting the root_bone_trait_revision field in the database.
 	FieldRootBoneTraitRevision = "root_bone_trait_revision"
+	// FieldTalentSnapshot holds the string denoting the talent_snapshot field in the database.
+	FieldTalentSnapshot = "talent_snapshot"
 	// FieldOfferChecksum holds the string denoting the offer_checksum field in the database.
 	FieldOfferChecksum = "offer_checksum"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -39,20 +39,12 @@ const (
 	FieldIssuedAt = "issued_at"
 	// FieldExpiresAt holds the string denoting the expires_at field in the database.
 	FieldExpiresAt = "expires_at"
-	// FieldConsumedByUserID holds the string denoting the consumed_by_user_id field in the database.
-	FieldConsumedByUserID = "consumed_by_user_id"
 	// FieldConsumedAt holds the string denoting the consumed_at field in the database.
 	FieldConsumedAt = "consumed_at"
 	// EdgeCatalogRevision holds the string denoting the catalog_revision edge name in mutations.
 	EdgeCatalogRevision = "catalog_revision"
-	// EdgeConsumedByUser holds the string denoting the consumed_by_user edge name in mutations.
-	EdgeConsumedByUser = "consumed_by_user"
-	// EdgeTalents holds the string denoting the talents edge name in mutations.
-	EdgeTalents = "talents"
-	// EdgeRewardProfileRevision holds the string denoting the reward_profile_revision edge name in mutations.
-	EdgeRewardProfileRevision = "reward_profile_revision"
-	// EdgeIssuanceReceipts holds the string denoting the issuance_receipts edge name in mutations.
-	EdgeIssuanceReceipts = "issuance_receipts"
+	// EdgeUser holds the string denoting the user edge name in mutations.
+	EdgeUser = "user"
 	// Table holds the table name of the onboardingtraitoffer in the database.
 	Table = "onboarding_trait_offers"
 	// CatalogRevisionTable is the table that holds the catalog_revision relation/edge.
@@ -62,52 +54,30 @@ const (
 	CatalogRevisionInverseTable = "cultivation_catalog_revisions"
 	// CatalogRevisionColumn is the table column denoting the catalog_revision relation/edge.
 	CatalogRevisionColumn = "catalog_revision_id"
-	// ConsumedByUserTable is the table that holds the consumed_by_user relation/edge.
-	ConsumedByUserTable = "onboarding_trait_offers"
-	// ConsumedByUserInverseTable is the table name for the User entity.
+	// UserTable is the table that holds the user relation/edge.
+	UserTable = "onboarding_trait_offers"
+	// UserInverseTable is the table name for the User entity.
 	// It exists in this package in order to avoid circular dependency with the "user" package.
-	ConsumedByUserInverseTable = "users"
-	// ConsumedByUserColumn is the table column denoting the consumed_by_user relation/edge.
-	ConsumedByUserColumn = "consumed_by_user_id"
-	// TalentsTable is the table that holds the talents relation/edge.
-	TalentsTable = "onboarding_trait_offer_talents"
-	// TalentsInverseTable is the table name for the OnboardingTraitOfferTalent entity.
-	// It exists in this package in order to avoid circular dependency with the "onboardingtraitoffertalent" package.
-	TalentsInverseTable = "onboarding_trait_offer_talents"
-	// TalentsColumn is the table column denoting the talents relation/edge.
-	TalentsColumn = "offer_id"
-	// RewardProfileRevisionTable is the table that holds the reward_profile_revision relation/edge.
-	RewardProfileRevisionTable = "user_reward_profile_revisions"
-	// RewardProfileRevisionInverseTable is the table name for the UserRewardProfileRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "userrewardprofilerevision" package.
-	RewardProfileRevisionInverseTable = "user_reward_profile_revisions"
-	// RewardProfileRevisionColumn is the table column denoting the reward_profile_revision relation/edge.
-	RewardProfileRevisionColumn = "source_offer_id"
-	// IssuanceReceiptsTable is the table that holds the issuance_receipts relation/edge.
-	IssuanceReceiptsTable = "auth_session_issuance_receipts"
-	// IssuanceReceiptsInverseTable is the table name for the AuthSessionIssuanceReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authsessionissuancereceipt" package.
-	IssuanceReceiptsInverseTable = "auth_session_issuance_receipts"
-	// IssuanceReceiptsColumn is the table column denoting the issuance_receipts relation/edge.
-	IssuanceReceiptsColumn = "trait_offer_id"
+	UserInverseTable = "users"
+	// UserColumn is the table column denoting the user relation/edge.
+	UserColumn = "user_id"
 )
 
 // Columns holds all SQL columns for onboardingtraitoffer fields.
 var Columns = []string{
 	FieldID,
-	FieldTenantID,
-	FieldPreSessionID,
+	FieldUserID,
 	FieldIdempotencyKey,
 	FieldOfferSequence,
 	FieldCatalogRevisionID,
 	FieldAlgorithmVersion,
 	FieldRootBoneTraitID,
 	FieldRootBoneTraitRevision,
+	FieldTalentSnapshot,
 	FieldOfferChecksum,
 	FieldStatus,
 	FieldIssuedAt,
 	FieldExpiresAt,
-	FieldConsumedByUserID,
 	FieldConsumedAt,
 }
 
@@ -170,14 +140,9 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
-}
-
-// ByPreSessionID orders the results by the pre_session_id field.
-func ByPreSessionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPreSessionID, opts...).ToFunc()
+// ByUserID orders the results by the user_id field.
+func ByUserID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUserID, opts...).ToFunc()
 }
 
 // ByIdempotencyKey orders the results by the idempotency_key field.
@@ -225,11 +190,6 @@ func ByExpiresAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExpiresAt, opts...).ToFunc()
 }
 
-// ByConsumedByUserID orders the results by the consumed_by_user_id field.
-func ByConsumedByUserID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldConsumedByUserID, opts...).ToFunc()
-}
-
 // ByConsumedAt orders the results by the consumed_at field.
 func ByConsumedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldConsumedAt, opts...).ToFunc()
@@ -242,45 +202,10 @@ func ByCatalogRevisionField(field string, opts ...sql.OrderTermOption) OrderOpti
 	}
 }
 
-// ByConsumedByUserField orders the results by consumed_by_user field.
-func ByConsumedByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
+// ByUserField orders the results by user field.
+func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newConsumedByUserStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByTalentsCount orders the results by talents count.
-func ByTalentsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newTalentsStep(), opts...)
-	}
-}
-
-// ByTalents orders the results by talents terms.
-func ByTalents(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newTalentsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByRewardProfileRevisionField orders the results by reward_profile_revision field.
-func ByRewardProfileRevisionField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newRewardProfileRevisionStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByIssuanceReceiptsCount orders the results by issuance_receipts count.
-func ByIssuanceReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newIssuanceReceiptsStep(), opts...)
-	}
-}
-
-// ByIssuanceReceipts orders the results by issuance_receipts terms.
-func ByIssuanceReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newIssuanceReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newUserStep(), sql.OrderByField(field, opts...))
 	}
 }
 func newCatalogRevisionStep() *sqlgraph.Step {
@@ -290,31 +215,10 @@ func newCatalogRevisionStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, CatalogRevisionTable, CatalogRevisionColumn),
 	)
 }
-func newConsumedByUserStep() *sqlgraph.Step {
+func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ConsumedByUserInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, ConsumedByUserTable, ConsumedByUserColumn),
-	)
-}
-func newTalentsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(TalentsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, TalentsTable, TalentsColumn),
-	)
-}
-func newRewardProfileRevisionStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(RewardProfileRevisionInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, false, RewardProfileRevisionTable, RewardProfileRevisionColumn),
-	)
-}
-func newIssuanceReceiptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(IssuanceReceiptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, IssuanceReceiptsTable, IssuanceReceiptsColumn),
+		sqlgraph.To(UserInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
 	)
 }

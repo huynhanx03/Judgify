@@ -18,6 +18,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contentrendersource"
 	_ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 // EntRepository stores immutable render identities and artifacts. It never
@@ -53,12 +54,17 @@ func (repository *EntRepository) RegisterSource(ctx context.Context, source Sour
 	if err != nil {
 		return Source{}, err
 	}
+	tenantID, err := tenantctx.RequireTenant(ctx)
+	if err != nil {
+		return Source{}, err
+	}
 	createdBy := cloneUUID(source.CreatedBy)
 	checksum := append([]byte(nil), source.Checksum[:]...)
 
 	record, err := client.ContentRenderSource.Create().
 		SetID(source.ID).
-		SetOwnerRevisionID(source.OwnerRevisionID).
+		SetTenantID(tenantID).
+		SetOwnerContentID(source.OwnerContentID).
 		SetSourceKind(contentrendersource.SourceKind(source.Kind)).
 		SetSourceChecksum(checksum).
 		SetNillableCreatedBy(createdBy).
@@ -103,6 +109,10 @@ func (repository *EntRepository) StoreArtifact(
 	if err := artifact.ValidateFor(source); err != nil {
 		return Artifact{}, err
 	}
+	tenantID, err := tenantctx.RequireTenant(ctx)
+	if err != nil {
+		return Artifact{}, err
+	}
 
 	persistedSource, err := repository.getSource(ctx, client, source.ID)
 	if err != nil {
@@ -123,6 +133,7 @@ func (repository *EntRepository) StoreArtifact(
 
 	builder := client.ContentRenderArtifact.Create().
 		SetID(commonent.NewUUID()).
+		SetTenantID(tenantID).
 		SetRenderSourceID(source.ID).
 		SetRenderSourceKind(contentrenderartifact.RenderSourceKind(source.Kind)).
 		SetSourceChecksum(append([]byte(nil), source.Checksum[:]...)).
@@ -235,7 +246,7 @@ func (repository *EntRepository) createdAt(value time.Time) (time.Time, error) {
 }
 
 func sourceFromRecord(record *generate.ContentRenderSource) (Source, error) {
-	if record == nil || record.ID == uuid.Nil || record.OwnerRevisionID == uuid.Nil || record.CreatedAt.IsZero() {
+	if record == nil || record.ID == uuid.Nil || record.OwnerContentID == uuid.Nil || record.CreatedAt.IsZero() {
 		return Source{}, ErrCorruptPersistence
 	}
 	checksum, err := digestFromBytes(record.SourceChecksum)
@@ -244,7 +255,7 @@ func sourceFromRecord(record *generate.ContentRenderSource) (Source, error) {
 	}
 	source := Source{
 		ID:              record.ID,
-		OwnerRevisionID: record.OwnerRevisionID,
+		OwnerContentID: record.OwnerContentID,
 		Kind:            SourceKind(record.SourceKind),
 		Checksum:        checksum,
 		CreatedBy:       cloneUUID(record.CreatedBy),
@@ -338,7 +349,7 @@ func digestFromBytes(value []byte) ([32]byte, error) {
 
 func sameSourceIdentity(first, second Source) bool {
 	return first.ID == second.ID &&
-		first.OwnerRevisionID == second.OwnerRevisionID &&
+		first.OwnerContentID == second.OwnerContentID &&
 		first.Kind == second.Kind &&
 		first.Checksum == second.Checksum
 }

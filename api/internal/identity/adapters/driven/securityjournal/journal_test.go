@@ -66,6 +66,8 @@ func TestJournalMapsClosedSecurityMutationsToRedactedAuditAndOutbox(t *testing.T
 		{entity.SecurityMutationRecoveryContactRemoved, "identity.recovery_contact.removed.v1", "revoked", "recovery_contact", true},
 		{entity.SecurityMutationPasswordResetConsumed, "identity.password_reset.consumed.v1", "completed", "user_security", false},
 		{entity.SecurityMutationPasswordChanged, "identity.password.changed.v1", "completed", "user_security", true},
+		{entity.SecurityMutationTOTPEnabled, "identity.totp.enabled.v1", "enabled", "user_security", true},
+		{entity.SecurityMutationTOTPDisabled, "identity.totp.disabled.v1", "disabled", "user_security", true},
 		{entity.SecurityMutationSessionRevoked, "identity.session.revoked.v1", "revoked", "authentication_session", true},
 		{entity.SecurityMutationSessionsRevokedAll, "identity.sessions.revoked_all.v1", "revoked", "user_security", true},
 	}
@@ -217,6 +219,9 @@ func validSecurityMutation(kind entity.SecurityMutationKind) entity.SecurityMuta
 		mutation.ContactID = nil
 		mutation.Version = 0
 		mutation.SecurityVersion = 5
+	case entity.SecurityMutationTOTPEnabled, entity.SecurityMutationTOTPDisabled:
+		mutation.SessionID = &sessionID
+		mutation.ContactID = nil
 	case entity.SecurityMutationSessionRevoked:
 		mutation.SessionID = &sessionID
 		mutation.TargetSessionID = &targetSessionID

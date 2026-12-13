@@ -266,12 +266,12 @@ func (_q *NotificationInboxStateQuery) Clone() *NotificationInboxStateQuery {
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		Version int64 `json:"version,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.NotificationInboxState.Query().
-//		GroupBy(notificationinboxstate.FieldTenantID).
+//		GroupBy(notificationinboxstate.FieldVersion).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *NotificationInboxStateQuery) GroupBy(field string, fields ...string) *NotificationInboxStateGroupBy {
@@ -289,11 +289,11 @@ func (_q *NotificationInboxStateQuery) GroupBy(field string, fields ...string) *
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		Version int64 `json:"version,omitempty"`
 //	}
 //
 //	client.NotificationInboxState.Query().
-//		Select(notificationinboxstate.FieldTenantID).
+//		Select(notificationinboxstate.FieldVersion).
 //		Scan(ctx, &v)
 func (_q *NotificationInboxStateQuery) Select(fields ...string) *NotificationInboxStateSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

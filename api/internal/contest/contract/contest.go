@@ -28,7 +28,6 @@ type ContestDraftRequest struct {
 	RegistrationOpensAt  *time.Time
 	RegistrationClosesAt *time.Time
 	MaxParticipants      *int
-	FreezeStandingsAt    *time.Time
 	Rated                *bool
 	Problems             []ContestDraftProblemRequest
 }
@@ -94,7 +93,6 @@ type ContestResponse struct {
 	ScoringPolicy              string
 	ScoringPolicyVersion       int64
 	StandingsProjectionVersion int64
-	FreezeStandingsAt          *time.Time
 	Rated                      bool
 	RatingAlgorithmVersion     string
 	DraftProblems              []ContestDraftProblemResponse
@@ -121,7 +119,6 @@ type ContestRegistrationResponse struct {
 // ContestDraftProblemResponse is returned only from authorized draft reads.
 type ContestDraftProblemResponse struct {
 	ProblemID          uuid.UUID
-	ProblemSlug        string
 	ProblemTitle       string
 	DisplayOrder       int
 	Alias              string
@@ -134,7 +131,6 @@ type ContestDraftProblemResponse struct {
 type ContestProblemResponse struct {
 	ContestProblemID   uuid.UUID
 	ProblemID          uuid.UUID
-	ProblemSlug        string
 	ProblemTitle       string
 	DisplayOrder       int
 	Alias              string
@@ -148,8 +144,7 @@ type ContestProblemDetailResponse struct {
 	ContestID          uuid.UUID
 	ContestProblemID   uuid.UUID
 	ProblemID          uuid.UUID
-	ProblemSlug        string
-	RevisionNumber     int64
+	VersionNumber      int64
 	Title              string
 	StatementMarkdown  string
 	Difficulty         ContestProblemDifficultyResult
@@ -160,8 +155,8 @@ type ContestProblemDetailResponse struct {
 	OutputLimitBytes   int
 	ProcessLimit       int
 	AllowedRuntimeKeys []string
-	SubmissionCount    int
-	AcceptedCount      int
+	SubmissionCount    int64
+	AcceptedCount      int64
 	AcceptanceRate     float64
 	DisplayOrder       int
 	Alias              string
@@ -172,16 +167,16 @@ type ContestProblemDetailResponse struct {
 
 type ContestProblemDifficultyResult struct {
 	ID          uuid.UUID
-	Revision    int64
+	Version     int64
 	Name        string
 	Level       int
 	Description string
 }
 
 type ContestProblemTagResponse struct {
-	ID       uuid.UUID
-	Revision int64
-	Name     string
+	ID      uuid.UUID
+	Version int64
+	Name    string
 }
 
 type ContestProblemSampleResponse struct {

@@ -151,8 +151,8 @@ function AdminSubmissionOperationPanel({
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<"conflict" | "error" | null>(null);
   const isTerminal =
-    submission.latest_generation_phase === "terminal" ||
-    submission.latest_generation_phase === "cancelled";
+    submission.latest_run_phase === "terminal" ||
+    submission.latest_run_phase === "cancelled";
   const normalizedReason = reason.trim();
   const reasonIsValid =
     normalizedReason.length >=
@@ -174,7 +174,7 @@ function AdminSubmissionOperationPanel({
         notify.success(ADMIN_TEXT.SUBMISSIONS.REJUDGE_SUCCESS);
       } else {
         await submissionService.cancelAdmin(submission.id, {
-          generation: submission.latest_generation,
+          run_number: submission.latest_run_number,
           expected_version: submission.aggregate_version,
           reason: normalizedReason,
         });

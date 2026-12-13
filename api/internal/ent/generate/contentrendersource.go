@@ -20,8 +20,8 @@ type ContentRenderSource struct {
 	ID uuid.UUID `json:"id,omitempty"`
 	// TenantID holds the value of the "tenant_id" field.
 	TenantID uuid.UUID `json:"tenant_id,omitempty"`
-	// OwnerRevisionID holds the value of the "owner_revision_id" field.
-	OwnerRevisionID uuid.UUID `json:"owner_revision_id,omitempty"`
+	// OwnerContentID holds the value of the "owner_content_id" field.
+	OwnerContentID uuid.UUID `json:"owner_content_id,omitempty"`
 	// SourceKind holds the value of the "source_kind" field.
 	SourceKind contentrendersource.SourceKind `json:"source_kind,omitempty"`
 	// SourceChecksum holds the value of the "source_checksum" field.
@@ -67,7 +67,7 @@ func (*ContentRenderSource) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case contentrendersource.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
-		case contentrendersource.FieldID, contentrendersource.FieldTenantID, contentrendersource.FieldOwnerRevisionID:
+		case contentrendersource.FieldID, contentrendersource.FieldTenantID, contentrendersource.FieldOwnerContentID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -96,11 +96,11 @@ func (_m *ContentRenderSource) assignValues(columns []string, values []any) erro
 			} else if value != nil {
 				_m.TenantID = *value
 			}
-		case contentrendersource.FieldOwnerRevisionID:
+		case contentrendersource.FieldOwnerContentID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field owner_revision_id", values[i])
+				return fmt.Errorf("unexpected type %T for field owner_content_id", values[i])
 			} else if value != nil {
-				_m.OwnerRevisionID = *value
+				_m.OwnerContentID = *value
 			}
 		case contentrendersource.FieldSourceKind:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -171,8 +171,8 @@ func (_m *ContentRenderSource) String() string {
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
 	builder.WriteString(", ")
-	builder.WriteString("owner_revision_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.OwnerRevisionID))
+	builder.WriteString("owner_content_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.OwnerContentID))
 	builder.WriteString(", ")
 	builder.WriteString("source_kind=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SourceKind))

@@ -66,14 +66,18 @@ export function useOnboardingProfileForm({
       JSON.stringify(
         [...suggestions]
           .sort((left, right) =>
-            left.key < right.key ? -1 : left.key > right.key ? 1 : 0,
+            left.definition_id < right.definition_id
+              ? -1
+              : left.definition_id > right.definition_id
+                ? 1
+                : 0,
           )
-          .map((suggestion) => [suggestion.key, suggestion.value]),
+          .map((suggestion) => [suggestion.definition_id, suggestion.value]),
       ),
     [suggestions],
   );
   const hydrationIdentity = schema
-    ? `${schema.revision}:${schema.checksum}:${suggestionFingerprint}`
+    ? `${schema.checksum}:${suggestionFingerprint}`
     : "";
 
   useEffect(() => {

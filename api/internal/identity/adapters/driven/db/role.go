@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 
@@ -29,6 +30,7 @@ func NewRoleRepository(client *dbEnt.EntClient) ports.RoleRepository {
 func (r *RoleRepository) FindAll(ctx context.Context) ([]*entity.Role, error) {
 	records, err := r.client.DB(ctx).Role.Query().
 		Where(
+			role.TypeEQ(int8(entity.RoleTypeSystem)),
 			role.StatusEQ(role.StatusActive),
 			role.DeletedAtIsNil(),
 		).
@@ -49,6 +51,7 @@ func (r *RoleRepository) Find(ctx context.Context, opts *d.QueryOptions) (*d.Pag
 	client := r.client.DB(ctx)
 
 	query := client.Role.Query()
+	query.Where(role.TypeEQ(int8(entity.RoleTypeSystem)))
 	query.Where(func(s *sql.Selector) {
 		commonEnt.ApplyQueryFilters(opts, s, roleQueryColumns...)
 	})
@@ -92,7 +95,7 @@ func (r *RoleRepository) Find(ctx context.Context, opts *d.QueryOptions) (*d.Pag
 }
 
 func (r *RoleRepository) Get(ctx context.Context, id uuid.UUID) (*entity.Role, error) {
-	record, err := r.client.DB(ctx).Role.Get(ctx, id)
+	record, err := r.client.DB(ctx).Role.Query().Where(role.ID(id), role.TypeEQ(int8(entity.RoleTypeSystem))).Only(ctx)
 	if err != nil {
 		return nil, commonEnt.MapEntError(err, roleRepoName)
 	}
@@ -103,6 +106,7 @@ func (r *RoleRepository) GetByKey(ctx context.Context, key string) (*entity.Role
 	record, err := r.client.DB(ctx).Role.Query().
 		Where(
 			role.Key(key),
+			role.TypeEQ(int8(entity.RoleTypeSystem)),
 			role.StatusEQ(role.StatusActive),
 			role.DeletedAtIsNil(),
 		).
@@ -133,15 +137,12 @@ func (r *RoleRepository) UpdateCAS(ctx context.Context, e *entity.Role, expected
 	update := r.client.DB(ctx).Role.Update().
 		Where(
 			role.IDEQ(e.ID),
+			role.TypeEQ(int8(entity.RoleTypeSystem)),
 			role.KeyEQ(e.Key),
-			role.IsSystemEQ(false),
 			role.StatusEQ(role.StatusActive),
-			role.VersionEQ(expectedVersion),
 			role.DeletedAtIsNil(),
 		).
-		SetName(e.Name).
-		SetIsSystem(e.IsSystem).
-		SetVersion(e.Version)
+		SetName(e.Name)
 	if e.Status.Valid() {
 		update.SetStatus(role.Status(e.Status))
 	}
@@ -150,8 +151,11 @@ func (r *RoleRepository) UpdateCAS(ctx context.Context, e *entity.Role, expected
 	} else {
 		update.SetDescription(e.Description)
 	}
-	affected, err := update.Save(ctx)
+	affected, err := update.Save(commonEnt.WithExpectedVersion(ctx, expectedVersion))
 	if err != nil {
+		if errors.Is(err, commonEnt.ErrVersionConflict) {
+			return ports.ErrRoleVersionConflict
+		}
 		return commonEnt.MapEntError(err, roleRepoName)
 	}
 	if affected != 1 {
@@ -186,7 +190,7 @@ func (r *RoleRepository) LoadCommandReceipt(ctx context.Context, commandID uuid.
 }
 
 func (r *RoleRepository) Exists(ctx context.Context, id uuid.UUID) (bool, error) {
-	exists, err := r.client.DB(ctx).Role.Query().Where(role.ID(id)).Exist(ctx)
+	exists, err := r.client.DB(ctx).Role.Query().Where(role.ID(id), role.TypeEQ(int8(entity.RoleTypeSystem))).Exist(ctx)
 
 	if err != nil {
 		return false, commonEnt.MapEntError(err, roleRepoName)

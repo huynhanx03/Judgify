@@ -12,6 +12,7 @@ import (
 	commonmetrics "github.com/huynhanx03/go-common/pkg/common/observability"
 
 	contestcontract "github.com/huynhanx03/judgify/internal/contest/contract"
+	"github.com/huynhanx03/judgify/internal/status"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
@@ -23,6 +24,27 @@ var campaignMetricStates = []string{"scheduled", "running", "paused", "completed
 var operationMetricStates = []string{"scheduled", "running", "paused", "completed", "cancelled", "failed"}
 var contestProjectionClasses = []string{"standing", "content", "notification", "lifecycle"}
 
+const judgeDispatchStateQuery = `
+SELECT run.created_at,
+       CASE
+         WHEN current_run.id IS NULL
+           OR current_run.id <> run.id
+           OR run.status_id = $1 THEN 'cancelled'
+         WHEN run.status_id = $2 THEN 'dead'
+         WHEN run.status_id BETWEEN $3 AND $4 THEN 'completed'
+         WHEN run.status_id = $5 THEN 'leased'
+         WHEN run.retry_at > clock_timestamp() THEN 'retry_wait'
+         ELSE 'ready'
+       END AS state
+FROM submission_runs AS run
+LEFT JOIN LATERAL (
+    SELECT current.id
+    FROM submission_runs AS current
+    WHERE current.submission_id = run.submission_id
+    ORDER BY current.run_number DESC
+    LIMIT 1
+) AS current_run ON TRUE`
+
 // RegisterDurableAPICollectors installs finite PostgreSQL snapshots for the
 // durable queues and projections owned by the API role.
 func (metrics *Metrics) RegisterDurableAPICollectors(
@@ -30,7 +52,7 @@ func (metrics *Metrics) RegisterDurableAPICollectors(
 	operationKinds []string,
 ) error {
 	registrations := []func() error{
-		func() error { return metrics.RegisterJudgeQueueCollector(pool) },
+		func() error { return metrics.RegisterJudgeDispatchCollector(pool) },
 		func() error { return metrics.registerOutboxCollector(pool) },
 		func() error { return metrics.registerSecurityEmailCollector(pool) },
 		func() error { return metrics.registerCampaignCollector(pool) },
@@ -45,20 +67,24 @@ func (metrics *Metrics) RegisterDurableAPICollectors(
 	return nil
 }
 
-// RegisterJudgeQueueCollector is shared by API and worker metric registries;
+// RegisterJudgeDispatchCollector is shared by API and worker metric registries;
 // both observe the same durable source of truth through their existing pool.
-func (metrics *Metrics) RegisterJudgeQueueCollector(pool *sql.DB) error {
+func (metrics *Metrics) RegisterJudgeDispatchCollector(pool *sql.DB) error {
 	if pool == nil {
 		return ErrInvalidMetrics
 	}
-	return metrics.RegisterCollector("judge-queue", CollectorFunc(func(ctx context.Context) error {
+	return metrics.RegisterCollector("judge-dispatch", CollectorFunc(func(ctx context.Context) error {
 		counts := make(map[string]float64, len(judgeMetricStates))
 		var oldest float64
 		err := withMetricsScope(ctx, pool, func(tx *sql.Tx) error {
-			rows, err := tx.QueryContext(ctx, `
-			SELECT state, COUNT(*)
-			FROM judge_jobs
-			GROUP BY state`)
+			rows, err := tx.QueryContext(ctx,
+				"SELECT state, COUNT(*) FROM ("+judgeDispatchStateQuery+") AS dispatch GROUP BY state",
+				status.SubmissionCancelled,
+				status.SubmissionSystemError,
+				status.SubmissionAccepted,
+				status.SubmissionSystemError,
+				status.SubmissionJudging,
+			)
 			if err != nil {
 				return err
 			}
@@ -74,7 +100,7 @@ func (metrics *Metrics) RegisterJudgeQueueCollector(pool *sql.DB) error {
 					counts["ready"] += float64(count)
 				case "leased":
 					counts["leased"] += float64(count)
-				case "done":
+				case "completed":
 					counts["completed"] += float64(count)
 				case "cancelled", "dead":
 					counts[state] += float64(count)
@@ -87,11 +113,14 @@ func (metrics *Metrics) RegisterJudgeQueueCollector(pool *sql.DB) error {
 			if err := rows.Close(); err != nil {
 				return err
 			}
-			var oldest float64
-			if err := tx.QueryRowContext(ctx, `
-			SELECT COALESCE(MAX(GREATEST(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - available_at)), 0)), 0)::double precision
-			FROM judge_jobs
-			WHERE state IN ('ready', 'retry_wait') AND available_at <= CURRENT_TIMESTAMP`).Scan(&oldest); err != nil {
+			if err := tx.QueryRowContext(ctx,
+				"SELECT COALESCE(MAX(GREATEST(EXTRACT(EPOCH FROM (clock_timestamp() - created_at)), 0)), 0)::double precision FROM ("+judgeDispatchStateQuery+") AS dispatch WHERE state IN ('ready', 'retry_wait')",
+				status.SubmissionCancelled,
+				status.SubmissionSystemError,
+				status.SubmissionAccepted,
+				status.SubmissionSystemError,
+				status.SubmissionJudging,
+			).Scan(&oldest); err != nil {
 				return err
 			}
 			return nil
@@ -101,9 +130,9 @@ func (metrics *Metrics) RegisterJudgeQueueCollector(pool *sql.DB) error {
 		}
 		var failures []error
 		for _, state := range judgeMetricStates {
-			failures = appendMetricError(failures, metrics.Set(ctx, MetricJudgeJobs, counts[state], commonmetrics.Labels{"state": state}))
+			failures = appendMetricError(failures, metrics.Set(ctx, MetricJudgeDispatches, counts[state], commonmetrics.Labels{"state": state}))
 		}
-		failures = appendMetricError(failures, metrics.Set(ctx, MetricJudgeOldestReady, oldest, nil))
+		failures = appendMetricError(failures, metrics.Set(ctx, MetricJudgeOldestPending, oldest, nil))
 		return errors.Join(failures...)
 	}))
 }
@@ -196,14 +225,17 @@ func (metrics *Metrics) RegisterSolveRewardDeliveryCollectors(
 				if err := withMetricsScope(ctx, pool, func(tx *sql.Tx) error {
 					return tx.QueryRowContext(ctx, `
 					SELECT COALESCE(MAX(GREATEST(EXTRACT(EPOCH FROM (
-						CURRENT_TIMESTAMP - transition.occurred_at
+						CURRENT_TIMESTAMP - event.occurred_at
 					)), 0)), 0)::double precision
-					FROM user_problem_solve_transitions AS transition
-					WHERE NOT EXISTS (
+					FROM outbox_events AS event
+					WHERE event.event_type = 'problem.solve_status_changed.v1'
+					  AND event.aggregate_type = 'user_problem_solve'
+					  AND event.payload IS NOT NULL
+					  AND NOT EXISTS (
 						SELECT 1
-						FROM solve_reward_processed_transitions AS processed
-						WHERE processed.solve_id = transition.solve_id
-						  AND processed.aggregate_version = transition.to_version
+						FROM solve_reward_cursors AS cursor
+						WHERE cursor.solve_id = event.aggregate_id
+						  AND cursor.last_applied_version >= event.aggregate_version
 					)`,
 					).Scan(&lag)
 				}); err != nil {
@@ -263,22 +295,30 @@ func (metrics *Metrics) registerSecurityEmailCollector(pool *sql.DB) error {
 		var oldest float64
 		err := withMetricsScope(ctx, pool, func(tx *sql.Tx) error {
 			var err error
-			stored, err = groupedCounts(ctx, tx, `SELECT status, COUNT(*) FROM security_email_deliveries GROUP BY status`)
+			stored, err = groupedCounts(ctx, tx, `
+				SELECT state, COUNT(*) FROM outbox_events
+				WHERE event_type IN (
+					'identity.security_email.password_reset.v1',
+					'identity.security_email.recovery_contact_verification.v1'
+				) GROUP BY state`)
 			if err != nil {
 				return err
 			}
 			return tx.QueryRowContext(ctx, `
 			SELECT COALESCE(MAX(GREATEST(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - created_at)), 0)), 0)::double precision
-			FROM security_email_deliveries
-			WHERE status = 'ready' AND next_attempt_at <= CURRENT_TIMESTAMP`).Scan(&oldest)
+			FROM outbox_events
+			WHERE event_type IN (
+				'identity.security_email.password_reset.v1',
+				'identity.security_email.recovery_contact_verification.v1'
+			) AND state = 'pending' AND next_attempt_at <= CURRENT_TIMESTAMP`).Scan(&oldest)
 		})
 		if err != nil {
 			return err
 		}
 		counts := map[string]float64{
-			"pending":   stored["ready"],
+			"pending":   stored["pending"],
 			"leased":    stored["leased"],
-			"sent":      stored["sent"],
+			"sent":      stored["published"],
 			"dead":      stored["dead"],
 			"cancelled": stored["cancelled"],
 		}
@@ -446,7 +486,7 @@ func (metrics *Metrics) registerContestCollector(pool *sql.DB) error {
 				$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
 			)
 			GROUP BY projection`,
-				submissioncontract.EventSubmissionJudgedV1,
+				submissioncontract.EventSubmissionRunCompletedV1,
 				contestcontract.EventAnnouncementPublishedV1,
 				contestcontract.EventAnnouncementWithdrawnV1,
 				contestcontract.EventClarificationSubmittedV1,

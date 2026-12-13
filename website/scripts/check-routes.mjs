@@ -26,7 +26,7 @@ const MATRIX_AUDIENCES = new Set(["public", "anonymous", "authenticated", "admin
 const MATRIX_FIXTURES = new Set([
   "publicProblemId",
   "publicContestId",
-  "publicMaterialSlug",
+  "publicMaterialId",
   "publicUsername",
   "adminProblemId",
   "adminContestId",

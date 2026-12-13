@@ -23,19 +23,16 @@ Inspect dead/replay state through the admin operations UI or supported
 operator command. Expected output identifies a stable error code and handler,
 not raw payload data.
 
-## Solve-reward Forge queue
+## JetStream delivery
 
-The solve-reward projection consumes a local Forge queue whose backlog is
-independent of the PostgreSQL outbox. `judgify_solve_reward_forge_consumer_lag`
-counts records the consumer has not acknowledged; `judgify_solve_reward_forge_dlq_records`
-counts records the consumer rejected. A non-zero DLQ means reward progression is
-silently behind for the affected users, so treat it as data loss until replayed.
-`judgify_solve_reward_forge_segments` and `judgify_solve_reward_forge_storage_bytes`
-show whether the queue is approaching its retention or storage ceiling; a rising
-segment count with flat lag means retention is not reclaiming space.
-
-Diagnose by comparing the reward reconciler against the ledger before replaying;
-the queue is an accelerator, PostgreSQL stays authoritative.
+The worker relays PostgreSQL outbox events into JetStream. Check
+`judgify_jetstream_consumer_messages{consumer="solve_reward",state="pending"}`
+for unacknowledged deliveries and
+`judgify_jetstream_stream_stats{stream="parking",kind="messages"}` for parked
+messages. A growing pending count means the consumer is behind; any parking
+message needs payload inspection and an operator replay after the handler issue
+is fixed. The PostgreSQL transition history and reward ledger remain the
+reconciliation source of truth.
 
 ## Recovery
 

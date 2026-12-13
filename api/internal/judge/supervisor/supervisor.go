@@ -606,7 +606,7 @@ func buildContainerSpec(request normalizedRequest, boundaryID uuid.UUID) Contain
 		Environment: append([]string(nil), request.Env...),
 		Labels: map[string]string{
 			"io.judgify.managed":        "true",
-			"io.judgify.job_id":         request.Identity.JobID.String(),
+			"io.judgify.run_id":         request.Identity.RunID.String(),
 			"io.judgify.attempt_id":     request.Identity.AttemptID.String(),
 			"io.judgify.worker_boot_id": request.Identity.WorkerBootID.String(),
 			"io.judgify.boundary_id":    boundaryID.String(),

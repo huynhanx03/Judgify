@@ -48,11 +48,14 @@ require_absent_literal "$role_setup" '\gexec'
 require_absent_literal "$role_setup" '\if'
 require_literal "$verifier" 'go build -trimpath -o "$migrator_binary" ./cmd/migrate'
 require_literal "$verifier" 'run_production_migrator'
+require_literal "$verifier" 'JUDGIFY_LOG_OUTPUT=stdout'
+require_literal "$verifier" 'LOGGER_LOG_LEVEL=error'
 require_literal "$verifier" 'production migration command is not idempotent'
-require_literal "$verifier" "version = '20260722073038'"
+require_literal "$verifier" "version = '20261206000000'"
 require_literal "$verifier" 'type = 2'
 require_literal "$verifier" 'applied = total'
 require_literal "$verifier" 'partial_hashes = '\''[]'\''::jsonb'
+require_literal "$verifier" "string_agg(row_to_json(revision_row)::text"
 require_literal "$verifier" 'atlas schema diff'
 require_literal "$verifier" 'env://src'
 require_literal "$verifier" 'desired relational state'

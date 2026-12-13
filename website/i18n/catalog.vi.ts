@@ -30,10 +30,8 @@ export const vi = {
   META: {
     LOGIN_TITLE: "Đăng Nhập",
     REGISTER_TITLE: "Khai Căn Trúc Cốt",
+    ONBOARDING_TITLE: "Chọn Căn Cốt và Thiên Phú",
     RESET_PASSWORD_TITLE: "Đặt Lại Mật Khẩu",
-    ACCEPT_INVITATION_TITLE: "Hoàn Tất Tài Khoản",
-    ACCEPT_INVITATION_DESCRIPTION:
-      "Thiết lập mật khẩu để kích hoạt tài khoản Judgify từ một lời mời bảo mật.",
     VERIFY_RECOVERY_CONTACT_TITLE: "Xác Minh Email Khôi Phục",
     OAUTH_CALLBACK_TITLE: "Hoàn Tất Xác Minh",
     ABOUT_TITLE: "Tông Môn Bí Lục",
@@ -60,6 +58,8 @@ export const vi = {
     PRIMARY_LABEL: "Điều hướng chính",
     MOBILE_MENU_TITLE: "Điều hướng Judgify",
     MOBILE_MENU_DESCRIPTION: "Chọn khu vực bạn muốn khám phá.",
+    LANGUAGE_EN: "English",
+    LANGUAGE_VI: "Tiếng Việt",
     ABOUT: "Tông Môn Bí Lục",
   },
 
@@ -270,7 +270,6 @@ export const vi = {
       "Cấu trúc vừa thay đổi; đang đối chiếu lại và giữ các giá trị còn tương thích...",
     REFRESH_ERROR:
       "Chưa thể tải cấu trúc mới. Bản nháp vẫn được giữ an toàn; hãy thử lại trước khi tiếp tục.",
-    REVISION: (revision: number) => `Phiên bản ${revision}`,
     SCHEMA_NOTE:
       "Hệ thống luôn đối chiếu cấu trúc mới nhất trước khi tạo tài khoản. Nếu biểu mẫu thay đổi trong lúc bạn nhập, các giá trị còn phù hợp sẽ được giữ lại để bạn kiểm tra.",
     SCHEMA_RELOADED:
@@ -306,6 +305,18 @@ export const vi = {
     LOGIN_BUTTON: "ĐĂNG NHẬP",
     LOGIN_INVALID: "Tên đăng nhập hoặc mật khẩu không đúng.",
     LOGIN_ERROR: "Chưa thể đăng nhập lúc này. Vui lòng thử lại.",
+    MFA_TITLE: "Xác Minh Hai Bước",
+    MFA_DESCRIPTION: "Nhập mã từ ứng dụng xác thực hoặc dùng một mã khôi phục.",
+    MFA_TOTP_METHOD: "Ứng dụng xác thực",
+    MFA_RECOVERY_METHOD: "Mã khôi phục",
+    MFA_CODE: "Mã xác minh",
+    MFA_TOTP_PLACEHOLDER: "Nhập mã 6 chữ số",
+    MFA_RECOVERY_PLACEHOLDER: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX",
+    MFA_VERIFY: "Xác Minh và Đăng Nhập",
+    MFA_VERIFYING: "Đang xác minh...",
+    MFA_ERROR: "Mã không hợp lệ hoặc đã hết hạn. Hãy thử lại.",
+    MFA_EXPIRED: "Yêu cầu xác minh đã hết hạn. Hãy đăng nhập lại.",
+    MFA_BACK_TO_LOGIN: "Quay lại đăng nhập",
     REGISTER_ERROR:
       "Chưa thể tạo tài khoản lúc này. Vui lòng kiểm tra thông tin và thử lại.",
     OAUTH_PROVIDER_NAME: {
@@ -328,13 +339,22 @@ export const vi = {
       "Liên kết xác minh không hợp lệ hoặc thiếu thông tin cần thiết.",
     OAUTH_ONBOARDING_TITLE: "Chọn thiên mệnh khởi đầu",
     OAUTH_ONBOARDING_DESCRIPTION:
-      "Kiểm tra hồ sơ bắt buộc và chọn đủ ba Thiên Phú trước khi hoàn tất tài khoản mới.",
+      "Hoàn thiện thông tin cơ bản để tạo tài khoản. Bạn sẽ chọn Căn Cốt và Thiên Phú ở bước tiếp theo.",
     OAUTH_ONBOARDING_LOADING: "Đang tải thiên mệnh dành cho bạn...",
     OAUTH_ONBOARDING_COMPLETE: "Hoàn tất đăng nhập",
     OAUTH_ONBOARDING_SUBMITTING: "Đang hoàn tất...",
     OAUTH_ONBOARDING_COMPLETE_ERROR:
       "Chưa thể hoàn tất lựa chọn. Vui lòng thử lại; Judgify sẽ không tạo thêm tài khoản.",
     OAUTH_ONBOARDING_RETRY: "Thử lại",
+    ONBOARDING_TITLE: "Nhận Căn Cốt và Thiên Phú",
+    ONBOARDING_DESCRIPTION:
+      "Bạn nhận một Căn Cốt và sáu Thiên Phú, sau đó chọn ba Thiên Phú để bắt đầu tu luyện.",
+    ONBOARDING_LOADING: "Đang chuẩn bị hành trình tu luyện...",
+    ONBOARDING_SESSION_ERROR: "Chưa thể kiểm tra phiên đăng nhập. Hãy thử lại.",
+    ONBOARDING_FINISH: "Hoàn tất khai căn",
+    ONBOARDING_SUBMITTING: "Đang lưu lựa chọn...",
+    ONBOARDING_COMPLETE_ERROR:
+      "Chưa thể lưu lựa chọn. Hãy thử lại; lựa chọn của bạn sẽ không bị ghi trùng.",
     OAUTH_LINK_DESCRIPTION:
       "Judgify đang liên kết nhà cung cấp đăng nhập với tài khoản hiện tại của bạn.",
     OAUTH_LINK_SUCCESS: "Đã liên kết tài khoản đăng nhập an toàn.",
@@ -403,11 +423,17 @@ export const vi = {
     FORGOT_PASSWORD_TITLE: "Quên Mật Khẩu",
     FORGOT_PASSWORD_SUBTITLE: "Nhập pháp danh để khôi phục mật khẩu",
     FORGOT_PASSWORD_SUCCESS:
-      "Nếu tài khoản này có email khôi phục đã xác minh, hướng dẫn đặt lại mật khẩu sẽ được gửi đến địa chỉ đó.",
+      "Nếu tài khoản này có email khôi phục đã xác minh, mã đặt lại mật khẩu sẽ được gửi đến địa chỉ đó.",
     FORGOT_PASSWORD_FAILED:
       "Chưa thể tiếp nhận yêu cầu lúc này. Vui lòng thử lại sau.",
     BACK_TO_LOGIN: "Quay lại đăng nhập",
-    SEND_RESET_LINK: "Gửi Liên Kết Khôi Phục",
+    SEND_RESET_LINK: "Gửi Mã Khôi Phục",
+    ENTER_RESET_CODE: "Nhập Mã Khôi Phục",
+    RESET_CODE: "Mã khôi phục qua email",
+    RESET_CODE_PLACEHOLDER: "Nhập mã 8 chữ số",
+    RESET_CODE_REQUIRED: "Mở liên kết từ email để nhập mã khôi phục.",
+    RESET_LINK_INVALID:
+      "Liên kết hoặc mã đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.",
     RESET_PASSWORD_TITLE: "Đặt Lại Mật Khẩu",
     RESET_PASSWORD_SUBTITLE: "Nhập mật khẩu mới cho tài khoản của bạn",
     NEW_PASSWORD: "Mật Khẩu Mới",
@@ -417,40 +443,25 @@ export const vi = {
     RESET_PASSWORD_FAILED:
       "Không thể đặt lại mật khẩu lúc này. Vui lòng thử lại.",
     RESET_LINK_PREPARING: "Đang mở liên kết bảo mật...",
-    RESET_LINK_INVALID:
-      "Liên kết đặt lại mật khẩu không hợp lệ, đã hết hạn hoặc đã được sử dụng.",
     PASSWORD_REQUIREMENTS: "Mật khẩu phải có từ 8 đến 256 ký tự.",
     SHOW_PASSWORD: "Hiện mật khẩu",
     HIDE_PASSWORD: "Ẩn mật khẩu",
     RESET_REDIRECTING: "Đang chuyển hướng đến trang đăng nhập...",
-    INVITATION_ACTIVATION_EYEBROW: "Lời mời bảo mật",
-    INVITATION_ACTIVATION_TITLE: "Hoàn Tất Tài Khoản",
-    INVITATION_ACTIVATION_SUBTITLE:
-      "Tự đặt mật khẩu để kích hoạt tài khoản Judgify đã được mời cho bạn.",
-    INVITATION_ACTIVATION_SECURITY_NOTE:
-      "Liên kết chỉ dùng một lần. Mật khẩu do chính bạn thiết lập và không hiển thị cho quản trị viên.",
-    INVITATION_ACTIVATION_PREPARING: "Đang mở lời mời bảo mật...",
-    INVITATION_ACTIVATION_SUBMIT: "Kích Hoạt Tài Khoản",
-    INVITATION_ACTIVATION_SUBMITTING: "Đang kích hoạt...",
-    INVITATION_ACTIVATION_SUCCESS_TITLE: "Tài khoản đã sẵn sàng",
-    INVITATION_ACTIVATION_SUCCESS_DESCRIPTION:
-      "Mật khẩu đã được thiết lập an toàn. Bạn có thể đăng nhập và bắt đầu sử dụng Judgify.",
-    INVITATION_ACTIVATION_LOGIN: "Tiếp Tục Đăng Nhập",
-    INVITATION_ACTIVATION_INVALID:
-      "Lời mời không hợp lệ, đã hết hạn hoặc đã được sử dụng. Hãy liên hệ quản trị viên để được gửi lại lời mời mới.",
-    INVITATION_ACTIVATION_FAILED:
-      "Chưa thể kích hoạt tài khoản lúc này. Lời mời vẫn được giữ an toàn trong phiên hiện tại để bạn thử lại.",
     VERIFY_RECOVERY_CONTACT_TITLE: "Xác Minh Email Khôi Phục",
     VERIFY_RECOVERY_CONTACT_SUBTITLE:
-      "Judgify đang kiểm tra liên kết bảo mật cho tài khoản của bạn.",
+      "Xác minh liên kết hoặc nhập mã đã gửi đến email khôi phục của bạn.",
     VERIFY_RECOVERY_CONTACT_PREPARING: "Đang xác minh liên kết bảo mật...",
+    VERIFY_RECOVERY_CONTACT_CODE_LABEL: "Mã xác minh email",
+    VERIFY_RECOVERY_CONTACT_CODE_PLACEHOLDER: "Nhập mã 8 chữ số",
+    VERIFY_RECOVERY_CONTACT_CODE_SUBMIT: "Xác Minh Email",
+    VERIFY_RECOVERY_CONTACT_CODE_INVALID: "Mã không đúng hoặc đã hết hạn. Hãy thử lại.",
     VERIFY_RECOVERY_CONTACT_SUCCESS_TITLE: "Email đã được xác minh",
     VERIFY_RECOVERY_CONTACT_SUCCESS_DESCRIPTION:
       "Tài khoản của bạn giờ đã có phương thức khôi phục an toàn.",
     VERIFY_RECOVERY_CONTACT_INVALID:
-      "Liên kết xác minh không hợp lệ, đã hết hạn hoặc đã được sử dụng.",
+      "Liên kết hoặc mã xác minh không hợp lệ, đã hết hạn hoặc đã được sử dụng.",
     VERIFY_RECOVERY_CONTACT_FAILED:
-      "Chưa thể xác minh email lúc này. Liên kết vẫn được giữ trong phiên hiện tại để bạn thử lại.",
+      "Chưa thể xác minh email lúc này. Bạn có thể thử lại bằng thông tin xác minh hiện tại.",
     VERIFY_RECOVERY_CONTACT_RETRY: "Thử Xác Minh Lại",
     VERIFY_RECOVERY_CONTACT_LOGIN: "Tiếp Tục Đăng Nhập",
     LOGIN_SUCCESS: "Đăng nhập thành công!",
@@ -606,20 +617,13 @@ export const vi = {
     NO_ROOT_BONE: "Chưa có căn cốt",
     NO_TALENTS: "Chưa có thiên phú",
     REWARD_PROFILE: {
-      TITLE: "Hồ Sơ Phần Thưởng",
-      DESCRIPTION:
-        "Căn cốt, thiên phú và hiệu ứng đang được dùng để tính EXP cho từng lần giải bài.",
-      LOADING: "Đang tải hồ sơ phần thưởng...",
-      LOAD_ERROR: "Chưa thể tải hồ sơ phần thưởng.",
+      TITLE: "Căn Cốt & Thiên Phú",
+      DESCRIPTION: "Các lựa chọn khi hoàn tất onboarding.",
+      LOADING: "Đang tải Căn Cốt & Thiên Phú...",
+      LOAD_ERROR: "Chưa thể tải Căn Cốt & Thiên Phú.",
       LOAD_ERROR_DESCRIPTION:
-        "Tiến trình hiện tại vẫn an toàn. Hãy đồng bộ lại riêng khu vực này.",
+        "Tiến trình hiện tại vẫn an toàn. Hãy thử tải lại khu vực này.",
       RETRY: "Đồng Bộ Lại",
-      REVISION: (value: number) => `Phiên bản ${value}`,
-      EFFECTIVE_AT: "Có hiệu lực từ",
-      CHECKSUM: "Mã kiểm chứng",
-      SOURCE: "Nguồn khởi tạo",
-      SOURCE_ONBOARDING: "Đăng ký tài khoản",
-      SOURCE_ADMINISTRATIVE: "Điều chỉnh quản trị",
     },
     EDIT_TOOLTIP: "Chỉnh sửa hồ sơ",
     LOGOUT_TOOLTIP: "Đăng xuất",
@@ -695,14 +699,17 @@ export const vi = {
         "Phiên xác nhận đã hết hiệu lực. Vui lòng nhập lại mật khẩu.",
       REPLACE_TITLE: "Thay Đổi Email Khôi Phục",
       REPLACE_DESCRIPTION:
-        "Judgify sẽ gửi liên kết xác minh đến địa chỉ mới. Email hiện tại chỉ được thay thế sau khi xác minh thành công.",
+        "Chọn liên kết hoặc mã dùng một lần gửi đến địa chỉ mới. Email hiện tại chỉ được thay thế sau khi xác minh thành công.",
       NEW_EMAIL: "Email khôi phục mới",
       NEW_EMAIL_PLACEHOLDER: "tenban@example.com",
       NEW_EMAIL_HELP:
         "Địa chỉ đầy đủ chỉ được gửi đến máy chủ cho thao tác này và không được lưu trong trình duyệt.",
       NEW_EMAIL_INVALID: "Vui lòng nhập một địa chỉ email hợp lệ.",
-      REPLACE_SUBMIT: "Gửi Liên Kết Xác Minh",
-      REPLACE_SUCCESS: "Đã gửi liên kết xác minh đến email mới.",
+      DELIVERY_METHOD: "Cách xác minh",
+      DELIVERY_LINK: "Mở liên kết trong email",
+      DELIVERY_CODE: "Nhập mã 8 chữ số từ email",
+      REPLACE_SUBMIT: "Gửi Thông Tin Xác Minh",
+      REPLACE_SUCCESS: "Đã gửi thông tin xác minh đến email mới.",
       RESEND_SUCCESS: "Đã gửi lại liên kết xác minh.",
       CANCEL_TITLE: "Hủy Email Thay Thế?",
       CANCEL_DESCRIPTION:
@@ -720,6 +727,34 @@ export const vi = {
       RATE_LIMITED:
         "Bạn đã thực hiện quá nhiều yêu cầu. Vui lòng chờ rồi thử lại.",
       PROCESSING: "Đang xử lý...",
+    },
+    TOTP: {
+      TITLE: "Xác Thực Hai Bước",
+      DESCRIPTION: "Dùng ứng dụng xác thực để bảo vệ các lần đăng nhập mới.",
+      ENABLED: "Đang bật",
+      DISABLED: "Chưa bật",
+      ENABLE: "Thiết Lập Ứng Dụng",
+      SETUP_TITLE: "Quét mã QR",
+      SETUP_DESCRIPTION: "Quét bằng ứng dụng xác thực hoặc nhập khóa thiết lập bên dưới.",
+      SETUP_KEY: "Khóa thiết lập thủ công",
+      CODE: "Mã từ ứng dụng",
+      CODE_PLACEHOLDER: "Nhập mã 6 chữ số",
+      CONFIRM: "Bật xác thực hai bước",
+      DISABLE: "Tắt xác thực hai bước",
+      METHOD_TOTP: "Ứng dụng xác thực",
+      METHOD_RECOVERY: "Mã khôi phục",
+      RECOVERY_CODES_TITLE: "Lưu mã khôi phục",
+      RECOVERY_CODES_DESCRIPTION: "Mỗi mã chỉ dùng được một lần. Hãy lưu ở nơi an toàn; các mã này chỉ hiển thị ở bước này.",
+      RECOVERY_CODES_REMAINING: (count: number) => `Còn ${count} mã khôi phục`,
+      COPY_CODES: "Sao Chép Mã",
+      COPIED_CODES: "Đã sao chép mã khôi phục.",
+      SAVED_CODES: "Tôi đã lưu mã",
+      CANCEL: "Hủy",
+      INVALID_CODE: "Mã không đúng hoặc đã hết hạn.",
+      ACTION_ERROR: "Chưa thể cập nhật cài đặt xác thực hai bước. Vui lòng thử lại.",
+      LOAD_ERROR: "Không thể tải trạng thái xác thực hai bước.",
+      SETUP_EXPIRED: "Thiết lập đã hết hạn. Hãy tạo mã QR mới.",
+      REAUTH_REQUIRED: "Phiên đăng nhập gần đây đã hết hạn. Hãy đăng nhập lại rồi thử tiếp.",
     },
     SESSIONS: {
       TITLE: "Các Phiên Đăng Nhập",
@@ -795,12 +830,9 @@ export const vi = {
       UPDATING: "Đang lưu thiết lập...",
       PUBLIC_SUCCESS: "Hồ sơ công khai đã được bật.",
       PRIVATE_SUCCESS: "Hồ sơ đã được chuyển về riêng tư.",
-      CONFLICT:
-        "Thiết lập vừa thay đổi ở một nơi khác. Phiên bản mới nhất đang được tải lại.",
       UPDATE_ERROR:
         "Chưa xác nhận được kết quả. Hãy thử lại; Judgify sẽ dùng lại đúng yêu cầu để không tạo thay đổi trùng.",
       VIEW_PUBLIC: "Xem Hồ Sơ Công Khai",
-      UPDATED_AT: (value: string) => `Cập nhật gần nhất ${value}`,
       SAFETY_NOTE:
         "Email, vai trò, trạng thái bảo mật, revision nội bộ và các trường riêng tư không bao giờ xuất hiện trong hồ sơ công khai.",
     },
@@ -971,8 +1003,8 @@ export const vi = {
     STANDINGS: "Bảng Xếp Hạng",
     RANK: "Hạng",
     USER: "Đại Năng",
-    SOLVED: "AC",
-    PENALTY: "Phạt",
+    SCORE: "Điểm",
+    PENALTY: "Phạt (giây)",
     PROBLEMS: "Bài",
     MAX_PARTICIPANTS: "Giới Hạn",
     // Status labels
@@ -1033,15 +1065,9 @@ export const vi = {
       "Kết nối dữ liệu xếp hạng đang gián đoạn. Hãy thử tải lại.",
     STANDINGS_REFRESH_ERROR:
       "Chưa thể làm mới; đang hiển thị snapshot gần nhất.",
-    STANDINGS_FROZEN_LABEL: "Bảng xếp hạng đang đóng băng",
-    STANDINGS_FROZEN_DESCRIPTION: (time: string) =>
-      `Kết quả từ ${time} trở đi được giữ kín đến khi cuộc thi kết thúc. Số bài đang chờ vẫn được hiển thị nhưng không tiết lộ verdict.`,
-    STANDINGS_PENDING: "Đang chờ",
-    STANDINGS_PENDING_COUNT: (count: number) =>
-      `${count} lượt nộp sau thời điểm đóng băng`,
     STANDINGS_MY_POSITION: "Vị Trí Chính Thức Của Bạn",
     STANDINGS_MY_POSITION_DESCRIPTION:
-      "Chỉ bạn thấy projection này; bảng công khai vẫn giữ đúng mốc đóng băng.",
+      "Tóm tắt kết quả hiện tại của bạn trong cuộc thi.",
     STANDINGS_MY_POSITION_ERROR:
       "Chưa thể tải vị trí riêng của bạn. Bảng công khai bên dưới vẫn chính xác.",
     CONTENT_TAB: "Thông báo & làm rõ",
@@ -1279,6 +1305,10 @@ export const vi = {
     DETAIL_STATS_TESTS: "Kiểm thử đạt",
     DETAIL_STATS_TIME: "Thời gian",
     DETAIL_STATS_MEMORY: "Bộ nhớ",
+    DETAIL_TEST_RESULTS: "Kết quả từng kiểm thử",
+    DETAIL_TEST_NUMBER: "Kiểm thử",
+    DETAIL_TEST_TIME: "Thời gian",
+    DETAIL_TEST_MEMORY: "Bộ nhớ",
     DETAIL_COPY: "Sao chép",
     DETAIL_COPIED: "Đã sao chép",
     DETAIL_COPY_ERROR: "Không thể sao chép source code.",
@@ -1343,6 +1373,7 @@ export const vi = {
       PENDING: "Đang chờ",
       JUDGING: "Đang chấm...",
       INTERNAL_ERROR: "Lỗi hệ thống",
+      CANCELLED: "Đã hủy",
     },
   },
 
@@ -1356,9 +1387,8 @@ export const vi = {
     ARTICLE: "Bài viết",
     READ_MINUTES: (minutes: number) => `${minutes} phút đọc`,
     VIEW_COUNT: (views: number) => `${views} lượt xem`,
-    TOGGLE_CATEGORIES: "Mở hoặc đóng danh mục",
-    CATEGORY_MENU: "Danh mục tài liệu",
     ALL_ARTICLES: "Tất Cả Bài Viết",
+    TAGS: "Nhãn",
     EMPTY: "Không tìm thấy bài viết nào",
     EMPTY_DESCRIPTION: "Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm",
     ARTICLES_LOADING: "Đang tải bài viết...",
@@ -1373,10 +1403,7 @@ export const vi = {
     ARTICLE_LOAD_ERROR_TITLE: "Không thể tải bài viết",
     ARTICLE_LOAD_ERROR_DESCRIPTION:
       "Nội dung bài viết hiện chưa khả dụng. Vui lòng thử lại.",
-    CATEGORIES_LOADING: "Đang tải danh mục...",
-    CATEGORIES_LOAD_ERROR_TITLE: "Không thể tải danh mục",
-    CATEGORIES_LOAD_ERROR_DESCRIPTION:
-      "Danh mục tạm thời chưa khả dụng. Tìm kiếm và bộ lọc độ khó vẫn hoạt động.",
+    TAGS_LOADING: "Đang tải nhãn...",
     DIFFICULTIES_LOADING: "Đang tải độ khó...",
     DIFFICULTIES_LOAD_ERROR_TITLE: "Không thể tải độ khó",
     DIFFICULTIES_LOAD_ERROR_DESCRIPTION:
@@ -1385,7 +1412,6 @@ export const vi = {
     DIFFICULTY_FILTER_LABEL: "Lọc theo độ khó",
     SEARCH_UPDATING: "Đang chờ cập nhật tìm kiếm...",
     RETRY: "Thử lại",
-    CATEGORY_TITLE: "Danh Mục",
     ALL: "Tất Cả",
     DIFFICULTY_BEGINNER: "Nhập Môn",
     DIFFICULTY_BASIC: "Cơ Bản",
@@ -1435,6 +1461,17 @@ export const vi = {
 
   // Ranking
   RANKING: {
+    BOARD_SELECTOR: "Chọn bảng xếp hạng",
+    BOARD_TOTAL_EXPERIENCE: "Tổng EXP",
+    BOARD_RATING: "Rating",
+    BOARD_METAL: "Kim",
+    BOARD_WOOD: "Mộc",
+    BOARD_WATER: "Thủy",
+    BOARD_FIRE: "Hỏa",
+    BOARD_EARTH: "Thổ",
+    UNIT_EXPERIENCE: "EXP",
+    UNIT_RATING: "điểm",
+    TOP_TEN_SUBTITLE: "Mười tài khoản có điểm cao nhất",
     TAB_RATING: "Thiên Đạo Bảng",
     TAB_LEVEL: "Tu Luyện Bảng",
     TAB_SPIRITUAL_ROOT: "Linh Căn Bảng",

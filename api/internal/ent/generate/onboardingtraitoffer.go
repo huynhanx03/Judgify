@@ -3,6 +3,8 @@
 package generate
 
 import (
+	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"strings"
 	"time"
@@ -13,7 +15,6 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationcatalogrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffer"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
 )
 
 // OnboardingTraitOffer is the model entity for the OnboardingTraitOffer schema.
@@ -21,10 +22,8 @@ type OnboardingTraitOffer struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
-	// PreSessionID holds the value of the "pre_session_id" field.
-	PreSessionID uuid.UUID `json:"pre_session_id,omitempty"`
+	// UserID holds the value of the "user_id" field.
+	UserID uuid.UUID `json:"user_id,omitempty"`
 	// IdempotencyKey holds the value of the "idempotency_key" field.
 	IdempotencyKey uuid.UUID `json:"idempotency_key,omitempty"`
 	// OfferSequence holds the value of the "offer_sequence" field.
@@ -37,6 +36,8 @@ type OnboardingTraitOffer struct {
 	RootBoneTraitID uuid.UUID `json:"root_bone_trait_id,omitempty"`
 	// RootBoneTraitRevision holds the value of the "root_bone_trait_revision" field.
 	RootBoneTraitRevision int64 `json:"root_bone_trait_revision,omitempty"`
+	// TalentSnapshot holds the value of the "talent_snapshot" field.
+	TalentSnapshot jsontext.Value `json:"talent_snapshot,omitempty"`
 	// OfferChecksum holds the value of the "offer_checksum" field.
 	OfferChecksum []byte `json:"offer_checksum,omitempty"`
 	// Status holds the value of the "status" field.
@@ -45,8 +46,6 @@ type OnboardingTraitOffer struct {
 	IssuedAt time.Time `json:"issued_at,omitempty"`
 	// ExpiresAt holds the value of the "expires_at" field.
 	ExpiresAt time.Time `json:"expires_at,omitempty"`
-	// ConsumedByUserID holds the value of the "consumed_by_user_id" field.
-	ConsumedByUserID *uuid.UUID `json:"consumed_by_user_id,omitempty"`
 	// ConsumedAt holds the value of the "consumed_at" field.
 	ConsumedAt *time.Time `json:"consumed_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -59,17 +58,11 @@ type OnboardingTraitOffer struct {
 type OnboardingTraitOfferEdges struct {
 	// CatalogRevision holds the value of the catalog_revision edge.
 	CatalogRevision *CultivationCatalogRevision `json:"catalog_revision,omitempty"`
-	// ConsumedByUser holds the value of the consumed_by_user edge.
-	ConsumedByUser *User `json:"consumed_by_user,omitempty"`
-	// Talents holds the value of the talents edge.
-	Talents []*OnboardingTraitOfferTalent `json:"talents,omitempty"`
-	// RewardProfileRevision holds the value of the reward_profile_revision edge.
-	RewardProfileRevision *UserRewardProfileRevision `json:"reward_profile_revision,omitempty"`
-	// IssuanceReceipts holds the value of the issuance_receipts edge.
-	IssuanceReceipts []*AuthSessionIssuanceReceipt `json:"issuance_receipts,omitempty"`
+	// User holds the value of the user edge.
+	User *User `json:"user,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [2]bool
 }
 
 // CatalogRevisionOrErr returns the CatalogRevision value or an error if the edge
@@ -83,44 +76,15 @@ func (e OnboardingTraitOfferEdges) CatalogRevisionOrErr() (*CultivationCatalogRe
 	return nil, &NotLoadedError{edge: "catalog_revision"}
 }
 
-// ConsumedByUserOrErr returns the ConsumedByUser value or an error if the edge
+// UserOrErr returns the User value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e OnboardingTraitOfferEdges) ConsumedByUserOrErr() (*User, error) {
-	if e.ConsumedByUser != nil {
-		return e.ConsumedByUser, nil
+func (e OnboardingTraitOfferEdges) UserOrErr() (*User, error) {
+	if e.User != nil {
+		return e.User, nil
 	} else if e.loadedTypes[1] {
 		return nil, &NotFoundError{label: user.Label}
 	}
-	return nil, &NotLoadedError{edge: "consumed_by_user"}
-}
-
-// TalentsOrErr returns the Talents value or an error if the edge
-// was not loaded in eager-loading.
-func (e OnboardingTraitOfferEdges) TalentsOrErr() ([]*OnboardingTraitOfferTalent, error) {
-	if e.loadedTypes[2] {
-		return e.Talents, nil
-	}
-	return nil, &NotLoadedError{edge: "talents"}
-}
-
-// RewardProfileRevisionOrErr returns the RewardProfileRevision value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e OnboardingTraitOfferEdges) RewardProfileRevisionOrErr() (*UserRewardProfileRevision, error) {
-	if e.RewardProfileRevision != nil {
-		return e.RewardProfileRevision, nil
-	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: userrewardprofilerevision.Label}
-	}
-	return nil, &NotLoadedError{edge: "reward_profile_revision"}
-}
-
-// IssuanceReceiptsOrErr returns the IssuanceReceipts value or an error if the edge
-// was not loaded in eager-loading.
-func (e OnboardingTraitOfferEdges) IssuanceReceiptsOrErr() ([]*AuthSessionIssuanceReceipt, error) {
-	if e.loadedTypes[4] {
-		return e.IssuanceReceipts, nil
-	}
-	return nil, &NotLoadedError{edge: "issuance_receipts"}
+	return nil, &NotLoadedError{edge: "user"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -128,9 +92,7 @@ func (*OnboardingTraitOffer) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case onboardingtraitoffer.FieldConsumedByUserID:
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case onboardingtraitoffer.FieldOfferChecksum:
+		case onboardingtraitoffer.FieldTalentSnapshot, onboardingtraitoffer.FieldOfferChecksum:
 			values[i] = new([]byte)
 		case onboardingtraitoffer.FieldOfferSequence, onboardingtraitoffer.FieldRootBoneTraitRevision:
 			values[i] = new(sql.NullInt64)
@@ -138,7 +100,7 @@ func (*OnboardingTraitOffer) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case onboardingtraitoffer.FieldIssuedAt, onboardingtraitoffer.FieldExpiresAt, onboardingtraitoffer.FieldConsumedAt:
 			values[i] = new(sql.NullTime)
-		case onboardingtraitoffer.FieldID, onboardingtraitoffer.FieldTenantID, onboardingtraitoffer.FieldPreSessionID, onboardingtraitoffer.FieldIdempotencyKey, onboardingtraitoffer.FieldCatalogRevisionID, onboardingtraitoffer.FieldRootBoneTraitID:
+		case onboardingtraitoffer.FieldID, onboardingtraitoffer.FieldUserID, onboardingtraitoffer.FieldIdempotencyKey, onboardingtraitoffer.FieldCatalogRevisionID, onboardingtraitoffer.FieldRootBoneTraitID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -161,17 +123,11 @@ func (_m *OnboardingTraitOffer) assignValues(columns []string, values []any) err
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case onboardingtraitoffer.FieldTenantID:
+		case onboardingtraitoffer.FieldUserID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
+				return fmt.Errorf("unexpected type %T for field user_id", values[i])
 			} else if value != nil {
-				_m.TenantID = *value
-			}
-		case onboardingtraitoffer.FieldPreSessionID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field pre_session_id", values[i])
-			} else if value != nil {
-				_m.PreSessionID = *value
+				_m.UserID = *value
 			}
 		case onboardingtraitoffer.FieldIdempotencyKey:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -209,6 +165,14 @@ func (_m *OnboardingTraitOffer) assignValues(columns []string, values []any) err
 			} else if value.Valid {
 				_m.RootBoneTraitRevision = value.Int64
 			}
+		case onboardingtraitoffer.FieldTalentSnapshot:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field talent_snapshot", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.TalentSnapshot); err != nil {
+					return fmt.Errorf("unmarshal field talent_snapshot: %w", err)
+				}
+			}
 		case onboardingtraitoffer.FieldOfferChecksum:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field offer_checksum", values[i])
@@ -232,13 +196,6 @@ func (_m *OnboardingTraitOffer) assignValues(columns []string, values []any) err
 				return fmt.Errorf("unexpected type %T for field expires_at", values[i])
 			} else if value.Valid {
 				_m.ExpiresAt = value.Time
-			}
-		case onboardingtraitoffer.FieldConsumedByUserID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field consumed_by_user_id", values[i])
-			} else if value.Valid {
-				_m.ConsumedByUserID = new(uuid.UUID)
-				*_m.ConsumedByUserID = *value.S.(*uuid.UUID)
 			}
 		case onboardingtraitoffer.FieldConsumedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -265,24 +222,9 @@ func (_m *OnboardingTraitOffer) QueryCatalogRevision() *CultivationCatalogRevisi
 	return NewOnboardingTraitOfferClient(_m.config).QueryCatalogRevision(_m)
 }
 
-// QueryConsumedByUser queries the "consumed_by_user" edge of the OnboardingTraitOffer entity.
-func (_m *OnboardingTraitOffer) QueryConsumedByUser() *UserQuery {
-	return NewOnboardingTraitOfferClient(_m.config).QueryConsumedByUser(_m)
-}
-
-// QueryTalents queries the "talents" edge of the OnboardingTraitOffer entity.
-func (_m *OnboardingTraitOffer) QueryTalents() *OnboardingTraitOfferTalentQuery {
-	return NewOnboardingTraitOfferClient(_m.config).QueryTalents(_m)
-}
-
-// QueryRewardProfileRevision queries the "reward_profile_revision" edge of the OnboardingTraitOffer entity.
-func (_m *OnboardingTraitOffer) QueryRewardProfileRevision() *UserRewardProfileRevisionQuery {
-	return NewOnboardingTraitOfferClient(_m.config).QueryRewardProfileRevision(_m)
-}
-
-// QueryIssuanceReceipts queries the "issuance_receipts" edge of the OnboardingTraitOffer entity.
-func (_m *OnboardingTraitOffer) QueryIssuanceReceipts() *AuthSessionIssuanceReceiptQuery {
-	return NewOnboardingTraitOfferClient(_m.config).QueryIssuanceReceipts(_m)
+// QueryUser queries the "user" edge of the OnboardingTraitOffer entity.
+func (_m *OnboardingTraitOffer) QueryUser() *UserQuery {
+	return NewOnboardingTraitOfferClient(_m.config).QueryUser(_m)
 }
 
 // Update returns a builder for updating this OnboardingTraitOffer.
@@ -308,11 +250,8 @@ func (_m *OnboardingTraitOffer) String() string {
 	var builder strings.Builder
 	builder.WriteString("OnboardingTraitOffer(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
-	builder.WriteString(", ")
-	builder.WriteString("pre_session_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.PreSessionID))
+	builder.WriteString("user_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
 	builder.WriteString(", ")
 	builder.WriteString("idempotency_key=")
 	builder.WriteString(fmt.Sprintf("%v", _m.IdempotencyKey))
@@ -332,6 +271,9 @@ func (_m *OnboardingTraitOffer) String() string {
 	builder.WriteString("root_bone_trait_revision=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RootBoneTraitRevision))
 	builder.WriteString(", ")
+	builder.WriteString("talent_snapshot=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TalentSnapshot))
+	builder.WriteString(", ")
 	builder.WriteString("offer_checksum=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OfferChecksum))
 	builder.WriteString(", ")
@@ -343,11 +285,6 @@ func (_m *OnboardingTraitOffer) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("expires_at=")
 	builder.WriteString(_m.ExpiresAt.Format(time.ANSIC))
-	builder.WriteString(", ")
-	if v := _m.ConsumedByUserID; v != nil {
-		builder.WriteString("consumed_by_user_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
 	builder.WriteString(", ")
 	if v := _m.ConsumedAt; v != nil {
 		builder.WriteString("consumed_at=")

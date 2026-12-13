@@ -13,11 +13,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffertalent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rarity"
 	"github.com/huynhanx03/judgify/internal/ent/generate/trait"
 	"github.com/huynhanx03/judgify/internal/ent/generate/traiteffectrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofiletrait"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertrait"
 )
 
@@ -53,6 +51,20 @@ func (_c *TraitCreate) SetUpdatedAt(v time.Time) *TraitCreate {
 func (_c *TraitCreate) SetNillableUpdatedAt(v *time.Time) *TraitCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
+// SetVersion sets the "version" field.
+func (_c *TraitCreate) SetVersion(v int64) *TraitCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *TraitCreate) SetNillableVersion(v *int64) *TraitCreate {
+	if v != nil {
+		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -151,20 +163,6 @@ func (_c *TraitCreate) SetNillableActive(v *bool) *TraitCreate {
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *TraitCreate) SetVersion(v int64) *TraitCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *TraitCreate) SetNillableVersion(v *int64) *TraitCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetID sets the "id" field.
 func (_c *TraitCreate) SetID(v uuid.UUID) *TraitCreate {
 	_c.mutation.SetID(v)
@@ -199,21 +197,6 @@ func (_c *TraitCreate) AddUserTraits(v ...*UserTrait) *TraitCreate {
 	return _c.AddUserTraitIDs(ids...)
 }
 
-// AddOnboardingOfferTalentIDs adds the "onboarding_offer_talents" edge to the OnboardingTraitOfferTalent entity by IDs.
-func (_c *TraitCreate) AddOnboardingOfferTalentIDs(ids ...int) *TraitCreate {
-	_c.mutation.AddOnboardingOfferTalentIDs(ids...)
-	return _c
-}
-
-// AddOnboardingOfferTalents adds the "onboarding_offer_talents" edges to the OnboardingTraitOfferTalent entity.
-func (_c *TraitCreate) AddOnboardingOfferTalents(v ...*OnboardingTraitOfferTalent) *TraitCreate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddOnboardingOfferTalentIDs(ids...)
-}
-
 // AddEffectRevisionIDs adds the "effect_revisions" edge to the TraitEffectRevision entity by IDs.
 func (_c *TraitCreate) AddEffectRevisionIDs(ids ...uuid.UUID) *TraitCreate {
 	_c.mutation.AddEffectRevisionIDs(ids...)
@@ -227,21 +210,6 @@ func (_c *TraitCreate) AddEffectRevisions(v ...*TraitEffectRevision) *TraitCreat
 		ids[i] = v[i].ID
 	}
 	return _c.AddEffectRevisionIDs(ids...)
-}
-
-// AddRewardProfileTraitIDs adds the "reward_profile_traits" edge to the UserRewardProfileTrait entity by IDs.
-func (_c *TraitCreate) AddRewardProfileTraitIDs(ids ...uuid.UUID) *TraitCreate {
-	_c.mutation.AddRewardProfileTraitIDs(ids...)
-	return _c
-}
-
-// AddRewardProfileTraits adds the "reward_profile_traits" edges to the UserRewardProfileTrait entity.
-func (_c *TraitCreate) AddRewardProfileTraits(v ...*UserRewardProfileTrait) *TraitCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddRewardProfileTraitIDs(ids...)
 }
 
 // Mutation returns the TraitMutation object of the builder.
@@ -295,6 +263,10 @@ func (_c *TraitCreate) defaults() error {
 		v := trait.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := _c.mutation.Version(); !ok {
+		v := trait.DefaultVersion
+		_c.mutation.SetVersion(v)
+	}
 	if _, ok := _c.mutation.DisplayOrder(); !ok {
 		v := trait.DefaultDisplayOrder
 		_c.mutation.SetDisplayOrder(v)
@@ -302,10 +274,6 @@ func (_c *TraitCreate) defaults() error {
 	if _, ok := _c.mutation.Active(); !ok {
 		v := trait.DefaultActive
 		_c.mutation.SetActive(v)
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		v := trait.DefaultVersion
-		_c.mutation.SetVersion(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if trait.DefaultID == nil {
@@ -324,6 +292,14 @@ func (_c *TraitCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Trait.updated_at"`)}
+	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Trait.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := trait.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Trait.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Code(); !ok {
 		return &ValidationError{Name: "code", err: errors.New(`generate: missing required field "Trait.code"`)}
@@ -367,14 +343,6 @@ func (_c *TraitCreate) check() error {
 	}
 	if _, ok := _c.mutation.Active(); !ok {
 		return &ValidationError{Name: "active", err: errors.New(`generate: missing required field "Trait.active"`)}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Trait.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := trait.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Trait.version": %w`, err)}
-		}
 	}
 	if len(_c.mutation.RarityIDs()) == 0 {
 		return &ValidationError{Name: "rarity", err: errors.New(`generate: missing required edge "Trait.rarity"`)}
@@ -423,6 +391,10 @@ func (_c *TraitCreate) createSpec() (*Trait, *sqlgraph.CreateSpec) {
 		_spec.SetField(trait.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(trait.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(trait.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -454,10 +426,6 @@ func (_c *TraitCreate) createSpec() (*Trait, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(trait.FieldActive, field.TypeBool, value)
 		_node.Active = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(trait.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	if nodes := _c.mutation.RarityIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -492,22 +460,6 @@ func (_c *TraitCreate) createSpec() (*Trait, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.OnboardingOfferTalentsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.OnboardingOfferTalentsTable,
-			Columns: []string{trait.OnboardingOfferTalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	if nodes := _c.mutation.EffectRevisionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -517,22 +469,6 @@ func (_c *TraitCreate) createSpec() (*Trait, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(traiteffectrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.RewardProfileTraitsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.RewardProfileTraitsTable,
-			Columns: []string{trait.RewardProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -604,6 +540,24 @@ func (u *TraitUpsert) UpdateUpdatedAt() *TraitUpsert {
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *TraitUpsert) SetVersion(v int64) *TraitUpsert {
+	u.Set(trait.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *TraitUpsert) UpdateVersion() *TraitUpsert {
+	u.SetExcluded(trait.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *TraitUpsert) AddVersion(v int64) *TraitUpsert {
+	u.Add(trait.FieldVersion, v)
+	return u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *TraitUpsert) SetDeletedAt(v time.Time) *TraitUpsert {
 	u.Set(trait.FieldDeletedAt, v)
@@ -652,18 +606,6 @@ func (u *TraitUpsert) UpdateType() *TraitUpsert {
 	return u
 }
 
-// SetName sets the "name" field.
-func (u *TraitUpsert) SetName(v string) *TraitUpsert {
-	u.Set(trait.FieldName, v)
-	return u
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *TraitUpsert) UpdateName() *TraitUpsert {
-	u.SetExcluded(trait.FieldName)
-	return u
-}
-
 // SetRarityID sets the "rarity_id" field.
 func (u *TraitUpsert) SetRarityID(v uuid.UUID) *TraitUpsert {
 	u.Set(trait.FieldRarityID, v)
@@ -673,24 +615,6 @@ func (u *TraitUpsert) SetRarityID(v uuid.UUID) *TraitUpsert {
 // UpdateRarityID sets the "rarity_id" field to the value that was provided on create.
 func (u *TraitUpsert) UpdateRarityID() *TraitUpsert {
 	u.SetExcluded(trait.FieldRarityID)
-	return u
-}
-
-// SetDescription sets the "description" field.
-func (u *TraitUpsert) SetDescription(v string) *TraitUpsert {
-	u.Set(trait.FieldDescription, v)
-	return u
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *TraitUpsert) UpdateDescription() *TraitUpsert {
-	u.SetExcluded(trait.FieldDescription)
-	return u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *TraitUpsert) ClearDescription() *TraitUpsert {
-	u.SetNull(trait.FieldDescription)
 	return u
 }
 
@@ -724,24 +648,6 @@ func (u *TraitUpsert) UpdateActive() *TraitUpsert {
 	return u
 }
 
-// SetVersion sets the "version" field.
-func (u *TraitUpsert) SetVersion(v int64) *TraitUpsert {
-	u.Set(trait.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *TraitUpsert) UpdateVersion() *TraitUpsert {
-	u.SetExcluded(trait.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *TraitUpsert) AddVersion(v int64) *TraitUpsert {
-	u.Add(trait.FieldVersion, v)
-	return u
-}
-
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -764,6 +670,12 @@ func (u *TraitUpsertOne) UpdateNewValues() *TraitUpsertOne {
 		}
 		if _, exists := u.create.mutation.Code(); exists {
 			s.SetIgnore(trait.FieldCode)
+		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(trait.FieldName)
+		}
+		if _, exists := u.create.mutation.Description(); exists {
+			s.SetIgnore(trait.FieldDescription)
 		}
 	}))
 	return u
@@ -807,6 +719,27 @@ func (u *TraitUpsertOne) SetUpdatedAt(v time.Time) *TraitUpsertOne {
 func (u *TraitUpsertOne) UpdateUpdatedAt() *TraitUpsertOne {
 	return u.Update(func(s *TraitUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetVersion sets the "version" field.
+func (u *TraitUpsertOne) SetVersion(v int64) *TraitUpsertOne {
+	return u.Update(func(s *TraitUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *TraitUpsertOne) AddVersion(v int64) *TraitUpsertOne {
+	return u.Update(func(s *TraitUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *TraitUpsertOne) UpdateVersion() *TraitUpsertOne {
+	return u.Update(func(s *TraitUpsert) {
+		s.UpdateVersion()
 	})
 }
 
@@ -866,20 +799,6 @@ func (u *TraitUpsertOne) UpdateType() *TraitUpsertOne {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *TraitUpsertOne) SetName(v string) *TraitUpsertOne {
-	return u.Update(func(s *TraitUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *TraitUpsertOne) UpdateName() *TraitUpsertOne {
-	return u.Update(func(s *TraitUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetRarityID sets the "rarity_id" field.
 func (u *TraitUpsertOne) SetRarityID(v uuid.UUID) *TraitUpsertOne {
 	return u.Update(func(s *TraitUpsert) {
@@ -891,27 +810,6 @@ func (u *TraitUpsertOne) SetRarityID(v uuid.UUID) *TraitUpsertOne {
 func (u *TraitUpsertOne) UpdateRarityID() *TraitUpsertOne {
 	return u.Update(func(s *TraitUpsert) {
 		s.UpdateRarityID()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *TraitUpsertOne) SetDescription(v string) *TraitUpsertOne {
-	return u.Update(func(s *TraitUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *TraitUpsertOne) UpdateDescription() *TraitUpsertOne {
-	return u.Update(func(s *TraitUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *TraitUpsertOne) ClearDescription() *TraitUpsertOne {
-	return u.Update(func(s *TraitUpsert) {
-		s.ClearDescription()
 	})
 }
 
@@ -947,27 +845,6 @@ func (u *TraitUpsertOne) SetActive(v bool) *TraitUpsertOne {
 func (u *TraitUpsertOne) UpdateActive() *TraitUpsertOne {
 	return u.Update(func(s *TraitUpsert) {
 		s.UpdateActive()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *TraitUpsertOne) SetVersion(v int64) *TraitUpsertOne {
-	return u.Update(func(s *TraitUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *TraitUpsertOne) AddVersion(v int64) *TraitUpsertOne {
-	return u.Update(func(s *TraitUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *TraitUpsertOne) UpdateVersion() *TraitUpsertOne {
-	return u.Update(func(s *TraitUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -1160,6 +1037,12 @@ func (u *TraitUpsertBulk) UpdateNewValues() *TraitUpsertBulk {
 			if _, exists := b.mutation.Code(); exists {
 				s.SetIgnore(trait.FieldCode)
 			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(trait.FieldName)
+			}
+			if _, exists := b.mutation.Description(); exists {
+				s.SetIgnore(trait.FieldDescription)
+			}
 		}
 	}))
 	return u
@@ -1203,6 +1086,27 @@ func (u *TraitUpsertBulk) SetUpdatedAt(v time.Time) *TraitUpsertBulk {
 func (u *TraitUpsertBulk) UpdateUpdatedAt() *TraitUpsertBulk {
 	return u.Update(func(s *TraitUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetVersion sets the "version" field.
+func (u *TraitUpsertBulk) SetVersion(v int64) *TraitUpsertBulk {
+	return u.Update(func(s *TraitUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *TraitUpsertBulk) AddVersion(v int64) *TraitUpsertBulk {
+	return u.Update(func(s *TraitUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *TraitUpsertBulk) UpdateVersion() *TraitUpsertBulk {
+	return u.Update(func(s *TraitUpsert) {
+		s.UpdateVersion()
 	})
 }
 
@@ -1262,20 +1166,6 @@ func (u *TraitUpsertBulk) UpdateType() *TraitUpsertBulk {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *TraitUpsertBulk) SetName(v string) *TraitUpsertBulk {
-	return u.Update(func(s *TraitUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *TraitUpsertBulk) UpdateName() *TraitUpsertBulk {
-	return u.Update(func(s *TraitUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetRarityID sets the "rarity_id" field.
 func (u *TraitUpsertBulk) SetRarityID(v uuid.UUID) *TraitUpsertBulk {
 	return u.Update(func(s *TraitUpsert) {
@@ -1287,27 +1177,6 @@ func (u *TraitUpsertBulk) SetRarityID(v uuid.UUID) *TraitUpsertBulk {
 func (u *TraitUpsertBulk) UpdateRarityID() *TraitUpsertBulk {
 	return u.Update(func(s *TraitUpsert) {
 		s.UpdateRarityID()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *TraitUpsertBulk) SetDescription(v string) *TraitUpsertBulk {
-	return u.Update(func(s *TraitUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *TraitUpsertBulk) UpdateDescription() *TraitUpsertBulk {
-	return u.Update(func(s *TraitUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *TraitUpsertBulk) ClearDescription() *TraitUpsertBulk {
-	return u.Update(func(s *TraitUpsert) {
-		s.ClearDescription()
 	})
 }
 
@@ -1343,27 +1212,6 @@ func (u *TraitUpsertBulk) SetActive(v bool) *TraitUpsertBulk {
 func (u *TraitUpsertBulk) UpdateActive() *TraitUpsertBulk {
 	return u.Update(func(s *TraitUpsert) {
 		s.UpdateActive()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *TraitUpsertBulk) SetVersion(v int64) *TraitUpsertBulk {
-	return u.Update(func(s *TraitUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *TraitUpsertBulk) AddVersion(v int64) *TraitUpsertBulk {
-	return u.Update(func(s *TraitUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *TraitUpsertBulk) UpdateVersion() *TraitUpsertBulk {
-	return u.Update(func(s *TraitUpsert) {
-		s.UpdateVersion()
 	})
 }
 

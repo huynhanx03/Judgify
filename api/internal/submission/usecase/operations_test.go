@@ -28,14 +28,14 @@ func TestJudgeOperationsRejudgeRejectsUnsafeCommandBeforePersistence(t *testing.
 func TestJudgeOperationsCancelPassesFencedActorAndCommand(t *testing.T) {
 	t.Parallel()
 	repository := &operationsRepositoryStub{cancelResult: ports.OperationResult{
-		SubmissionID: uuid.New(), Generation: 3, AggregateVersion: 12,
+		SubmissionID: uuid.New(), RunNumber: 3, AggregateVersion: 12,
 		Phase: entity.PhaseCancelled, Outcome: "cancelled",
 	}}
 	service, err := NewJudgeOperations(repository)
 	require.NoError(t, err)
 	actor := validOperationActorForTest()
 	command := ports.CancelCommand{
-		SubmissionID: repository.cancelResult.SubmissionID, Generation: 3,
+		SubmissionID: repository.cancelResult.SubmissionID, RunNumber: 3,
 		ExpectedVersion: 11, Reason: "duplicate test data was discovered",
 	}
 

@@ -20,6 +20,7 @@ import (
 
 	intake "github.com/huynhanx03/judgify/internal/application/workflow/submissionintake"
 	"github.com/huynhanx03/judgify/internal/authctx"
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
 	contract "github.com/huynhanx03/judgify/internal/submission/contract"
 	service "github.com/huynhanx03/judgify/internal/submission/usecase"
@@ -45,6 +46,7 @@ type submissionHandler struct {
 	submissionService        ports.SubmissionService
 	submissionCommandService ports.SubmissionCommandService
 	operations               ports.SubmissionOperations
+	translator               localization.SeedTranslator
 }
 
 // NewSubmissionHandlerWithOperations extends the established read/intake
@@ -55,9 +57,13 @@ func NewSubmissionHandlerWithOperations(
 	submissionService ports.SubmissionService,
 	commandService ports.SubmissionCommandService,
 	operations ports.SubmissionOperations,
+	translators ...localization.SeedTranslator,
 ) SubmissionHandler {
 	handler := NewSubmissionHandler(submissionService, commandService).(*submissionHandler)
 	handler.operations = operations
+	if len(translators) == 1 {
+		handler.translator = translators[0]
+	}
 	return handler
 }
 
@@ -181,7 +187,12 @@ func (h *submissionHandler) SubmitAccepted(c *gin.Context) {
 		idempotencyReplayHeader,
 		strconv.FormatBool(result.IdempotentReplay),
 	)
-	response.RespondStatus(c, http.StatusAccepted, toSubmissionAcceptedResponse(result))
+	accepted := toSubmissionAcceptedResponse(result)
+	accepted.StatusName, accepted.StatusDescription = h.localizedStatus(
+		c.Request.Context(), accepted.LatestRunPhase,
+		accepted.statusNameKey, accepted.statusDescriptionKey,
+	)
+	response.RespondStatus(c, http.StatusAccepted, accepted)
 }
 
 func submissionCommandNoStore(c *gin.Context) {
@@ -236,7 +247,9 @@ func (h *submissionHandler) Get(ctx context.Context, req *submissionIDRequest) (
 	if err != nil {
 		return nil, err
 	}
-	return toSubmissionResponse(result), nil
+	response := toSubmissionResponse(result)
+	h.localizeSubmission(ctx, response)
+	return response, nil
 }
 
 func (h *submissionHandler) FindByProblemID(ctx context.Context, req *problemSubmissionsRequest) ([]*submissionSummaryResponse, error) {
@@ -248,7 +261,9 @@ func (h *submissionHandler) FindByProblemID(ctx context.Context, req *problemSub
 	if err != nil {
 		return nil, err
 	}
-	return toSubmissionSummaryResponses(result), nil
+	responses := toSubmissionSummaryResponses(result)
+	h.localizeSubmissionSummaries(ctx, responses)
+	return responses, nil
 }
 
 func (h *submissionHandler) FindMySubmissions(c *gin.Context) {
@@ -286,7 +301,9 @@ func (h *submissionHandler) FindMySubmissions(c *gin.Context) {
 		failSubmissionRead(c, err)
 		return
 	}
-	response.Respond(c, toMySubmissionsPageResponse(result))
+	page := toMySubmissionsPageResponse(result)
+	h.localizeSubmissionSummaries(c.Request.Context(), page.Items)
+	response.Respond(c, page)
 }
 
 func parseMySubmissionsRequest(
@@ -376,7 +393,11 @@ func (h *submissionHandler) FindForAdmin(
 	if err != nil {
 		return nil, err
 	}
-	return toAdminSubmissionPageResponse(result), nil
+	page := toAdminSubmissionPageResponse(result)
+	if page != nil && page.Records != nil {
+		h.localizeAdminSubmissionSummaries(ctx, *page.Records)
+	}
+	return page, nil
 }
 
 func (h *submissionHandler) GetAdmin(
@@ -391,7 +412,11 @@ func (h *submissionHandler) GetAdmin(
 	if err != nil {
 		return nil, err
 	}
-	return toAdminSubmissionDetailResponse(result), nil
+	response := toAdminSubmissionDetailResponse(result)
+	if response != nil {
+		h.localizeAdminSubmissionSummary(ctx, response.adminSubmissionSummaryResponse)
+	}
+	return response, nil
 }
 
 // Rejudge accepts a strict, one-header administrative command. The handler
@@ -431,7 +456,7 @@ func (h *submissionHandler) Rejudge(c *gin.Context) {
 	response.SuccessResponse(c, apperr.CodeSuccess, toJudgeOperationResponse(service.ToJudgeOperationResponse(result)))
 }
 
-// Cancel marks the observed generation as cancelled. A running worker sees
+// Cancel marks the observed run_number as cancelled. A running worker sees
 // the terminal aggregate phase on its next fenced heartbeat and exits without
 // publishing an active contestant result.
 func (h *submissionHandler) Cancel(c *gin.Context) {

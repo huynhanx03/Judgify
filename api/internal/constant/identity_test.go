@@ -7,13 +7,13 @@ func TestIdentityRequiredSystemAttributeCatalogIsDefensiveCopy(t *testing.T) {
 	if len(attributes) != 4 {
 		t.Fatalf("catalog length = %d, want 4", len(attributes))
 	}
-	if attributes[0].Key != AttributeKeyLastName {
-		t.Fatalf("first attribute key = %q, want %q", attributes[0].Key, AttributeKeyLastName)
+	if attributes[0].ID != AttributeIDLastName {
+		t.Fatalf("first attribute id = %q, want %q", attributes[0].ID, AttributeIDLastName)
 	}
 
-	attributes[0].Key = "mutated"
-	attribute, ok := RequiredSystemAttribute(AttributeKeyLastName)
-	if !ok || attribute.Key != AttributeKeyLastName {
+	attributes[0].Label = "mutated"
+	attribute, ok := RequiredSystemAttribute(AttributeIDLastName)
+	if !ok || attribute.Label != "Họ" {
 		t.Fatalf("catalog mutation leaked into required attribute: %#v, found=%t", attribute, ok)
 	}
 }
@@ -27,15 +27,6 @@ func TestProblemConstantsRemainDomainScoped(t *testing.T) {
 	}
 }
 
-func TestMaterialConstantsRemainDomainScoped(t *testing.T) {
-	if MaterialStatusPublished != "published" || MaterialVisibilityPublic != "public" {
-		t.Fatalf("material constants changed: %q / %q", MaterialStatusPublished, MaterialVisibilityPublic)
-	}
-	if MaterialCacheTTL <= 0 {
-		t.Fatalf("material cache TTL = %s, want positive", MaterialCacheTTL)
-	}
-}
-
 func TestSubmissionConstantsRemainDomainScoped(t *testing.T) {
 	if SubmissionObjSubmission != "submission" || SubmissionObjProblem != "problem" {
 		t.Fatalf("submission object constants changed: %q / %q", SubmissionObjSubmission, SubmissionObjProblem)
@@ -45,8 +36,5 @@ func TestSubmissionConstantsRemainDomainScoped(t *testing.T) {
 func TestContestConstantsRemainDomainScoped(t *testing.T) {
 	if ContestStatusRunning != "running" || ContestObjContest != "contest" {
 		t.Fatalf("contest constants changed: %q / %q", ContestStatusRunning, ContestObjContest)
-	}
-	if ContestOrchestratorTickInterval <= 0 {
-		t.Fatalf("contest orchestrator interval = %s, want positive", ContestOrchestratorTickInterval)
 	}
 }

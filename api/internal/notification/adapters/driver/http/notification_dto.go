@@ -10,9 +10,8 @@ type notificationIDRequest struct {
 }
 
 type notificationListRequest struct {
-	Cursor          string `form:"cursor" validate:"omitempty,max=128"`
-	Limit           int    `form:"limit" validate:"omitempty,min=1,max=100"`
-	IncludeArchived bool   `form:"include_archived"`
+	Cursor string `form:"cursor" validate:"omitempty,max=128"`
+	Limit  int    `form:"limit" validate:"omitempty,min=1,max=100"`
 }
 
 type updateNotificationPreferenceRequest struct {
@@ -31,29 +30,20 @@ type preferenceResponse struct {
 	Required bool   `json:"required"`
 	Version  int64  `json:"version"`
 }
-type campaignContentResponse struct {
-	NotificationID string  `json:"notification_id"`
-	RevisionID     string  `json:"revision_id"`
-	Title          string  `json:"title"`
-	SanitizedHTML  string  `json:"sanitized_html"`
-	ActionPath     *string `json:"action_path,omitempty"`
-}
 type notificationResponse struct {
-	ID                 string          `json:"id"`
-	Type               string          `json:"type"`
-	Category           string          `json:"category"`
-	ContentKind        string          `json:"content_kind"`
-	TitleKey           *string         `json:"title_key,omitempty"`
-	BodyKey            *string         `json:"body_key,omitempty"`
-	Params             json.RawMessage `json:"params,omitempty"`
-	CampaignRevisionID *string         `json:"campaign_revision_id,omitempty"`
-	CampaignTitle      *string         `json:"campaign_title,omitempty"`
-	ActionPath         *string         `json:"action_path,omitempty"`
-	Version            int64           `json:"version"`
-	CreatedAt          time.Time       `json:"created_at"`
-	ReadAt             *time.Time      `json:"read_at,omitempty"`
-	ArchivedAt         *time.Time      `json:"archived_at,omitempty"`
-	ExpiresAt          *time.Time      `json:"expires_at,omitempty"`
+	ID            string          `json:"id"`
+	Kind          int8            `json:"kind"`
+	Type          string          `json:"type"`
+	Category      string          `json:"category"`
+	TitleKey      *string         `json:"title_key,omitempty"`
+	BodyKey       *string         `json:"body_key,omitempty"`
+	Params        json.RawMessage `json:"params,omitempty"`
+	Title         *string         `json:"title,omitempty"`
+	SanitizedHTML *string         `json:"sanitized_html,omitempty"`
+	ActionPath    *string         `json:"action_path,omitempty"`
+	Version       int64           `json:"version"`
+	CreatedAt     time.Time       `json:"created_at"`
+	ReadAt        *time.Time      `json:"read_at,omitempty"`
 }
 type notificationListResponse struct {
 	Items        []*notificationResponse `json:"items"`

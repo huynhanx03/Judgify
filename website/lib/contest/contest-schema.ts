@@ -56,12 +56,6 @@ const scoringPolicySchema = enumSchema(["icpc"] as const);
 
 const draftProblemSchema = strictObjectSchema({
   problem_id: entityIDSchema,
-  problem_slug: stringSchema({
-    minimumLength: 1,
-    maximumLength: 128,
-    pattern: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    label: "contest problem slug",
-  }),
   problem_title: stringSchema({
     minimumLength: 1,
     maximumLength: 300,
@@ -88,12 +82,6 @@ const draftProblemSchema = strictObjectSchema({
 const frozenProblemSchema = strictObjectSchema({
   contest_problem_id: entityIDSchema,
   problem_id: entityIDSchema,
-  problem_slug: stringSchema({
-    minimumLength: 1,
-    maximumLength: 128,
-    pattern: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    label: "contest problem slug",
-  }),
   problem_title: stringSchema({
     minimumLength: 1,
     maximumLength: 300,
@@ -171,7 +159,6 @@ const rawContestSchema = strictObjectSchema({
     minimum: 1,
     label: "contest standings projection version",
   }),
-  freeze_standings_at: optionalSchema(isoDateTimeSchema),
   rated: booleanSchema,
   rating_algorithm_version: enumSchema([
     "expected-rank-v1",
@@ -255,15 +242,6 @@ export const contestSchema: Schema<Contest> = {
       throw new TypeError(`${path}: open contest cannot have registration dates`);
     }
     if (
-      parsed.freeze_standings_at !== undefined &&
-      (
-        Date.parse(parsed.freeze_standings_at) < start ||
-        Date.parse(parsed.freeze_standings_at) >= end
-      )
-    ) {
-      throw new TypeError(`${path}: standings freeze is outside the contest`);
-    }
-    if (
       parsed.rating_completed_at !== undefined &&
       (
         !parsed.rated ||
@@ -321,25 +299,19 @@ const rawStandingSchema = strictObjectSchema({
     maximumLength: 64,
     label: "standing username",
   }),
-  solved_count: integerSchema({
+  score: integerSchema({
     minimum: 0,
-    label: "standing solved count",
+    label: "standing score",
   }),
-  penalty: integerSchema({
+  penalty_seconds: integerSchema({
     minimum: 0,
-    label: "standing penalty",
+    label: "standing penalty seconds",
   }),
   problem_results: optionalSchema(jsonValueSchema),
-  pending_attempts: integerSchema({
-    minimum: 0,
-    label: "standing pending attempts",
-  }),
-  pending_by_problem: optionalSchema(jsonValueSchema),
 });
 
 const rawStandingsSnapshotSchema = strictObjectSchema({
   contest_id: entityIDSchema,
-  view: enumSchema(["frozen", "official"] as const),
   projection_version: integerSchema({
     minimum: 1,
     label: "standings projection version",
@@ -350,7 +322,6 @@ const rawStandingsSnapshotSchema = strictObjectSchema({
     pattern: /^[1-9][0-9]*$/,
     label: "standings cursor",
   }),
-  frozen_at: optionalSchema(isoDateTimeSchema),
   items: arraySchema(rawStandingSchema, { maximumLength: 500 }),
 });
 
@@ -370,22 +341,6 @@ function standingRecord(
   return value as Record<string, unknown>;
 }
 
-function pendingAttemptRecord(
-  value: unknown,
-  path: string,
-): Record<string, number> {
-  const record = standingRecord(value, path);
-  const parsed: Record<string, number> = {};
-  for (const [problemID, count] of Object.entries(record)) {
-    entityIDSchema.parse(problemID, `${path}.${problemID}`);
-    if (!Number.isSafeInteger(count) || (count as number) < 1) {
-      throw new TypeError(`${path}.${problemID}: invalid pending count`);
-    }
-    parsed[problemID] = count as number;
-  }
-  return parsed;
-}
-
 function parseStandingRow(
   row: ReturnType<typeof rawStandingSchema.parse>,
   path: string,
@@ -400,33 +355,17 @@ function parseStandingRow(
       `${path}.problem_results.${problemID}`,
     );
   }
-  const pendingByProblem = pendingAttemptRecord(
-    row.pending_by_problem,
-    `${path}.pending_by_problem`,
-  );
-  const pendingTotal = Object.values(pendingByProblem).reduce(
-    (total, count) => total + count,
-    0,
-  );
-  if (pendingTotal !== row.pending_attempts) {
-    throw new TypeError(`${path}: inconsistent pending attempts`);
-  }
   return {
     ...row,
     problem_results: problemResults,
-    pending_by_problem: pendingByProblem,
   };
 }
 
 export const standingsSnapshotSchema: Schema<StandingsSnapshot> = {
   parse(value: unknown, path = "$"): StandingsSnapshot {
     const snapshot = rawStandingsSnapshotSchema.parse(value, path);
-    if (
-      snapshot.last_cursor !== String(snapshot.projection_version) ||
-      (snapshot.view === "frozen") !==
-        (snapshot.frozen_at !== undefined)
-    ) {
-      throw new TypeError(`${path}: inconsistent standings visibility`);
+    if (snapshot.last_cursor !== String(snapshot.projection_version)) {
+      throw new TypeError(`${path}: inconsistent standings cursor`);
     }
     const seen = new Set<string>();
     let previousRank = 0;
@@ -440,13 +379,6 @@ export const standingsSnapshotSchema: Schema<StandingsSnapshot> = {
         row,
         `${path}.items[${index}]`,
       );
-      if (
-        snapshot.view === "official" && item.pending_attempts !== 0
-      ) {
-        throw new TypeError(
-          `${path}.items[${index}]: inconsistent pending attempts`,
-        );
-      }
       return item;
     });
     return { ...snapshot, items };
@@ -588,9 +520,9 @@ const percentageSchema: Schema<number> = {
 
 const contestProblemDifficultySchema = strictObjectSchema({
   id: entityIDSchema,
-  revision: integerSchema({
+  version: integerSchema({
     minimum: 1,
-    label: "difficulty revision",
+    label: "difficulty version",
   }),
   name: stringSchema({
     minimumLength: 1,
@@ -609,9 +541,9 @@ const contestProblemDifficultySchema = strictObjectSchema({
 
 const contestProblemTagSchema = strictObjectSchema({
   id: entityIDSchema,
-  revision: integerSchema({
+  version: integerSchema({
     minimum: 1,
-    label: "tag revision",
+    label: "tag version",
   }),
   name: stringSchema({
     minimumLength: 1,
@@ -640,15 +572,9 @@ const rawContestProblemDetailSchema = strictObjectSchema({
   contest_id: entityIDSchema,
   contest_problem_id: entityIDSchema,
   problem_id: entityIDSchema,
-  problem_slug: stringSchema({
-    minimumLength: 1,
-    maximumLength: 128,
-    pattern: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    label: "contest problem slug",
-  }),
-  revision_number: integerSchema({
+  version_number: integerSchema({
     minimum: 1,
-    label: "problem revision",
+    label: "problem version",
   }),
   title: stringSchema({
     minimumLength: 1,

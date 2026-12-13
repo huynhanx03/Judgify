@@ -5,17 +5,18 @@ import "github.com/google/uuid"
 const (
 	AggregateProblem = "problem"
 
-	EventDraftSavedV1 = "problem.draft_saved.v1"
-	EventPublishedV1  = "problem.published.v1"
-	EventArchivedV1   = "problem.archived.v1"
+	EventVersionSavedV1 = "problem.version_saved.v1"
+	EventArchivedV1     = "problem.archived.v1"
+	EventRestoredV1     = "problem.restored.v1"
+	EventRolledBackV1   = "problem.rolled_back.v1"
 )
 
-// DraftSavedV1 is a content-free immutable revision pointer. Checksums let
-// downstream consumers detect corrupt or mismatched revision projections
+// VersionSavedV1 is a content-free pointer to an immutable saved version. Checksums let
+// downstream consumers detect corrupt or mismatched version projections
 // without transporting statements, tests, checker config, or reward facts.
-type DraftSavedV1 struct {
+type VersionSavedV1 struct {
 	ProblemID              uuid.UUID `json:"problem_id"`
-	ProblemRevisionID      uuid.UUID `json:"problem_revision_id"`
+	ProblemVersionID       uuid.UUID `json:"problem_version_id"`
 	TestsetRevisionID      uuid.UUID `json:"testset_revision_id"`
 	RenderSourceID         uuid.UUID `json:"render_source_id"`
 	RenderArtifactID       uuid.UUID `json:"render_artifact_id"`
@@ -24,23 +25,20 @@ type DraftSavedV1 struct {
 	TestsetChecksum        string    `json:"testset_checksum"`
 	RewardSnapshotChecksum string    `json:"reward_snapshot_checksum"`
 	TestCount              int       `json:"test_count"`
-	Version                int64     `json:"version"`
-}
-
-type PublishedV1 struct {
-	ProblemID              uuid.UUID `json:"problem_id"`
-	ProblemRevisionID      uuid.UUID `json:"problem_revision_id"`
-	TestsetRevisionID      uuid.UUID `json:"testset_revision_id"`
-	RenderSourceID         uuid.UUID `json:"render_source_id"`
-	RenderArtifactID       uuid.UUID `json:"render_artifact_id"`
-	ContentChecksum        string    `json:"content_checksum"`
-	TestsetChecksum        string    `json:"testset_checksum"`
-	RewardSnapshotChecksum string    `json:"reward_snapshot_checksum"`
+	Status                 int       `json:"status"`
 	Version                int64     `json:"version"`
 }
 
 type ArchivedV1 struct {
-	ProblemID           uuid.UUID `json:"problem_id"`
-	PublishedRevisionID uuid.UUID `json:"published_revision_id"`
-	Version             int64     `json:"version"`
+	ProblemID        uuid.UUID `json:"problem_id"`
+	ProblemVersionID uuid.UUID `json:"problem_version_id"`
+	Status           int       `json:"status"`
+	Version          int64     `json:"version"`
+}
+
+type RestoredV1 struct {
+	ProblemID        uuid.UUID `json:"problem_id"`
+	ProblemVersionID uuid.UUID `json:"problem_version_id"`
+	Status           int       `json:"status"`
+	Version          int64     `json:"version"`
 }

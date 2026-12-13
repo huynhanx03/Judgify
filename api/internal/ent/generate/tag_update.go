@@ -14,11 +14,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevisiontag"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tagrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertagstats"
 )
 
@@ -39,6 +37,27 @@ func (_u *TagUpdate) Where(ps ...predicate.Tag) *TagUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *TagUpdate) SetUpdatedAt(v time.Time) *TagUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *TagUpdate) SetVersion(v int64) *TagUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *TagUpdate) SetNillableVersion(v *int64) *TagUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *TagUpdate) AddVersion(v int64) *TagUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -80,56 +99,6 @@ func (_u *TagUpdate) SetNillableDeletedBy(v *string) *TagUpdate {
 func (_u *TagUpdate) ClearDeletedBy() *TagUpdate {
 	_u.mutation.ClearDeletedBy()
 	return _u
-}
-
-// SetName sets the "name" field.
-func (_u *TagUpdate) SetName(v string) *TagUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *TagUpdate) SetNillableName(v *string) *TagUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *TagUpdate) SetVersion(v int64) *TagUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *TagUpdate) SetNillableVersion(v *int64) *TagUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *TagUpdate) AddVersion(v int64) *TagUpdate {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// AddRevisionIDs adds the "revisions" edge to the TagRevision entity by IDs.
-func (_u *TagUpdate) AddRevisionIDs(ids ...uuid.UUID) *TagUpdate {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the TagRevision entity.
-func (_u *TagUpdate) AddRevisions(v ...*TagRevision) *TagUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRevisionIDs(ids...)
 }
 
 // AddProblemIDs adds the "problems" edge to the Problem entity by IDs.
@@ -177,21 +146,6 @@ func (_u *TagUpdate) AddUserTagStats(v ...*UserTagStats) *TagUpdate {
 	return _u.AddUserTagStatIDs(ids...)
 }
 
-// AddMaterialRevisionTagIDs adds the "material_revision_tags" edge to the MaterialRevisionTag entity by IDs.
-func (_u *TagUpdate) AddMaterialRevisionTagIDs(ids ...int) *TagUpdate {
-	_u.mutation.AddMaterialRevisionTagIDs(ids...)
-	return _u
-}
-
-// AddMaterialRevisionTags adds the "material_revision_tags" edges to the MaterialRevisionTag entity.
-func (_u *TagUpdate) AddMaterialRevisionTags(v ...*MaterialRevisionTag) *TagUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMaterialRevisionTagIDs(ids...)
-}
-
 // AddMaterialIDs adds the "materials" edge to the Material entity by IDs.
 func (_u *TagUpdate) AddMaterialIDs(ids ...uuid.UUID) *TagUpdate {
 	_u.mutation.AddMaterialIDs(ids...)
@@ -210,27 +164,6 @@ func (_u *TagUpdate) AddMaterials(v ...*Material) *TagUpdate {
 // Mutation returns the TagMutation object of the builder.
 func (_u *TagUpdate) Mutation() *TagMutation {
 	return _u.mutation
-}
-
-// ClearRevisions clears all "revisions" edges to the TagRevision entity.
-func (_u *TagUpdate) ClearRevisions() *TagUpdate {
-	_u.mutation.ClearRevisions()
-	return _u
-}
-
-// RemoveRevisionIDs removes the "revisions" edge to TagRevision entities by IDs.
-func (_u *TagUpdate) RemoveRevisionIDs(ids ...uuid.UUID) *TagUpdate {
-	_u.mutation.RemoveRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveRevisions removes "revisions" edges to TagRevision entities.
-func (_u *TagUpdate) RemoveRevisions(v ...*TagRevision) *TagUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRevisionIDs(ids...)
 }
 
 // ClearProblems clears all "problems" edges to the Problem entity.
@@ -294,27 +227,6 @@ func (_u *TagUpdate) RemoveUserTagStats(v ...*UserTagStats) *TagUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveUserTagStatIDs(ids...)
-}
-
-// ClearMaterialRevisionTags clears all "material_revision_tags" edges to the MaterialRevisionTag entity.
-func (_u *TagUpdate) ClearMaterialRevisionTags() *TagUpdate {
-	_u.mutation.ClearMaterialRevisionTags()
-	return _u
-}
-
-// RemoveMaterialRevisionTagIDs removes the "material_revision_tags" edge to MaterialRevisionTag entities by IDs.
-func (_u *TagUpdate) RemoveMaterialRevisionTagIDs(ids ...int) *TagUpdate {
-	_u.mutation.RemoveMaterialRevisionTagIDs(ids...)
-	return _u
-}
-
-// RemoveMaterialRevisionTags removes "material_revision_tags" edges to MaterialRevisionTag entities.
-func (_u *TagUpdate) RemoveMaterialRevisionTags(v ...*MaterialRevisionTag) *TagUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMaterialRevisionTagIDs(ids...)
 }
 
 // ClearMaterials clears all "materials" edges to the Material entity.
@@ -382,11 +294,6 @@ func (_u *TagUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *TagUpdate) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := tag.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Tag.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := tag.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Tag.version": %w`, err)}
@@ -416,6 +323,12 @@ func (_u *TagUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(tag.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(tag.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(tag.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(tag.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -427,60 +340,6 @@ func (_u *TagUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(tag.FieldDeletedBy, field.TypeString)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(tag.FieldName, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(tag.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(tag.FieldVersion, field.TypeInt64, value)
-	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.RevisionsTable,
-			Columns: []string{tag.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.RevisionsTable,
-			Columns: []string{tag.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.RevisionsTable,
-			Columns: []string{tag.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ProblemsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -610,51 +469,6 @@ func (_u *TagUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(usertagstats.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.MaterialRevisionTagsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.MaterialRevisionTagsTable,
-			Columns: []string{tag.MaterialRevisionTagsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevisiontag.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMaterialRevisionTagsIDs(); len(nodes) > 0 && !_u.mutation.MaterialRevisionTagsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.MaterialRevisionTagsTable,
-			Columns: []string{tag.MaterialRevisionTagsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevisiontag.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.MaterialRevisionTagsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.MaterialRevisionTagsTable,
-			Columns: []string{tag.MaterialRevisionTagsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevisiontag.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -735,6 +549,27 @@ func (_u *TagUpdateOne) SetUpdatedAt(v time.Time) *TagUpdateOne {
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *TagUpdateOne) SetVersion(v int64) *TagUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *TagUpdateOne) SetNillableVersion(v *int64) *TagUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *TagUpdateOne) AddVersion(v int64) *TagUpdateOne {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *TagUpdateOne) SetDeletedAt(v time.Time) *TagUpdateOne {
 	_u.mutation.SetDeletedAt(v)
@@ -773,56 +608,6 @@ func (_u *TagUpdateOne) SetNillableDeletedBy(v *string) *TagUpdateOne {
 func (_u *TagUpdateOne) ClearDeletedBy() *TagUpdateOne {
 	_u.mutation.ClearDeletedBy()
 	return _u
-}
-
-// SetName sets the "name" field.
-func (_u *TagUpdateOne) SetName(v string) *TagUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *TagUpdateOne) SetNillableName(v *string) *TagUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *TagUpdateOne) SetVersion(v int64) *TagUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *TagUpdateOne) SetNillableVersion(v *int64) *TagUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *TagUpdateOne) AddVersion(v int64) *TagUpdateOne {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// AddRevisionIDs adds the "revisions" edge to the TagRevision entity by IDs.
-func (_u *TagUpdateOne) AddRevisionIDs(ids ...uuid.UUID) *TagUpdateOne {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the TagRevision entity.
-func (_u *TagUpdateOne) AddRevisions(v ...*TagRevision) *TagUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRevisionIDs(ids...)
 }
 
 // AddProblemIDs adds the "problems" edge to the Problem entity by IDs.
@@ -870,21 +655,6 @@ func (_u *TagUpdateOne) AddUserTagStats(v ...*UserTagStats) *TagUpdateOne {
 	return _u.AddUserTagStatIDs(ids...)
 }
 
-// AddMaterialRevisionTagIDs adds the "material_revision_tags" edge to the MaterialRevisionTag entity by IDs.
-func (_u *TagUpdateOne) AddMaterialRevisionTagIDs(ids ...int) *TagUpdateOne {
-	_u.mutation.AddMaterialRevisionTagIDs(ids...)
-	return _u
-}
-
-// AddMaterialRevisionTags adds the "material_revision_tags" edges to the MaterialRevisionTag entity.
-func (_u *TagUpdateOne) AddMaterialRevisionTags(v ...*MaterialRevisionTag) *TagUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMaterialRevisionTagIDs(ids...)
-}
-
 // AddMaterialIDs adds the "materials" edge to the Material entity by IDs.
 func (_u *TagUpdateOne) AddMaterialIDs(ids ...uuid.UUID) *TagUpdateOne {
 	_u.mutation.AddMaterialIDs(ids...)
@@ -903,27 +673,6 @@ func (_u *TagUpdateOne) AddMaterials(v ...*Material) *TagUpdateOne {
 // Mutation returns the TagMutation object of the builder.
 func (_u *TagUpdateOne) Mutation() *TagMutation {
 	return _u.mutation
-}
-
-// ClearRevisions clears all "revisions" edges to the TagRevision entity.
-func (_u *TagUpdateOne) ClearRevisions() *TagUpdateOne {
-	_u.mutation.ClearRevisions()
-	return _u
-}
-
-// RemoveRevisionIDs removes the "revisions" edge to TagRevision entities by IDs.
-func (_u *TagUpdateOne) RemoveRevisionIDs(ids ...uuid.UUID) *TagUpdateOne {
-	_u.mutation.RemoveRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveRevisions removes "revisions" edges to TagRevision entities.
-func (_u *TagUpdateOne) RemoveRevisions(v ...*TagRevision) *TagUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRevisionIDs(ids...)
 }
 
 // ClearProblems clears all "problems" edges to the Problem entity.
@@ -987,27 +736,6 @@ func (_u *TagUpdateOne) RemoveUserTagStats(v ...*UserTagStats) *TagUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveUserTagStatIDs(ids...)
-}
-
-// ClearMaterialRevisionTags clears all "material_revision_tags" edges to the MaterialRevisionTag entity.
-func (_u *TagUpdateOne) ClearMaterialRevisionTags() *TagUpdateOne {
-	_u.mutation.ClearMaterialRevisionTags()
-	return _u
-}
-
-// RemoveMaterialRevisionTagIDs removes the "material_revision_tags" edge to MaterialRevisionTag entities by IDs.
-func (_u *TagUpdateOne) RemoveMaterialRevisionTagIDs(ids ...int) *TagUpdateOne {
-	_u.mutation.RemoveMaterialRevisionTagIDs(ids...)
-	return _u
-}
-
-// RemoveMaterialRevisionTags removes "material_revision_tags" edges to MaterialRevisionTag entities.
-func (_u *TagUpdateOne) RemoveMaterialRevisionTags(v ...*MaterialRevisionTag) *TagUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMaterialRevisionTagIDs(ids...)
 }
 
 // ClearMaterials clears all "materials" edges to the Material entity.
@@ -1088,11 +816,6 @@ func (_u *TagUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *TagUpdateOne) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := tag.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Tag.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := tag.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Tag.version": %w`, err)}
@@ -1139,6 +862,12 @@ func (_u *TagUpdateOne) sqlSave(ctx context.Context) (_node *Tag, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(tag.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(tag.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(tag.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(tag.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -1150,60 +879,6 @@ func (_u *TagUpdateOne) sqlSave(ctx context.Context) (_node *Tag, err error) {
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(tag.FieldDeletedBy, field.TypeString)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(tag.FieldName, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(tag.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(tag.FieldVersion, field.TypeInt64, value)
-	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.RevisionsTable,
-			Columns: []string{tag.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.RevisionsTable,
-			Columns: []string{tag.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.RevisionsTable,
-			Columns: []string{tag.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ProblemsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1333,51 +1008,6 @@ func (_u *TagUpdateOne) sqlSave(ctx context.Context) (_node *Tag, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(usertagstats.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.MaterialRevisionTagsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.MaterialRevisionTagsTable,
-			Columns: []string{tag.MaterialRevisionTagsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevisiontag.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMaterialRevisionTagsIDs(); len(nodes) > 0 && !_u.mutation.MaterialRevisionTagsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.MaterialRevisionTagsTable,
-			Columns: []string{tag.MaterialRevisionTagsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevisiontag.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.MaterialRevisionTagsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.MaterialRevisionTagsTable,
-			Columns: []string{tag.MaterialRevisionTagsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevisiontag.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

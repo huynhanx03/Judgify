@@ -18,6 +18,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { TEXT } from "@/constants/text";
 import { ADMIN_TEXT } from "@/constants/admin-text";
 import { notify } from "@/lib/toast";
+import {
+  CatalogLocalizationFields,
+  useCatalogLocalization,
+} from "@/modules/admin/dialogs/catalog-localization-fields";
 import type {
   TraitMutationInput,
   TraitUpdateInput,
@@ -76,9 +80,8 @@ export function TraitDialog({
   const currentEffect = editing?.effect_revision?.effect;
   const [type, setType] = useState<TraitType>(editing?.type ?? "root_bone");
   const [code, setCode] = useState(editing?.code ?? "");
-  const [name, setName] = useState(editing?.name ?? "");
+  const localization = useCatalogLocalization("cultivation", "trait", editing);
   const [rarityID, setRarityID] = useState(editing?.rarity?.id ?? "");
-  const [description, setDescription] = useState(editing?.description ?? "");
   const [displayOrder, setDisplayOrder] = useState(
     String(editing?.display_order ?? 0),
   );
@@ -111,7 +114,7 @@ export function TraitDialog({
       targets.length <= 16 &&
       targets.every((target) => /^[a-z][a-z0-9_]{0,63}$/.test(target)));
   const formValid = Boolean(
-    name.trim() &&
+    localization.valid &&
       rarityID &&
       (editing || codeValid) &&
       Number.isSafeInteger(parsedDisplayOrder) &&
@@ -148,9 +151,7 @@ export function TraitDialog({
     if (!formValid) return;
     const shared = {
       type,
-      name: name.trim(),
       rarity_id: rarityID,
-      description: description.trim() || undefined,
       display_order: parsedDisplayOrder,
       effect: buildEffect(),
       reason: reason.trim(),
@@ -160,10 +161,19 @@ export function TraitDialog({
         ...shared,
         active,
         expected_version: editing.version,
+        translations: localization.draft.translations,
       });
       return;
     }
-    void onSave({ ...shared, code: code.trim() });
+    void onSave({
+      ...shared,
+      code: code.trim(),
+      name_key: localization.draft.nameKey,
+      ...(localization.draft.descriptionKey
+        ? { description_key: localization.draft.descriptionKey }
+        : {}),
+      translations: localization.draft.translations,
+    });
   }
 
   async function archiveTrait() {
@@ -197,6 +207,11 @@ export function TraitDialog({
           </DialogHeader>
 
           <form className="space-y-6" onSubmit={submit}>
+            <CatalogLocalizationFields
+              localization={localization}
+              editing={Boolean(editing)}
+              disabled={busy}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="trait-code">{ADMIN_TEXT.TRAITS.CODE_LABEL}</Label>
@@ -221,17 +236,6 @@ export function TraitDialog({
                   <option value="root_bone">{ADMIN_TEXT.FIELDS.TYPE_ROOT_BONE}</option>
                   <option value="talent">{ADMIN_TEXT.FIELDS.TYPE_TALENT}</option>
                 </select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="trait-name">{ADMIN_TEXT.FIELDS.NAME}</Label>
-                <Input
-                  id="trait-name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder={ADMIN_TEXT.EXAMPLES.TRAIT}
-                  maxLength={100}
-                  disabled={busy}
-                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="trait-rarity">{ADMIN_TEXT.FIELDS.RARITY}</Label>
@@ -278,18 +282,6 @@ export function TraitDialog({
                   </select>
                 </div>
               ) : null}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="trait-description">{ADMIN_TEXT.FIELDS.DESCRIPTION}</Label>
-              <Textarea
-                id="trait-description"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder={ADMIN_TEXT.FIELDS.DESCRIPTION_PLACEHOLDER}
-                maxLength={500}
-                disabled={busy}
-              />
             </div>
 
             <fieldset className="space-y-4 rounded-xl border border-border bg-muted/15 p-4">

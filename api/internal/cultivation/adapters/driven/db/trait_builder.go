@@ -15,9 +15,11 @@ func BuildCreateTrait(client *generate.Client, e *entity.Trait) *generate.TraitC
 		SetType(trait.Type(e.Type)).
 		SetName(e.Name).
 		SetRarityID(e.RarityID).
-		SetDescription(e.Description).
 		SetDisplayOrder(e.DisplayOrder).
 		SetActive(e.Active)
+	if e.Description != "" {
+		b.SetDescription(e.Description)
+	}
 	if e.ID != uuid.Nil {
 		b.SetID(e.ID)
 	}
@@ -25,15 +27,11 @@ func BuildCreateTrait(client *generate.Client, e *entity.Trait) *generate.TraitC
 }
 
 // BuildUpdateTrait builds the update mutation for Trait.
-func BuildUpdateTrait(client *generate.Client, e *entity.Trait, expectedVersion int64) *generate.TraitUpdateOne {
+func BuildUpdateTrait(client *generate.Client, e *entity.Trait) *generate.TraitUpdateOne {
 	b := client.Trait.UpdateOneID(e.ID).
-		Where(trait.Version(expectedVersion)).
 		SetType(trait.Type(e.Type)).
-		SetName(e.Name).
 		SetRarityID(e.RarityID).
-		SetDescription(e.Description).
 		SetDisplayOrder(e.DisplayOrder).
-		SetActive(e.Active).
-		AddVersion(1)
+		SetActive(e.Active)
 	return b
 }

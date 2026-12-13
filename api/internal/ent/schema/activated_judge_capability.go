@@ -15,7 +15,7 @@ import (
 )
 
 // ActivatedJudgeCapability is the explicit platform authorization for later
-// API JudgeSpec emission. Worker evidence never creates this row directly.
+// API run-execution emission. Worker evidence never creates this row directly.
 type ActivatedJudgeCapability struct{ ent.Schema }
 
 func (ActivatedJudgeCapability) Mixin() []ent.Mixin {
@@ -32,7 +32,7 @@ func (ActivatedJudgeCapability) Fields() []ent.Field {
 		field.UUID("audit_id", uuid.UUID{}).Immutable(),
 		field.String("reason").NotEmpty().MaxLen(500).
 			SchemaType(map[string]string{dialect.Postgres: "character varying(500)"}).Immutable(),
-		field.String("judge_spec_protocol").NotEmpty().MaxLen(128).
+		field.String("run_execution_protocol").NotEmpty().MaxLen(128).
 			SchemaType(map[string]string{dialect.Postgres: "character varying(128)"}).Immutable(),
 		field.String("runtime_key").NotEmpty().MaxLen(64).
 			SchemaType(map[string]string{dialect.Postgres: "character varying(64)"}).Immutable(),
@@ -85,6 +85,7 @@ func (ActivatedJudgeCapability) Edges() []ent.Edge {
 		edge.From("proof_evidence", JudgeWorkerCapability.Type).
 			Ref("activations").Field("proof_evidence_id").Unique().Required().Immutable().
 			Annotations(entsql.OnDelete(entsql.NoAction)),
+		edge.To("submission_runs", SubmissionRun.Type),
 	}
 }
 
@@ -112,7 +113,7 @@ func (ActivatedJudgeCapability) Annotations() []entschema.Annotation {
 				" AND proof_worker_instance_id <> " + judgeWorkerNilUUIDSQL + " AND proof_boot_id <> " + judgeWorkerNilUUIDSQL +
 				" AND proof_evidence_id <> " + judgeWorkerNilUUIDSQL,
 			"activated_judge_capability_identifiers": `release_id ~ '^[a-z0-9][a-z0-9._-]{0,127}$'
-				AND judge_spec_protocol ~ '^[a-z0-9][a-z0-9._-]{0,127}$'
+				AND run_execution_protocol ~ '^[a-z0-9][a-z0-9._-]{0,127}$'
 				AND runtime_key ~ '^[a-z0-9][a-z0-9._-]{0,63}$'
 				AND runtime_profile_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'
 				AND compiler_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'

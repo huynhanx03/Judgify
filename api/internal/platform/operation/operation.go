@@ -158,6 +158,7 @@ type CreateResult struct {
 type ClaimCommand struct {
 	Owner         string
 	LeaseDuration time.Duration
+	OperationID   uuid.UUID
 }
 
 type BatchInput struct {

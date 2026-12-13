@@ -9,15 +9,24 @@ import {
 } from "@/lib/cultivation/catalog-schema";
 import type { Paginated, QueryOptions } from "@/types/api";
 import type { RarityResponse } from "@/types/cultivation";
+import {
+  saveCatalogTranslations,
+  type CatalogTranslations,
+} from "@/services/catalog-i18n.service";
 
 type CreateRarityInput = {
-  name: string;
+  name_key: string;
+  description_key?: string;
+  translations: CatalogTranslations;
   code: string;
   weight: number;
-  description?: string;
 };
 
-type UpdateRarityInput = Partial<CreateRarityInput>;
+type UpdateRarityInput = {
+  translations: CatalogTranslations;
+  code?: string;
+  weight?: number;
+};
 
 export const rarityService = {
   find(
@@ -41,23 +50,35 @@ export const rarityService = {
     });
   },
 
-  create(data: CreateRarityInput): Promise<RarityResponse> {
-    return api<RarityResponse, CreateRarityInput>(RARITY_API.CREATE, {
+  async create(data: CreateRarityInput): Promise<RarityResponse> {
+    const { translations, ...body } = data;
+    const created = await api<RarityResponse, typeof body>(RARITY_API.CREATE, {
       method: "POST",
-      body: data,
+      body,
       schema: raritySchema,
     });
+    await saveCatalogTranslations("cultivation", {
+      name: created.name_key ?? body.name_key,
+      description: created.description_key ?? body.description_key,
+    }, translations, false);
+    return created;
   },
 
-  update(id: string, data: UpdateRarityInput): Promise<RarityResponse> {
-    return api<RarityResponse, UpdateRarityInput>(
+  async update(id: string, data: UpdateRarityInput): Promise<RarityResponse> {
+    const { translations, ...body } = data;
+    const updated = await api<RarityResponse, typeof body>(
       RARITY_API.UPDATE(entityIDSchema.parse(id)),
       {
         method: "PUT",
-        body: data,
+        body,
         schema: raritySchema,
       },
     );
+    await saveCatalogTranslations("cultivation", {
+      name: updated.name_key!,
+      description: updated.description_key,
+    }, translations, true);
+    return updated;
   },
 
   async delete(id: string): Promise<void> {

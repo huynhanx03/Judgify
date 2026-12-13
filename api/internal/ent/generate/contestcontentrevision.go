@@ -10,6 +10,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -19,12 +20,12 @@ type ContestContentRevision struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
 	// OwnerType holds the value of the "owner_type" field.
 	OwnerType contestcontentrevision.OwnerType `json:"owner_type,omitempty"`
 	// OwnerID holds the value of the "owner_id" field.
 	OwnerID uuid.UUID `json:"owner_id,omitempty"`
+	// ContestID holds the value of the "contest_id" field.
+	ContestID uuid.UUID `json:"contest_id,omitempty"`
 	// ContentKind holds the value of the "content_kind" field.
 	ContentKind contestcontentrevision.ContentKind `json:"content_kind,omitempty"`
 	// RevisionNumber holds the value of the "revision_number" field.
@@ -53,11 +54,24 @@ type ContestContentRevision struct {
 
 // ContestContentRevisionEdges holds the relations/edges for other nodes in the graph.
 type ContestContentRevisionEdges struct {
+	// Contest holds the value of the contest edge.
+	Contest *Contest `json:"contest,omitempty"`
 	// Author holds the value of the author edge.
 	Author *User `json:"author,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
+}
+
+// ContestOrErr returns the Contest value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ContestContentRevisionEdges) ContestOrErr() (*Contest, error) {
+	if e.Contest != nil {
+		return e.Contest, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: contest.Label}
+	}
+	return nil, &NotLoadedError{edge: "contest"}
 }
 
 // AuthorOrErr returns the Author value or an error if the edge
@@ -65,7 +79,7 @@ type ContestContentRevisionEdges struct {
 func (e ContestContentRevisionEdges) AuthorOrErr() (*User, error) {
 	if e.Author != nil {
 		return e.Author, nil
-	} else if e.loadedTypes[0] {
+	} else if e.loadedTypes[1] {
 		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "author"}
@@ -84,7 +98,7 @@ func (*ContestContentRevision) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case contestcontentrevision.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
-		case contestcontentrevision.FieldID, contestcontentrevision.FieldTenantID, contestcontentrevision.FieldOwnerID, contestcontentrevision.FieldAuthorID, contestcontentrevision.FieldRenderSourceID, contestcontentrevision.FieldRenderArtifactID:
+		case contestcontentrevision.FieldID, contestcontentrevision.FieldOwnerID, contestcontentrevision.FieldContestID, contestcontentrevision.FieldAuthorID, contestcontentrevision.FieldRenderSourceID, contestcontentrevision.FieldRenderArtifactID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -107,12 +121,6 @@ func (_m *ContestContentRevision) assignValues(columns []string, values []any) e
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case contestcontentrevision.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
-			}
 		case contestcontentrevision.FieldOwnerType:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field owner_type", values[i])
@@ -124,6 +132,12 @@ func (_m *ContestContentRevision) assignValues(columns []string, values []any) e
 				return fmt.Errorf("unexpected type %T for field owner_id", values[i])
 			} else if value != nil {
 				_m.OwnerID = *value
+			}
+		case contestcontentrevision.FieldContestID:
+			if value, ok := values[i].(*uuid.UUID); !ok {
+				return fmt.Errorf("unexpected type %T for field contest_id", values[i])
+			} else if value != nil {
+				_m.ContestID = *value
 			}
 		case contestcontentrevision.FieldContentKind:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -199,6 +213,11 @@ func (_m *ContestContentRevision) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
+// QueryContest queries the "contest" edge of the ContestContentRevision entity.
+func (_m *ContestContentRevision) QueryContest() *ContestQuery {
+	return NewContestContentRevisionClient(_m.config).QueryContest(_m)
+}
+
 // QueryAuthor queries the "author" edge of the ContestContentRevision entity.
 func (_m *ContestContentRevision) QueryAuthor() *UserQuery {
 	return NewContestContentRevisionClient(_m.config).QueryAuthor(_m)
@@ -227,14 +246,14 @@ func (_m *ContestContentRevision) String() string {
 	var builder strings.Builder
 	builder.WriteString("ContestContentRevision(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
-	builder.WriteString(", ")
 	builder.WriteString("owner_type=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OwnerType))
 	builder.WriteString(", ")
 	builder.WriteString("owner_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OwnerID))
+	builder.WriteString(", ")
+	builder.WriteString("contest_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ContestID))
 	builder.WriteString(", ")
 	builder.WriteString("content_kind=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ContentKind))

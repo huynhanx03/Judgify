@@ -1,7 +1,7 @@
 package schema
 
 import (
-	"github.com/google/uuid"
+	"encoding/json"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
@@ -12,6 +12,7 @@ import (
 
 	e "github.com/huynhanx03/go-common/pkg/database/ent"
 
+	"github.com/huynhanx03/judgify/internal/constant"
 	"github.com/huynhanx03/judgify/internal/ent/mixin"
 )
 
@@ -25,62 +26,61 @@ func (AttributeDefinition) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		e.UUIDMixin{},
 		e.TimeMixin{},
+		e.VersionMixin{},
 		mixin.SoftDeleteMixin{},
-
-		mixin.TenantOwnedMixin{}}
+	}
 }
 
 // Fields of the AttributeDefinition.
 func (AttributeDefinition) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("key").
-			NotEmpty().
-			MaxLen(50).
-			Immutable(),
 		field.Enum("kind").
 			Values("system", "custom").
 			Default("custom").
 			Immutable(),
-		field.Bool("required_on_onboarding").
+		field.Bool("required").
 			Default(false),
-		field.Enum("status").
-			Values("active", "archived").
-			Default("active"),
-		field.UUID("draft_revision_id", uuid.UUID{}).
-			Optional().
-			Nillable(),
-		field.UUID("active_revision_id", uuid.UUID{}).
-			Optional().
-			Nillable(),
-		field.Int64("version").
-			Min(1).
-			Default(1),
+		field.Int("status_id").
+			Min(constant.AttributeStatusActiveID).
+			Max(constant.AttributeStatusArchivedID).
+			Default(constant.AttributeStatusActiveID),
+		field.Enum("data_type").Values("string", "number", "boolean", "date"),
+		field.String("label").NotEmpty().MaxLen(128),
+		field.String("description").MaxLen(1024).Optional(),
+		field.Enum("visibility").Values("public", "private", "admin"),
+		field.Bool("user_editable").Default(false),
+		field.Int("display_order").Min(0).Max(10000).Default(0),
+		field.JSON("validation", json.RawMessage{}).
+			SchemaType(postgresJSONBType()),
 	}
 }
 
 func (AttributeDefinition) Indexes() []ent.Index {
-	return []ent.Index{index.Fields("tenant_id", "key").Unique()}
+	return []ent.Index{
+		index.Fields("status_id", "display_order", "label", "id").
+			StorageKey("attribute_definition_status_order_label_id_idx"),
+	}
 }
 
 // Edges of the AttributeDefinition.
 func (AttributeDefinition) Edges() []ent.Edge {
 	return []ent.Edge{
+		edge.From("status", Status.Type).
+			Ref("attribute_definitions").
+			Field("status_id").
+			Unique().
+			Required(),
 		edge.To("values", UserAttributeValue.Type),
-		edge.To("revisions", AttributeDefinitionRevision.Type),
-		edge.To("draft_revision", AttributeDefinitionRevision.Type).
-			Field("draft_revision_id").
-			Unique(),
-		edge.To("active_revision", AttributeDefinitionRevision.Type).
-			Field("active_revision_id").
-			Unique(),
 	}
 }
 
 func (AttributeDefinition) Annotations() []entschema.Annotation {
 	return []entschema.Annotation{
 		entsql.Checks(map[string]string{
-			"attribute_definition_kind_closed":   "kind IN ('system', 'custom')",
-			"attribute_definition_status_closed": "status IN ('active', 'archived')",
+			"attribute_definition_kind_closed":       "kind IN ('system', 'custom')",
+			"attribute_definition_data_type_closed":  "data_type IN ('string', 'number', 'boolean', 'date')",
+			"attribute_definition_visibility_closed": "visibility IN ('public', 'private', 'admin')",
+			"attribute_definition_status_closed":     "status_id IN (40, 41)",
 		}),
 	}
 }

@@ -10,78 +10,23 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
-	commonjson "github.com/huynhanx03/go-common/pkg/encoding/json"
 	commonoutbox "github.com/huynhanx03/go-common/pkg/mq/outbox"
 	"github.com/huynhanx03/judgify/internal/platform/logging"
 
 	contestcontract "github.com/huynhanx03/judgify/internal/contest/contract"
 	contestentity "github.com/huynhanx03/judgify/internal/contest/domain"
-	cultivationcontract "github.com/huynhanx03/judgify/internal/cultivation/contract"
 	materialcontract "github.com/huynhanx03/judgify/internal/material/contract"
-	materialdto "github.com/huynhanx03/judgify/internal/material/contract"
-	materialentity "github.com/huynhanx03/judgify/internal/material/domain"
 	contentcontract "github.com/huynhanx03/judgify/internal/platform/contentrender/contract"
 	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
 )
 
 const (
-	submissionWorkObservationHandler            = "observation.submission-work-state"
-	contestAdministrationObservationHandler     = "observation.contest-administration"
-	problemAuthoringObservationHandler          = "observation.problem-authoring"
-	materialAuthoringObservationHandler         = "observation.material-authoring"
-	cultivationAdministrationObservationHandler = "observation.cultivation-administration"
+	submissionWorkObservationHandler        = "observation.submission-work-state"
+	contestAdministrationObservationHandler = "observation.contest-administration"
+	problemAuthoringObservationHandler      = "observation.problem-authoring"
+	materialAuthoringObservationHandler     = "observation.material-authoring"
 )
-
-func cultivationAdministrationObservationRoutes() []commonoutbox.Route {
-	return []commonoutbox.Route{
-		strictJSONRoute(
-			cultivationcontract.EventRankingReconciliationStartedV1,
-			cultivationAdministrationObservationHandler,
-			4<<10,
-			validateRankingReconciliationStartedObservation,
-			func(
-				ctx context.Context,
-				event cultivationcontract.RankingReconciliationStartedV1,
-			) error {
-				logger.FromContext(ctx).Debug(
-					"cultivation ranking reconciliation start observed",
-					zap.String("operation_id", event.OperationID.String()),
-					zap.Int64("source_count", event.SourceCount),
-					zap.Int64("repair_count", event.RepairCount),
-					zap.Int64("projection_revision", event.ProjectionRevision),
-				)
-				return nil
-			},
-			nil,
-		),
-	}
-}
-
-func validateRankingReconciliationStartedObservation(
-	message commonoutbox.Message,
-	event cultivationcontract.RankingReconciliationStartedV1,
-) error {
-	if event.OperationID == uuid.Nil || event.SourceCutoff.IsZero() ||
-		event.SourceCutoff.Location() != time.UTC ||
-		event.SourceCount < 0 || event.RepairCount < 0 ||
-		event.RepairCount > event.SourceCount || event.ProjectionRevision < 0 {
-		return ErrInvalidEventDelivery
-	}
-	messageID, err := canonicalMessageUUID(message.ID)
-	if err != nil || messageID != cultivationcontract.RankingReconciliationStartedEventID(event.OperationID) {
-		return ErrInvalidEventDelivery
-	}
-	return validateObservedEnvelope(
-		message,
-		cultivationcontract.EventRankingReconciliationStartedV1,
-		cultivationcontract.AggregateRankingReconciliation,
-		event.OperationID,
-		1,
-		"",
-		time.Time{},
-	)
-}
 
 // These routes are intentional terminal sinks. Their mutations, audit records,
 // and durable facts already commit atomically; no local projection remains to
@@ -99,8 +44,8 @@ func submissionWorkObservationRoutes() []commonoutbox.Route {
 					"submission work-state fact observed",
 					zap.String("event_type", submissioncontract.EventSubmissionQueuedV1),
 					zap.String("submission_id", event.SubmissionID.String()),
-					zap.String("job_id", event.JobID.String()),
-					zap.Int64("generation", event.Generation),
+					zap.String("run_id", event.RunID.String()),
+					zap.Int64("run_number", event.RunNumber),
 				)
 				return nil
 			},
@@ -116,8 +61,8 @@ func submissionWorkObservationRoutes() []commonoutbox.Route {
 					"submission work-state fact observed",
 					zap.String("event_type", submissioncontract.EventSubmissionCancelledV1),
 					zap.String("submission_id", event.SubmissionID.String()),
-					zap.String("job_id", event.JobID.String()),
-					zap.Int64("generation", event.Generation),
+					zap.String("run_id", event.RunID.String()),
+					zap.Int64("run_number", event.RunNumber),
 				)
 				return nil
 			},
@@ -132,8 +77,8 @@ func validateSubmissionQueuedObservation(
 ) error {
 	queuedAt, err := time.Parse(time.RFC3339Nano, event.QueuedAt)
 	if err != nil || queuedAt.IsZero() ||
-		event.SubmissionID == uuid.Nil || event.Generation < 1 ||
-		event.JudgeSpecID == uuid.Nil || event.JobID == uuid.Nil ||
+		event.SubmissionID == uuid.Nil || event.RunNumber < 1 ||
+		event.RunID == uuid.Nil ||
 		!validSubmissionLane(event.Lane) {
 		return ErrInvalidEventDelivery
 	}
@@ -154,8 +99,8 @@ func validateSubmissionCancelledObservation(
 ) error {
 	occurredAt, err := time.Parse(time.RFC3339Nano, event.OccurredAt)
 	if err != nil || occurredAt.IsZero() ||
-		event.SubmissionID == uuid.Nil || event.Generation < 1 ||
-		event.JobID == uuid.Nil || event.Phase != "cancelled" {
+		event.SubmissionID == uuid.Nil || event.RunNumber < 1 ||
+		event.RunID == uuid.Nil || event.Phase != "cancelled" {
 		return ErrInvalidEventDelivery
 	}
 	return validateObservedEnvelope(
@@ -243,7 +188,7 @@ func validateContestDraftObservation(
 			event.EndTime.IsZero() || !event.EndTime.After(event.StartTime) ||
 			!contestentity.RegistrationMode(event.RegistrationMode).Valid() ||
 			event.ProblemCount == nil || *event.ProblemCount < 1 ||
-			event.RatingAlgorithmVersion != "expected-rank-v1" {
+			!contestentity.IsRatingAlgorithmVersion(event.RatingAlgorithmVersion) {
 			return ErrInvalidEventDelivery
 		}
 	case contestcontract.EventDraftDeletedV1:
@@ -292,23 +237,12 @@ func validateContestRegistrationObservation(
 func problemAuthoringObservationRoutes() []commonoutbox.Route {
 	return []commonoutbox.Route{
 		strictJSONRoute(
-			problemcontract.EventDraftSavedV1,
+			problemcontract.EventVersionSavedV1,
 			problemAuthoringObservationHandler,
 			8<<10,
-			validateProblemDraftObservation,
-			func(ctx context.Context, event problemcontract.DraftSavedV1) error {
-				logProblemObservation(ctx, problemcontract.EventDraftSavedV1, event.ProblemID, event.Version)
-				return nil
-			},
-			nil,
-		),
-		strictJSONRoute(
-			problemcontract.EventPublishedV1,
-			problemAuthoringObservationHandler,
-			8<<10,
-			validateProblemPublishedObservation,
-			func(ctx context.Context, event problemcontract.PublishedV1) error {
-				logProblemObservation(ctx, problemcontract.EventPublishedV1, event.ProblemID, event.Version)
+			validateProblemVersionSavedObservation,
+			func(ctx context.Context, event problemcontract.VersionSavedV1) error {
+				logProblemObservation(ctx, problemcontract.EventVersionSavedV1, event.ProblemID, event.Version)
 				return nil
 			},
 			nil,
@@ -324,17 +258,28 @@ func problemAuthoringObservationRoutes() []commonoutbox.Route {
 			},
 			nil,
 		),
+		strictJSONRoute(
+			problemcontract.EventRestoredV1,
+			problemAuthoringObservationHandler,
+			4<<10,
+			validateProblemRestoredObservation,
+			func(ctx context.Context, event problemcontract.RestoredV1) error {
+				logProblemObservation(ctx, problemcontract.EventRestoredV1, event.ProblemID, event.Version)
+				return nil
+			},
+			nil,
+		),
 	}
 }
 
-func validateProblemDraftObservation(
+func validateProblemVersionSavedObservation(
 	message commonoutbox.Message,
-	event problemcontract.DraftSavedV1,
+	event problemcontract.VersionSavedV1,
 ) error {
-	if event.ProblemID == uuid.Nil || event.ProblemRevisionID == uuid.Nil ||
+	if event.ProblemID == uuid.Nil || event.ProblemVersionID == uuid.Nil ||
 		event.TestsetRevisionID == uuid.Nil || event.RenderSourceID == uuid.Nil ||
 		event.RenderArtifactID == uuid.Nil || event.TestCount < 1 ||
-		event.Version < 1 ||
+		event.Status != problemcontract.StatusPublished || event.Version < 1 ||
 		(event.ArtifactStatus != contentcontract.StatusReady &&
 			event.ArtifactStatus != contentcontract.StatusRejected) ||
 		!validSHA256Hex(event.ContentChecksum) ||
@@ -344,30 +289,7 @@ func validateProblemDraftObservation(
 	}
 	return validateObservedEnvelope(
 		message,
-		problemcontract.EventDraftSavedV1,
-		problemcontract.AggregateProblem,
-		event.ProblemID,
-		event.Version,
-		"",
-		time.Time{},
-	)
-}
-
-func validateProblemPublishedObservation(
-	message commonoutbox.Message,
-	event problemcontract.PublishedV1,
-) error {
-	if event.ProblemID == uuid.Nil || event.ProblemRevisionID == uuid.Nil ||
-		event.TestsetRevisionID == uuid.Nil || event.RenderSourceID == uuid.Nil ||
-		event.RenderArtifactID == uuid.Nil || event.Version < 1 ||
-		!validSHA256Hex(event.ContentChecksum) ||
-		!validSHA256Hex(event.TestsetChecksum) ||
-		!validSHA256Hex(event.RewardSnapshotChecksum) {
-		return ErrInvalidEventDelivery
-	}
-	return validateObservedEnvelope(
-		message,
-		problemcontract.EventPublishedV1,
+		problemcontract.EventVersionSavedV1,
 		problemcontract.AggregateProblem,
 		event.ProblemID,
 		event.Version,
@@ -380,13 +302,32 @@ func validateProblemArchivedObservation(
 	message commonoutbox.Message,
 	event problemcontract.ArchivedV1,
 ) error {
-	if event.ProblemID == uuid.Nil || event.PublishedRevisionID == uuid.Nil ||
-		event.Version < 1 {
+	if event.ProblemID == uuid.Nil || event.ProblemVersionID == uuid.Nil ||
+		event.Status != problemcontract.StatusArchived || event.Version < 1 {
 		return ErrInvalidEventDelivery
 	}
 	return validateObservedEnvelope(
 		message,
 		problemcontract.EventArchivedV1,
+		problemcontract.AggregateProblem,
+		event.ProblemID,
+		event.Version,
+		"",
+		time.Time{},
+	)
+}
+
+func validateProblemRestoredObservation(
+	message commonoutbox.Message,
+	event problemcontract.RestoredV1,
+) error {
+	if event.ProblemID == uuid.Nil || event.ProblemVersionID == uuid.Nil ||
+		event.Status != problemcontract.StatusPublished || event.Version < 1 {
+		return ErrInvalidEventDelivery
+	}
+	return validateObservedEnvelope(
+		message,
+		problemcontract.EventRestoredV1,
 		problemcontract.AggregateProblem,
 		event.ProblemID,
 		event.Version,
@@ -410,29 +351,29 @@ func logProblemObservation(
 }
 
 func materialAuthoringObservationRoutes() []commonoutbox.Route {
-	routes := make([]commonoutbox.Route, 0, 6)
+	routes := make([]commonoutbox.Route, 0, 5)
 	for _, eventType := range []string{
-		materialcontract.EventDraftCreatedV1,
-		materialcontract.EventDraftSavedV1,
-		materialcontract.EventPublishedV1,
-		materialcontract.EventRolledBackV1,
+		materialcontract.EventCreatedV1,
+		materialcontract.EventSavedV1,
 		materialcontract.EventArchivedV1,
-		materialcontract.EventSlugChangedV1,
+		materialcontract.EventRestoredV1,
+		materialcontract.EventRolledBackV1,
 	} {
 		eventType := eventType
 		routes = append(routes, strictJSONRoute(
 			eventType,
 			materialAuthoringObservationHandler,
-			96<<10,
+			2<<10,
 			func(message commonoutbox.Message, event materialcontract.ChangedV1) error {
 				return validateMaterialAuthoringObservation(message, eventType, event)
 			},
 			func(ctx context.Context, event materialcontract.ChangedV1) error {
 				logger.FromContext(ctx).Debug(
-					"material authoring fact observed",
+					"material change observed",
 					zap.String("event_type", eventType),
 					zap.String("material_id", event.MaterialID.String()),
 					zap.Int64("aggregate_version", event.Version),
+					zap.Int("status", int(event.Status)),
 				)
 				return nil
 			},
@@ -442,101 +383,29 @@ func materialAuthoringObservationRoutes() []commonoutbox.Route {
 	return routes
 }
 
-type materialRevisionEvidence struct {
-	MaterialID       uuid.UUID `json:"material_id"`
-	Version          int64     `json:"version"`
-	Status           string    `json:"status"`
-	Visibility       string    `json:"visibility"`
-	RevisionID       uuid.UUID `json:"revision_id"`
-	RevisionNumber   int64     `json:"revision_number"`
-	RenderSourceID   uuid.UUID `json:"render_source_id"`
-	RenderArtifactID uuid.UUID `json:"render_artifact_id"`
-}
-
-type materialArchiveEvidence struct {
-	Version int64  `json:"version"`
-	Status  string `json:"status"`
-}
-
-type materialSlugEvidence struct {
-	Version int64  `json:"version"`
-	Slug    string `json:"slug"`
-}
-
 func validateMaterialAuthoringObservation(
 	message commonoutbox.Message,
 	eventType string,
 	event materialcontract.ChangedV1,
 ) error {
 	if event.MaterialID == uuid.Nil || event.Version < 1 ||
-		len(event.After) == 0 {
+		(event.Status != materialcontract.StatusPublished && event.Status != materialcontract.StatusArchived) {
 		return ErrInvalidEventDelivery
 	}
 	switch eventType {
-	case materialcontract.EventDraftCreatedV1,
-		materialcontract.EventDraftSavedV1,
-		materialcontract.EventPublishedV1,
-		materialcontract.EventRolledBackV1:
-		var evidence materialRevisionEvidence
-		if commonjson.UnmarshalStrictLimit(event.After, &evidence, 16<<10) != nil ||
-			evidence.MaterialID != event.MaterialID ||
-			evidence.Version != event.Version ||
-			evidence.RevisionID == uuid.Nil || evidence.RevisionNumber < 1 ||
-			evidence.RenderSourceID == uuid.Nil ||
-			evidence.RenderArtifactID == uuid.Nil ||
-			!materialentity.MaterialState(evidence.Status).Valid() ||
-			!materialentity.MaterialVisibility(evidence.Visibility).Valid() {
-			return ErrInvalidEventDelivery
-		}
-		if (eventType == materialcontract.EventPublishedV1 ||
-			eventType == materialcontract.EventRolledBackV1) &&
-			evidence.Status != string(materialentity.MaterialPublished) {
+	case materialcontract.EventCreatedV1, materialcontract.EventSavedV1, materialcontract.EventRestoredV1:
+		if event.Status != materialcontract.StatusPublished {
 			return ErrInvalidEventDelivery
 		}
 	case materialcontract.EventArchivedV1:
-		var evidence materialArchiveEvidence
-		if commonjson.UnmarshalStrictLimit(event.After, &evidence, 2<<10) != nil ||
-			evidence.Version != event.Version ||
-			evidence.Status != string(materialentity.MaterialArchived) {
+		if event.Status != materialcontract.StatusArchived {
 			return ErrInvalidEventDelivery
 		}
-	case materialcontract.EventSlugChangedV1:
-		var evidence materialSlugEvidence
-		if commonjson.UnmarshalStrictLimit(event.After, &evidence, 2<<10) != nil {
-			return ErrInvalidEventDelivery
-		}
-		normalized, err := materialentity.NormalizeSlug(evidence.Slug)
-		if err != nil || normalized != evidence.Slug ||
-			evidence.Version != event.Version {
-			return ErrInvalidEventDelivery
-		}
+	case materialcontract.EventRolledBackV1:
 	default:
 		return ErrInvalidEventDelivery
 	}
-	if eventType == materialcontract.EventRolledBackV1 {
-		if !validSHA256Hex(event.RequestHash) || len(event.Result) == 0 {
-			return ErrInvalidEventDelivery
-		}
-		var result materialdto.MaterialResponse
-		if commonjson.UnmarshalStrictLimit(event.Result, &result, 64<<10) != nil ||
-			result.ID != event.MaterialID || result.Version != event.Version ||
-			result.Content != "" || result.SanitizedHTML != "" ||
-			!materialentity.MaterialState(result.Status).Valid() ||
-			!materialentity.MaterialVisibility(result.Visibility).Valid() {
-			return ErrInvalidEventDelivery
-		}
-	} else if event.RequestHash != "" || len(event.Result) != 0 {
-		return ErrInvalidEventDelivery
-	}
-	return validateObservedEnvelope(
-		message,
-		eventType,
-		materialcontract.AggregateMaterial,
-		event.MaterialID,
-		event.Version,
-		"",
-		time.Time{},
-	)
+	return validateObservedEnvelope(message, eventType, materialcontract.AggregateMaterial, event.MaterialID, event.Version, "", time.Time{})
 }
 
 func validateObservedEnvelope(

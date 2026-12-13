@@ -101,6 +101,41 @@ func KeyID(v string) predicate.OAuthFlow {
 	return predicate.OAuthFlow(sql.FieldEQ(FieldKeyID, v))
 }
 
+// CompletionTicketID applies equality check predicate on the "completion_ticket_id" field. It's identical to CompletionTicketIDEQ.
+func CompletionTicketID(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldCompletionTicketID, v))
+}
+
+// TicketHash applies equality check predicate on the "ticket_hash" field. It's identical to TicketHashEQ.
+func TicketHash(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldTicketHash, v))
+}
+
+// ProviderSubject applies equality check predicate on the "provider_subject" field. It's identical to ProviderSubjectEQ.
+func ProviderSubject(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldProviderSubject, v))
+}
+
+// ProviderProfileCiphertext applies equality check predicate on the "provider_profile_ciphertext" field. It's identical to ProviderProfileCiphertextEQ.
+func ProviderProfileCiphertext(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldProviderProfileCiphertext, v))
+}
+
+// BoundUserID applies equality check predicate on the "bound_user_id" field. It's identical to BoundUserIDEQ.
+func BoundUserID(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldBoundUserID, v))
+}
+
+// CompletionExpiresAt applies equality check predicate on the "completion_expires_at" field. It's identical to CompletionExpiresAtEQ.
+func CompletionExpiresAt(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldCompletionExpiresAt, v))
+}
+
+// CompletionConsumedAt applies equality check predicate on the "completion_consumed_at" field. It's identical to CompletionConsumedAtEQ.
+func CompletionConsumedAt(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldCompletionConsumedAt, v))
+}
+
 // ExpiresAt applies equality check predicate on the "expires_at" field. It's identical to ExpiresAtEQ.
 func ExpiresAt(v time.Time) predicate.OAuthFlow {
 	return predicate.OAuthFlow(sql.FieldEQ(FieldExpiresAt, v))
@@ -566,6 +601,361 @@ func KeyIDContainsFold(v string) predicate.OAuthFlow {
 	return predicate.OAuthFlow(sql.FieldContainsFold(FieldKeyID, v))
 }
 
+// CompletionTicketIDEQ applies the EQ predicate on the "completion_ticket_id" field.
+func CompletionTicketIDEQ(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldCompletionTicketID, v))
+}
+
+// CompletionTicketIDNEQ applies the NEQ predicate on the "completion_ticket_id" field.
+func CompletionTicketIDNEQ(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNEQ(FieldCompletionTicketID, v))
+}
+
+// CompletionTicketIDIn applies the In predicate on the "completion_ticket_id" field.
+func CompletionTicketIDIn(vs ...uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIn(FieldCompletionTicketID, vs...))
+}
+
+// CompletionTicketIDNotIn applies the NotIn predicate on the "completion_ticket_id" field.
+func CompletionTicketIDNotIn(vs ...uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotIn(FieldCompletionTicketID, vs...))
+}
+
+// CompletionTicketIDGT applies the GT predicate on the "completion_ticket_id" field.
+func CompletionTicketIDGT(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGT(FieldCompletionTicketID, v))
+}
+
+// CompletionTicketIDGTE applies the GTE predicate on the "completion_ticket_id" field.
+func CompletionTicketIDGTE(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGTE(FieldCompletionTicketID, v))
+}
+
+// CompletionTicketIDLT applies the LT predicate on the "completion_ticket_id" field.
+func CompletionTicketIDLT(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLT(FieldCompletionTicketID, v))
+}
+
+// CompletionTicketIDLTE applies the LTE predicate on the "completion_ticket_id" field.
+func CompletionTicketIDLTE(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLTE(FieldCompletionTicketID, v))
+}
+
+// CompletionTicketIDIsNil applies the IsNil predicate on the "completion_ticket_id" field.
+func CompletionTicketIDIsNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIsNull(FieldCompletionTicketID))
+}
+
+// CompletionTicketIDNotNil applies the NotNil predicate on the "completion_ticket_id" field.
+func CompletionTicketIDNotNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotNull(FieldCompletionTicketID))
+}
+
+// TicketHashEQ applies the EQ predicate on the "ticket_hash" field.
+func TicketHashEQ(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldTicketHash, v))
+}
+
+// TicketHashNEQ applies the NEQ predicate on the "ticket_hash" field.
+func TicketHashNEQ(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNEQ(FieldTicketHash, v))
+}
+
+// TicketHashIn applies the In predicate on the "ticket_hash" field.
+func TicketHashIn(vs ...[]byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIn(FieldTicketHash, vs...))
+}
+
+// TicketHashNotIn applies the NotIn predicate on the "ticket_hash" field.
+func TicketHashNotIn(vs ...[]byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotIn(FieldTicketHash, vs...))
+}
+
+// TicketHashGT applies the GT predicate on the "ticket_hash" field.
+func TicketHashGT(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGT(FieldTicketHash, v))
+}
+
+// TicketHashGTE applies the GTE predicate on the "ticket_hash" field.
+func TicketHashGTE(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGTE(FieldTicketHash, v))
+}
+
+// TicketHashLT applies the LT predicate on the "ticket_hash" field.
+func TicketHashLT(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLT(FieldTicketHash, v))
+}
+
+// TicketHashLTE applies the LTE predicate on the "ticket_hash" field.
+func TicketHashLTE(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLTE(FieldTicketHash, v))
+}
+
+// TicketHashIsNil applies the IsNil predicate on the "ticket_hash" field.
+func TicketHashIsNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIsNull(FieldTicketHash))
+}
+
+// TicketHashNotNil applies the NotNil predicate on the "ticket_hash" field.
+func TicketHashNotNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotNull(FieldTicketHash))
+}
+
+// ProviderSubjectEQ applies the EQ predicate on the "provider_subject" field.
+func ProviderSubjectEQ(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldProviderSubject, v))
+}
+
+// ProviderSubjectNEQ applies the NEQ predicate on the "provider_subject" field.
+func ProviderSubjectNEQ(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNEQ(FieldProviderSubject, v))
+}
+
+// ProviderSubjectIn applies the In predicate on the "provider_subject" field.
+func ProviderSubjectIn(vs ...string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIn(FieldProviderSubject, vs...))
+}
+
+// ProviderSubjectNotIn applies the NotIn predicate on the "provider_subject" field.
+func ProviderSubjectNotIn(vs ...string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotIn(FieldProviderSubject, vs...))
+}
+
+// ProviderSubjectGT applies the GT predicate on the "provider_subject" field.
+func ProviderSubjectGT(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGT(FieldProviderSubject, v))
+}
+
+// ProviderSubjectGTE applies the GTE predicate on the "provider_subject" field.
+func ProviderSubjectGTE(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGTE(FieldProviderSubject, v))
+}
+
+// ProviderSubjectLT applies the LT predicate on the "provider_subject" field.
+func ProviderSubjectLT(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLT(FieldProviderSubject, v))
+}
+
+// ProviderSubjectLTE applies the LTE predicate on the "provider_subject" field.
+func ProviderSubjectLTE(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLTE(FieldProviderSubject, v))
+}
+
+// ProviderSubjectContains applies the Contains predicate on the "provider_subject" field.
+func ProviderSubjectContains(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldContains(FieldProviderSubject, v))
+}
+
+// ProviderSubjectHasPrefix applies the HasPrefix predicate on the "provider_subject" field.
+func ProviderSubjectHasPrefix(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldHasPrefix(FieldProviderSubject, v))
+}
+
+// ProviderSubjectHasSuffix applies the HasSuffix predicate on the "provider_subject" field.
+func ProviderSubjectHasSuffix(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldHasSuffix(FieldProviderSubject, v))
+}
+
+// ProviderSubjectIsNil applies the IsNil predicate on the "provider_subject" field.
+func ProviderSubjectIsNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIsNull(FieldProviderSubject))
+}
+
+// ProviderSubjectNotNil applies the NotNil predicate on the "provider_subject" field.
+func ProviderSubjectNotNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotNull(FieldProviderSubject))
+}
+
+// ProviderSubjectEqualFold applies the EqualFold predicate on the "provider_subject" field.
+func ProviderSubjectEqualFold(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEqualFold(FieldProviderSubject, v))
+}
+
+// ProviderSubjectContainsFold applies the ContainsFold predicate on the "provider_subject" field.
+func ProviderSubjectContainsFold(v string) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldContainsFold(FieldProviderSubject, v))
+}
+
+// ProviderProfileCiphertextEQ applies the EQ predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextEQ(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldProviderProfileCiphertext, v))
+}
+
+// ProviderProfileCiphertextNEQ applies the NEQ predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextNEQ(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNEQ(FieldProviderProfileCiphertext, v))
+}
+
+// ProviderProfileCiphertextIn applies the In predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextIn(vs ...[]byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIn(FieldProviderProfileCiphertext, vs...))
+}
+
+// ProviderProfileCiphertextNotIn applies the NotIn predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextNotIn(vs ...[]byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotIn(FieldProviderProfileCiphertext, vs...))
+}
+
+// ProviderProfileCiphertextGT applies the GT predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextGT(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGT(FieldProviderProfileCiphertext, v))
+}
+
+// ProviderProfileCiphertextGTE applies the GTE predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextGTE(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGTE(FieldProviderProfileCiphertext, v))
+}
+
+// ProviderProfileCiphertextLT applies the LT predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextLT(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLT(FieldProviderProfileCiphertext, v))
+}
+
+// ProviderProfileCiphertextLTE applies the LTE predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextLTE(v []byte) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLTE(FieldProviderProfileCiphertext, v))
+}
+
+// ProviderProfileCiphertextIsNil applies the IsNil predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextIsNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIsNull(FieldProviderProfileCiphertext))
+}
+
+// ProviderProfileCiphertextNotNil applies the NotNil predicate on the "provider_profile_ciphertext" field.
+func ProviderProfileCiphertextNotNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotNull(FieldProviderProfileCiphertext))
+}
+
+// BoundUserIDEQ applies the EQ predicate on the "bound_user_id" field.
+func BoundUserIDEQ(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldBoundUserID, v))
+}
+
+// BoundUserIDNEQ applies the NEQ predicate on the "bound_user_id" field.
+func BoundUserIDNEQ(v uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNEQ(FieldBoundUserID, v))
+}
+
+// BoundUserIDIn applies the In predicate on the "bound_user_id" field.
+func BoundUserIDIn(vs ...uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIn(FieldBoundUserID, vs...))
+}
+
+// BoundUserIDNotIn applies the NotIn predicate on the "bound_user_id" field.
+func BoundUserIDNotIn(vs ...uuid.UUID) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotIn(FieldBoundUserID, vs...))
+}
+
+// BoundUserIDIsNil applies the IsNil predicate on the "bound_user_id" field.
+func BoundUserIDIsNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIsNull(FieldBoundUserID))
+}
+
+// BoundUserIDNotNil applies the NotNil predicate on the "bound_user_id" field.
+func BoundUserIDNotNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotNull(FieldBoundUserID))
+}
+
+// CompletionExpiresAtEQ applies the EQ predicate on the "completion_expires_at" field.
+func CompletionExpiresAtEQ(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldCompletionExpiresAt, v))
+}
+
+// CompletionExpiresAtNEQ applies the NEQ predicate on the "completion_expires_at" field.
+func CompletionExpiresAtNEQ(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNEQ(FieldCompletionExpiresAt, v))
+}
+
+// CompletionExpiresAtIn applies the In predicate on the "completion_expires_at" field.
+func CompletionExpiresAtIn(vs ...time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIn(FieldCompletionExpiresAt, vs...))
+}
+
+// CompletionExpiresAtNotIn applies the NotIn predicate on the "completion_expires_at" field.
+func CompletionExpiresAtNotIn(vs ...time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotIn(FieldCompletionExpiresAt, vs...))
+}
+
+// CompletionExpiresAtGT applies the GT predicate on the "completion_expires_at" field.
+func CompletionExpiresAtGT(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGT(FieldCompletionExpiresAt, v))
+}
+
+// CompletionExpiresAtGTE applies the GTE predicate on the "completion_expires_at" field.
+func CompletionExpiresAtGTE(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGTE(FieldCompletionExpiresAt, v))
+}
+
+// CompletionExpiresAtLT applies the LT predicate on the "completion_expires_at" field.
+func CompletionExpiresAtLT(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLT(FieldCompletionExpiresAt, v))
+}
+
+// CompletionExpiresAtLTE applies the LTE predicate on the "completion_expires_at" field.
+func CompletionExpiresAtLTE(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLTE(FieldCompletionExpiresAt, v))
+}
+
+// CompletionExpiresAtIsNil applies the IsNil predicate on the "completion_expires_at" field.
+func CompletionExpiresAtIsNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIsNull(FieldCompletionExpiresAt))
+}
+
+// CompletionExpiresAtNotNil applies the NotNil predicate on the "completion_expires_at" field.
+func CompletionExpiresAtNotNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotNull(FieldCompletionExpiresAt))
+}
+
+// CompletionConsumedAtEQ applies the EQ predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtEQ(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldEQ(FieldCompletionConsumedAt, v))
+}
+
+// CompletionConsumedAtNEQ applies the NEQ predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtNEQ(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNEQ(FieldCompletionConsumedAt, v))
+}
+
+// CompletionConsumedAtIn applies the In predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtIn(vs ...time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIn(FieldCompletionConsumedAt, vs...))
+}
+
+// CompletionConsumedAtNotIn applies the NotIn predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtNotIn(vs ...time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotIn(FieldCompletionConsumedAt, vs...))
+}
+
+// CompletionConsumedAtGT applies the GT predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtGT(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGT(FieldCompletionConsumedAt, v))
+}
+
+// CompletionConsumedAtGTE applies the GTE predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtGTE(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldGTE(FieldCompletionConsumedAt, v))
+}
+
+// CompletionConsumedAtLT applies the LT predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtLT(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLT(FieldCompletionConsumedAt, v))
+}
+
+// CompletionConsumedAtLTE applies the LTE predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtLTE(v time.Time) predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldLTE(FieldCompletionConsumedAt, v))
+}
+
+// CompletionConsumedAtIsNil applies the IsNil predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtIsNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldIsNull(FieldCompletionConsumedAt))
+}
+
+// CompletionConsumedAtNotNil applies the NotNil predicate on the "completion_consumed_at" field.
+func CompletionConsumedAtNotNil() predicate.OAuthFlow {
+	return predicate.OAuthFlow(sql.FieldNotNull(FieldCompletionConsumedAt))
+}
+
 // StatusEQ applies the EQ predicate on the "status" field.
 func StatusEQ(v Status) predicate.OAuthFlow {
 	return predicate.OAuthFlow(sql.FieldEQ(FieldStatus, v))
@@ -699,21 +1089,21 @@ func HasSessionWith(preds ...predicate.AuthSession) predicate.OAuthFlow {
 	})
 }
 
-// HasCompletionTickets applies the HasEdge predicate on the "completion_tickets" edge.
-func HasCompletionTickets() predicate.OAuthFlow {
+// HasBoundUser applies the HasEdge predicate on the "bound_user" edge.
+func HasBoundUser() predicate.OAuthFlow {
 	return predicate.OAuthFlow(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, CompletionTicketsTable, CompletionTicketsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, BoundUserTable, BoundUserColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasCompletionTicketsWith applies the HasEdge predicate on the "completion_tickets" edge with a given conditions (other predicates).
-func HasCompletionTicketsWith(preds ...predicate.OAuthCompletionTicket) predicate.OAuthFlow {
+// HasBoundUserWith applies the HasEdge predicate on the "bound_user" edge with a given conditions (other predicates).
+func HasBoundUserWith(preds ...predicate.User) predicate.OAuthFlow {
 	return predicate.OAuthFlow(func(s *sql.Selector) {
-		step := newCompletionTicketsStep()
+		step := newBoundUserStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

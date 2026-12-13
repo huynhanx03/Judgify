@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/huynhanx03/judgify/internal/constant"
 	entity "github.com/huynhanx03/judgify/internal/contest/domain"
 	"github.com/huynhanx03/judgify/internal/platform/contentrender"
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -40,7 +41,7 @@ func (repository *ContentRepository) SubmitClarification(
 	command.Question.Kind = entity.ClarificationQuestionKind
 	command.Question.RevisionNumber = 1
 	command.Question.CreatedAt = contest.Now.UTC()
-	if _, err := insertContentRevision(ctx, repository, command.Question); err != nil {
+	if _, err := insertContentRevision(ctx, repository, command.ContestID, command.Question); err != nil {
 		return ports.ClarificationView{}, err
 	}
 	pointer := command.Question.Pointer()
@@ -89,7 +90,7 @@ func (repository *ContentRepository) AnswerClarification(
 	}
 	var publicPointer *entity.RenderPointer
 	if command.PublicSummary != nil {
-		next, err := nextContentRevisionNumber(ctx, repository, entity.ContentOwnerClarification, command.ClarificationID, entity.ClarificationPublicSummaryKind)
+		next, err := nextContentRevisionNumber(ctx, repository, command.ContestID, entity.ContentOwnerClarification, command.ClarificationID, entity.ClarificationPublicSummaryKind)
 		if err != nil {
 			return ports.ClarificationView{}, err
 		}
@@ -98,7 +99,7 @@ func (repository *ContentRepository) AnswerClarification(
 		command.PublicSummary.Kind = entity.ClarificationPublicSummaryKind
 		command.PublicSummary.RevisionNumber = next
 		command.PublicSummary.CreatedAt = contest.Now.UTC()
-		created, err := insertContentRevision(ctx, repository, *command.PublicSummary)
+		created, err := insertContentRevision(ctx, repository, command.ContestID, *command.PublicSummary)
 		if err != nil {
 			return ports.ClarificationView{}, err
 		}
@@ -107,7 +108,7 @@ func (repository *ContentRepository) AnswerClarification(
 	} else if command.Audience == entity.ClarificationAudienceParticipants && current.PublicSummary == nil {
 		return ports.ClarificationView{}, entity.ErrContestContentInvalid
 	}
-	nextAnswer, err := nextContentRevisionNumber(ctx, repository, entity.ContentOwnerClarification, command.ClarificationID, entity.ClarificationAnswerKind)
+	nextAnswer, err := nextContentRevisionNumber(ctx, repository, command.ContestID, entity.ContentOwnerClarification, command.ClarificationID, entity.ClarificationAnswerKind)
 	if err != nil {
 		return ports.ClarificationView{}, err
 	}
@@ -116,7 +117,7 @@ func (repository *ContentRepository) AnswerClarification(
 	command.Answer.Kind = entity.ClarificationAnswerKind
 	command.Answer.RevisionNumber = nextAnswer
 	command.Answer.CreatedAt = contest.Now.UTC()
-	createdAnswer, err := insertContentRevision(ctx, repository, command.Answer)
+	createdAnswer, err := insertContentRevision(ctx, repository, command.ContestID, command.Answer)
 	if err != nil {
 		return ports.ClarificationView{}, err
 	}
@@ -265,12 +266,16 @@ func (repository *ContentRepository) FindClarificationsForParticipant(
 		JOIN content_render_artifacts answer_artifact
 			ON answer_artifact.id = clarification.current_answer_render_artifact_id
 		WHERE ` + strings.Join(where, " AND ") + `
-			AND contest.status IN ('running','ended')
+			AND contest.status_id IN (%d, %d)
 			AND public_artifact.status = 'ready' AND answer_artifact.status = 'ready'
 			AND public_artifact.sanitizer_policy_version = $` + fmt.Sprint(len(arguments)-1) + `
 			AND answer_artifact.sanitizer_policy_version = $` + fmt.Sprint(len(arguments)-1) + `
 		ORDER BY clarification.answered_at DESC, clarification.id DESC
 		LIMIT $` + fmt.Sprint(len(arguments))
+	statement = fmt.Sprintf(statement,
+		constant.ContestStatusRunningID,
+		constant.ContestStatusEndedID,
+	)
 	rows, err := repository.client.DB(ctx).Contest.QueryContext(ctx, statement, arguments...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("list participant clarifications: %w", err)
@@ -355,6 +360,7 @@ func (repository *ContentRepository) findPrivateClarifications(
 	statement := clarificationPrivateSelect + `
 		FROM contest_clarifications clarification
 		JOIN contest_content_revisions question_revision ON question_revision.id = clarification.question_revision_id
+			AND question_revision.contest_id = clarification.contest_id
 		JOIN content_render_artifacts question_artifact ON question_artifact.id = clarification.question_render_artifact_id
 		LEFT JOIN content_render_artifacts public_artifact ON public_artifact.id = clarification.current_public_question_render_artifact_id
 		LEFT JOIN content_render_artifacts answer_artifact ON answer_artifact.id = clarification.current_answer_render_artifact_id
@@ -412,6 +418,7 @@ func (repository *ContentRepository) getPrivateClarification(ctx context.Context
 	statement := clarificationPrivateSelect + `
 		FROM contest_clarifications clarification
 		JOIN contest_content_revisions question_revision ON question_revision.id = clarification.question_revision_id
+			AND question_revision.contest_id = clarification.contest_id
 		JOIN content_render_artifacts question_artifact ON question_artifact.id = clarification.question_render_artifact_id
 		LEFT JOIN content_render_artifacts public_artifact ON public_artifact.id = clarification.current_public_question_render_artifact_id
 		LEFT JOIN content_render_artifacts answer_artifact ON answer_artifact.id = clarification.current_answer_render_artifact_id
@@ -445,17 +452,17 @@ func (repository *ContentRepository) getPrivateClarification(ctx context.Context
 	return view, rows.Err()
 }
 
-func (repository *ContentRepository) FindRevisions(ctx context.Context, ownerType entity.ContentOwnerType, ownerID uuid.UUID) ([]entity.ContentRevision, error) {
-	if repository == nil || repository.client == nil || ctx == nil || !ownerType.Valid() || ownerID == uuid.Nil {
+func (repository *ContentRepository) FindRevisions(ctx context.Context, contestID uuid.UUID, ownerType entity.ContentOwnerType, ownerID uuid.UUID) ([]entity.ContentRevision, error) {
+	if repository == nil || repository.client == nil || ctx == nil || contestID == uuid.Nil || !ownerType.Valid() || ownerID == uuid.Nil {
 		return nil, ports.ErrInvalidContestContentCommand
 	}
 	rows, err := repository.client.DB(ctx).Contest.QueryContext(ctx, `SELECT
-		id, owner_type, owner_id, content_kind, revision_number, title, markdown,
+		id, contest_id, owner_type, owner_id, content_kind, revision_number, title, markdown,
 		author_id, render_source_id, render_source_kind, normalized_source_checksum,
 		render_artifact_id, created_at
 		FROM contest_content_revisions
-		WHERE owner_type = $1 AND owner_id = $2
-		ORDER BY created_at DESC, id DESC`, ownerType, ownerID)
+		WHERE contest_id = $1 AND owner_type = $2 AND owner_id = $3
+		ORDER BY created_at DESC, id DESC`, contestID, ownerType, ownerID)
 	if err != nil {
 		return nil, fmt.Errorf("list contest content revisions: %w", err)
 	}
@@ -526,7 +533,7 @@ const clarificationAggregateSelect = `SELECT
 	clarification.closed_at, clarification.withdrawn_at, clarification.updated_at`
 
 const clarificationPrivateSelect = clarificationAggregateSelect + `,
-	question_revision.id, question_revision.owner_type, question_revision.owner_id,
+	question_revision.id, question_revision.contest_id, question_revision.owner_type, question_revision.owner_id,
 	question_revision.content_kind, question_revision.revision_number, question_revision.title,
 	question_revision.markdown, question_revision.author_id, question_revision.render_source_id,
 	question_revision.render_source_kind, question_revision.normalized_source_checksum,
@@ -606,13 +613,16 @@ func scanClarificationView(row clarificationRowScanner) (ports.ClarificationView
 		&publicRevision, &publicKind, &publicSource, &publicSourceKind, &publicChecksum, &publicArtifact,
 		&answerRevision, &answerKind, &answerSource, &answerSourceKind, &answerChecksum, &answerArtifact,
 		&value.Version, &value.CreatedAt, &answeredAt, &closedAt, &withdrawnAt, &value.UpdatedAt,
-		&question.ID, &questionOwner, &question.OwnerID, &revisionKind, &question.RevisionNumber,
+		&question.ID, &question.ContestID, &questionOwner, &question.OwnerID, &revisionKind, &question.RevisionNumber,
 		&title, &question.Markdown, &question.AuthorID, &question.RenderSourceID,
 		&revisionSourceKind, &revisionChecksum, &question.RenderArtifactID,
 		&question.CreatedAt, &questionHTML, &publicHTML, &answerHTML,
 	)
 	if err != nil {
 		return ports.ClarificationView{}, err
+	}
+	if question.ContestID != value.ContestID {
+		return ports.ClarificationView{}, entity.ErrContestContentInvalid
 	}
 	value.ContestProblemID = nullableContentUUID(problemID)
 	value.Status, value.AnswerAudience = entity.ClarificationStatus(status), entity.ClarificationAudience(audience)
@@ -658,7 +668,7 @@ func scanContentRevision(row clarificationRowScanner) (entity.ContentRevision, e
 	var title sql.NullString
 	var checksum []byte
 	if err := row.Scan(
-		&value.ID, &ownerType, &value.OwnerID, &kind, &value.RevisionNumber,
+		&value.ID, &value.ContestID, &ownerType, &value.OwnerID, &kind, &value.RevisionNumber,
 		&title, &value.Markdown, &value.AuthorID, &value.RenderSourceID,
 		&sourceKind, &checksum, &value.RenderArtifactID, &value.CreatedAt,
 	); err != nil {

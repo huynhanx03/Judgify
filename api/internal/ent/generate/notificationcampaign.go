@@ -23,48 +23,20 @@ type NotificationCampaign struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
-	// Status holds the value of the "status" field.
-	Status notificationcampaign.Status `json:"status,omitempty"`
-	// CurrentDraftRevisionID holds the value of the "current_draft_revision_id" field.
-	CurrentDraftRevisionID uuid.UUID `json:"current_draft_revision_id,omitempty"`
-	// ScheduledRevisionID holds the value of the "scheduled_revision_id" field.
-	ScheduledRevisionID *uuid.UUID `json:"scheduled_revision_id,omitempty"`
-	// ScheduledRenderSourceID holds the value of the "scheduled_render_source_id" field.
-	ScheduledRenderSourceID *uuid.UUID `json:"scheduled_render_source_id,omitempty"`
-	// ScheduledRenderSourceKind holds the value of the "scheduled_render_source_kind" field.
-	ScheduledRenderSourceKind *notificationcampaign.ScheduledRenderSourceKind `json:"scheduled_render_source_kind,omitempty"`
-	// ScheduledNormalizedSourceChecksum holds the value of the "scheduled_normalized_source_checksum" field.
-	ScheduledNormalizedSourceChecksum *[]byte `json:"-"`
-	// ScheduledRenderArtifactID holds the value of the "scheduled_render_artifact_id" field.
-	ScheduledRenderArtifactID *uuid.UUID `json:"scheduled_render_artifact_id,omitempty"`
-	// OperationID holds the value of the "operation_id" field.
-	OperationID *uuid.UUID `json:"operation_id,omitempty"`
 	// Version holds the value of the "version" field.
 	Version int64 `json:"version,omitempty"`
+	// TenantID holds the value of the "tenant_id" field.
+	TenantID uuid.UUID `json:"tenant_id,omitempty"`
+	// CurrentVersionID holds the value of the "current_version_id" field.
+	CurrentVersionID *uuid.UUID `json:"current_version_id,omitempty"`
+	// Status holds the value of the "status" field.
+	Status int8 `json:"status,omitempty"`
 	// ScheduledFor holds the value of the "scheduled_for" field.
 	ScheduledFor *time.Time `json:"scheduled_for,omitempty"`
-	// LastFailureCode holds the value of the "last_failure_code" field.
-	LastFailureCode *string `json:"last_failure_code,omitempty"`
+	// PublishedAt holds the value of the "published_at" field.
+	PublishedAt *time.Time `json:"published_at,omitempty"`
 	// CreatedBy holds the value of the "created_by" field.
 	CreatedBy uuid.UUID `json:"created_by,omitempty"`
-	// ScheduledBy holds the value of the "scheduled_by" field.
-	ScheduledBy *uuid.UUID `json:"scheduled_by,omitempty"`
-	// CancelledBy holds the value of the "cancelled_by" field.
-	CancelledBy *uuid.UUID `json:"cancelled_by,omitempty"`
-	// ScheduleReason holds the value of the "schedule_reason" field.
-	ScheduleReason *string `json:"-"`
-	// CancelReason holds the value of the "cancel_reason" field.
-	CancelReason *string `json:"-"`
-	// ScheduledAt holds the value of the "scheduled_at" field.
-	ScheduledAt *time.Time `json:"scheduled_at,omitempty"`
-	// StartedAt holds the value of the "started_at" field.
-	StartedAt *time.Time `json:"started_at,omitempty"`
-	// CompletedAt holds the value of the "completed_at" field.
-	CompletedAt *time.Time `json:"completed_at,omitempty"`
-	// CancelledAt holds the value of the "cancelled_at" field.
-	CancelledAt *time.Time `json:"cancelled_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the NotificationCampaignQuery when eager-loading is set.
 	Edges        NotificationCampaignEdges `json:"edges"`
@@ -75,15 +47,13 @@ type NotificationCampaign struct {
 type NotificationCampaignEdges struct {
 	// Creator holds the value of the creator edge.
 	Creator *User `json:"creator,omitempty"`
-	// Revisions holds the value of the revisions edge.
-	Revisions []*NotificationCampaignRevision `json:"revisions,omitempty"`
-	// Confirmations holds the value of the confirmations edge.
-	Confirmations []*NotificationCampaignConfirmation `json:"confirmations,omitempty"`
-	// Recipients holds the value of the recipients edge.
-	Recipients []*NotificationCampaignRecipient `json:"recipients,omitempty"`
+	// Versions holds the value of the versions edge.
+	Versions []*NotificationCampaignVersion `json:"versions,omitempty"`
+	// Interactions holds the value of the interactions edge.
+	Interactions []*NotificationCampaignInteraction `json:"interactions,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [3]bool
 }
 
 // CreatorOrErr returns the Creator value or an error if the edge
@@ -97,31 +67,22 @@ func (e NotificationCampaignEdges) CreatorOrErr() (*User, error) {
 	return nil, &NotLoadedError{edge: "creator"}
 }
 
-// RevisionsOrErr returns the Revisions value or an error if the edge
+// VersionsOrErr returns the Versions value or an error if the edge
 // was not loaded in eager-loading.
-func (e NotificationCampaignEdges) RevisionsOrErr() ([]*NotificationCampaignRevision, error) {
+func (e NotificationCampaignEdges) VersionsOrErr() ([]*NotificationCampaignVersion, error) {
 	if e.loadedTypes[1] {
-		return e.Revisions, nil
+		return e.Versions, nil
 	}
-	return nil, &NotLoadedError{edge: "revisions"}
+	return nil, &NotLoadedError{edge: "versions"}
 }
 
-// ConfirmationsOrErr returns the Confirmations value or an error if the edge
+// InteractionsOrErr returns the Interactions value or an error if the edge
 // was not loaded in eager-loading.
-func (e NotificationCampaignEdges) ConfirmationsOrErr() ([]*NotificationCampaignConfirmation, error) {
+func (e NotificationCampaignEdges) InteractionsOrErr() ([]*NotificationCampaignInteraction, error) {
 	if e.loadedTypes[2] {
-		return e.Confirmations, nil
+		return e.Interactions, nil
 	}
-	return nil, &NotLoadedError{edge: "confirmations"}
-}
-
-// RecipientsOrErr returns the Recipients value or an error if the edge
-// was not loaded in eager-loading.
-func (e NotificationCampaignEdges) RecipientsOrErr() ([]*NotificationCampaignRecipient, error) {
-	if e.loadedTypes[3] {
-		return e.Recipients, nil
-	}
-	return nil, &NotLoadedError{edge: "recipients"}
+	return nil, &NotLoadedError{edge: "interactions"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -129,17 +90,13 @@ func (*NotificationCampaign) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case notificationcampaign.FieldScheduledRevisionID, notificationcampaign.FieldScheduledRenderSourceID, notificationcampaign.FieldScheduledRenderArtifactID, notificationcampaign.FieldOperationID, notificationcampaign.FieldScheduledBy, notificationcampaign.FieldCancelledBy:
+		case notificationcampaign.FieldCurrentVersionID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case notificationcampaign.FieldScheduledNormalizedSourceChecksum:
-			values[i] = new([]byte)
-		case notificationcampaign.FieldVersion:
+		case notificationcampaign.FieldVersion, notificationcampaign.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case notificationcampaign.FieldStatus, notificationcampaign.FieldScheduledRenderSourceKind, notificationcampaign.FieldLastFailureCode, notificationcampaign.FieldScheduleReason, notificationcampaign.FieldCancelReason:
-			values[i] = new(sql.NullString)
-		case notificationcampaign.FieldCreatedAt, notificationcampaign.FieldUpdatedAt, notificationcampaign.FieldScheduledFor, notificationcampaign.FieldScheduledAt, notificationcampaign.FieldStartedAt, notificationcampaign.FieldCompletedAt, notificationcampaign.FieldCancelledAt:
+		case notificationcampaign.FieldCreatedAt, notificationcampaign.FieldUpdatedAt, notificationcampaign.FieldScheduledFor, notificationcampaign.FieldPublishedAt:
 			values[i] = new(sql.NullTime)
-		case notificationcampaign.FieldID, notificationcampaign.FieldTenantID, notificationcampaign.FieldCurrentDraftRevisionID, notificationcampaign.FieldCreatedBy:
+		case notificationcampaign.FieldID, notificationcampaign.FieldTenantID, notificationcampaign.FieldCreatedBy:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -174,70 +131,30 @@ func (_m *NotificationCampaign) assignValues(columns []string, values []any) err
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case notificationcampaign.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
+			}
 		case notificationcampaign.FieldTenantID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantID = *value
 			}
+		case notificationcampaign.FieldCurrentVersionID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field current_version_id", values[i])
+			} else if value.Valid {
+				_m.CurrentVersionID = new(uuid.UUID)
+				*_m.CurrentVersionID = *value.S.(*uuid.UUID)
+			}
 		case notificationcampaign.FieldStatus:
-			if value, ok := values[i].(*sql.NullString); !ok {
+			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field status", values[i])
 			} else if value.Valid {
-				_m.Status = notificationcampaign.Status(value.String)
-			}
-		case notificationcampaign.FieldCurrentDraftRevisionID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field current_draft_revision_id", values[i])
-			} else if value != nil {
-				_m.CurrentDraftRevisionID = *value
-			}
-		case notificationcampaign.FieldScheduledRevisionID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field scheduled_revision_id", values[i])
-			} else if value.Valid {
-				_m.ScheduledRevisionID = new(uuid.UUID)
-				*_m.ScheduledRevisionID = *value.S.(*uuid.UUID)
-			}
-		case notificationcampaign.FieldScheduledRenderSourceID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field scheduled_render_source_id", values[i])
-			} else if value.Valid {
-				_m.ScheduledRenderSourceID = new(uuid.UUID)
-				*_m.ScheduledRenderSourceID = *value.S.(*uuid.UUID)
-			}
-		case notificationcampaign.FieldScheduledRenderSourceKind:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field scheduled_render_source_kind", values[i])
-			} else if value.Valid {
-				_m.ScheduledRenderSourceKind = new(notificationcampaign.ScheduledRenderSourceKind)
-				*_m.ScheduledRenderSourceKind = notificationcampaign.ScheduledRenderSourceKind(value.String)
-			}
-		case notificationcampaign.FieldScheduledNormalizedSourceChecksum:
-			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field scheduled_normalized_source_checksum", values[i])
-			} else if value != nil {
-				_m.ScheduledNormalizedSourceChecksum = value
-			}
-		case notificationcampaign.FieldScheduledRenderArtifactID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field scheduled_render_artifact_id", values[i])
-			} else if value.Valid {
-				_m.ScheduledRenderArtifactID = new(uuid.UUID)
-				*_m.ScheduledRenderArtifactID = *value.S.(*uuid.UUID)
-			}
-		case notificationcampaign.FieldOperationID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field operation_id", values[i])
-			} else if value.Valid {
-				_m.OperationID = new(uuid.UUID)
-				*_m.OperationID = *value.S.(*uuid.UUID)
-			}
-		case notificationcampaign.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
+				_m.Status = int8(value.Int64)
 			}
 		case notificationcampaign.FieldScheduledFor:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -246,74 +163,18 @@ func (_m *NotificationCampaign) assignValues(columns []string, values []any) err
 				_m.ScheduledFor = new(time.Time)
 				*_m.ScheduledFor = value.Time
 			}
-		case notificationcampaign.FieldLastFailureCode:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field last_failure_code", values[i])
+		case notificationcampaign.FieldPublishedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field published_at", values[i])
 			} else if value.Valid {
-				_m.LastFailureCode = new(string)
-				*_m.LastFailureCode = value.String
+				_m.PublishedAt = new(time.Time)
+				*_m.PublishedAt = value.Time
 			}
 		case notificationcampaign.FieldCreatedBy:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field created_by", values[i])
 			} else if value != nil {
 				_m.CreatedBy = *value
-			}
-		case notificationcampaign.FieldScheduledBy:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field scheduled_by", values[i])
-			} else if value.Valid {
-				_m.ScheduledBy = new(uuid.UUID)
-				*_m.ScheduledBy = *value.S.(*uuid.UUID)
-			}
-		case notificationcampaign.FieldCancelledBy:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field cancelled_by", values[i])
-			} else if value.Valid {
-				_m.CancelledBy = new(uuid.UUID)
-				*_m.CancelledBy = *value.S.(*uuid.UUID)
-			}
-		case notificationcampaign.FieldScheduleReason:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field schedule_reason", values[i])
-			} else if value.Valid {
-				_m.ScheduleReason = new(string)
-				*_m.ScheduleReason = value.String
-			}
-		case notificationcampaign.FieldCancelReason:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field cancel_reason", values[i])
-			} else if value.Valid {
-				_m.CancelReason = new(string)
-				*_m.CancelReason = value.String
-			}
-		case notificationcampaign.FieldScheduledAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field scheduled_at", values[i])
-			} else if value.Valid {
-				_m.ScheduledAt = new(time.Time)
-				*_m.ScheduledAt = value.Time
-			}
-		case notificationcampaign.FieldStartedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field started_at", values[i])
-			} else if value.Valid {
-				_m.StartedAt = new(time.Time)
-				*_m.StartedAt = value.Time
-			}
-		case notificationcampaign.FieldCompletedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field completed_at", values[i])
-			} else if value.Valid {
-				_m.CompletedAt = new(time.Time)
-				*_m.CompletedAt = value.Time
-			}
-		case notificationcampaign.FieldCancelledAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field cancelled_at", values[i])
-			} else if value.Valid {
-				_m.CancelledAt = new(time.Time)
-				*_m.CancelledAt = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -333,19 +194,14 @@ func (_m *NotificationCampaign) QueryCreator() *UserQuery {
 	return NewNotificationCampaignClient(_m.config).QueryCreator(_m)
 }
 
-// QueryRevisions queries the "revisions" edge of the NotificationCampaign entity.
-func (_m *NotificationCampaign) QueryRevisions() *NotificationCampaignRevisionQuery {
-	return NewNotificationCampaignClient(_m.config).QueryRevisions(_m)
+// QueryVersions queries the "versions" edge of the NotificationCampaign entity.
+func (_m *NotificationCampaign) QueryVersions() *NotificationCampaignVersionQuery {
+	return NewNotificationCampaignClient(_m.config).QueryVersions(_m)
 }
 
-// QueryConfirmations queries the "confirmations" edge of the NotificationCampaign entity.
-func (_m *NotificationCampaign) QueryConfirmations() *NotificationCampaignConfirmationQuery {
-	return NewNotificationCampaignClient(_m.config).QueryConfirmations(_m)
-}
-
-// QueryRecipients queries the "recipients" edge of the NotificationCampaign entity.
-func (_m *NotificationCampaign) QueryRecipients() *NotificationCampaignRecipientQuery {
-	return NewNotificationCampaignClient(_m.config).QueryRecipients(_m)
+// QueryInteractions queries the "interactions" edge of the NotificationCampaign entity.
+func (_m *NotificationCampaign) QueryInteractions() *NotificationCampaignInteractionQuery {
+	return NewNotificationCampaignClient(_m.config).QueryInteractions(_m)
 }
 
 // Update returns a builder for updating this NotificationCampaign.
@@ -377,91 +233,32 @@ func (_m *NotificationCampaign) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
 	builder.WriteString(", ")
+	if v := _m.CurrentVersionID; v != nil {
+		builder.WriteString("current_version_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
-	builder.WriteString(", ")
-	builder.WriteString("current_draft_revision_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.CurrentDraftRevisionID))
-	builder.WriteString(", ")
-	if v := _m.ScheduledRevisionID; v != nil {
-		builder.WriteString("scheduled_revision_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.ScheduledRenderSourceID; v != nil {
-		builder.WriteString("scheduled_render_source_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.ScheduledRenderSourceKind; v != nil {
-		builder.WriteString("scheduled_render_source_kind=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	builder.WriteString("scheduled_normalized_source_checksum=<sensitive>")
-	builder.WriteString(", ")
-	if v := _m.ScheduledRenderArtifactID; v != nil {
-		builder.WriteString("scheduled_render_artifact_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.OperationID; v != nil {
-		builder.WriteString("operation_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	if v := _m.ScheduledFor; v != nil {
 		builder.WriteString("scheduled_for=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	if v := _m.LastFailureCode; v != nil {
-		builder.WriteString("last_failure_code=")
-		builder.WriteString(*v)
+	if v := _m.PublishedAt; v != nil {
+		builder.WriteString("published_at=")
+		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
 	builder.WriteString("created_by=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CreatedBy))
-	builder.WriteString(", ")
-	if v := _m.ScheduledBy; v != nil {
-		builder.WriteString("scheduled_by=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.CancelledBy; v != nil {
-		builder.WriteString("cancelled_by=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	builder.WriteString("schedule_reason=<sensitive>")
-	builder.WriteString(", ")
-	builder.WriteString("cancel_reason=<sensitive>")
-	builder.WriteString(", ")
-	if v := _m.ScheduledAt; v != nil {
-		builder.WriteString("scheduled_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.StartedAt; v != nil {
-		builder.WriteString("started_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.CompletedAt; v != nil {
-		builder.WriteString("completed_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.CancelledAt; v != nil {
-		builder.WriteString("cancelled_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
 	builder.WriteByte(')')
 	return builder.String()
 }

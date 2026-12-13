@@ -9,8 +9,10 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/huynhanx03/judgify/internal/ent/generate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationaction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationresource"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationstate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
 	"github.com/huynhanx03/judgify/internal/platform/audit"
 	"github.com/huynhanx03/judgify/internal/platform/eventing"
 	"github.com/huynhanx03/judgify/internal/tenant/domain"
@@ -21,23 +23,21 @@ import (
 // roles for the configured administrator. It is called inside bootstrap's
 // existing transaction after the global account has been created.
 func BootstrapCommunity(ctx context.Context, client *generate.Client, ownerID uuid.UUID) error {
-	community, err := client.Tenant.Get(ctx, domain.CommunityID)
+	community, err := client.Organization.Get(ctx, domain.CommunityID)
 	if generate.IsNotFound(err) {
-		community, err = client.Tenant.Create().
+		community, err = client.Organization.Create().
 			SetID(domain.CommunityID).
+			SetType(organization.TypeTenant).
 			SetName(domain.CommunityName).
 			SetSlug(domain.CommunitySlug).
-			SetStatus(tenant.StatusActive).
+			SetStatus(organization.StatusActive).
 			Save(ctx)
 	}
 	if err != nil {
 		return fmt.Errorf("ensure community tenant: %w", err)
 	}
-	if community.Status != tenant.StatusActive {
+	if community.Type != organization.TypeTenant || community.Status != organization.StatusActive {
 		return fmt.Errorf("bootstrap community tenant is missing or inactive")
-	}
-	if err := createCommunityRoleDefinitions(ctx, client); err != nil {
-		return err
 	}
 	if err := createMembership(ctx, client, domain.CommunityID, ownerID, time.Now().UTC()); err != nil {
 		return fmt.Errorf("create community owner membership: %w", err)
@@ -48,18 +48,8 @@ func BootstrapCommunity(ctx context.Context, client *generate.Client, ownerID uu
 	return seedRolePolicies(ctx, client, domain.CommunityID)
 }
 
-func createCommunityRoleDefinitions(ctx context.Context, client *generate.Client) error {
-	for _, role := range []struct{ key, name string }{{"owner", "Tông chủ"}, {"member", "Đệ tử"}} {
-		if _, err := client.TenantRole.Create().SetTenantID(domain.CommunityID).
-			SetKey(role.key).SetName(role.name).SetIsSystem(true).Save(ctx); err != nil {
-			return fmt.Errorf("create community role %s: %w", role.key, err)
-		}
-	}
-	return nil
-}
-
 func createMembership(ctx context.Context, client *generate.Client, tenantID, userID uuid.UUID, joinedAt time.Time) error {
-	return client.TenantMembership.Create().SetTenantID(tenantID).SetUserID(userID).SetJoinedAt(joinedAt).Exec(ctx)
+	return client.OrganizationMembership.Create().SetOrganizationID(tenantID).SetUserID(userID).SetJoinedAt(joinedAt).Exec(ctx)
 }
 
 func createRoleAssignment(ctx context.Context, client *generate.Client, userID, tenantID uuid.UUID, role string) error {
@@ -72,21 +62,43 @@ func createRoleAssignment(ctx context.Context, client *generate.Client, userID, 
 
 func seedRolePolicies(ctx context.Context, client *generate.Client, tenantID uuid.UUID) error {
 	domainID := tenantDomain(tenantID)
-	for _, resource := range permissions.Catalog() {
-		for _, action := range resource.Actions {
+	resources, err := client.AuthorizationResource.Query().
+		Where(authorizationresource.ActiveEQ(true)).
+		WithActions(func(query *generate.AuthorizationActionQuery) {
+			query.Where(authorizationaction.ActiveEQ(true)).Order(authorizationaction.ByDisplayOrder(), authorizationaction.ByKey())
+		}).
+		Order(authorizationresource.ByDisplayOrder(), authorizationresource.ByKey()).
+		All(ctx)
+	if err != nil {
+		return fmt.Errorf("load active authorization catalog: %w", err)
+	}
+	for _, resource := range resources {
+		for _, action := range resource.Edges.Actions {
+			if isSharedTaxonomy(resource.Key) && action.Key != permissions.PermissionScopeRead {
+				continue
+			}
 			if err := client.CasbinRule.Create().SetPtype("p").SetV0("role:owner").
-				SetV1(domainID).SetV2(resource.Key).SetV3(action).Exec(ctx); err != nil {
+				SetV1(domainID).SetV2(resource.Key).SetV3(action.Key).Exec(ctx); err != nil {
 				return fmt.Errorf("seed community owner policy: %w", err)
 			}
-			if action == permissions.PermissionScopeRead {
+			if action.Key == permissions.PermissionScopeRead {
 				if err := client.CasbinRule.Create().SetPtype("p").SetV0("role:member").
-					SetV1(domainID).SetV2(resource.Key).SetV3(action).Exec(ctx); err != nil {
+					SetV1(domainID).SetV2(resource.Key).SetV3(action.Key).Exec(ctx); err != nil {
 					return fmt.Errorf("seed community member policy: %w", err)
 				}
 			}
 		}
 	}
 	return nil
+}
+
+func isSharedTaxonomy(resource string) bool {
+	switch resource {
+	case permissions.ResourceKeyTag, permissions.ResourceKeyDifficulty, permissions.ResourceKeyElement:
+		return true
+	default:
+		return false
+	}
 }
 
 func (r *TenantRepository) JoinCommunity(ctx context.Context, userID uuid.UUID) error {

@@ -17,16 +17,17 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/lifecycle"
 
 	"github.com/huynhanx03/judgify/internal/ent"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
 	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
+	"github.com/huynhanx03/judgify/internal/infrastructure/natsjs"
 	"github.com/huynhanx03/judgify/internal/judge"
 	judgedb "github.com/huynhanx03/judgify/internal/judge/adapters/driven/db"
-	judgeassets "github.com/huynhanx03/judgify/internal/judge/assets"
 	"github.com/huynhanx03/judgify/internal/judge/capability"
 	"github.com/huynhanx03/judgify/internal/judge/executor"
 	"github.com/huynhanx03/judgify/internal/judge/supervisor"
 	"github.com/huynhanx03/judgify/internal/platform/observability"
 	problemdb "github.com/huynhanx03/judgify/internal/problem/adapters/driven/db"
+	"github.com/huynhanx03/judgify/internal/problem/testpackage"
 	submissiondb "github.com/huynhanx03/judgify/internal/submission/adapters/driven/db"
 	submissionservice "github.com/huynhanx03/judgify/internal/submission/usecase"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
@@ -43,12 +44,13 @@ const (
 var productionImageDigestPattern = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 // productionRuntime owns durable judging. PostgreSQL owns judge correctness
-// and leases; the sibling worker-owned reward-delivery component owns the
-// local Forge bridge without making Forge authoritative for judge work.
+// and leases; JetStream distributes dispatch messages between worker pods.
 type productionRuntime struct {
-	config   configuration.Judge
-	database *ent.EntClient
-	logger   *zap.Logger
+	config     configuration.Judge
+	natsConfig configuration.NATS
+	natsClient judge.RunDispatchJetStream
+	database   *ent.EntClient
+	logger     *zap.Logger
 
 	mu      sync.Mutex
 	started bool
@@ -60,6 +62,7 @@ type productionRuntime struct {
 	durable        *judge.DurableWorker
 	supervisor     *supervisor.SandboxSupervisor
 	stager         *executor.Stager
+	packages       *testpackage.Cache
 	readiness      *RuntimeReadinessState
 	metricObserver judgeMetricsObserver
 }
@@ -143,8 +146,8 @@ func (runtime *productionRuntime) Run(ctx context.Context) error {
 	defer cancel()
 	defer runtime.readiness.BeginDrain()
 
-	activeTenantIDs, err := runtime.database.Client().Tenant.Query().
-		Where(tenant.StatusEQ(tenant.StatusActive)).
+	activeTenantIDs, err := runtime.database.Client().Organization.Query().
+		Where(organization.StatusEQ(organization.StatusActive)).
 		IDs(runCtx)
 	if err != nil {
 		return fmt.Errorf("load active tenant scopes for judge worker: %w", err)
@@ -301,8 +304,8 @@ func (runtime *productionRuntime) initialize(ctx context.Context) error {
 		return err
 	}
 	leaseExecutor, err := judge.NewDurableLeaseExecutor(judge.LeaseExecutorDependencies{
-		Plans: jobs, Cases: jobs, Catalog: catalog, Jobs: jobService, Compiler: compiler,
-		Testcases: testcases, Assets: judgeassets.Decoder{}, Finalizer: finalizer,
+		Plans: jobs, Packages: runtime.packages, Catalog: catalog, Jobs: jobService, Compiler: compiler,
+		Testcases: testcases, Finalizer: finalizer,
 		Artifacts: judge.StagedArtifactReleaser{},
 	}, judge.LeaseExecutorConfig{
 		MaximumSourceBytes: judging.MaximumSourceCodeBytes, FileBytes: productionStagerAttemptBytes,
@@ -312,10 +315,11 @@ func (runtime *productionRuntime) initialize(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	durable, err := judge.NewDurableWorker(jobService, scheduler, leaseExecutor, judge.DurableWorkerConfig{
+	durable, err := judge.NewJetStreamDurableWorker(jobService, scheduler, leaseExecutor, judge.DurableWorkerConfig{
 		ClaimInterval: runtime.config.LeaseRetryFloor, ReapInterval: runtime.config.LeaseHeartbeat,
 		WorkerHeartbeatInterval: runtime.config.LeaseHeartbeat, LeaseHeartbeatInterval: runtime.config.LeaseHeartbeat,
-	}, runtime.logger.Named("durable"))
+	}, runtime.logger.Named("durable"), runtime.natsClient,
+		natsjs.PullConfig(runtime.natsConfig.Jobs), runtime.natsConfig.Parking.JobsSubject)
 	if err != nil {
 		return err
 	}

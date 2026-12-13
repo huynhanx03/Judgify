@@ -10,16 +10,19 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 
 	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 
+	internalent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contentrenderartifact"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contentrendersource"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 func TestNewEntRepositoryRejectsNilClient(t *testing.T) {
@@ -53,14 +56,22 @@ func TestEntRepositoryRegistersAndStoresAnArtifactInOneCallerTransaction(t *test
 	repository.now = func() time.Time { return fixedNow }
 	source := validRepositorySource()
 	artifact := validReadyArtifact(t, source)
+	tenantID := uuid.MustParse("00000000-0000-5000-8000-000000000001")
+	tenantScope, err := tenantctx.Tenant(tenantID)
+	require.NoError(t, err)
+	ctx := tenantctx.WithContext(context.Background(), tenantScope)
 
 	mock.ExpectBegin()
+	mock.ExpectExec(`SELECT pg_catalog.set_config\('app.tenant_ids', \$1, true\)`).
+		WithArgs("{\"" + tenantID.String() + "\"}").
+		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(`INSERT INTO "content_render_sources"`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(`SELECT .* FROM "content_render_sources"`).
 		WillReturnRows(sqlmock.NewRows(contentrendersource.Columns).AddRow(
 			source.ID,
-			source.OwnerRevisionID,
+			tenantID,
+			source.OwnerContentID,
 			string(source.Kind),
 			source.Checksum[:],
 			nil,
@@ -72,7 +83,7 @@ func TestEntRepositoryRegistersAndStoresAnArtifactInOneCallerTransaction(t *test
 
 	var storedSource Source
 	var storedArtifact Artifact
-	err = platformtx.NewEntUnitOfWork(client).Within(context.Background(), func(txCtx context.Context) error {
+	err = platformtx.NewEntUnitOfWork(client).Within(ctx, func(txCtx context.Context) error {
 		var registerErr error
 		storedSource, registerErr = repository.RegisterSource(txCtx, source)
 		if registerErr != nil {
@@ -99,18 +110,22 @@ func TestEntRepositoryReadsThroughItsFallbackClient(t *testing.T) {
 	require.NoError(t, err)
 	source := validRepositorySource()
 	createdAt := time.Date(2026, time.July, 26, 9, 30, 0, 0, time.UTC)
+	tenantID := uuid.MustParse("00000000-0000-5000-8000-000000000001")
+	tenantScope, err := tenantctx.Tenant(tenantID)
+	require.NoError(t, err)
 
 	mock.ExpectQuery(`SELECT .* FROM "content_render_sources"`).
 		WillReturnRows(sqlmock.NewRows(contentrendersource.Columns).AddRow(
 			source.ID,
-			source.OwnerRevisionID,
+			tenantID,
+			source.OwnerContentID,
 			string(source.Kind),
 			source.Checksum[:],
 			nil,
 			createdAt,
 		))
 
-	got, err := repository.GetSource(context.Background(), source.ID)
+	got, err := repository.GetSource(tenantctx.WithContext(context.Background(), tenantScope), source.ID)
 	require.NoError(t, err)
 	require.Equal(t, source.ID, got.ID)
 	require.Equal(t, source.Checksum, got.Checksum)
@@ -187,17 +202,20 @@ func TestGeneratedContentRenderClientsRejectMutableOperationsBeforeSQL(t *testin
 	t.Parallel()
 
 	client, _ := newContentRenderMockClient(t)
-	_, err := client.ContentRenderSource.Update().Save(context.Background())
+	tenantScope, err := tenantctx.Tenant(uuid.MustParse("00000000-0000-5000-8000-000000000001"))
+	require.NoError(t, err)
+	ctx := tenantctx.WithContext(context.Background(), tenantScope)
+	_, err = client.ContentRenderSource.Update().Save(ctx)
 	require.ErrorIs(t, err, commonent.ErrAppendOnlyMutation)
 
-	_, err = client.ContentRenderArtifact.Delete().Exec(context.Background())
+	_, err = client.ContentRenderArtifact.Delete().Exec(ctx)
 	require.ErrorIs(t, err, commonent.ErrAppendOnlyMutation)
 }
 
 func validRepositorySource() Source {
 	return Source{
 		ID:              uuid.MustParse("01987654-3210-7abc-8def-0123456789ab"),
-		OwnerRevisionID: uuid.MustParse("01987654-3210-7abc-8def-1123456789ab"),
+		OwnerContentID: uuid.MustParse("01987654-3210-7abc-8def-1123456789ab"),
 		Kind:            ProblemStatement,
 		Checksum:        sha256.Sum256([]byte("registered source")),
 	}
@@ -242,6 +260,7 @@ func newContentRenderMockClient(t *testing.T) (*generate.Client, sqlmock.Sqlmock
 	require.NoError(t, err)
 	driver := entsql.OpenDB(dialect.Postgres, database)
 	client := generate.NewClient(generate.Driver(driver))
+	internalent.WrapClient(client, zap.NewNop())
 	t.Cleanup(func() { _ = client.Close() })
 	return client, mock
 }

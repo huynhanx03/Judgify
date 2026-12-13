@@ -30,7 +30,7 @@ run-local` only builds and starts PostgreSQL, the API, website, and Envoy. Open
 
 - Keep business policy inside its domain; add reusable infrastructure only to
   domain-neutral `go-common` packages.
-- PostgreSQL is canonical. Forge/outbox work must be idempotent and replayable;
+- PostgreSQL is canonical. Outbox and JetStream delivery must be idempotent and replayable;
   an acknowledged submission cannot depend on process memory.
 - Schema changes are authored through Ent/Atlas and checked in as SQL. Runtime
   processes never call automatic schema creation.

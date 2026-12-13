@@ -2,7 +2,6 @@ package schema
 
 import (
 	"fmt"
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 
 	"github.com/google/uuid"
 
@@ -25,8 +24,7 @@ const maximumContestContentResultProjectionBytes = 1 << 20
 type ContestContentCommand struct{ ent.Schema }
 
 func (ContestContentCommand) Mixin() []ent.Mixin {
-	return []ent.Mixin{commonent.UUIDMixin{},
-		mixin.TenantOwnedMixin{}}
+	return []ent.Mixin{commonent.UUIDMixin{}}
 }
 func (ContestContentCommand) Fields() []ent.Field {
 	return []ent.Field{

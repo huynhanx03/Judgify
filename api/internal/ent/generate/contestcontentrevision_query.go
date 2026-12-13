@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
@@ -21,12 +22,13 @@ import (
 // ContestContentRevisionQuery is the builder for querying ContestContentRevision entities.
 type ContestContentRevisionQuery struct {
 	config
-	ctx        *QueryContext
-	order      []contestcontentrevision.OrderOption
-	inters     []Interceptor
-	predicates []predicate.ContestContentRevision
-	withAuthor *UserQuery
-	modifiers  []func(*sql.Selector)
+	ctx         *QueryContext
+	order       []contestcontentrevision.OrderOption
+	inters      []Interceptor
+	predicates  []predicate.ContestContentRevision
+	withContest *ContestQuery
+	withAuthor  *UserQuery
+	modifiers   []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -61,6 +63,28 @@ func (_q *ContestContentRevisionQuery) Unique(unique bool) *ContestContentRevisi
 func (_q *ContestContentRevisionQuery) Order(o ...contestcontentrevision.OrderOption) *ContestContentRevisionQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryContest chains the current query on the "contest" edge.
+func (_q *ContestContentRevisionQuery) QueryContest() *ContestQuery {
+	query := (&ContestClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contestcontentrevision.Table, contestcontentrevision.FieldID, selector),
+			sqlgraph.To(contest.Table, contest.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, contestcontentrevision.ContestTable, contestcontentrevision.ContestColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // QueryAuthor chains the current query on the "author" edge.
@@ -272,17 +296,29 @@ func (_q *ContestContentRevisionQuery) Clone() *ContestContentRevisionQuery {
 		return nil
 	}
 	return &ContestContentRevisionQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]contestcontentrevision.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.ContestContentRevision{}, _q.predicates...),
-		withAuthor: _q.withAuthor.Clone(),
+		config:      _q.config,
+		ctx:         _q.ctx.Clone(),
+		order:       append([]contestcontentrevision.OrderOption{}, _q.order...),
+		inters:      append([]Interceptor{}, _q.inters...),
+		predicates:  append([]predicate.ContestContentRevision{}, _q.predicates...),
+		withContest: _q.withContest.Clone(),
+		withAuthor:  _q.withAuthor.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
+}
+
+// WithContest tells the query-builder to eager-load the nodes that are connected to
+// the "contest" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ContestContentRevisionQuery) WithContest(opts ...func(*ContestQuery)) *ContestContentRevisionQuery {
+	query := (&ContestClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContest = query
+	return _q
 }
 
 // WithAuthor tells the query-builder to eager-load the nodes that are connected to
@@ -302,12 +338,12 @@ func (_q *ContestContentRevisionQuery) WithAuthor(opts ...func(*UserQuery)) *Con
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		OwnerType contestcontentrevision.OwnerType `json:"owner_type,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.ContestContentRevision.Query().
-//		GroupBy(contestcontentrevision.FieldTenantID).
+//		GroupBy(contestcontentrevision.FieldOwnerType).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *ContestContentRevisionQuery) GroupBy(field string, fields ...string) *ContestContentRevisionGroupBy {
@@ -325,11 +361,11 @@ func (_q *ContestContentRevisionQuery) GroupBy(field string, fields ...string) *
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		OwnerType contestcontentrevision.OwnerType `json:"owner_type,omitempty"`
 //	}
 //
 //	client.ContestContentRevision.Query().
-//		Select(contestcontentrevision.FieldTenantID).
+//		Select(contestcontentrevision.FieldOwnerType).
 //		Scan(ctx, &v)
 func (_q *ContestContentRevisionQuery) Select(fields ...string) *ContestContentRevisionSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -374,7 +410,8 @@ func (_q *ContestContentRevisionQuery) sqlAll(ctx context.Context, hooks ...quer
 	var (
 		nodes       = []*ContestContentRevision{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
+			_q.withContest != nil,
 			_q.withAuthor != nil,
 		}
 	)
@@ -399,6 +436,12 @@ func (_q *ContestContentRevisionQuery) sqlAll(ctx context.Context, hooks ...quer
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withContest; query != nil {
+		if err := _q.loadContest(ctx, query, nodes, nil,
+			func(n *ContestContentRevision, e *Contest) { n.Edges.Contest = e }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withAuthor; query != nil {
 		if err := _q.loadAuthor(ctx, query, nodes, nil,
 			func(n *ContestContentRevision, e *User) { n.Edges.Author = e }); err != nil {
@@ -408,6 +451,35 @@ func (_q *ContestContentRevisionQuery) sqlAll(ctx context.Context, hooks ...quer
 	return nodes, nil
 }
 
+func (_q *ContestContentRevisionQuery) loadContest(ctx context.Context, query *ContestQuery, nodes []*ContestContentRevision, init func(*ContestContentRevision), assign func(*ContestContentRevision, *Contest)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*ContestContentRevision)
+	for i := range nodes {
+		fk := nodes[i].ContestID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(contest.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "contest_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *ContestContentRevisionQuery) loadAuthor(ctx context.Context, query *UserQuery, nodes []*ContestContentRevision, init func(*ContestContentRevision), assign func(*ContestContentRevision, *User)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*ContestContentRevision)
@@ -465,6 +537,9 @@ func (_q *ContestContentRevisionQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != contestcontentrevision.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withContest != nil {
+			_spec.Node.AddColumnOnce(contestcontentrevision.FieldContestID)
 		}
 		if _q.withAuthor != nil {
 			_spec.Node.AddColumnOnce(contestcontentrevision.FieldAuthorID)

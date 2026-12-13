@@ -1,12 +1,10 @@
 package usecase
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"slices"
 	"strings"
 	"time"
 
@@ -14,14 +12,13 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
-	"github.com/huynhanx03/judgify/internal/platform/logging"
 	"github.com/huynhanx03/go-common/pkg/oauth"
+	"github.com/huynhanx03/judgify/internal/platform/logging"
 
 	"github.com/huynhanx03/judgify/internal/constant"
 	dto "github.com/huynhanx03/judgify/internal/identity/contract"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
 	"github.com/huynhanx03/judgify/internal/ports"
-	rootports "github.com/huynhanx03/judgify/internal/ports"
 )
 
 func (s *authenticationService) OAuthStart(
@@ -261,25 +258,6 @@ func (s *authenticationService) OAuthFinalizeLogin(
 	if snapshot.Binding.PreSessionID != req.PreSessionID {
 		return nil, invalidOAuthCredential()
 	}
-	var authorizedOffer rootports.AuthorizedTraitOffer
-	if req.Onboarding != nil {
-		if isNilTokenDependency(s.registration) {
-			return nil, oauthInternalFailure()
-		}
-		authorizedOffer, err = s.registration.Authorize(
-			req.PreSessionID,
-			req.Onboarding.OfferID,
-			req.Onboarding.OfferSequence,
-			req.Onboarding.CatalogRevisionID,
-			req.Onboarding.CatalogChecksum,
-			req.Onboarding.OfferChecksum,
-			req.Onboarding.RootBoneID,
-			req.Onboarding.TalentIDs,
-		)
-		if err != nil {
-			return nil, err
-		}
-	}
 	fingerprint, err := oauthFinalizeFingerprint(snapshot, req)
 	if err != nil {
 		return nil, apperr.New(apperr.CodeBadRequest, "invalid oauth finalize request", nil)
@@ -295,7 +273,7 @@ func (s *authenticationService) OAuthFinalizeLogin(
 		if expectedRegistration && req.Onboarding == nil {
 			return nil, apperr.New(
 				apperr.CodeBadRequest,
-				"oauth onboarding selection is required",
+				"oauth profile information is required",
 				nil,
 			)
 		}
@@ -335,6 +313,7 @@ func (s *authenticationService) OAuthFinalizeLogin(
 		}
 	}
 	var credentials entity.SessionCredentials
+	var mfaChallenge *dto.MFAChallengeResponse
 	var establishedUserID uuid.UUID
 	err = s.txMgr.DoInTx(ctx, func(transactionContext context.Context) error {
 		claimBinding := entity.OAuthBinding{PreSessionID: req.PreSessionID}
@@ -360,7 +339,27 @@ func (s *authenticationService) OAuthFinalizeLogin(
 				return claimErr
 			}
 			if !found {
-				return ErrIdempotencyConflict
+				if s.twoFactor != nil {
+					mfaChallenge, found, claimErr = s.twoFactor.FindLoginChallenge(
+						transactionContext,
+						ports.MFAChallengeSelector{
+							Purpose:           entity.SessionIssuanceOAuthLogin,
+							RequestOrTicketID: claim.Ticket.ID,
+							PreSessionID:      req.PreSessionID,
+							IdempotencyKey:    req.IdempotencyKey,
+						},
+						fingerprint,
+					)
+					if claimErr != nil {
+						return claimErr
+					}
+					if found && mfaChallenge != nil {
+						return nil
+					}
+				}
+				if !found {
+					return ErrIdempotencyConflict
+				}
 			}
 			return nil
 		}
@@ -379,13 +378,8 @@ func (s *authenticationService) OAuthFinalizeLogin(
 		var user *entity.User
 		issuancePurpose := entity.SessionIssuanceOAuthLogin
 		if expectedRegistration {
-			if identity != nil || mutationID == uuid.Nil || authorizedOffer.OfferID == uuid.Nil ||
-				authorizedOffer.PreSessionID != claim.Ticket.Binding.PreSessionID ||
-				authorizedOffer.OfferChecksum == ([32]byte{}) {
+			if identity != nil || mutationID == uuid.Nil {
 				return ErrIdempotencyConflict
-			}
-			if identityErr = s.registration.Consume(transactionContext, authorizedOffer); identityErr != nil {
-				return identityErr
 			}
 			user, identityErr = s.createOAuthUser(
 				transactionContext,
@@ -403,9 +397,6 @@ func (s *authenticationService) OAuthFinalizeLogin(
 				if identityErr = s.oauthRecoveryContact.PersistOAuthVerifiedContact(transactionContext, preparedOAuthRecovery); identityErr != nil {
 					return identityErr
 				}
-			}
-			if identityErr = s.registration.Provision(transactionContext, user.ID, authorizedOffer); identityErr != nil {
-				return identityErr
 			}
 			issuancePurpose = entity.SessionIssuanceOAuthRegistration
 			if identityErr = s.journal.Append(transactionContext, entity.SecurityMutation{
@@ -439,6 +430,30 @@ func (s *authenticationService) OAuthFinalizeLogin(
 			}
 		}
 		establishedUserID = user.ID
+		if issuancePurpose == entity.SessionIssuanceOAuthLogin && s.twoFactor != nil {
+			challenge, issued, challengeErr := s.twoFactor.BeginLogin(transactionContext, ports.SessionEstablishment{
+				Purpose:            entity.SessionIssuanceOAuthLogin,
+				RequestOrTicketID:  claim.Ticket.ID,
+				PreSessionID:       req.PreSessionID,
+				IdempotencyKey:     req.IdempotencyKey,
+				User:               user,
+				RequestFingerprint: append([]byte(nil), fingerprint...),
+				UserAgent:          req.UserAgent,
+				IPHash:             append([]byte(nil), req.IPHash...),
+			})
+			if challengeErr != nil {
+				return challengeErr
+			}
+			if challenge != nil {
+				mfaChallenge = challenge
+				return nil
+			}
+			if issued.SessionID != uuid.Nil {
+				credentials = issued
+				return nil
+			}
+			return ErrInvalidTokenLifecycle
+		}
 		credentials, identityErr = s.establishOAuthSession(
 			transactionContext,
 			user,
@@ -448,7 +463,6 @@ func (s *authenticationService) OAuthFinalizeLogin(
 			req.UserAgent,
 			req.IPHash,
 			issuancePurpose,
-			authorizedOffer,
 		)
 		return identityErr
 	})
@@ -460,6 +474,13 @@ func (s *authenticationService) OAuthFinalizeLogin(
 			return nil, apperr.New(apperr.CodeConflict, "oauth finalize conflict", nil)
 		}
 		return nil, mapOAuthDurableFailure(err)
+	}
+	if mfaChallenge != nil {
+		return &dto.OAuthFinalizeLoginResponse{
+			MFARequired: true,
+			ChallengeID: mfaChallenge.ChallengeID,
+			ExpiresAt:   mfaChallenge.ExpiresAt,
+		}, nil
 	}
 	fields := []zap.Field{
 		zap.String("provider", snapshot.Provider),
@@ -665,7 +686,6 @@ func (s *authenticationService) establishOAuthSession(
 	userAgent string,
 	ipHash []byte,
 	purpose entity.SessionIssuancePurpose,
-	registrationOffer rootports.AuthorizedTraitOffer,
 ) (entity.SessionCredentials, error) {
 	if s == nil || isNilTokenDependency(s.tokenLifecycle) || user == nil || ticket == nil ||
 		ticket.ID == uuid.Nil || ticket.Purpose != entity.OAuthPurposeLogin ||
@@ -678,10 +698,6 @@ func (s *authenticationService) establishOAuthSession(
 		PreSessionID: ticket.Binding.PreSessionID, IdempotencyKey: idempotencyKey,
 		User: user, RequestFingerprint: append([]byte(nil), fingerprint...),
 		UserAgent: userAgent, IPHash: append([]byte(nil), ipHash...),
-	}
-	if purpose == entity.SessionIssuanceOAuthRegistration {
-		command.TraitOfferID = registrationOffer.OfferID
-		command.OfferChecksum = append([]byte(nil), registrationOffer.OfferChecksum[:]...)
 	}
 	return s.tokenLifecycle.Establish(ctx, command)
 }
@@ -719,14 +735,7 @@ func oauthFinalizeFingerprint(
 }
 
 type oauthOnboardingFingerprintValue struct {
-	OfferID           uuid.UUID                     `json:"offer_id"`
-	OfferSequence     int64                         `json:"offer_sequence"`
-	CatalogRevisionID uuid.UUID                     `json:"catalog_revision_id"`
-	CatalogChecksum   string                        `json:"catalog_checksum"`
-	OfferChecksum     string                        `json:"offer_checksum"`
-	RootBoneID        uuid.UUID                     `json:"root_bone_id"`
-	TalentIDs         []uuid.UUID                   `json:"talent_ids"`
-	ProfileSchema     profileSchemaFingerprintValue `json:"profile_schema"`
+	ProfileSchema profileSchemaFingerprintValue `json:"profile_schema"`
 }
 
 func oauthOnboardingFingerprint(
@@ -735,36 +744,11 @@ func oauthOnboardingFingerprint(
 	if selection == nil {
 		return nil, nil
 	}
-	if selection.OfferID == uuid.Nil || selection.OfferSequence < 1 ||
-		selection.CatalogRevisionID == uuid.Nil || selection.RootBoneID == uuid.Nil ||
-		len(selection.CatalogChecksum) != sha256.Size*2 ||
-		len(selection.OfferChecksum) != sha256.Size*2 || len(selection.TalentIDs) != 3 {
-		return nil, ErrInvalidTokenLifecycle
-	}
-	talentIDs := append([]uuid.UUID(nil), selection.TalentIDs...)
-	for _, talentID := range talentIDs {
-		if talentID == uuid.Nil || talentID == selection.RootBoneID {
-			return nil, ErrInvalidTokenLifecycle
-		}
-	}
-	slices.SortFunc(talentIDs, func(left, right uuid.UUID) int {
-		return bytes.Compare(left[:], right[:])
-	})
-	if talentIDs[0] == talentIDs[1] || talentIDs[1] == talentIDs[2] {
-		return nil, ErrInvalidTokenLifecycle
-	}
 	profileSchema, err := canonicalProfileSchemaEvidence(selection.ProfileSchemaEvidence)
 	if err != nil {
 		return nil, err
 	}
-	return &oauthOnboardingFingerprintValue{
-		OfferID: selection.OfferID, OfferSequence: selection.OfferSequence,
-		CatalogRevisionID: selection.CatalogRevisionID,
-		CatalogChecksum:   strings.ToLower(selection.CatalogChecksum),
-		OfferChecksum:     strings.ToLower(selection.OfferChecksum),
-		RootBoneID:        selection.RootBoneID, TalentIDs: talentIDs,
-		ProfileSchema: profileSchema,
-	}, nil
+	return &oauthOnboardingFingerprintValue{ProfileSchema: profileSchema}, nil
 }
 
 func oauthFinalizeLoginResponse(

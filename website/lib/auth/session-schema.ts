@@ -49,6 +49,7 @@ const rawSessionViewSchema = strictObjectSchema({
     maximumLength: 512,
     unique: true,
   }),
+  onboarding_required: booleanSchema,
   authorization_revision: integerSchema({
     minimum: 0,
     label: "authorization revision",
@@ -78,6 +79,7 @@ export const sessionViewSchema: Schema<SessionView> = {
             }),
       },
       capabilities: parsed.capabilities,
+      onboarding_required: parsed.onboarding_required,
       authorization_revision: parsed.authorization_revision,
     };
   },

@@ -3,24 +3,28 @@ package worker
 import (
 	"context"
 	"errors"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 	"time"
 
+	commonconsumer "github.com/huynhanx03/go-common/pkg/mq/consumer"
+	commonjs "github.com/huynhanx03/go-common/pkg/mq/jetstream"
 	"go.uber.org/zap"
 
 	"github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
+	"github.com/huynhanx03/judgify/internal/infrastructure/natsjs"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
 )
 
-func TestRewardDeliveryRelayOwnsOnlySolveTransitionsInSourceOrder(t *testing.T) {
+func TestRewardDeliveryRelayRoutesSolveAndRunDispatchInSourceOrder(t *testing.T) {
 	config := validRewardOutboxConfig()
 	options := rewardDeliveryRelayOptions(config)
-	want := []string{submissioncontract.EventProblemSolveStatusChangedV1}
+	want := []string{
+		submissioncontract.EventProblemSolveStatusChangedV1,
+		submissioncontract.EventRunDispatchRequestedV1,
+	}
 	if !slices.Equal(options.Destinations, want) {
 		t.Fatalf("relay destinations = %v, want %v", options.Destinations, want)
 	}
@@ -38,34 +42,28 @@ func TestRewardDeliveryRelayOwnsOnlySolveTransitionsInSourceOrder(t *testing.T) 
 }
 
 func TestRewardDeliveryCompositionIsInertUntilRun(t *testing.T) {
-	root := t.TempDir()
-	forgeConfig := configuration.Forge{
-		DataDir:           filepath.Join(root, "forge"),
-		Topic:             "solve-reward-transitions",
-		ConsumerGroup:     "solve-reward-projector",
-		MaxMessageBytes:   512 << 10,
-		MaxSegmentBytes:   64 << 20,
-		MaxStorageBytes:   512 << 20,
-		RetentionBytes:    384 << 20,
-		RetentionTime:     24 * time.Hour,
-		RetentionInterval: time.Minute,
+	natsConfig := configuration.NATS{
+		Events: configuration.NATSConsumer{
+			Stream: "JUDGIFY_EVENTS", Subject: natsjs.EventSubject(submissioncontract.EventProblemSolveStatusChangedV1), Durable: "solve-reward-projector",
+			Workers: 2, QueueCapacity: 4, BatchSize: 2, MaxBytes: 1 << 20,
+			FetchWait: time.Second, AckWait: time.Minute,
+			RetryDelay: time.Second, ProgressInterval: 10 * time.Second,
+		},
+		Parking: configuration.NATSParking{Stream: "JUDGIFY_PARKING", Subject: "judgify.parking.events"},
 	}
 	database := ent.WrapClient(generate.NewClient(), zap.NewNop())
 	runtime, err := newRewardDelivery(
-		forgeConfig,
+		natsConfig,
 		validRewardOutboxConfig(),
 		database,
+		new(fakeSolveRewardJetStream),
 		zap.NewNop(),
 	)
 	if err != nil {
 		t.Fatalf("newRewardDelivery() error = %v", err)
 	}
-	if _, err := os.Stat(forgeConfig.DataDir); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("composition touched Forge data directory: %v", err)
-	}
-	if runtime.started || runtime.broker != nil || runtime.relay != nil ||
-		runtime.worker != nil {
-		t.Fatal("reward delivery initialized owned resources before Run")
+	if runtime.started || runtime.relay != nil || runtime.worker != nil {
+		t.Fatal("reward delivery initialized runtime components before Run")
 	}
 	if err := runtime.Check(context.Background()); !errors.Is(
 		err,
@@ -76,6 +74,28 @@ func TestRewardDeliveryCompositionIsInertUntilRun(t *testing.T) {
 	if err := runtime.Shutdown(context.Background()); err != nil {
 		t.Fatalf("Shutdown() before Run error = %v", err)
 	}
+}
+
+type fakeSolveRewardJetStream struct{}
+
+func (*fakeSolveRewardJetStream) Check(context.Context) error { return nil }
+
+func (*fakeSolveRewardJetStream) Publish(
+	context.Context,
+	string,
+	commonconsumer.Message,
+) (commonjs.PublishAck, error) {
+	return commonjs.PublishAck{}, nil
+}
+
+func (*fakeSolveRewardJetStream) Consume(
+	context.Context,
+	commonjs.ConsumerConfig,
+	commonconsumer.Handler,
+	commonconsumer.DeadLetterHandler,
+	...commonconsumer.Middleware,
+) (*commonjs.Consumer, error) {
+	return nil, errors.New("unexpected consume")
 }
 
 func validRewardOutboxConfig() configuration.Outbox {

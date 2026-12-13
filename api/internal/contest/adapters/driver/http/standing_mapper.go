@@ -7,14 +7,12 @@ func toStandingResponse(response *contract.StandingResponse) *standingResponse {
 		return nil
 	}
 	return &standingResponse{
-		Rank:             response.Rank,
-		UserID:           response.UserID.String(),
-		Username:         response.Username,
-		SolvedCount:      response.SolvedCount,
-		Penalty:          response.Penalty,
-		ProblemResults:   response.ProblemResults,
-		PendingAttempts:  response.PendingAttempts,
-		PendingByProblem: response.PendingByProblem,
+		Rank:           response.Rank,
+		UserID:         response.UserID.String(),
+		Username:       response.Username,
+		Score:          response.Score,
+		PenaltySeconds: response.PenaltySeconds,
+		ProblemResults: response.ProblemResults,
 	}
 }
 
@@ -32,10 +30,8 @@ func toStandingsResponse(response *contract.StandingsResponse) *standingsRespons
 	}
 	return &standingsResponse{
 		ContestID:         response.ContestID.String(),
-		View:              response.View,
 		ProjectionVersion: response.ProjectionVersion,
 		LastCursor:        response.LastCursor,
-		FrozenAt:          response.FrozenAt,
 		Items:             toStandingResponses(response.Items),
 	}
 }

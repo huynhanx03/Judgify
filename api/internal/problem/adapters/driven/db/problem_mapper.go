@@ -12,22 +12,25 @@ func ToProblemEntity(m *generate.Problem) *entity.Problem {
 		return nil
 	}
 	p := &entity.Problem{
-		ID:              m.ID,
-		TenantID:        m.TenantID,
-		Slug:            m.Slug,
-		Lifecycle:       entity.Lifecycle(m.Lifecycle),
-		Version:         m.Version,
-		Title:           m.Title,
-		Description:     m.Description,
-		DifficultyID:    m.DifficultyID,
-		TimeLimitMs:     m.TimeLimitMs,
-		MemoryLimitKb:   m.MemoryLimitKB,
-		AuthorID:        m.AuthorID,
-		IsPublished:     m.IsPublished,
-		SubmissionCount: m.SubmissionCount,
-		AcceptedCount:   m.AcceptedCount,
-		CreatedAt:       m.CreatedAt,
-		UpdatedAt:       m.UpdatedAt,
+		ID:               m.ID,
+		TenantID:         m.TenantID,
+		Status:           m.StatusID,
+		Version:          m.Version,
+		Title:            m.Title,
+		Description:      m.Description,
+		DifficultyID:     m.DifficultyID,
+		CPUTimeLimitMs:   m.CPUTimeLimitMs,
+		WallTimeLimitMs:  m.WallTimeLimitMs,
+		MemoryLimitKb:    m.MemoryLimitKB,
+		OutputLimitBytes: m.OutputLimitBytes,
+		ProcessLimit:     m.ProcessLimit,
+		AuthorID:         m.AuthorID,
+		CreatedAt:        m.CreatedAt,
+		UpdatedAt:        m.UpdatedAt,
+	}
+	if stats := m.Edges.Stats; stats != nil {
+		p.SubmissionCount = stats.SubmissionCount
+		p.AcceptedCount = stats.AcceptedCount
 	}
 
 	// Map difficulty from edge

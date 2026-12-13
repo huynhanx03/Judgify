@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	authmiddleware "github.com/huynhanx03/judgify/internal/platform/authmiddleware"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,13 +14,13 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
-	"github.com/huynhanx03/go-common/pkg/common/http/middlewares"
 	commonDTO "github.com/huynhanx03/go-common/pkg/dto"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
 	"github.com/huynhanx03/go-common/pkg/security/authorization"
 
 	"github.com/huynhanx03/judgify/internal/constant"
 	contract "github.com/huynhanx03/judgify/internal/contest/contract"
+	authmiddleware "github.com/huynhanx03/judgify/internal/platform/authmiddleware"
 	"github.com/huynhanx03/judgify/internal/testutil"
 	"github.com/huynhanx03/judgify/internal/testutil/mocks"
 	"github.com/huynhanx03/judgify/pkg/permissions"

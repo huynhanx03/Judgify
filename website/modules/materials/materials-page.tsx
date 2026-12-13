@@ -1,133 +1,71 @@
 "use client";
 
-/** Public materials library with abortable, validated catalog and list data. */
-
 import { useMemo, useState } from "react";
-import { Loader2, Menu } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 import { PublicPageLead } from "@/components/public-page-lead";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { useRetryableResource } from "@/hooks/use-retryable-resource";
 import { useCursorFeed } from "@/hooks/use-cursor-feed";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useRetryableResource } from "@/hooks/use-retryable-resource";
+import { MATERIAL_DISCOVERY } from "@/constants/material";
+import { TEXT } from "@/constants/text";
 import { materialService } from "@/services/material.service";
 import { difficultyService } from "@/services/difficulty.service";
-import type {
-  MaterialCategory,
-  MaterialArticle,
-  MaterialSearchRequest,
-} from "@/types/material";
-import type { DifficultyResponse } from "@/types/difficulty";
-import type { EntityID } from "@/types/api";
-import { MaterialsCategorySidebar } from "@/modules/materials/materials-category-sidebar";
-import { MaterialsSearchBar } from "@/modules/materials/materials-search-bar";
-import { MaterialsDifficultyFilter } from "@/modules/materials/materials-difficulty-filter";
+import { tagService } from "@/services/tag.service";
 import { MaterialsArticleCard } from "@/modules/materials/materials-article-card";
+import { MaterialsDifficultyFilter } from "@/modules/materials/materials-difficulty-filter";
+import { MaterialsSearchBar } from "@/modules/materials/materials-search-bar";
 import {
-  ResourceCollectionFeedback,
   ResourceErrorFeedback,
   ResourceLoadingFeedback,
 } from "@/modules/shared/resource-feedback";
-import { TEXT } from "@/constants/text";
-import { MATERIAL_DISCOVERY } from "@/constants/material";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import type { MaterialArticle, MaterialSearchRequest } from "@/types/material";
+import type { DifficultyResponse } from "@/types/difficulty";
+import type { EntityID } from "@/types/api";
+import type { Tag } from "@/types/tag";
 
 export default function MaterialsPage() {
-  const [activeCategory, setActiveCategory] = useState<EntityID | null>(null);
-  const [activeDifficulty, setActiveDifficulty] = useState<EntityID | null>(
-    null,
-  );
-  const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearch = useDebouncedValue(
-    searchQuery.trim(),
-    MATERIAL_DISCOVERY.SEARCH_DEBOUNCE_MS,
-  );
-  const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
-
-  const categoryResource = useRetryableResource<MaterialCategory[]>({
-    resetKey: "materials-categories",
+  const [activeTag, setActiveTag] = useState<EntityID | null>(null);
+  const [activeDifficulty, setActiveDifficulty] = useState<EntityID | null>(null);
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search.trim(), MATERIAL_DISCOVERY.SEARCH_DEBOUNCE_MS);
+  const tagsResource = useRetryableResource<Tag[]>({
+    resetKey: "shared-tags",
     initialData: [],
     keepPreviousData: true,
-    load: (signal) => materialService.getAllCategories(signal),
-    onSuccess: (categories) => {
-      setActiveCategory((current) =>
-        current && !categories.some((category) => category.id === current)
-          ? null
-          : current,
-      );
-    },
+    load: (signal) => tagService.getAll(signal),
+    onSuccess: (tags) => setActiveTag((current) =>
+      current && !tags.some((tag) => tag.id === current) ? null : current,
+    ),
   });
-  const difficultyResource = useRetryableResource<DifficultyResponse[]>({
-    resetKey: "materials-difficulties",
+  const difficultiesResource = useRetryableResource<DifficultyResponse[]>({
+    resetKey: "shared-difficulties",
     initialData: [],
     keepPreviousData: true,
     load: (signal) => difficultyService.getAll(signal),
-    onSuccess: (difficulties) => {
-      setActiveDifficulty((current) =>
-        current && !difficulties.some((difficulty) => difficulty.id === current)
-          ? null
-          : current,
-      );
-    },
+    onSuccess: (items) => setActiveDifficulty((current) =>
+      current && !items.some((item) => item.id === current) ? null : current,
+    ),
   });
-
-  const query = useMemo<MaterialSearchRequest>(() => {
-    return {
-      ...(activeCategory ? { category_id: activeCategory } : {}),
-      ...(activeDifficulty ? { difficulty_id: activeDifficulty } : {}),
-      ...(debouncedSearch ? { text: debouncedSearch } : {}),
-      sort: debouncedSearch ? "relevance" : "published",
-      limit: MATERIAL_DISCOVERY.PAGE_SIZE,
-    };
-  }, [activeCategory, activeDifficulty, debouncedSearch]);
+  const query = useMemo<MaterialSearchRequest>(() => ({
+    ...(activeTag ? { tag_ids: [activeTag] } : {}),
+    ...(activeDifficulty ? { difficulty_id: activeDifficulty } : {}),
+    ...(debouncedSearch ? { text: debouncedSearch } : {}),
+    limit: MATERIAL_DISCOVERY.PAGE_SIZE,
+  }), [activeDifficulty, activeTag, debouncedSearch]);
   const queryKey = useMemo(() => JSON.stringify(query), [query]);
-  const articlesFeed = useCursorFeed<MaterialArticle>({
+  const feed = useCursorFeed<MaterialArticle>({
     resetKey: queryKey,
     load: async (cursor, signal) => {
-      const page = await materialService.findForPublic(
-        {
-          ...query,
-          ...(cursor ? { cursor } : {}),
-        },
-        signal,
-      );
-      return {
-        items: page.records,
-        next_cursor: page.next_cursor,
-      };
+      const page = await materialService.findForPublic({ ...query, ...(cursor ? { cursor } : {}) }, signal);
+      return { items: page.records, next_cursor: page.next_cursor };
     },
-    keyOf: (article) => article.id,
+    keyOf: (item) => item.id,
   });
-
-  const categories = categoryResource.data;
-  const difficulties = difficultyResource.data;
-  const isCurrentFeed = articlesFeed.dataKey === queryKey;
-  const articles = isCurrentFeed ? articlesFeed.items : [];
-  const feedStatus = isCurrentFeed ? articlesFeed.status : "loading";
-  const totalItems = articles.length;
-  const isRefreshing = feedStatus === "refreshing";
-  const isLoadingMore = feedStatus === "loading_more";
-  const hasMore = isCurrentFeed && articlesFeed.hasMore;
-  const isSearchPending = searchQuery.trim() !== debouncedSearch;
-  const activeCategoryName = activeCategory
-    ? categories.find((category) => category.id === activeCategory)?.name
-    : null;
-  const categoryFilterAvailable =
-    categoryResource.status !== "error" || categories.length > 0;
-  const difficultyFilterAvailable =
-    difficultyResource.status !== "error" || difficulties.length > 0;
-
-  const selectCategory = (id: EntityID | null) => {
-    setActiveCategory(id);
-    setIsCategoryMenuOpen(false);
-  };
-  const selectDifficulty = (id: EntityID | null) => setActiveDifficulty(id);
+  const currentFeed = feed.dataKey === queryKey;
+  const articles = currentFeed ? feed.items : [];
+  const status = currentFeed ? feed.status : "loading";
+  const busy = status === "loading" || status === "refreshing" || status === "loading_more";
+  const searchPending = search.trim() !== debouncedSearch;
 
   return (
     <div className="space-y-10 pb-16 motion-safe:animate-in motion-safe:fade-in sm:space-y-12 sm:pb-20">
@@ -137,209 +75,84 @@ export default function MaterialsPage() {
         title={TEXT.NAV.MATERIALS}
         description={TEXT.MATERIALS.HERO_DESCRIPTION}
       />
-
-      <div>
-        <div className="flex gap-8">
-          {categoryFilterAvailable ? (
-            <aside className="hidden w-56 shrink-0 lg:block">
-              <MaterialsCategorySidebar
-                categories={categories}
-                activeCategory={activeCategory}
-                onSelectCategory={selectCategory}
-                loading={categoryResource.status === "loading"}
-              />
-            </aside>
+      <section className="space-y-5" aria-labelledby="materials-results-heading">
+        <h2 id="materials-results-heading" className="text-lg font-bold text-foreground">
+          {TEXT.MATERIALS.ALL_ARTICLES}
+        </h2>
+        <div className="space-y-3">
+          <MaterialsSearchBar
+            value={search}
+            onChange={(value) => setSearch(value.slice(0, MATERIAL_DISCOVERY.MAXIMUM_SEARCH_CHARACTERS))}
+            resultCount={articles.length}
+          />
+          <MaterialsDifficultyFilter
+            difficulties={difficultiesResource.data}
+            active={activeDifficulty}
+            onChange={setActiveDifficulty}
+            loading={difficultiesResource.status === "loading"}
+            available={difficultiesResource.status !== "error" || difficultiesResource.data.length > 0}
+          />
+          {tagsResource.data.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={TEXT.MATERIALS.TAGS}>
+              <button
+                type="button"
+                aria-pressed={activeTag === null}
+                onClick={() => setActiveTag(null)}
+                className={`min-h-10 rounded-lg px-3 text-xs font-medium ${activeTag === null ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted"}`}
+              >
+                {TEXT.MATERIALS.ALL}
+              </button>
+              {tagsResource.data.map((tag) => (
+                <button
+                  key={tag.id}
+                  type="button"
+                  aria-pressed={activeTag === tag.id}
+                  onClick={() => setActiveTag(tag.id)}
+                  className={`min-h-10 rounded-lg border px-3 text-xs font-medium ${activeTag === tag.id ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted"}`}
+                >
+                  {tag.name}
+                </button>
+              ))}
+            </div>
           ) : null}
-
-          <section
-            className="min-w-0 flex-1 space-y-5"
-            aria-labelledby="materials-results-heading"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
-                <h2
-                  id="materials-results-heading"
-                  className="text-lg font-bold text-foreground"
-                >
-                  {activeCategoryName ?? TEXT.MATERIALS.ALL_ARTICLES}
-                </h2>
-                {activeCategoryName ? (
-                  <p className="text-xs text-muted-foreground">
-                    {
-                      categories.find(
-                        (category) => category.id === activeCategory,
-                      )?.description
-                    }
-                  </p>
-                ) : null}
-              </div>
-
-              {categoryFilterAvailable ? (
-                <Sheet
-                  open={isCategoryMenuOpen}
-                  onOpenChange={setIsCategoryMenuOpen}
-                >
-                  <SheetTrigger
-                    render={
-                      <button
-                        type="button"
-                        className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted lg:hidden"
-                        aria-label={TEXT.MATERIALS.TOGGLE_CATEGORIES}
-                      />
-                    }
-                  >
-                    <Menu className="size-4" aria-hidden="true" />
-                    <span>{TEXT.MATERIALS.CATEGORY_TITLE}</span>
-                  </SheetTrigger>
-                  <SheetContent
-                    side="left"
-                    className="w-[86vw] max-w-sm gap-0 border-border bg-background p-0"
-                  >
-                    <SheetHeader className="border-b border-border p-5 pr-14">
-                      <SheetTitle>{TEXT.MATERIALS.CATEGORY_MENU}</SheetTitle>
-                      <SheetDescription className="sr-only">
-                        {TEXT.MATERIALS.TOGGLE_CATEGORIES}
-                      </SheetDescription>
-                    </SheetHeader>
-                    <div className="flex-1 overflow-y-auto p-4">
-                      <MaterialsCategorySidebar
-                        categories={categories}
-                        activeCategory={activeCategory}
-                        onSelectCategory={selectCategory}
-                        loading={categoryResource.status === "loading"}
-                      />
-                    </div>
-                  </SheetContent>
-                </Sheet>
-              ) : null}
-            </div>
-
-            <div className="space-y-3">
-              <MaterialsSearchBar
-                value={searchQuery}
-                onChange={(value) =>
-                  setSearchQuery(
-                    value.slice(
-                      0,
-                      MATERIAL_DISCOVERY.MAXIMUM_SEARCH_CHARACTERS,
-                    ),
-                  )
-                }
-                resultCount={totalItems}
-              />
-              <MaterialsDifficultyFilter
-                difficulties={difficulties}
-                active={activeDifficulty}
-                onChange={selectDifficulty}
-                loading={difficultyResource.status === "loading"}
-                available={difficultyFilterAvailable}
-              />
-            </div>
-
-            <section
-              className="space-y-3"
-              aria-busy={
-                feedStatus === "loading" ||
-                feedStatus === "refreshing" ||
-                feedStatus === "loading_more"
-              }
-              aria-labelledby="materials-results-heading"
-            >
-              {isRefreshing || isSearchPending ? (
-                <p
-                  className="flex items-center gap-2 text-xs text-muted-foreground"
-                  role="status"
-                  aria-live="polite"
-                >
-                  <Loader2
-                    className="size-3.5 animate-spin motion-reduce:animate-none"
-                    aria-hidden="true"
-                  />
-                  {isSearchPending
-                    ? TEXT.MATERIALS.SEARCH_UPDATING
-                    : TEXT.MATERIALS.ARTICLES_REFRESHING}
-                </p>
-              ) : null}
-
-              {feedStatus === "loading" ? (
-                <ResourceLoadingFeedback
-                  bare
-                  className="min-h-52"
-                  label={TEXT.MATERIALS.ARTICLES_LOADING}
-                />
-              ) : feedStatus === "error" && articles.length === 0 ? (
-                <ResourceCollectionFeedback
-                  title={TEXT.MATERIALS.ARTICLES_LOAD_ERROR_TITLE}
-                  description={TEXT.MATERIALS.ARTICLES_LOAD_ERROR_DESCRIPTION}
-                  retryLabel={TEXT.MATERIALS.RETRY}
-                  onRetry={articlesFeed.reload}
-                />
-              ) : (
-                <>
-                  {feedStatus === "error" ? (
-                    <ResourceErrorFeedback
-                      compact
-                      title={TEXT.MATERIALS.ARTICLES_LOAD_ERROR_TITLE}
-                      description={
-                        TEXT.MATERIALS.ARTICLES_LOAD_ERROR_DESCRIPTION
-                      }
-                      retryLabel={TEXT.MATERIALS.RETRY}
-                      onRetry={
-                        hasMore
-                          ? () => void articlesFeed.loadMore()
-                          : articlesFeed.reload
-                      }
-                    />
-                  ) : null}
-
-                  {articles.length > 0 ? (
-                    articles.map((article) => (
-                      <MaterialsArticleCard
-                        key={article.id}
-                        article={article}
-                      />
-                    ))
-                  ) : (
-                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                      <p className="text-sm font-medium text-muted-foreground">
-                        {TEXT.MATERIALS.EMPTY}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground/70">
-                        {TEXT.MATERIALS.EMPTY_DESCRIPTION}
-                      </p>
-                    </div>
-                  )}
-
-                  {articles.length > 0 && (hasMore || isLoadingMore) ? (
-                    <div className="flex justify-center pt-3">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={isLoadingMore}
-                        onClick={() => void articlesFeed.loadMore()}
-                      >
-                        {isLoadingMore ? (
-                          <Loader2
-                            className="size-4 animate-spin motion-reduce:animate-none"
-                            aria-hidden="true"
-                          />
-                        ) : null}
-                        {isLoadingMore
-                          ? TEXT.MATERIALS.ARTICLES_LOADING_MORE
-                          : TEXT.MATERIALS.ARTICLES_LOAD_MORE}
-                      </Button>
-                    </div>
-                  ) : articles.length > 0 ? (
-                    <p className="pt-3 text-center text-xs text-muted-foreground">
-                      {TEXT.MATERIALS.ARTICLES_END}
-                    </p>
-                  ) : null}
-                </>
-              )}
-            </section>
-          </section>
         </div>
-      </div>
+        <div className="space-y-3" aria-busy={busy}>
+          {status === "refreshing" || searchPending ? (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+              <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              {TEXT.MATERIALS.ARTICLES_REFRESHING}
+            </p>
+          ) : null}
+          {status === "loading" ? (
+            <ResourceLoadingFeedback bare className="min-h-52" label={TEXT.MATERIALS.ARTICLES_LOADING} />
+          ) : status === "error" && articles.length === 0 ? (
+            <ResourceErrorFeedback
+              title={TEXT.MATERIALS.ARTICLE_LOAD_ERROR_TITLE}
+              description={TEXT.MATERIALS.ARTICLE_LOAD_ERROR_DESCRIPTION}
+              retryLabel={TEXT.MATERIALS.RETRY}
+              onRetry={feed.reload}
+            />
+          ) : articles.length === 0 ? (
+            <p className="rounded-xl border border-border bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground">
+              {TEXT.MATERIALS.EMPTY}. {TEXT.MATERIALS.EMPTY_DESCRIPTION}
+            </p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {articles.map((article) => <MaterialsArticleCard key={article.id} article={article} />)}
+            </div>
+          )}
+          {feed.hasMore ? (
+            <button
+              type="button"
+              onClick={() => void feed.loadMore()}
+              disabled={status === "loading_more"}
+              className="min-h-11 rounded-lg border border-border px-4 text-sm font-medium text-foreground hover:bg-muted disabled:opacity-60"
+            >
+              {status === "loading_more" ? TEXT.MATERIALS.ARTICLES_LOADING_MORE : TEXT.MATERIALS.ARTICLES_LOAD_MORE}
+            </button>
+          ) : null}
+        </div>
+      </section>
     </div>
   );
 }

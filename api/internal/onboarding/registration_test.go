@@ -70,13 +70,13 @@ func (stub *registrationRewardProfileStub) ProvisionOnboarding(
 	userID uuid.UUID,
 	offer cultivationentity.TraitOffer,
 	selection cultivationentity.RewardProfileSelection,
-) (cultivationentity.UserRewardProfileRevision, error) {
+) (cultivationentity.UserRewardProfile, error) {
 	stub.calls++
 	stub.userID = userID
 	stub.offerID = offer.ID
 	stub.selection = selection
 	stub.contextMarked, _ = ctx.Value(registrationTransactionMarker{}).(bool)
-	return cultivationentity.UserRewardProfileRevision{}, stub.err
+	return cultivationentity.UserRewardProfile{}, stub.err
 }
 
 func TestRegistrationLifecycleAuthorizesAndRechecksDurableOffer(t *testing.T) {
@@ -100,7 +100,7 @@ func TestRegistrationLifecycleRejectsOfferTampering(t *testing.T) {
 	lifecycle, _ := newRegistrationLifecycleTestFixture(t, now, offer, repository)
 
 	_, err := lifecycle.Authorize(
-		offer.PreSessionID,
+		offer.UserID,
 		uuid.Nil,
 		offer.Sequence,
 		offer.CatalogRevisionID,
@@ -112,7 +112,7 @@ func TestRegistrationLifecycleRejectsOfferTampering(t *testing.T) {
 	requireApplicationErrorCode(t, err, apperr.CodeBadRequest)
 
 	_, err = lifecycle.Authorize(
-		offer.PreSessionID,
+		uuid.Nil,
 		offer.ID,
 		offer.Sequence,
 		offer.CatalogRevisionID,
@@ -137,7 +137,7 @@ func TestRegistrationLifecycleProvisionConsumesOfferAndInitializesCultivation(t 
 	repository := &registrationOfferRepositoryStub{offer: offer}
 	lifecycle, dependencies := newRegistrationLifecycleTestFixture(t, now, offer, repository)
 	authorized := authorizeRegistrationOffer(t, lifecycle, offer)
-	userID := uuid.New()
+	userID := offer.UserID
 	elementIDs := []uuid.UUID{uuid.New(), uuid.New()}
 	difficultyIDs := []uuid.UUID{uuid.New(), uuid.New()}
 	ctx := context.WithValue(context.Background(), registrationTransactionMarker{}, true)
@@ -235,7 +235,7 @@ func validRegistrationOffer(t *testing.T, now time.Time) cultivationentity.Trait
 		talents[index] = trait(cultivationentity.TraitTypeTalent, index)
 	}
 	offer := cultivationentity.TraitOffer{
-		ID: uuid.New(), PreSessionID: uuid.New(), IdempotencyKey: uuid.New(),
+		ID: uuid.New(), UserID: uuid.New(), IdempotencyKey: uuid.New(),
 		Sequence: 1, CatalogRevisionID: uuid.New(), CatalogChecksum: [32]byte{1},
 		AlgorithmVersion: cultivationentity.OfferAlgorithmVersion,
 		Root:             trait(cultivationentity.TraitTypeRootBone, 0), Talents: talents,
@@ -256,7 +256,7 @@ func authorizeRegistrationOffer(
 ) identityports.AuthorizedTraitOffer {
 	t.Helper()
 	authorized, err := lifecycle.Authorize(
-		offer.PreSessionID, offer.ID, offer.Sequence, offer.CatalogRevisionID,
+		offer.UserID, offer.ID, offer.Sequence, offer.CatalogRevisionID,
 		hex.EncodeToString(offer.CatalogChecksum[:]),
 		hex.EncodeToString(offer.OfferChecksum[:]), offer.Root.ID,
 		[]uuid.UUID{offer.Talents[0].ID, offer.Talents[1].ID, offer.Talents[2].ID},

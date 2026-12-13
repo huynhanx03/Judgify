@@ -66,6 +66,11 @@ func UpdatedAt(v time.Time) predicate.Trait {
 	return predicate.Trait(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.Trait {
+	return predicate.Trait(sql.FieldEQ(FieldVersion, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.Trait {
 	return predicate.Trait(sql.FieldEQ(FieldDeletedAt, v))
@@ -104,11 +109,6 @@ func DisplayOrder(v int) predicate.Trait {
 // Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
 func Active(v bool) predicate.Trait {
 	return predicate.Trait(sql.FieldEQ(FieldActive, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.Trait {
-	return predicate.Trait(sql.FieldEQ(FieldVersion, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -189,6 +189,46 @@ func UpdatedAtLT(v time.Time) predicate.Trait {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Trait {
 	return predicate.Trait(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.Trait {
+	return predicate.Trait(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.Trait {
+	return predicate.Trait(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.Trait {
+	return predicate.Trait(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.Trait {
+	return predicate.Trait(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.Trait {
+	return predicate.Trait(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.Trait {
+	return predicate.Trait(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.Trait {
+	return predicate.Trait(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.Trait {
+	return predicate.Trait(sql.FieldLTE(FieldVersion, v))
 }
 
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
@@ -611,46 +651,6 @@ func ActiveNEQ(v bool) predicate.Trait {
 	return predicate.Trait(sql.FieldNEQ(FieldActive, v))
 }
 
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.Trait {
-	return predicate.Trait(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.Trait {
-	return predicate.Trait(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.Trait {
-	return predicate.Trait(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.Trait {
-	return predicate.Trait(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.Trait {
-	return predicate.Trait(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.Trait {
-	return predicate.Trait(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.Trait {
-	return predicate.Trait(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.Trait {
-	return predicate.Trait(sql.FieldLTE(FieldVersion, v))
-}
-
 // HasRarity applies the HasEdge predicate on the "rarity" edge.
 func HasRarity() predicate.Trait {
 	return predicate.Trait(func(s *sql.Selector) {
@@ -697,29 +697,6 @@ func HasUserTraitsWith(preds ...predicate.UserTrait) predicate.Trait {
 	})
 }
 
-// HasOnboardingOfferTalents applies the HasEdge predicate on the "onboarding_offer_talents" edge.
-func HasOnboardingOfferTalents() predicate.Trait {
-	return predicate.Trait(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, OnboardingOfferTalentsTable, OnboardingOfferTalentsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasOnboardingOfferTalentsWith applies the HasEdge predicate on the "onboarding_offer_talents" edge with a given conditions (other predicates).
-func HasOnboardingOfferTalentsWith(preds ...predicate.OnboardingTraitOfferTalent) predicate.Trait {
-	return predicate.Trait(func(s *sql.Selector) {
-		step := newOnboardingOfferTalentsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // HasEffectRevisions applies the HasEdge predicate on the "effect_revisions" edge.
 func HasEffectRevisions() predicate.Trait {
 	return predicate.Trait(func(s *sql.Selector) {
@@ -735,29 +712,6 @@ func HasEffectRevisions() predicate.Trait {
 func HasEffectRevisionsWith(preds ...predicate.TraitEffectRevision) predicate.Trait {
 	return predicate.Trait(func(s *sql.Selector) {
 		step := newEffectRevisionsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasRewardProfileTraits applies the HasEdge predicate on the "reward_profile_traits" edge.
-func HasRewardProfileTraits() predicate.Trait {
-	return predicate.Trait(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, RewardProfileTraitsTable, RewardProfileTraitsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasRewardProfileTraitsWith applies the HasEdge predicate on the "reward_profile_traits" edge with a given conditions (other predicates).
-func HasRewardProfileTraitsWith(preds ...predicate.UserRewardProfileTrait) predicate.Trait {
-	return predicate.Trait(func(s *sql.Selector) {
-		step := newRewardProfileTraitsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

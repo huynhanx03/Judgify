@@ -124,7 +124,7 @@ func (store *CapabilityEvidenceStore) RecordPassingEvidenceSetAndEnableClaims(
 			if _, err := client.JudgeWorkerCapability.Create().
 				SetWorkerInstanceID(worker.ID).
 				SetBootID(worker.BootID).
-				SetJudgeSpecProtocol(tuple.JudgeSpecProtocol).
+				SetRunExecutionProtocol(tuple.RunExecutionProtocol).
 				SetRuntimeKey(tuple.RuntimeKey).
 				SetRuntimeProfileVersion(tuple.RuntimeProfileVersion).
 				SetCompilerVersion(tuple.CompilerVersion).
@@ -142,7 +142,6 @@ func (store *CapabilityEvidenceStore) RecordPassingEvidenceSetAndEnableClaims(
 				SetSmokeChecksum(evidence.SmokeChecksum).
 				SetGoldenChecksum(evidence.GoldenChecksum).
 				SetProbedAt(evidence.ProbedAt).
-				SetPassing(true).
 				Save(txCtx); err != nil {
 				return fmt.Errorf("persist passing worker evidence set: %w", err)
 			}

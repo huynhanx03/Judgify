@@ -15,10 +15,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevisiontag"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tagrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertagstats"
 )
 
@@ -58,6 +56,20 @@ func (_c *TagCreate) SetNillableUpdatedAt(v *time.Time) *TagCreate {
 	return _c
 }
 
+// SetVersion sets the "version" field.
+func (_c *TagCreate) SetVersion(v int64) *TagCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *TagCreate) SetNillableVersion(v *int64) *TagCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *TagCreate) SetDeletedAt(v time.Time) *TagCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -92,20 +104,6 @@ func (_c *TagCreate) SetName(v string) *TagCreate {
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *TagCreate) SetVersion(v int64) *TagCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *TagCreate) SetNillableVersion(v *int64) *TagCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetID sets the "id" field.
 func (_c *TagCreate) SetID(v uuid.UUID) *TagCreate {
 	_c.mutation.SetID(v)
@@ -118,21 +116,6 @@ func (_c *TagCreate) SetNillableID(v *uuid.UUID) *TagCreate {
 		_c.SetID(*v)
 	}
 	return _c
-}
-
-// AddRevisionIDs adds the "revisions" edge to the TagRevision entity by IDs.
-func (_c *TagCreate) AddRevisionIDs(ids ...uuid.UUID) *TagCreate {
-	_c.mutation.AddRevisionIDs(ids...)
-	return _c
-}
-
-// AddRevisions adds the "revisions" edges to the TagRevision entity.
-func (_c *TagCreate) AddRevisions(v ...*TagRevision) *TagCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddRevisionIDs(ids...)
 }
 
 // AddProblemIDs adds the "problems" edge to the Problem entity by IDs.
@@ -178,21 +161,6 @@ func (_c *TagCreate) AddUserTagStats(v ...*UserTagStats) *TagCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddUserTagStatIDs(ids...)
-}
-
-// AddMaterialRevisionTagIDs adds the "material_revision_tags" edge to the MaterialRevisionTag entity by IDs.
-func (_c *TagCreate) AddMaterialRevisionTagIDs(ids ...int) *TagCreate {
-	_c.mutation.AddMaterialRevisionTagIDs(ids...)
-	return _c
-}
-
-// AddMaterialRevisionTags adds the "material_revision_tags" edges to the MaterialRevisionTag entity.
-func (_c *TagCreate) AddMaterialRevisionTags(v ...*MaterialRevisionTag) *TagCreate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddMaterialRevisionTagIDs(ids...)
 }
 
 // AddMaterialIDs adds the "materials" edge to the Material entity by IDs.
@@ -283,20 +251,20 @@ func (_c *TagCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Tag.updated_at"`)}
 	}
-	if _, ok := _c.mutation.Name(); !ok {
-		return &ValidationError{Name: "name", err: errors.New(`generate: missing required field "Tag.name"`)}
-	}
-	if v, ok := _c.mutation.Name(); ok {
-		if err := tag.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Tag.name": %w`, err)}
-		}
-	}
 	if _, ok := _c.mutation.Version(); !ok {
 		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Tag.version"`)}
 	}
 	if v, ok := _c.mutation.Version(); ok {
 		if err := tag.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Tag.version": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.Name(); !ok {
+		return &ValidationError{Name: "name", err: errors.New(`generate: missing required field "Tag.name"`)}
+	}
+	if v, ok := _c.mutation.Name(); ok {
+		if err := tag.NameValidator(v); err != nil {
+			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Tag.name": %w`, err)}
 		}
 	}
 	return nil
@@ -343,6 +311,10 @@ func (_c *TagCreate) createSpec() (*Tag, *sqlgraph.CreateSpec) {
 		_spec.SetField(tag.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(tag.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(tag.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -354,26 +326,6 @@ func (_c *TagCreate) createSpec() (*Tag, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Name(); ok {
 		_spec.SetField(tag.FieldName, field.TypeString, value)
 		_node.Name = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(tag.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
-	}
-	if nodes := _c.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.RevisionsTable,
-			Columns: []string{tag.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ProblemsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -416,22 +368,6 @@ func (_c *TagCreate) createSpec() (*Tag, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(usertagstats.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.MaterialRevisionTagsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   tag.MaterialRevisionTagsTable,
-			Columns: []string{tag.MaterialRevisionTagsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevisiontag.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -519,6 +455,24 @@ func (u *TagUpsert) UpdateUpdatedAt() *TagUpsert {
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *TagUpsert) SetVersion(v int64) *TagUpsert {
+	u.Set(tag.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *TagUpsert) UpdateVersion() *TagUpsert {
+	u.SetExcluded(tag.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *TagUpsert) AddVersion(v int64) *TagUpsert {
+	u.Add(tag.FieldVersion, v)
+	return u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *TagUpsert) SetDeletedAt(v time.Time) *TagUpsert {
 	u.Set(tag.FieldDeletedAt, v)
@@ -555,36 +509,6 @@ func (u *TagUpsert) ClearDeletedBy() *TagUpsert {
 	return u
 }
 
-// SetName sets the "name" field.
-func (u *TagUpsert) SetName(v string) *TagUpsert {
-	u.Set(tag.FieldName, v)
-	return u
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *TagUpsert) UpdateName() *TagUpsert {
-	u.SetExcluded(tag.FieldName)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *TagUpsert) SetVersion(v int64) *TagUpsert {
-	u.Set(tag.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *TagUpsert) UpdateVersion() *TagUpsert {
-	u.SetExcluded(tag.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *TagUpsert) AddVersion(v int64) *TagUpsert {
-	u.Add(tag.FieldVersion, v)
-	return u
-}
-
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -604,6 +528,9 @@ func (u *TagUpsertOne) UpdateNewValues() *TagUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(tag.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(tag.FieldName)
 		}
 	}))
 	return u
@@ -650,6 +577,27 @@ func (u *TagUpsertOne) UpdateUpdatedAt() *TagUpsertOne {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *TagUpsertOne) SetVersion(v int64) *TagUpsertOne {
+	return u.Update(func(s *TagUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *TagUpsertOne) AddVersion(v int64) *TagUpsertOne {
+	return u.Update(func(s *TagUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *TagUpsertOne) UpdateVersion() *TagUpsertOne {
+	return u.Update(func(s *TagUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *TagUpsertOne) SetDeletedAt(v time.Time) *TagUpsertOne {
 	return u.Update(func(s *TagUpsert) {
@@ -689,41 +637,6 @@ func (u *TagUpsertOne) UpdateDeletedBy() *TagUpsertOne {
 func (u *TagUpsertOne) ClearDeletedBy() *TagUpsertOne {
 	return u.Update(func(s *TagUpsert) {
 		s.ClearDeletedBy()
-	})
-}
-
-// SetName sets the "name" field.
-func (u *TagUpsertOne) SetName(v string) *TagUpsertOne {
-	return u.Update(func(s *TagUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *TagUpsertOne) UpdateName() *TagUpsertOne {
-	return u.Update(func(s *TagUpsert) {
-		s.UpdateName()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *TagUpsertOne) SetVersion(v int64) *TagUpsertOne {
-	return u.Update(func(s *TagUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *TagUpsertOne) AddVersion(v int64) *TagUpsertOne {
-	return u.Update(func(s *TagUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *TagUpsertOne) UpdateVersion() *TagUpsertOne {
-	return u.Update(func(s *TagUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -913,6 +826,9 @@ func (u *TagUpsertBulk) UpdateNewValues() *TagUpsertBulk {
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(tag.FieldCreatedAt)
 			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(tag.FieldName)
+			}
 		}
 	}))
 	return u
@@ -959,6 +875,27 @@ func (u *TagUpsertBulk) UpdateUpdatedAt() *TagUpsertBulk {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *TagUpsertBulk) SetVersion(v int64) *TagUpsertBulk {
+	return u.Update(func(s *TagUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *TagUpsertBulk) AddVersion(v int64) *TagUpsertBulk {
+	return u.Update(func(s *TagUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *TagUpsertBulk) UpdateVersion() *TagUpsertBulk {
+	return u.Update(func(s *TagUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *TagUpsertBulk) SetDeletedAt(v time.Time) *TagUpsertBulk {
 	return u.Update(func(s *TagUpsert) {
@@ -998,41 +935,6 @@ func (u *TagUpsertBulk) UpdateDeletedBy() *TagUpsertBulk {
 func (u *TagUpsertBulk) ClearDeletedBy() *TagUpsertBulk {
 	return u.Update(func(s *TagUpsert) {
 		s.ClearDeletedBy()
-	})
-}
-
-// SetName sets the "name" field.
-func (u *TagUpsertBulk) SetName(v string) *TagUpsertBulk {
-	return u.Update(func(s *TagUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *TagUpsertBulk) UpdateName() *TagUpsertBulk {
-	return u.Update(func(s *TagUpsert) {
-		s.UpdateName()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *TagUpsertBulk) SetVersion(v int64) *TagUpsertBulk {
-	return u.Update(func(s *TagUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *TagUpsertBulk) AddVersion(v int64) *TagUpsertBulk {
-	return u.Update(func(s *TagUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *TagUpsertBulk) UpdateVersion() *TagUpsertBulk {
-	return u.Update(func(s *TagUpsert) {
-		s.UpdateVersion()
 	})
 }
 

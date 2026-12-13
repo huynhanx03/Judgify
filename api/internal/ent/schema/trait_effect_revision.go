@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"entgo.io/ent"
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -36,10 +35,10 @@ func (TraitEffectRevision) Fields() []ent.Field {
 		field.Int64("revision").Min(1).Immutable(),
 		field.Int("schema_version").Min(1).Immutable(),
 		field.JSON("effect", json.RawMessage{}).
-			SchemaType(map[string]string{dialect.Postgres: "jsonb", dialect.SQLite: "json"}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.JSON("target_element_ids", json.RawMessage{}).
-			SchemaType(map[string]string{dialect.Postgres: "jsonb", dialect.SQLite: "json"}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.Bytes("checksum").NotEmpty().Immutable(),
 		field.Time("effective_at").Immutable(),
@@ -54,7 +53,6 @@ func (TraitEffectRevision) Edges() []ent.Edge {
 		edge.From("trait", Trait.Type).
 			Ref("effect_revisions").Field("trait_id").Unique().Required().Immutable().
 			Annotations(entsql.OnDelete(entsql.NoAction)),
-		edge.To("profile_traits", UserRewardProfileTrait.Type),
 	}
 }
 

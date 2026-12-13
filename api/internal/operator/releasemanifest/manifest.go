@@ -56,13 +56,13 @@ type CapabilitySelection struct {
 }
 
 type Draft struct {
-	SchemaVersion      int                   `json:"schema_version"`
-	ReleaseID          string                `json:"release_id"`
-	JudgeSpecProtocol  string                `json:"judge_spec_protocol"`
-	SupervisorProtocol string                `json:"supervisor_protocol"`
-	Runtimes           []RuntimeEvidence     `json:"runtimes"`
-	Checkers           []CheckerEvidence     `json:"checkers"`
-	Capabilities       []CapabilitySelection `json:"capabilities"`
+	SchemaVersion        int                   `json:"schema_version"`
+	ReleaseID            string                `json:"release_id"`
+	RunExecutionProtocol string                `json:"run_execution_protocol"`
+	SupervisorProtocol   string                `json:"supervisor_protocol"`
+	Runtimes             []RuntimeEvidence     `json:"runtimes"`
+	Checkers             []CheckerEvidence     `json:"checkers"`
+	Capabilities         []CapabilitySelection `json:"capabilities"`
 }
 
 type Approval struct {
@@ -91,11 +91,11 @@ func NewDraft(releaseID string) (Draft, error) {
 	}
 	draft := Draft{
 		SchemaVersion: DraftSchemaVersion, ReleaseID: template.ReleaseID,
-		JudgeSpecProtocol:  capability.CurrentJudgeSpecProtocol,
-		SupervisorProtocol: capability.CurrentSupervisorProtocol,
-		Runtimes:           make([]RuntimeEvidence, 0, len(template.Runtimes)),
-		Checkers:           make([]CheckerEvidence, 0, len(template.Checkers)),
-		Capabilities:       []CapabilitySelection{},
+		RunExecutionProtocol: capability.CurrentRunExecutionProtocol,
+		SupervisorProtocol:   capability.CurrentSupervisorProtocol,
+		Runtimes:             make([]RuntimeEvidence, 0, len(template.Runtimes)),
+		Checkers:             make([]CheckerEvidence, 0, len(template.Checkers)),
+		Capabilities:         []CapabilitySelection{},
 	}
 	for _, runtime := range template.Runtimes {
 		draft.Runtimes = append(draft.Runtimes, runtimeEvidence(runtime))
@@ -155,7 +155,7 @@ func BuildApproved(
 			return problemservice.ApprovedReleaseManifest{}, Summary{}, ErrInvalidDraft
 		}
 		tuple := capability.CapabilityTuple{
-			JudgeSpecProtocol:             draft.JudgeSpecProtocol,
+			RunExecutionProtocol:          draft.RunExecutionProtocol,
 			RuntimeKey:                    runtime.RuntimeKey,
 			RuntimeProfileVersion:         runtime.ProfileVersion,
 			CompilerVersion:               runtime.CompilerVersion,
@@ -241,7 +241,7 @@ func validateDraft(
 	error,
 ) {
 	if draft.SchemaVersion != DraftSchemaVersion ||
-		draft.JudgeSpecProtocol != capability.CurrentJudgeSpecProtocol ||
+		draft.RunExecutionProtocol != capability.CurrentRunExecutionProtocol ||
 		draft.SupervisorProtocol != capability.CurrentSupervisorProtocol ||
 		len(draft.Capabilities) > maximumCapabilities ||
 		(requireCapabilities && len(draft.Capabilities) == 0) {
@@ -333,7 +333,7 @@ func runtimeEvidence(runtime problemservice.RuntimeRelease) RuntimeEvidence {
 
 func capabilityRelease(tuple capability.CapabilityTuple) problemservice.CapabilityRelease {
 	return problemservice.CapabilityRelease{
-		JudgeSpecProtocol:             tuple.JudgeSpecProtocol,
+		RunExecutionProtocol:          tuple.RunExecutionProtocol,
 		RuntimeKey:                    tuple.RuntimeKey,
 		RuntimeProfileVersion:         tuple.RuntimeProfileVersion,
 		CompilerVersion:               tuple.CompilerVersion,

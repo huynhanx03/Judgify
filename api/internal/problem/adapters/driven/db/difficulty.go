@@ -97,18 +97,6 @@ func (r *DifficultyRepository) Create(ctx context.Context, e *entity.Difficulty)
 		if err != nil {
 			return commonEnt.MapEntError(err, difficultyRepoName)
 		}
-		checksum := difficultyRevisionChecksum(record.ID, 1, record.Name, record.Level, record.ExpReward, record.Description)
-		if err := client.DifficultyRevision.Create().
-			SetDifficultyID(record.ID).
-			SetRevision(1).
-			SetName(record.Name).
-			SetLevel(record.Level).
-			SetExpReward(record.ExpReward).
-			SetDescription(record.Description).
-			SetChecksum(checksum[:]).
-			Exec(txCtx); err != nil {
-			return commonEnt.MapEntError(err, difficultyRepoName)
-		}
 		created = ToDifficultyEntity(record)
 		return nil
 	})
@@ -136,25 +124,11 @@ func (r *DifficultyRepository) Update(ctx context.Context, e *entity.Difficulty)
 		if stored.Version != e.Version {
 			return ports.ErrDifficultyVersionConflict
 		}
-		if stored.Version >= problemcontract.MaximumDifficultyRevision {
-			return fmt.Errorf("%s: maximum revision reached", difficultyRepoName)
+		if stored.Version >= problemcontract.MaximumDifficultyVersion {
+			return fmt.Errorf("%s: maximum version reached", difficultyRepoName)
 		}
-		nextVersion := stored.Version + 1
-		checksum := difficultyRevisionChecksum(stored.ID, nextVersion, e.Name, e.Level, e.ExpReward, e.Description)
-		if err := client.DifficultyRevision.Create().
-			SetDifficultyID(stored.ID).
-			SetRevision(nextVersion).
-			SetName(e.Name).
-			SetLevel(e.Level).
-			SetExpReward(e.ExpReward).
-			SetDescription(e.Description).
-			SetChecksum(checksum[:]).
-			Exec(txCtx); err != nil {
-			return commonEnt.MapEntError(err, difficultyRepoName)
-		}
-		record, err := BuildUpdateDifficulty(client, e, nextVersion).
-			Where(difficulty.Version(e.Version)).
-			Save(txCtx)
+		record, err := BuildUpdateDifficulty(client, e).
+			Save(commonEnt.WithExpectedVersion(txCtx, stored.Version))
 		if err != nil {
 			if generate.IsNotFound(err) {
 				return ports.ErrDifficultyVersionConflict

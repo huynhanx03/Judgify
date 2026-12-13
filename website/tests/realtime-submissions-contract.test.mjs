@@ -42,7 +42,8 @@ test("problem submissions use the private ticketed topic as an invalidation chan
   assert.match(provider, /mode:\s*REALTIME_CONNECTION_MODE\.TICKET/);
   assert.match(provider, /realtimeService\.issueTicket\(signal\)/);
   assert.match(hook, /useRealtime\(\)/);
-  assert.match(hook, /userSubmissionsTopic\(userId\)/);
+  assert.match(hook, /userSubmissionsTopic\(userId, selectedTenantId\)/);
+  assert.match(hook, /selectedTenantId/);
   assert.match(hook, /EVENT_SUBMISSION_JUDGED_V1/);
   assert.match(hook, /event\.problem_id !== problemId/);
   assert.match(hook, /submissionService\.getMyByProblem\(/);

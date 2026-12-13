@@ -41,99 +41,98 @@ func NewAuthoringQuery(
 
 var _ ports.AuthoringQuery = (*authoringQuery)(nil)
 
-func (query *authoringQuery) GetDraft(
+func (query *authoringQuery) GetAuthoringState(
 	ctx context.Context,
 	problemID uuid.UUID,
-) (ports.AuthoringDraft, error) {
+) (ports.AuthoringState, error) {
 	if query == nil ||
 		nilAuthoringQueryDependency(query.dependencies.Repository) ||
 		nilAuthoringQueryDependency(query.dependencies.Authorizer) ||
 		ctx == nil || problemID == uuid.Nil {
-		return ports.AuthoringDraft{}, ports.ErrInvalidAuthoringQuery
+		return ports.AuthoringState{}, ports.ErrInvalidAuthoringQuery
 	}
 	if err := ctx.Err(); err != nil {
-		return ports.AuthoringDraft{}, err
+		return ports.AuthoringState{}, err
 	}
 
 	log := logger.FromContext(ctx)
-	log.Debug("loading problem authoring draft",
+	log.Debug("loading problem authoring state",
 		zap.String("problem_id", problemID.String()),
 	)
 
 	aggregate, err := query.dependencies.Repository.LoadAuthoringAggregate(ctx, problemID)
 	if err != nil {
-		return ports.AuthoringDraft{}, err
+		return ports.AuthoringState{}, err
 	}
 	if aggregate.ID != problemID {
-		return ports.AuthoringDraft{}, ports.ErrInvalidAuthoringQuery
+		return ports.AuthoringState{}, ports.ErrInvalidAuthoringQuery
 	}
-	if aggregate.Draft == nil {
-		return ports.AuthoringDraft{}, ports.ErrAuthoringDraftNotFound
+	if aggregate.Current == nil {
+		return ports.AuthoringState{}, ports.ErrAuthoringStateNotFound
 	}
-	if err := query.dependencies.Authorizer.AuthorizeReadDraft(ctx, aggregate); err != nil {
-		log.Warn("problem authoring draft access denied",
+	if err := query.dependencies.Authorizer.AuthorizeReadAuthoring(ctx, aggregate); err != nil {
+		log.Warn("problem authoring state access denied",
 			zap.String("problem_id", problemID.String()),
 		)
-		return ports.AuthoringDraft{}, err
+		return ports.AuthoringState{}, err
 	}
 
-	draft, err := query.dependencies.Repository.LoadAuthoringDraft(ctx, aggregate)
+	state, err := query.dependencies.Repository.LoadAuthoringState(ctx, aggregate)
 	if err != nil {
-		return ports.AuthoringDraft{}, err
+		return ports.AuthoringState{}, err
 	}
-	if err := validateAuthoringDraftProjection(aggregate, draft); err != nil {
-		return ports.AuthoringDraft{}, err
+	if err := validateAuthoringProjection(aggregate, state); err != nil {
+		return ports.AuthoringState{}, err
 	}
 
-	log.Debug("problem authoring draft loaded",
+	log.Debug("problem authoring state loaded",
 		zap.String("problem_id", problemID.String()),
-		zap.String("problem_revision_id", draft.RevisionID.String()),
-		zap.String("testset_revision_id", draft.TestsetRevisionID.String()),
-		zap.Int64("problem_version", draft.Version),
+		zap.String("problem_version_id", state.ProblemVersionID.String()),
+		zap.String("testset_revision_id", state.TestsetRevisionID.String()),
+		zap.Int64("problem_version", state.Version),
 	)
-	return cloneAuthoringDraft(draft), nil
+	return cloneAuthoringState(state), nil
 }
 
-func validateAuthoringDraftProjection(
+func validateAuthoringProjection(
 	aggregate entity.ProblemAggregate,
-	draft ports.AuthoringDraft,
+	state ports.AuthoringState,
 ) error {
 	if err := aggregate.Validate(); err != nil ||
-		aggregate.Draft == nil ||
-		draft.ProblemID != aggregate.ID ||
-		draft.Slug != aggregate.Slug ||
-		draft.Lifecycle != aggregate.Lifecycle ||
-		draft.Version != aggregate.Version ||
-		draft.RevisionID != aggregate.Draft.RevisionID ||
-		draft.TestsetRevisionID == uuid.Nil ||
-		draft.DifficultyID == uuid.Nil ||
-		draft.SavedAt.IsZero() ||
-		!validAuthoringText(draft.Title, problemcontract.MaximumTitleBytes, true) ||
+		aggregate.Current == nil ||
+		state.ProblemID != aggregate.ID ||
+		state.Status != aggregate.Status ||
+		state.Version != aggregate.Version ||
+		state.ProblemVersionID != aggregate.Current.ProblemVersionID ||
+		state.TestsetRevisionID == uuid.Nil ||
+		state.DifficultyID == uuid.Nil ||
+		state.SavedAt.IsZero() ||
+		!validAuthoringText(state.Title, problemcontract.MaximumTitleBytes, true) ||
 		!validAuthoringText(
-			draft.StatementMarkdown,
+			state.StatementMarkdown,
 			problemcontract.MaximumStatementMarkdownBytes,
 			true,
 		) ||
-		draft.Limits.Validate() != nil ||
+		state.Limits.Validate() != nil ||
 		!validAuthoringIdentifier(
-			draft.CheckerKey,
+			state.CheckerKey,
 			problemcontract.MaximumCheckerKeyBytes,
 		) ||
 		!validAuthoringIdentifier(
-			draft.CheckerVersion,
+			state.CheckerVersion,
 			problemcontract.MaximumCheckerVersionBytes,
 		) {
 		return ports.ErrInvalidAuthoringQuery
 	}
 
-	canonicalConfig, err := entity.CanonicalizeCheckerConfig(draft.CheckerConfig)
-	if err != nil || !bytes.Equal(canonicalConfig, draft.CheckerConfig) {
+	canonicalConfig, err := entity.CanonicalizeCheckerConfig(state.CheckerConfig)
+	if err != nil || !bytes.Equal(canonicalConfig, state.CheckerConfig) {
 		return ports.ErrInvalidAuthoringQuery
 	}
-	if !validAuthoringRuntimeKeys(draft.AllowedRuntimeKeys) ||
-		!validAuthoringTagIDs(draft.TagIDs) ||
-		!validAuthoringArtifact(draft) ||
-		!validAuthoringGroups(draft.Groups) {
+	if !validAuthoringRuntimeKeys(state.AllowedRuntimeKeys) ||
+		!validAuthoringTagIDs(state.TagIDs) ||
+		!validAuthoringArtifact(state) ||
+		!validAuthoringGroups(state.Groups) {
 		return ports.ErrInvalidAuthoringQuery
 	}
 	return nil
@@ -193,16 +192,16 @@ func validAuthoringTagIDs(values []uuid.UUID) bool {
 	return true
 }
 
-func validAuthoringArtifact(draft ports.AuthoringDraft) bool {
-	switch draft.ArtifactStatus {
+func validAuthoringArtifact(state ports.AuthoringState) bool {
+	switch state.ArtifactStatus {
 	case contentrender.StatusReady:
-		return len(draft.ArtifactDiagnostics) == 0
+		return len(state.ArtifactDiagnostics) == 0
 	case contentrender.StatusRejected:
-		if len(draft.ArtifactDiagnostics) == 0 ||
-			len(draft.ArtifactDiagnostics) > contentrender.DefaultMaxDiagnostics {
+		if len(state.ArtifactDiagnostics) == 0 ||
+			len(state.ArtifactDiagnostics) > contentrender.DefaultMaxDiagnostics {
 			return false
 		}
-		for _, diagnostic := range draft.ArtifactDiagnostics {
+		for _, diagnostic := range state.ArtifactDiagnostics {
 			if !rendercontract.IsDiagnosticCode(diagnostic) {
 				return false
 			}
@@ -258,7 +257,7 @@ func validAuthoringGroups(groups []ports.AuthoringTestcaseGroup) bool {
 	return hidden > 0
 }
 
-func cloneAuthoringDraft(value ports.AuthoringDraft) ports.AuthoringDraft {
+func cloneAuthoringState(value ports.AuthoringState) ports.AuthoringState {
 	value.TagIDs = append([]uuid.UUID(nil), value.TagIDs...)
 	value.CheckerConfig = append(json.RawMessage(nil), value.CheckerConfig...)
 	value.AllowedRuntimeKeys = append([]string(nil), value.AllowedRuntimeKeys...)

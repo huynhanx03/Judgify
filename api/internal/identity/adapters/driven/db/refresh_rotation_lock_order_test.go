@@ -10,14 +10,14 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 
+	"github.com/huynhanx03/judgify/internal/constant"
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
+	"github.com/huynhanx03/judgify/internal/ent/generate/commandreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
-	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -45,7 +45,7 @@ func TestRefreshRotationAcceptsSessionIdleExpiryAdvancedByLastSeen(t *testing.T)
 			AbsoluteExpiresAt: expected.AbsoluteExpiresAt,
 		},
 		&generate.User{
-			ID: userID, Username: expected.Username, Status: user.StatusActive,
+			ID: userID, Username: expected.Username, StatusID: constant.UserStatusActiveID,
 			SecurityVersion: int64(expected.SecurityVersion),
 		},
 		expected,
@@ -76,9 +76,9 @@ func TestRefreshRotationLocksUserSessionThenToken(t *testing.T) {
 	// management: every command locks user -> session -> credential.
 	mock.ExpectQuery(`SELECT .* FROM "users" WHERE .*"id".* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{
-			user.FieldID, user.FieldUsername, user.FieldStatus,
+			user.FieldID, user.FieldUsername, user.FieldStatusID,
 			user.FieldSecurityVersion, user.FieldDeletedAt,
-		}).AddRow(userID, expected.Username, user.StatusActive, int64(expected.SecurityVersion), nil))
+		}).AddRow(userID, expected.Username, constant.UserStatusActiveID, int64(expected.SecurityVersion), nil))
 	mock.ExpectQuery(`SELECT .* FROM "auth_sessions" WHERE .*"id".*"user_id".* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{
 			authsession.FieldID, authsession.FieldUserID, authsession.FieldUserSecurityVersion,
@@ -106,14 +106,13 @@ func TestRefreshRotationLocksUserSessionThenToken(t *testing.T) {
 
 func TestRefreshRotationNeverRecoversReceiptAfterLockedSessionFence(t *testing.T) {
 	client, mock := newReceiptCleanupMockClient(t)
-	repository := NewRefreshRotationRepository(dbent.WrapClient(client, zap.NewNop()))
-	unitOfWork := platformtx.NewEntUnitOfWork(client)
+	wrapper := dbent.WrapClient(client, zap.NewNop())
+	repository := NewRefreshRotationRepository(wrapper)
 	now := time.Date(2026, 7, 26, 9, 30, 0, 0, time.UTC)
 	userID := uuid.New()
 	sessionID := uuid.New()
 	tokenID := uuid.New()
 	receiptID := uuid.New()
-	replacementTokenID := uuid.New()
 	idempotencyKey := uuid.New()
 	hash := make([]byte, refreshTokenHashBytes)
 	for index := range hash {
@@ -130,9 +129,9 @@ func TestRefreshRotationNeverRecoversReceiptAfterLockedSessionFence(t *testing.T
 	mock.ExpectBegin()
 	mock.ExpectQuery(`SELECT .* FROM "users" WHERE .*"id".* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{
-			user.FieldID, user.FieldUsername, user.FieldStatus,
+			user.FieldID, user.FieldUsername, user.FieldStatusID,
 			user.FieldSecurityVersion, user.FieldDeletedAt,
-		}).AddRow(userID, expected.Username, user.StatusActive, int64(expected.SecurityVersion), nil))
+		}).AddRow(userID, expected.Username, constant.UserStatusActiveID, int64(expected.SecurityVersion), nil))
 	mock.ExpectQuery(`SELECT .* FROM "auth_sessions" WHERE .*"id".*"user_id".* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{
 			authsession.FieldID, authsession.FieldUserID, authsession.FieldUserSecurityVersion,
@@ -147,14 +146,16 @@ func TestRefreshRotationNeverRecoversReceiptAfterLockedSessionFence(t *testing.T
 			authrefreshtoken.FieldID, authrefreshtoken.FieldSessionID,
 			authrefreshtoken.FieldStatus, authrefreshtoken.FieldExpiresAt,
 		}).AddRow(tokenID, sessionID, authrefreshtoken.StatusConsumed, expected.RefreshExpiresAt))
-	mock.ExpectQuery(`SELECT .* FROM "auth_refresh_receipts" WHERE .* LIMIT 2`).
-		WillReturnRows(sqlmock.NewRows(authrefreshreceipt.Columns).AddRow(
-			receiptID, now.Add(-time.Minute), now.Add(-time.Minute), sessionID, tokenID,
-			idempotencyKey, replacementTokenID, []byte{0x01}, "test-key", now.Add(time.Minute), nil, nil,
+	mock.ExpectQuery(`SELECT .* FROM "command_receipts" WHERE .* LIMIT 2`).
+		WillReturnRows(sqlmock.NewRows(commandreceipt.Columns).AddRow(
+			receiptID, now.Add(-time.Minute), now.Add(-time.Minute), commandReceiptRefresh,
+			"refresh_token", sessionID.String()+":"+tokenID.String(), nil, idempotencyKey,
+			nil, nil, nil, []byte("{}"), []byte{0x01}, "test-key",
+			now.Add(time.Minute), nil, nil, nil,
 		))
 	mock.ExpectRollback()
 
-	err := unitOfWork.Within(context.Background(), func(txCtx context.Context) error {
+	err := wrapper.DoInTx(context.Background(), func(txCtx context.Context) error {
 		_, rotateErr := repository.Rotate(txCtx, ports.RefreshRotationMutation{
 			PresentedHash: hash,
 			Expected:      expected,
@@ -171,8 +172,8 @@ func TestRefreshRotationNeverRecoversReceiptAfterLockedSessionFence(t *testing.T
 
 func TestRefreshRotationContainsConsumedReplayWhenExpectedContextDrifts(t *testing.T) {
 	client, mock := newReceiptCleanupMockClient(t)
-	repository := NewRefreshRotationRepository(dbent.WrapClient(client, zap.NewNop()))
-	unitOfWork := platformtx.NewEntUnitOfWork(client)
+	wrapper := dbent.WrapClient(client, zap.NewNop())
+	repository := NewRefreshRotationRepository(wrapper)
 	now := time.Date(2026, 7, 26, 10, 0, 0, 0, time.UTC)
 	userID := uuid.New()
 	sessionID := uuid.New()
@@ -193,9 +194,9 @@ func TestRefreshRotationContainsConsumedReplayWhenExpectedContextDrifts(t *testi
 	mock.ExpectBegin()
 	mock.ExpectQuery(`SELECT .* FROM "users" WHERE .*"id".* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{
-			user.FieldID, user.FieldUsername, user.FieldStatus,
+			user.FieldID, user.FieldUsername, user.FieldStatusID,
 			user.FieldSecurityVersion, user.FieldDeletedAt,
-		}).AddRow(userID, expected.Username, user.StatusActive, int64(expected.SecurityVersion), nil))
+		}).AddRow(userID, expected.Username, constant.UserStatusActiveID, int64(expected.SecurityVersion), nil))
 	mock.ExpectQuery(`SELECT .* FROM "auth_sessions" WHERE .*"id".*"user_id".* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{
 			authsession.FieldID, authsession.FieldUserID, authsession.FieldUserSecurityVersion,
@@ -210,7 +211,7 @@ func TestRefreshRotationContainsConsumedReplayWhenExpectedContextDrifts(t *testi
 			authrefreshtoken.FieldID, authrefreshtoken.FieldSessionID,
 			authrefreshtoken.FieldStatus, authrefreshtoken.FieldExpiresAt,
 		}).AddRow(tokenID, sessionID, authrefreshtoken.StatusConsumed, expected.RefreshExpiresAt))
-	mock.ExpectQuery(`SELECT .* FROM "auth_refresh_receipts" WHERE .* LIMIT 2`).
+	mock.ExpectQuery(`SELECT .* FROM "command_receipts" WHERE .* LIMIT 2`).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 	mock.ExpectExec(`UPDATE "auth_refresh_tokens" SET .*"status".*"revoked_at".* WHERE .*"session_id".*"status".*`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -220,7 +221,7 @@ func TestRefreshRotationContainsConsumedReplayWhenExpectedContextDrifts(t *testi
 
 	var result entity.RefreshRotationResult
 	var rotationErr error
-	transactionErr := unitOfWork.Within(context.Background(), func(txCtx context.Context) error {
+	transactionErr := wrapper.DoInTx(context.Background(), func(txCtx context.Context) error {
 		result, rotationErr = repository.Rotate(txCtx, ports.RefreshRotationMutation{
 			PresentedHash: hash,
 			Expected:      expected,

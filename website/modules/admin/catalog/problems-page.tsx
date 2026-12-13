@@ -23,6 +23,7 @@ import { APP_ROUTES } from "@/constants/routes";
 import { formatDuration, formatMemory } from "@/lib/format";
 import { useRetryableResource } from "@/hooks/use-retryable-resource";
 import type { Problem } from "@/types/problem";
+import { PROBLEM_STATUS } from "@/types/problem";
 import type { DifficultyResponse } from "@/types/difficulty";
 import { TenantRowLabel } from "@/modules/layout/tenant-row-label";
 
@@ -71,12 +72,12 @@ export default function AdminProblemsPage() {
       } },
     { key: "difficulty", label: ADMIN_TEXT.PROBLEMS.COL_DIFFICULTY, className: "w-28",
       render: (p) => <Badge variant="outline" className="text-[11px] border">{p.difficulty?.name ?? TEXT.COMMON.NOT_AVAILABLE}</Badge> },
-    { key: "published", label: ADMIN_TEXT.PROBLEMS.COL_STATUS, className: "w-28",
-      render: (p) => <Badge variant={p.is_published ? "default" : "outline"} className="text-[11px]">{p.is_published ? ADMIN_TEXT.PROBLEM_FORM.PUBLISHED : ADMIN_TEXT.PROBLEM_FORM.DRAFT}</Badge> },
+    { key: "status", label: ADMIN_TEXT.PROBLEMS.COL_STATUS, className: "w-28",
+      render: (p) => <Badge variant={p.status === PROBLEM_STATUS.PUBLISHED ? "default" : "outline"} className="text-[11px]">{p.status === PROBLEM_STATUS.PUBLISHED ? ADMIN_TEXT.PROBLEM_FORM.PUBLISHED : ADMIN_TEXT.PROBLEM_FORM.ARCHIVED}</Badge> },
     { key: "limits", label: ADMIN_TEXT.PROBLEMS.COL_LIMITS, className: "w-36",
       render: (p) => (
         <div className="flex gap-2 text-xs text-muted-foreground">
-          <span>{formatDuration(p.time_limit_ms)}</span>
+          <span>{formatDuration(p.cpu_time_limit_ms)}</span>
           <span className="text-muted-foreground/40">|</span>
           <span>{formatMemory(p.memory_limit_kb)}</span>
         </div>

@@ -4,7 +4,6 @@ package generate
 
 import (
 	"context"
-	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -14,28 +13,22 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationcatalogrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffer"
-	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffertalent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
 )
 
 // OnboardingTraitOfferQuery is the builder for querying OnboardingTraitOffer entities.
 type OnboardingTraitOfferQuery struct {
 	config
-	ctx                       *QueryContext
-	order                     []onboardingtraitoffer.OrderOption
-	inters                    []Interceptor
-	predicates                []predicate.OnboardingTraitOffer
-	withCatalogRevision       *CultivationCatalogRevisionQuery
-	withConsumedByUser        *UserQuery
-	withTalents               *OnboardingTraitOfferTalentQuery
-	withRewardProfileRevision *UserRewardProfileRevisionQuery
-	withIssuanceReceipts      *AuthSessionIssuanceReceiptQuery
-	modifiers                 []func(*sql.Selector)
+	ctx                 *QueryContext
+	order               []onboardingtraitoffer.OrderOption
+	inters              []Interceptor
+	predicates          []predicate.OnboardingTraitOffer
+	withCatalogRevision *CultivationCatalogRevisionQuery
+	withUser            *UserQuery
+	modifiers           []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -94,8 +87,8 @@ func (_q *OnboardingTraitOfferQuery) QueryCatalogRevision() *CultivationCatalogR
 	return query
 }
 
-// QueryConsumedByUser chains the current query on the "consumed_by_user" edge.
-func (_q *OnboardingTraitOfferQuery) QueryConsumedByUser() *UserQuery {
+// QueryUser chains the current query on the "user" edge.
+func (_q *OnboardingTraitOfferQuery) QueryUser() *UserQuery {
 	query := (&UserClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
@@ -108,73 +101,7 @@ func (_q *OnboardingTraitOfferQuery) QueryConsumedByUser() *UserQuery {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID, selector),
 			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, onboardingtraitoffer.ConsumedByUserTable, onboardingtraitoffer.ConsumedByUserColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryTalents chains the current query on the "talents" edge.
-func (_q *OnboardingTraitOfferQuery) QueryTalents() *OnboardingTraitOfferTalentQuery {
-	query := (&OnboardingTraitOfferTalentClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID, selector),
-			sqlgraph.To(onboardingtraitoffertalent.Table, onboardingtraitoffertalent.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, onboardingtraitoffer.TalentsTable, onboardingtraitoffer.TalentsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryRewardProfileRevision chains the current query on the "reward_profile_revision" edge.
-func (_q *OnboardingTraitOfferQuery) QueryRewardProfileRevision() *UserRewardProfileRevisionQuery {
-	query := (&UserRewardProfileRevisionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID, selector),
-			sqlgraph.To(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, onboardingtraitoffer.RewardProfileRevisionTable, onboardingtraitoffer.RewardProfileRevisionColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryIssuanceReceipts chains the current query on the "issuance_receipts" edge.
-func (_q *OnboardingTraitOfferQuery) QueryIssuanceReceipts() *AuthSessionIssuanceReceiptQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID, selector),
-			sqlgraph.To(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, onboardingtraitoffer.IssuanceReceiptsTable, onboardingtraitoffer.IssuanceReceiptsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, onboardingtraitoffer.UserTable, onboardingtraitoffer.UserColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -369,16 +296,13 @@ func (_q *OnboardingTraitOfferQuery) Clone() *OnboardingTraitOfferQuery {
 		return nil
 	}
 	return &OnboardingTraitOfferQuery{
-		config:                    _q.config,
-		ctx:                       _q.ctx.Clone(),
-		order:                     append([]onboardingtraitoffer.OrderOption{}, _q.order...),
-		inters:                    append([]Interceptor{}, _q.inters...),
-		predicates:                append([]predicate.OnboardingTraitOffer{}, _q.predicates...),
-		withCatalogRevision:       _q.withCatalogRevision.Clone(),
-		withConsumedByUser:        _q.withConsumedByUser.Clone(),
-		withTalents:               _q.withTalents.Clone(),
-		withRewardProfileRevision: _q.withRewardProfileRevision.Clone(),
-		withIssuanceReceipts:      _q.withIssuanceReceipts.Clone(),
+		config:              _q.config,
+		ctx:                 _q.ctx.Clone(),
+		order:               append([]onboardingtraitoffer.OrderOption{}, _q.order...),
+		inters:              append([]Interceptor{}, _q.inters...),
+		predicates:          append([]predicate.OnboardingTraitOffer{}, _q.predicates...),
+		withCatalogRevision: _q.withCatalogRevision.Clone(),
+		withUser:            _q.withUser.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -397,47 +321,14 @@ func (_q *OnboardingTraitOfferQuery) WithCatalogRevision(opts ...func(*Cultivati
 	return _q
 }
 
-// WithConsumedByUser tells the query-builder to eager-load the nodes that are connected to
-// the "consumed_by_user" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OnboardingTraitOfferQuery) WithConsumedByUser(opts ...func(*UserQuery)) *OnboardingTraitOfferQuery {
+// WithUser tells the query-builder to eager-load the nodes that are connected to
+// the "user" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *OnboardingTraitOfferQuery) WithUser(opts ...func(*UserQuery)) *OnboardingTraitOfferQuery {
 	query := (&UserClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withConsumedByUser = query
-	return _q
-}
-
-// WithTalents tells the query-builder to eager-load the nodes that are connected to
-// the "talents" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OnboardingTraitOfferQuery) WithTalents(opts ...func(*OnboardingTraitOfferTalentQuery)) *OnboardingTraitOfferQuery {
-	query := (&OnboardingTraitOfferTalentClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withTalents = query
-	return _q
-}
-
-// WithRewardProfileRevision tells the query-builder to eager-load the nodes that are connected to
-// the "reward_profile_revision" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OnboardingTraitOfferQuery) WithRewardProfileRevision(opts ...func(*UserRewardProfileRevisionQuery)) *OnboardingTraitOfferQuery {
-	query := (&UserRewardProfileRevisionClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withRewardProfileRevision = query
-	return _q
-}
-
-// WithIssuanceReceipts tells the query-builder to eager-load the nodes that are connected to
-// the "issuance_receipts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OnboardingTraitOfferQuery) WithIssuanceReceipts(opts ...func(*AuthSessionIssuanceReceiptQuery)) *OnboardingTraitOfferQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withIssuanceReceipts = query
+	_q.withUser = query
 	return _q
 }
 
@@ -447,12 +338,12 @@ func (_q *OnboardingTraitOfferQuery) WithIssuanceReceipts(opts ...func(*AuthSess
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		UserID uuid.UUID `json:"user_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.OnboardingTraitOffer.Query().
-//		GroupBy(onboardingtraitoffer.FieldTenantID).
+//		GroupBy(onboardingtraitoffer.FieldUserID).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *OnboardingTraitOfferQuery) GroupBy(field string, fields ...string) *OnboardingTraitOfferGroupBy {
@@ -470,11 +361,11 @@ func (_q *OnboardingTraitOfferQuery) GroupBy(field string, fields ...string) *On
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		UserID uuid.UUID `json:"user_id,omitempty"`
 //	}
 //
 //	client.OnboardingTraitOffer.Query().
-//		Select(onboardingtraitoffer.FieldTenantID).
+//		Select(onboardingtraitoffer.FieldUserID).
 //		Scan(ctx, &v)
 func (_q *OnboardingTraitOfferQuery) Select(fields ...string) *OnboardingTraitOfferSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -519,12 +410,9 @@ func (_q *OnboardingTraitOfferQuery) sqlAll(ctx context.Context, hooks ...queryH
 	var (
 		nodes       = []*OnboardingTraitOffer{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [2]bool{
 			_q.withCatalogRevision != nil,
-			_q.withConsumedByUser != nil,
-			_q.withTalents != nil,
-			_q.withRewardProfileRevision != nil,
-			_q.withIssuanceReceipts != nil,
+			_q.withUser != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -554,44 +442,9 @@ func (_q *OnboardingTraitOfferQuery) sqlAll(ctx context.Context, hooks ...queryH
 			return nil, err
 		}
 	}
-	if query := _q.withConsumedByUser; query != nil {
-		if err := _q.loadConsumedByUser(ctx, query, nodes, nil,
-			func(n *OnboardingTraitOffer, e *User) { n.Edges.ConsumedByUser = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withTalents; query != nil {
-		if err := _q.loadTalents(ctx, query, nodes,
-			func(n *OnboardingTraitOffer) { n.Edges.Talents = []*OnboardingTraitOfferTalent{} },
-			func(n *OnboardingTraitOffer, e *OnboardingTraitOfferTalent) {
-				n.Edges.Talents = append(n.Edges.Talents, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Offer = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withRewardProfileRevision; query != nil {
-		if err := _q.loadRewardProfileRevision(ctx, query, nodes, nil,
-			func(n *OnboardingTraitOffer, e *UserRewardProfileRevision) {
-				n.Edges.RewardProfileRevision = e
-				if !e.Edges.loadedTypes[1] {
-					e.Edges.SourceOffer = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withIssuanceReceipts; query != nil {
-		if err := _q.loadIssuanceReceipts(ctx, query, nodes,
-			func(n *OnboardingTraitOffer) { n.Edges.IssuanceReceipts = []*AuthSessionIssuanceReceipt{} },
-			func(n *OnboardingTraitOffer, e *AuthSessionIssuanceReceipt) {
-				n.Edges.IssuanceReceipts = append(n.Edges.IssuanceReceipts, e)
-				if !e.Edges.loadedTypes[3] {
-					e.Edges.TraitOffer = n
-				}
-			}); err != nil {
+	if query := _q.withUser; query != nil {
+		if err := _q.loadUser(ctx, query, nodes, nil,
+			func(n *OnboardingTraitOffer, e *User) { n.Edges.User = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -627,14 +480,11 @@ func (_q *OnboardingTraitOfferQuery) loadCatalogRevision(ctx context.Context, qu
 	}
 	return nil
 }
-func (_q *OnboardingTraitOfferQuery) loadConsumedByUser(ctx context.Context, query *UserQuery, nodes []*OnboardingTraitOffer, init func(*OnboardingTraitOffer), assign func(*OnboardingTraitOffer, *User)) error {
+func (_q *OnboardingTraitOfferQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*OnboardingTraitOffer, init func(*OnboardingTraitOffer), assign func(*OnboardingTraitOffer, *User)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*OnboardingTraitOffer)
 	for i := range nodes {
-		if nodes[i].ConsumedByUserID == nil {
-			continue
-		}
-		fk := *nodes[i].ConsumedByUserID
+		fk := nodes[i].UserID
 		if _, ok := nodeids[fk]; !ok {
 			ids = append(ids, fk)
 		}
@@ -651,104 +501,11 @@ func (_q *OnboardingTraitOfferQuery) loadConsumedByUser(ctx context.Context, que
 	for _, n := range neighbors {
 		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "consumed_by_user_id" returned %v`, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "user_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
-	}
-	return nil
-}
-func (_q *OnboardingTraitOfferQuery) loadTalents(ctx context.Context, query *OnboardingTraitOfferTalentQuery, nodes []*OnboardingTraitOffer, init func(*OnboardingTraitOffer), assign func(*OnboardingTraitOffer, *OnboardingTraitOfferTalent)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*OnboardingTraitOffer)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(onboardingtraitoffertalent.FieldOfferID)
-	}
-	query.Where(predicate.OnboardingTraitOfferTalent(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(onboardingtraitoffer.TalentsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.OfferID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "offer_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *OnboardingTraitOfferQuery) loadRewardProfileRevision(ctx context.Context, query *UserRewardProfileRevisionQuery, nodes []*OnboardingTraitOffer, init func(*OnboardingTraitOffer), assign func(*OnboardingTraitOffer, *UserRewardProfileRevision)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*OnboardingTraitOffer)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(userrewardprofilerevision.FieldSourceOfferID)
-	}
-	query.Where(predicate.UserRewardProfileRevision(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(onboardingtraitoffer.RewardProfileRevisionColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.SourceOfferID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "source_offer_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "source_offer_id" returned %v for node %v`, *fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *OnboardingTraitOfferQuery) loadIssuanceReceipts(ctx context.Context, query *AuthSessionIssuanceReceiptQuery, nodes []*OnboardingTraitOffer, init func(*OnboardingTraitOffer), assign func(*OnboardingTraitOffer, *AuthSessionIssuanceReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*OnboardingTraitOffer)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(authsessionissuancereceipt.FieldTraitOfferID)
-	}
-	query.Where(predicate.AuthSessionIssuanceReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(onboardingtraitoffer.IssuanceReceiptsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.TraitOfferID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "trait_offer_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "trait_offer_id" returned %v for node %v`, *fk, n.ID)
-		}
-		assign(node, n)
 	}
 	return nil
 }
@@ -784,8 +541,8 @@ func (_q *OnboardingTraitOfferQuery) querySpec() *sqlgraph.QuerySpec {
 		if _q.withCatalogRevision != nil {
 			_spec.Node.AddColumnOnce(onboardingtraitoffer.FieldCatalogRevisionID)
 		}
-		if _q.withConsumedByUser != nil {
-			_spec.Node.AddColumnOnce(onboardingtraitoffer.FieldConsumedByUserID)
+		if _q.withUser != nil {
+			_spec.Node.AddColumnOnce(onboardingtraitoffer.FieldUserID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

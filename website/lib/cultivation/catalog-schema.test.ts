@@ -32,8 +32,10 @@ test("cultivation catalog entities reject drift and unsafe numeric values", () =
     {
       id: ENTITY_ID,
       name: "Nhập môn",
+      name_key: undefined,
       min_exp: 0,
       description: undefined,
+      description_key: undefined,
     },
   );
 

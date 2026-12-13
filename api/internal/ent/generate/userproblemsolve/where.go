@@ -65,11 +65,6 @@ func UpdatedAt(v time.Time) predicate.UserProblemSolve {
 	return predicate.UserProblemSolve(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldTenantID, v))
-}
-
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
 func UserID(v uuid.UUID) predicate.UserProblemSolve {
 	return predicate.UserProblemSolve(sql.FieldEQ(FieldUserID, v))
@@ -85,29 +80,14 @@ func ActiveSubmissionID(v uuid.UUID) predicate.UserProblemSolve {
 	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveSubmissionID, v))
 }
 
-// ActiveJudgementID applies equality check predicate on the "active_judgement_id" field. It's identical to ActiveJudgementIDEQ.
-func ActiveJudgementID(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveJudgementID, v))
+// ActiveRunID applies equality check predicate on the "active_run_id" field. It's identical to ActiveRunIDEQ.
+func ActiveRunID(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveRunID, v))
 }
 
-// ActiveGeneration applies equality check predicate on the "active_generation" field. It's identical to ActiveGenerationEQ.
-func ActiveGeneration(v int64) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveGeneration, v))
-}
-
-// ActiveProblemRevisionID applies equality check predicate on the "active_problem_revision_id" field. It's identical to ActiveProblemRevisionIDEQ.
-func ActiveProblemRevisionID(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveProblemRevisionID, v))
-}
-
-// RewardFactsChecksum applies equality check predicate on the "reward_facts_checksum" field. It's identical to RewardFactsChecksumEQ.
-func RewardFactsChecksum(v []byte) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldRewardFactsChecksum, v))
-}
-
-// ActiveRewardTransitionID applies equality check predicate on the "active_reward_transition_id" field. It's identical to ActiveRewardTransitionIDEQ.
-func ActiveRewardTransitionID(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveRewardTransitionID, v))
+// RewardGrantSourceID applies equality check predicate on the "reward_grant_source_id" field. It's identical to RewardGrantSourceIDEQ.
+func RewardGrantSourceID(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldEQ(FieldRewardGrantSourceID, v))
 }
 
 // SolvedAt applies equality check predicate on the "solved_at" field. It's identical to SolvedAtEQ.
@@ -198,46 +178,6 @@ func UpdatedAtLT(v time.Time) predicate.UserProblemSolve {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.UserProblemSolve {
 	return predicate.UserProblemSolve(sql.FieldLTE(FieldUpdatedAt, v))
-}
-
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldTenantID, v))
-}
-
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNEQ(FieldTenantID, v))
-}
-
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIn(FieldTenantID, vs...))
-}
-
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLTE(FieldTenantID, v))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.
@@ -390,264 +330,104 @@ func ActiveSubmissionIDNotNil() predicate.UserProblemSolve {
 	return predicate.UserProblemSolve(sql.FieldNotNull(FieldActiveSubmissionID))
 }
 
-// ActiveJudgementIDEQ applies the EQ predicate on the "active_judgement_id" field.
-func ActiveJudgementIDEQ(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveJudgementID, v))
+// ActiveRunIDEQ applies the EQ predicate on the "active_run_id" field.
+func ActiveRunIDEQ(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveRunID, v))
 }
 
-// ActiveJudgementIDNEQ applies the NEQ predicate on the "active_judgement_id" field.
-func ActiveJudgementIDNEQ(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNEQ(FieldActiveJudgementID, v))
+// ActiveRunIDNEQ applies the NEQ predicate on the "active_run_id" field.
+func ActiveRunIDNEQ(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldNEQ(FieldActiveRunID, v))
 }
 
-// ActiveJudgementIDIn applies the In predicate on the "active_judgement_id" field.
-func ActiveJudgementIDIn(vs ...uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIn(FieldActiveJudgementID, vs...))
+// ActiveRunIDIn applies the In predicate on the "active_run_id" field.
+func ActiveRunIDIn(vs ...uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldIn(FieldActiveRunID, vs...))
 }
 
-// ActiveJudgementIDNotIn applies the NotIn predicate on the "active_judgement_id" field.
-func ActiveJudgementIDNotIn(vs ...uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotIn(FieldActiveJudgementID, vs...))
+// ActiveRunIDNotIn applies the NotIn predicate on the "active_run_id" field.
+func ActiveRunIDNotIn(vs ...uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldNotIn(FieldActiveRunID, vs...))
 }
 
-// ActiveJudgementIDGT applies the GT predicate on the "active_judgement_id" field.
-func ActiveJudgementIDGT(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGT(FieldActiveJudgementID, v))
+// ActiveRunIDGT applies the GT predicate on the "active_run_id" field.
+func ActiveRunIDGT(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldGT(FieldActiveRunID, v))
 }
 
-// ActiveJudgementIDGTE applies the GTE predicate on the "active_judgement_id" field.
-func ActiveJudgementIDGTE(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGTE(FieldActiveJudgementID, v))
+// ActiveRunIDGTE applies the GTE predicate on the "active_run_id" field.
+func ActiveRunIDGTE(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldGTE(FieldActiveRunID, v))
 }
 
-// ActiveJudgementIDLT applies the LT predicate on the "active_judgement_id" field.
-func ActiveJudgementIDLT(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLT(FieldActiveJudgementID, v))
+// ActiveRunIDLT applies the LT predicate on the "active_run_id" field.
+func ActiveRunIDLT(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldLT(FieldActiveRunID, v))
 }
 
-// ActiveJudgementIDLTE applies the LTE predicate on the "active_judgement_id" field.
-func ActiveJudgementIDLTE(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLTE(FieldActiveJudgementID, v))
+// ActiveRunIDLTE applies the LTE predicate on the "active_run_id" field.
+func ActiveRunIDLTE(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldLTE(FieldActiveRunID, v))
 }
 
-// ActiveJudgementIDIsNil applies the IsNil predicate on the "active_judgement_id" field.
-func ActiveJudgementIDIsNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIsNull(FieldActiveJudgementID))
+// ActiveRunIDIsNil applies the IsNil predicate on the "active_run_id" field.
+func ActiveRunIDIsNil() predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldIsNull(FieldActiveRunID))
 }
 
-// ActiveJudgementIDNotNil applies the NotNil predicate on the "active_judgement_id" field.
-func ActiveJudgementIDNotNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotNull(FieldActiveJudgementID))
+// ActiveRunIDNotNil applies the NotNil predicate on the "active_run_id" field.
+func ActiveRunIDNotNil() predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldNotNull(FieldActiveRunID))
 }
 
-// ActiveGenerationEQ applies the EQ predicate on the "active_generation" field.
-func ActiveGenerationEQ(v int64) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveGeneration, v))
+// RewardGrantSourceIDEQ applies the EQ predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDEQ(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldEQ(FieldRewardGrantSourceID, v))
 }
 
-// ActiveGenerationNEQ applies the NEQ predicate on the "active_generation" field.
-func ActiveGenerationNEQ(v int64) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNEQ(FieldActiveGeneration, v))
+// RewardGrantSourceIDNEQ applies the NEQ predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDNEQ(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldNEQ(FieldRewardGrantSourceID, v))
 }
 
-// ActiveGenerationIn applies the In predicate on the "active_generation" field.
-func ActiveGenerationIn(vs ...int64) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIn(FieldActiveGeneration, vs...))
+// RewardGrantSourceIDIn applies the In predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDIn(vs ...uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldIn(FieldRewardGrantSourceID, vs...))
 }
 
-// ActiveGenerationNotIn applies the NotIn predicate on the "active_generation" field.
-func ActiveGenerationNotIn(vs ...int64) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotIn(FieldActiveGeneration, vs...))
+// RewardGrantSourceIDNotIn applies the NotIn predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDNotIn(vs ...uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldNotIn(FieldRewardGrantSourceID, vs...))
 }
 
-// ActiveGenerationGT applies the GT predicate on the "active_generation" field.
-func ActiveGenerationGT(v int64) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGT(FieldActiveGeneration, v))
+// RewardGrantSourceIDGT applies the GT predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDGT(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldGT(FieldRewardGrantSourceID, v))
 }
 
-// ActiveGenerationGTE applies the GTE predicate on the "active_generation" field.
-func ActiveGenerationGTE(v int64) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGTE(FieldActiveGeneration, v))
+// RewardGrantSourceIDGTE applies the GTE predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDGTE(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldGTE(FieldRewardGrantSourceID, v))
 }
 
-// ActiveGenerationLT applies the LT predicate on the "active_generation" field.
-func ActiveGenerationLT(v int64) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLT(FieldActiveGeneration, v))
+// RewardGrantSourceIDLT applies the LT predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDLT(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldLT(FieldRewardGrantSourceID, v))
 }
 
-// ActiveGenerationLTE applies the LTE predicate on the "active_generation" field.
-func ActiveGenerationLTE(v int64) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLTE(FieldActiveGeneration, v))
+// RewardGrantSourceIDLTE applies the LTE predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDLTE(v uuid.UUID) predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldLTE(FieldRewardGrantSourceID, v))
 }
 
-// ActiveGenerationIsNil applies the IsNil predicate on the "active_generation" field.
-func ActiveGenerationIsNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIsNull(FieldActiveGeneration))
+// RewardGrantSourceIDIsNil applies the IsNil predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDIsNil() predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldIsNull(FieldRewardGrantSourceID))
 }
 
-// ActiveGenerationNotNil applies the NotNil predicate on the "active_generation" field.
-func ActiveGenerationNotNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotNull(FieldActiveGeneration))
-}
-
-// ActiveProblemRevisionIDEQ applies the EQ predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDEQ(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveProblemRevisionID, v))
-}
-
-// ActiveProblemRevisionIDNEQ applies the NEQ predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDNEQ(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNEQ(FieldActiveProblemRevisionID, v))
-}
-
-// ActiveProblemRevisionIDIn applies the In predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDIn(vs ...uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIn(FieldActiveProblemRevisionID, vs...))
-}
-
-// ActiveProblemRevisionIDNotIn applies the NotIn predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDNotIn(vs ...uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotIn(FieldActiveProblemRevisionID, vs...))
-}
-
-// ActiveProblemRevisionIDGT applies the GT predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDGT(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGT(FieldActiveProblemRevisionID, v))
-}
-
-// ActiveProblemRevisionIDGTE applies the GTE predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDGTE(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGTE(FieldActiveProblemRevisionID, v))
-}
-
-// ActiveProblemRevisionIDLT applies the LT predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDLT(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLT(FieldActiveProblemRevisionID, v))
-}
-
-// ActiveProblemRevisionIDLTE applies the LTE predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDLTE(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLTE(FieldActiveProblemRevisionID, v))
-}
-
-// ActiveProblemRevisionIDIsNil applies the IsNil predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDIsNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIsNull(FieldActiveProblemRevisionID))
-}
-
-// ActiveProblemRevisionIDNotNil applies the NotNil predicate on the "active_problem_revision_id" field.
-func ActiveProblemRevisionIDNotNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotNull(FieldActiveProblemRevisionID))
-}
-
-// RewardFactsIsNil applies the IsNil predicate on the "reward_facts" field.
-func RewardFactsIsNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIsNull(FieldRewardFacts))
-}
-
-// RewardFactsNotNil applies the NotNil predicate on the "reward_facts" field.
-func RewardFactsNotNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotNull(FieldRewardFacts))
-}
-
-// RewardFactsChecksumEQ applies the EQ predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumEQ(v []byte) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldRewardFactsChecksum, v))
-}
-
-// RewardFactsChecksumNEQ applies the NEQ predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumNEQ(v []byte) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNEQ(FieldRewardFactsChecksum, v))
-}
-
-// RewardFactsChecksumIn applies the In predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumIn(vs ...[]byte) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIn(FieldRewardFactsChecksum, vs...))
-}
-
-// RewardFactsChecksumNotIn applies the NotIn predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumNotIn(vs ...[]byte) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotIn(FieldRewardFactsChecksum, vs...))
-}
-
-// RewardFactsChecksumGT applies the GT predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumGT(v []byte) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGT(FieldRewardFactsChecksum, v))
-}
-
-// RewardFactsChecksumGTE applies the GTE predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumGTE(v []byte) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGTE(FieldRewardFactsChecksum, v))
-}
-
-// RewardFactsChecksumLT applies the LT predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumLT(v []byte) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLT(FieldRewardFactsChecksum, v))
-}
-
-// RewardFactsChecksumLTE applies the LTE predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumLTE(v []byte) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLTE(FieldRewardFactsChecksum, v))
-}
-
-// RewardFactsChecksumIsNil applies the IsNil predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumIsNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIsNull(FieldRewardFactsChecksum))
-}
-
-// RewardFactsChecksumNotNil applies the NotNil predicate on the "reward_facts_checksum" field.
-func RewardFactsChecksumNotNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotNull(FieldRewardFactsChecksum))
-}
-
-// ActiveRewardTransitionIDEQ applies the EQ predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDEQ(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldEQ(FieldActiveRewardTransitionID, v))
-}
-
-// ActiveRewardTransitionIDNEQ applies the NEQ predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDNEQ(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNEQ(FieldActiveRewardTransitionID, v))
-}
-
-// ActiveRewardTransitionIDIn applies the In predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDIn(vs ...uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIn(FieldActiveRewardTransitionID, vs...))
-}
-
-// ActiveRewardTransitionIDNotIn applies the NotIn predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDNotIn(vs ...uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotIn(FieldActiveRewardTransitionID, vs...))
-}
-
-// ActiveRewardTransitionIDGT applies the GT predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDGT(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGT(FieldActiveRewardTransitionID, v))
-}
-
-// ActiveRewardTransitionIDGTE applies the GTE predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDGTE(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldGTE(FieldActiveRewardTransitionID, v))
-}
-
-// ActiveRewardTransitionIDLT applies the LT predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDLT(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLT(FieldActiveRewardTransitionID, v))
-}
-
-// ActiveRewardTransitionIDLTE applies the LTE predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDLTE(v uuid.UUID) predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldLTE(FieldActiveRewardTransitionID, v))
-}
-
-// ActiveRewardTransitionIDIsNil applies the IsNil predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDIsNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldIsNull(FieldActiveRewardTransitionID))
-}
-
-// ActiveRewardTransitionIDNotNil applies the NotNil predicate on the "active_reward_transition_id" field.
-func ActiveRewardTransitionIDNotNil() predicate.UserProblemSolve {
-	return predicate.UserProblemSolve(sql.FieldNotNull(FieldActiveRewardTransitionID))
+// RewardGrantSourceIDNotNil applies the NotNil predicate on the "reward_grant_source_id" field.
+func RewardGrantSourceIDNotNil() predicate.UserProblemSolve {
+	return predicate.UserProblemSolve(sql.FieldNotNull(FieldRewardGrantSourceID))
 }
 
 // RewardProvenanceEQ applies the EQ predicate on the "reward_provenance" field.

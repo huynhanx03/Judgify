@@ -96,6 +96,16 @@ func CausationID(v uuid.UUID) predicate.OutboxEvent {
 	return predicate.OutboxEvent(sql.FieldEQ(FieldCausationID, v))
 }
 
+// PayloadExpiresAt applies equality check predicate on the "payload_expires_at" field. It's identical to PayloadExpiresAtEQ.
+func PayloadExpiresAt(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldEQ(FieldPayloadExpiresAt, v))
+}
+
+// PayloadErasedAt applies equality check predicate on the "payload_erased_at" field. It's identical to PayloadErasedAtEQ.
+func PayloadErasedAt(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldEQ(FieldPayloadErasedAt, v))
+}
+
 // OccurredAt applies equality check predicate on the "occurred_at" field. It's identical to OccurredAtEQ.
 func OccurredAt(v time.Time) predicate.OutboxEvent {
 	return predicate.OutboxEvent(sql.FieldEQ(FieldOccurredAt, v))
@@ -144,6 +154,11 @@ func PublishedAt(v time.Time) predicate.OutboxEvent {
 // DeadAt applies equality check predicate on the "dead_at" field. It's identical to DeadAtEQ.
 func DeadAt(v time.Time) predicate.OutboxEvent {
 	return predicate.OutboxEvent(sql.FieldEQ(FieldDeadAt, v))
+}
+
+// CancelledAt applies equality check predicate on the "cancelled_at" field. It's identical to CancelledAtEQ.
+func CancelledAt(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldEQ(FieldCancelledAt, v))
 }
 
 // PublishReference applies equality check predicate on the "publish_reference" field. It's identical to PublishReferenceEQ.
@@ -589,6 +604,116 @@ func CausationIDIsNil() predicate.OutboxEvent {
 // CausationIDNotNil applies the NotNil predicate on the "causation_id" field.
 func CausationIDNotNil() predicate.OutboxEvent {
 	return predicate.OutboxEvent(sql.FieldNotNull(FieldCausationID))
+}
+
+// PayloadIsNil applies the IsNil predicate on the "payload" field.
+func PayloadIsNil() predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldIsNull(FieldPayload))
+}
+
+// PayloadNotNil applies the NotNil predicate on the "payload" field.
+func PayloadNotNil() predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNotNull(FieldPayload))
+}
+
+// PayloadExpiresAtEQ applies the EQ predicate on the "payload_expires_at" field.
+func PayloadExpiresAtEQ(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldEQ(FieldPayloadExpiresAt, v))
+}
+
+// PayloadExpiresAtNEQ applies the NEQ predicate on the "payload_expires_at" field.
+func PayloadExpiresAtNEQ(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNEQ(FieldPayloadExpiresAt, v))
+}
+
+// PayloadExpiresAtIn applies the In predicate on the "payload_expires_at" field.
+func PayloadExpiresAtIn(vs ...time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldIn(FieldPayloadExpiresAt, vs...))
+}
+
+// PayloadExpiresAtNotIn applies the NotIn predicate on the "payload_expires_at" field.
+func PayloadExpiresAtNotIn(vs ...time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNotIn(FieldPayloadExpiresAt, vs...))
+}
+
+// PayloadExpiresAtGT applies the GT predicate on the "payload_expires_at" field.
+func PayloadExpiresAtGT(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldGT(FieldPayloadExpiresAt, v))
+}
+
+// PayloadExpiresAtGTE applies the GTE predicate on the "payload_expires_at" field.
+func PayloadExpiresAtGTE(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldGTE(FieldPayloadExpiresAt, v))
+}
+
+// PayloadExpiresAtLT applies the LT predicate on the "payload_expires_at" field.
+func PayloadExpiresAtLT(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldLT(FieldPayloadExpiresAt, v))
+}
+
+// PayloadExpiresAtLTE applies the LTE predicate on the "payload_expires_at" field.
+func PayloadExpiresAtLTE(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldLTE(FieldPayloadExpiresAt, v))
+}
+
+// PayloadExpiresAtIsNil applies the IsNil predicate on the "payload_expires_at" field.
+func PayloadExpiresAtIsNil() predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldIsNull(FieldPayloadExpiresAt))
+}
+
+// PayloadExpiresAtNotNil applies the NotNil predicate on the "payload_expires_at" field.
+func PayloadExpiresAtNotNil() predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNotNull(FieldPayloadExpiresAt))
+}
+
+// PayloadErasedAtEQ applies the EQ predicate on the "payload_erased_at" field.
+func PayloadErasedAtEQ(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldEQ(FieldPayloadErasedAt, v))
+}
+
+// PayloadErasedAtNEQ applies the NEQ predicate on the "payload_erased_at" field.
+func PayloadErasedAtNEQ(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNEQ(FieldPayloadErasedAt, v))
+}
+
+// PayloadErasedAtIn applies the In predicate on the "payload_erased_at" field.
+func PayloadErasedAtIn(vs ...time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldIn(FieldPayloadErasedAt, vs...))
+}
+
+// PayloadErasedAtNotIn applies the NotIn predicate on the "payload_erased_at" field.
+func PayloadErasedAtNotIn(vs ...time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNotIn(FieldPayloadErasedAt, vs...))
+}
+
+// PayloadErasedAtGT applies the GT predicate on the "payload_erased_at" field.
+func PayloadErasedAtGT(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldGT(FieldPayloadErasedAt, v))
+}
+
+// PayloadErasedAtGTE applies the GTE predicate on the "payload_erased_at" field.
+func PayloadErasedAtGTE(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldGTE(FieldPayloadErasedAt, v))
+}
+
+// PayloadErasedAtLT applies the LT predicate on the "payload_erased_at" field.
+func PayloadErasedAtLT(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldLT(FieldPayloadErasedAt, v))
+}
+
+// PayloadErasedAtLTE applies the LTE predicate on the "payload_erased_at" field.
+func PayloadErasedAtLTE(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldLTE(FieldPayloadErasedAt, v))
+}
+
+// PayloadErasedAtIsNil applies the IsNil predicate on the "payload_erased_at" field.
+func PayloadErasedAtIsNil() predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldIsNull(FieldPayloadErasedAt))
+}
+
+// PayloadErasedAtNotNil applies the NotNil predicate on the "payload_erased_at" field.
+func PayloadErasedAtNotNil() predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNotNull(FieldPayloadErasedAt))
 }
 
 // OccurredAtEQ applies the EQ predicate on the "occurred_at" field.
@@ -1121,6 +1246,56 @@ func DeadAtNotNil() predicate.OutboxEvent {
 	return predicate.OutboxEvent(sql.FieldNotNull(FieldDeadAt))
 }
 
+// CancelledAtEQ applies the EQ predicate on the "cancelled_at" field.
+func CancelledAtEQ(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldEQ(FieldCancelledAt, v))
+}
+
+// CancelledAtNEQ applies the NEQ predicate on the "cancelled_at" field.
+func CancelledAtNEQ(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNEQ(FieldCancelledAt, v))
+}
+
+// CancelledAtIn applies the In predicate on the "cancelled_at" field.
+func CancelledAtIn(vs ...time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldIn(FieldCancelledAt, vs...))
+}
+
+// CancelledAtNotIn applies the NotIn predicate on the "cancelled_at" field.
+func CancelledAtNotIn(vs ...time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNotIn(FieldCancelledAt, vs...))
+}
+
+// CancelledAtGT applies the GT predicate on the "cancelled_at" field.
+func CancelledAtGT(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldGT(FieldCancelledAt, v))
+}
+
+// CancelledAtGTE applies the GTE predicate on the "cancelled_at" field.
+func CancelledAtGTE(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldGTE(FieldCancelledAt, v))
+}
+
+// CancelledAtLT applies the LT predicate on the "cancelled_at" field.
+func CancelledAtLT(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldLT(FieldCancelledAt, v))
+}
+
+// CancelledAtLTE applies the LTE predicate on the "cancelled_at" field.
+func CancelledAtLTE(v time.Time) predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldLTE(FieldCancelledAt, v))
+}
+
+// CancelledAtIsNil applies the IsNil predicate on the "cancelled_at" field.
+func CancelledAtIsNil() predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldIsNull(FieldCancelledAt))
+}
+
+// CancelledAtNotNil applies the NotNil predicate on the "cancelled_at" field.
+func CancelledAtNotNil() predicate.OutboxEvent {
+	return predicate.OutboxEvent(sql.FieldNotNull(FieldCancelledAt))
+}
+
 // PublishReferenceEQ applies the EQ predicate on the "publish_reference" field.
 func PublishReferenceEQ(v string) predicate.OutboxEvent {
 	return predicate.OutboxEvent(sql.FieldEQ(FieldPublishReference, v))
@@ -1293,7 +1468,7 @@ func HasTenant() predicate.OutboxEvent {
 }
 
 // HasTenantWith applies the HasEdge predicate on the "tenant" edge with a given conditions (other predicates).
-func HasTenantWith(preds ...predicate.Tenant) predicate.OutboxEvent {
+func HasTenantWith(preds ...predicate.Organization) predicate.OutboxEvent {
 	return predicate.OutboxEvent(func(s *sql.Selector) {
 		step := newTenantStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {

@@ -12,6 +12,11 @@ export const IDENTITY_INPUT_LIMITS = {
   SEARCH_DEBOUNCE_MS: 300,
 } as const;
 
+export const ATTRIBUTE_DEFINITION_STATUS = {
+  ACTIVE: 40,
+  ARCHIVED: 41,
+} as const;
+
 /** Closed OAuth provider catalog shared by login and account security UI. */
 export const OAUTH_PROVIDERS = ["google", "github"] as const;
 
@@ -41,6 +46,11 @@ export const RECOVERY_CONTACT_DELIVERY_STATE = {
   QUEUED: "queued",
   SENT: "sent",
   FAILED: "failed",
+} as const;
+
+export const RECOVERY_CONTACT_DELIVERY_METHOD = {
+  LINK: "link",
+  EMAIL_CODE: "email_code",
 } as const;
 
 export const RECOVERY_CONTACT_REAUTHENTICATION_STATUS = {

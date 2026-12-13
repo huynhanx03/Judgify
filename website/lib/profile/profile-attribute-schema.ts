@@ -1,5 +1,4 @@
 import {
-  PROFILE_ATTRIBUTE_KEY_PATTERN,
   PROFILE_ATTRIBUTE_LIMITS,
   isProfileAttributeNumber,
 } from "@/constants/profile-attributes"
@@ -31,15 +30,9 @@ import { PROFILE_ATTRIBUTE_DATA_TYPES } from "@/types/user"
 
 const rawAttributeSchema = strictObjectSchema({
   definition_id: entityIDSchema,
-  definition_revision_id: entityIDSchema,
-  key: stringSchema({
-    minimumLength: PROFILE_ATTRIBUTE_LIMITS.KEY_MIN_LENGTH,
-    maximumLength: PROFILE_ATTRIBUTE_LIMITS.KEY_MAX_LENGTH,
-    pattern: PROFILE_ATTRIBUTE_KEY_PATTERN,
-    label: "attribute key",
-  }),
+  definition_version: integerSchema({ minimum: 1, label: "attribute definition version" }),
   kind: enumSchema(["system", "custom"] as const),
-  required_on_onboarding: booleanSchema,
+  required: booleanSchema,
   data_type: enumSchema(PROFILE_ATTRIBUTE_DATA_TYPES),
   label: stringSchema({
     minimumLength: PROFILE_ATTRIBUTE_LIMITS.LABEL_MIN_LENGTH,
@@ -117,8 +110,6 @@ function compareProfileAttributes(
   if (left.display_order !== right.display_order) {
     return left.display_order - right.display_order
   }
-  const keyOrder = compareCanonicalText(left.key, right.key)
-  if (keyOrder !== 0) return keyOrder
   return compareCanonicalText(left.definition_id, right.definition_id)
 }
 

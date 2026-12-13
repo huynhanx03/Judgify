@@ -39,7 +39,7 @@ test("profile renders a real, accessible session security surface", async () => 
   ]);
 
   assert.match(profile, /SessionSecurityCard/);
-  assert.match(component, /sessionService\s*\.\s*list/);
+  assert.match(component, /sessionService\s*\.\s*find/);
   assert.match(component, /sessionService\s*\.\s*revoke/);
   assert.match(component, /sessionService\s*\.\s*logoutAll/);
   assert.match(component, /aria-live=/);

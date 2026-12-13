@@ -35,7 +35,7 @@ func NewPublicSampleReader(
 }
 
 // FindSamplesForPublic returns only visible examples from the exact immutable
-// testset selected by the currently published problem revision.
+// testset selected by the currently published problem version.
 func (reader *publicSampleReader) FindSamplesForPublic(
 	ctx context.Context,
 	problemID uuid.UUID,

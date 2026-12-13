@@ -13,8 +13,6 @@ func TestCultivationRewardHistorySchemasAreImmutableAndEffectiveDated(t *testing
 		fields []ent.Field
 	}{
 		{name: "trait effect revision", fields: TraitEffectRevision{}.Fields()},
-		{name: "user reward profile revision", fields: UserRewardProfileRevision{}.Fields()},
-		{name: "user reward profile trait", fields: UserRewardProfileTrait{}.Fields()},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -28,7 +26,6 @@ func TestCultivationRewardHistorySchemasAreImmutableAndEffectiveDated(t *testing
 		})
 	}
 	require.Contains(t, fieldNames(TraitEffectRevision{}.Fields()), "effective_at")
-	require.Contains(t, fieldNames(UserRewardProfileRevision{}.Fields()), "effective_at")
 }
 
 func fieldNames(fields []ent.Field) []string {

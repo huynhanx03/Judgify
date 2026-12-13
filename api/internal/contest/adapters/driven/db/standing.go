@@ -2,6 +2,9 @@ package db
 
 import (
 	"context"
+	stdsql "database/sql"
+	"fmt"
+	"strings"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
@@ -37,7 +40,11 @@ func (r *StandingRepository) Get(ctx context.Context, contestID, userID uuid.UUI
 	if err != nil {
 		return nil, commonEnt.MapEntError(err, standingRepoName)
 	}
-	return ToStandingEntity(record), nil
+	standing := ToStandingEntity(record)
+	if err := r.attachProblemResults(ctx, contestID, []*entity.ContestStanding{standing}); err != nil {
+		return nil, err
+	}
+	return standing, nil
 }
 
 func (r *StandingRepository) Upsert(ctx context.Context, e *entity.ContestStanding) error {
@@ -52,8 +59,11 @@ func (r *StandingRepository) Upsert(ctx context.Context, e *entity.ContestStandi
 		// Update existing record.
 		e.ID = existing.ID
 		update := BuildUpdateStanding(r.client.DB(ctx), e)
-		record, err := update.Save(ctx)
+		record, err := update.Save(commonEnt.WithExpectedVersion(ctx, existing.Version))
 		if err != nil {
+			if generate.IsNotFound(err) {
+				return commonEnt.ErrVersionConflict
+			}
 			return commonEnt.MapEntError(err, standingRepoName)
 		}
 		if updated := ToStandingEntity(record); updated != nil {
@@ -90,6 +100,9 @@ func (r *StandingRepository) FindByContestID(ctx context.Context, contestID uuid
 	for i, record := range records {
 		entities[i] = ToStandingEntity(record)
 	}
+	if err := r.attachProblemResults(ctx, contestID, entities); err != nil {
+		return nil, err
+	}
 	return entities, nil
 }
 
@@ -108,8 +121,8 @@ func (r *StandingRepository) FindByContestIDWithLimit(
 		Where(conteststanding.ContestIDEQ(contestID)).
 		WithUser().
 		Order(
-			conteststanding.BySolvedCount(sql.OrderDesc()),
-			conteststanding.ByPenalty(sql.OrderAsc()),
+			conteststanding.ByScore(sql.OrderDesc()),
+			conteststanding.ByPenaltySeconds(sql.OrderAsc()),
 			conteststanding.ByLastAcceptedElapsedMs(sql.OrderAsc()),
 			conteststanding.ByUserID(sql.OrderAsc()),
 		).
@@ -123,5 +136,72 @@ func (r *StandingRepository) FindByContestIDWithLimit(
 	for i, record := range records {
 		entities[i] = ToStandingEntity(record)
 	}
+	if err := r.attachProblemResults(ctx, contestID, entities); err != nil {
+		return nil, err
+	}
 	return entities, nil
+}
+
+func (r *StandingRepository) attachProblemResults(
+	ctx context.Context,
+	contestID uuid.UUID,
+	standings []*entity.ContestStanding,
+) error {
+	if len(standings) == 0 {
+		return nil
+	}
+
+	byUser := make(map[uuid.UUID]*entity.ContestStanding, len(standings))
+	userIDs := make([]string, 0, len(standings))
+	for _, standing := range standings {
+		if standing == nil || standing.UserID == uuid.Nil || standing.ContestID != contestID {
+			return entity.ErrInvalidContestStanding
+		}
+		byUser[standing.UserID] = standing
+		userIDs = append(userIDs, standing.UserID.String())
+	}
+	rows, err := r.client.DB(ctx).ContestProblemResult.QueryContext(ctx, `
+		SELECT result.user_id, problem.problem_id, result.score,
+			result.accepted_elapsed_ms, result.wrong_attempts_before_accept
+		FROM contest_problem_results AS result
+		JOIN contest_problems AS problem
+			ON problem.id = result.contest_problem_id
+		WHERE result.contest_id = $1 AND result.user_id = ANY($2::uuid[])
+		ORDER BY result.user_id, problem.problem_id`,
+		contestID, "{"+strings.Join(userIDs, ",")+"}",
+	)
+	if err != nil {
+		return fmt.Errorf("find normalized contest problem results: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var (
+			userID, problemID uuid.UUID
+			score             int
+			elapsed           stdsql.NullInt64
+			wrongAttempts     int
+		)
+		if err := rows.Scan(&userID, &problemID, &score, &elapsed, &wrongAttempts); err != nil {
+			return fmt.Errorf("scan normalized contest problem result: %w", err)
+		}
+		standing := byUser[userID]
+		if standing == nil || problemID == uuid.Nil || score < 0 || wrongAttempts < 0 || (elapsed.Valid && elapsed.Int64 < 0) {
+			return entity.ErrInvalidContestStanding
+		}
+		elapsedMS := int64(0)
+		if elapsed.Valid {
+			elapsedMS = elapsed.Int64
+		}
+		if standing.ProblemResults == nil {
+			standing.ProblemResults = make(map[string]any)
+		}
+		standing.ProblemResults[problemID.String()] = map[string]any{
+			"ac": elapsed.Valid, "score": score, "wa_count": wrongAttempts,
+			"time": int(elapsedMS / 1_000), "time_ms": elapsedMS,
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("iterate normalized contest problem results: %w", err)
+	}
+	return nil
 }

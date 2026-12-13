@@ -69,7 +69,6 @@ interface ContestDialogProps {
 
 interface SelectedProblem {
   id: string;
-  slug: string;
   title: string;
   alias: string;
   visibleBeforeStart: boolean;
@@ -118,7 +117,6 @@ function initialSelectedProblems(editing: Contest | null): SelectedProblem[] {
     .sort((left, right) => left.display_order - right.display_order)
     .map((problem) => ({
       id: problem.problem_id,
-      slug: problem.problem_slug,
       title: problem.problem_title,
       alias: problem.alias,
       visibleBeforeStart: problem.visible_before_start,
@@ -128,7 +126,6 @@ function initialSelectedProblems(editing: Contest | null): SelectedProblem[] {
 function problemOption(problem: Problem): SelectedProblem {
   return {
     id: problem.id,
-    slug: problem.slug,
     title: problem.title,
     alias: "",
     visibleBeforeStart: true,
@@ -166,9 +163,6 @@ export function ContestDialog({
   );
   const [maxParticipants, setMaxParticipants] = useState(
     editing?.max_participants?.toString() ?? "",
-  );
-  const [freezeStandingsAt, setFreezeStandingsAt] = useState(
-    toDatetimeLocal(editing?.freeze_standings_at),
   );
   const [rated, setRated] = useState(editing?.rated ?? true);
   const [selectedProblems, setSelectedProblems] = useState(
@@ -239,12 +233,6 @@ export function ContestDialog({
         Date.parse(registrationClosesAt) &&
       Date.parse(registrationClosesAt) <= Date.parse(startTime)
     );
-  const validFreeze =
-    !freezeStandingsAt ||
-    (
-      Date.parse(freezeStandingsAt) >= Date.parse(startTime) &&
-      Date.parse(freezeStandingsAt) < Date.parse(endTime)
-    );
   const validCapacity =
     maxParticipants === "" ||
     (
@@ -256,7 +244,6 @@ export function ContestDialog({
     title.trim().length > 0 &&
     validWindow &&
     validRegistration &&
-    validFreeze &&
     validCapacity &&
     validAliases &&
     isContestReasonValid(reason) &&
@@ -328,14 +315,6 @@ export function ContestDialog({
       ...(maxParticipants === ""
         ? {}
         : { max_participants: capacity }),
-      ...(freezeStandingsAt
-        ? {
-            freeze_standings_at:
-              isoDateTimeSchema.parse(
-                new Date(freezeStandingsAt).toISOString(),
-              ),
-          }
-        : {}),
       rated,
       problems: selectedProblems.map((problem) => ({
         problem_id: entityIDSchema.parse(problem.id),
@@ -462,23 +441,6 @@ export function ContestDialog({
                   </p>
                 ) : null}
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="contest-freeze">
-                      {ADMIN_TEXT.CONTESTS.FORM_FREEZE_TIME}
-                      <span className="font-normal text-muted-foreground">
-                        {ADMIN_TEXT.OPTIONAL}
-                      </span>
-                    </Label>
-                    <Input
-                      id="contest-freeze"
-                      type="datetime-local"
-                      value={freezeStandingsAt}
-                      aria-invalid={!validFreeze}
-                      disabled={isSaving}
-                      onChange={(event) =>
-                        setFreezeStandingsAt(event.target.value)}
-                    />
-                  </div>
                   <div className="space-y-2">
                     <p className="text-sm font-medium leading-none">
                       {ADMIN_TEXT.CONTESTS.FORM_SCORING_POLICY}
@@ -673,7 +635,7 @@ export function ContestDialog({
                             {problem.title}
                           </span>
                           <span className="block truncate text-xs text-muted-foreground">
-                            {problem.slug}
+                            {problem.id}
                           </span>
                         </span>
                         {problem.difficulty ? (
@@ -714,7 +676,7 @@ export function ContestDialog({
                               {problem.title}
                             </p>
                             <p className="truncate text-xs text-muted-foreground">
-                              {problem.slug}
+                              {problem.id}
                             </p>
                           </div>
                           <div className="flex items-center">

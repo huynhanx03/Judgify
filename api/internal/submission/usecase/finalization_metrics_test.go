@@ -29,7 +29,7 @@ func (inertSubmissionFinalizer) FinalizeContestantEvaluation(
 
 func (inertSubmissionFinalizer) FinalizeSystemError(
 	context.Context,
-	ports.FatalGenerationRequest,
+	ports.FatalRunNumberRequest,
 ) (ports.FinalizationResult, error) {
 	return ports.FinalizationResult{}, nil
 }

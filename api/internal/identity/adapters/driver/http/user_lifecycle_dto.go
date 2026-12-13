@@ -11,11 +11,10 @@ type userLifecycleCommandRequest struct {
 }
 
 type userLifecycleProjectionResponse struct {
-	ID          string     `json:"id"`
-	Username    string     `json:"username"`
-	Status      string     `json:"status"`
-	Version     int64      `json:"version"`
-	SuspendedAt *time.Time `json:"suspended_at,omitempty"`
+	ID       string `json:"id"`
+	Username string `json:"username"`
+	Status   string `json:"status"`
+	Version  int64  `json:"version"`
 }
 
 type userLifecyclePreviewResponse struct {

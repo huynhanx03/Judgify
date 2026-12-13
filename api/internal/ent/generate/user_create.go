@@ -13,10 +13,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationstate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessioncommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestclarification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentcommand"
@@ -24,36 +23,31 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/conteststanding"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestuserrating"
 	"github.com/huynhanx03/judgify/internal/ent/generate/credential"
-	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationrankingprojection"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaign"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignexplicituser"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrecipient"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaigninteraction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationpreference"
-	"github.com/huynhanx03/judgify/internal/ent/generate/oauthcompletionticket"
+	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
 	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffer"
-	"github.com/huynhanx03/judgify/internal/ent/generate/passwordresettoken"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationinvitation"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationmembership"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/rankingentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratinghistory"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactcommandreceipt"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantinvitation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantmembership"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userattributevalue"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userdifficultystats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userelementexp"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/usersolvedproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertagstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertrait"
@@ -129,16 +123,16 @@ func (_c *UserCreate) SetUsername(v string) *UserCreate {
 	return _c
 }
 
-// SetStatus sets the "status" field.
-func (_c *UserCreate) SetStatus(v user.Status) *UserCreate {
-	_c.mutation.SetStatus(v)
+// SetStatusID sets the "status_id" field.
+func (_c *UserCreate) SetStatusID(v int) *UserCreate {
+	_c.mutation.SetStatusID(v)
 	return _c
 }
 
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *UserCreate) SetNillableStatus(v *user.Status) *UserCreate {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_c *UserCreate) SetNillableStatusID(v *int) *UserCreate {
 	if v != nil {
-		_c.SetStatus(*v)
+		_c.SetStatusID(*v)
 	}
 	return _c
 }
@@ -157,72 +151,16 @@ func (_c *UserCreate) SetNillableSecurityVersion(v *int64) *UserCreate {
 	return _c
 }
 
-// SetProfileVisibility sets the "profile_visibility" field.
-func (_c *UserCreate) SetProfileVisibility(v user.ProfileVisibility) *UserCreate {
-	_c.mutation.SetProfileVisibility(v)
+// SetProfilePublic sets the "profile_public" field.
+func (_c *UserCreate) SetProfilePublic(v bool) *UserCreate {
+	_c.mutation.SetProfilePublic(v)
 	return _c
 }
 
-// SetNillableProfileVisibility sets the "profile_visibility" field if the given value is not nil.
-func (_c *UserCreate) SetNillableProfileVisibility(v *user.ProfileVisibility) *UserCreate {
+// SetNillableProfilePublic sets the "profile_public" field if the given value is not nil.
+func (_c *UserCreate) SetNillableProfilePublic(v *bool) *UserCreate {
 	if v != nil {
-		_c.SetProfileVisibility(*v)
-	}
-	return _c
-}
-
-// SetProfileVisibilityVersion sets the "profile_visibility_version" field.
-func (_c *UserCreate) SetProfileVisibilityVersion(v int64) *UserCreate {
-	_c.mutation.SetProfileVisibilityVersion(v)
-	return _c
-}
-
-// SetNillableProfileVisibilityVersion sets the "profile_visibility_version" field if the given value is not nil.
-func (_c *UserCreate) SetNillableProfileVisibilityVersion(v *int64) *UserCreate {
-	if v != nil {
-		_c.SetProfileVisibilityVersion(*v)
-	}
-	return _c
-}
-
-// SetProfileVisibilityUpdatedAt sets the "profile_visibility_updated_at" field.
-func (_c *UserCreate) SetProfileVisibilityUpdatedAt(v time.Time) *UserCreate {
-	_c.mutation.SetProfileVisibilityUpdatedAt(v)
-	return _c
-}
-
-// SetNillableProfileVisibilityUpdatedAt sets the "profile_visibility_updated_at" field if the given value is not nil.
-func (_c *UserCreate) SetNillableProfileVisibilityUpdatedAt(v *time.Time) *UserCreate {
-	if v != nil {
-		_c.SetProfileVisibilityUpdatedAt(*v)
-	}
-	return _c
-}
-
-// SetSuspendedAt sets the "suspended_at" field.
-func (_c *UserCreate) SetSuspendedAt(v time.Time) *UserCreate {
-	_c.mutation.SetSuspendedAt(v)
-	return _c
-}
-
-// SetNillableSuspendedAt sets the "suspended_at" field if the given value is not nil.
-func (_c *UserCreate) SetNillableSuspendedAt(v *time.Time) *UserCreate {
-	if v != nil {
-		_c.SetSuspendedAt(*v)
-	}
-	return _c
-}
-
-// SetSuspensionReason sets the "suspension_reason" field.
-func (_c *UserCreate) SetSuspensionReason(v string) *UserCreate {
-	_c.mutation.SetSuspensionReason(v)
-	return _c
-}
-
-// SetNillableSuspensionReason sets the "suspension_reason" field if the given value is not nil.
-func (_c *UserCreate) SetNillableSuspensionReason(v *string) *UserCreate {
-	if v != nil {
-		_c.SetSuspensionReason(*v)
+		_c.SetProfilePublic(*v)
 	}
 	return _c
 }
@@ -241,6 +179,17 @@ func (_c *UserCreate) SetNillableID(v *uuid.UUID) *UserCreate {
 	return _c
 }
 
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_c *UserCreate) SetStatusEntryID(id int) *UserCreate {
+	_c.mutation.SetStatusEntryID(id)
+	return _c
+}
+
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_c *UserCreate) SetStatusEntry(v *Status) *UserCreate {
+	return _c.SetStatusEntryID(v.ID)
+}
+
 // AddCredentialIDs adds the "credentials" edge to the Credential entity by IDs.
 func (_c *UserCreate) AddCredentialIDs(ids ...uuid.UUID) *UserCreate {
 	_c.mutation.AddCredentialIDs(ids...)
@@ -254,6 +203,21 @@ func (_c *UserCreate) AddCredentials(v ...*Credential) *UserCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddCredentialIDs(ids...)
+}
+
+// AddAuthChallengeIDs adds the "auth_challenges" edge to the AuthChallenge entity by IDs.
+func (_c *UserCreate) AddAuthChallengeIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddAuthChallengeIDs(ids...)
+	return _c
+}
+
+// AddAuthChallenges adds the "auth_challenges" edges to the AuthChallenge entity.
+func (_c *UserCreate) AddAuthChallenges(v ...*AuthChallenge) *UserCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddAuthChallengeIDs(ids...)
 }
 
 // AddAttributeIDs adds the "attributes" edge to the UserAttributeValue entity by IDs.
@@ -316,94 +280,34 @@ func (_c *UserCreate) AddRecoveryContacts(v ...*UserRecoveryContact) *UserCreate
 	return _c.AddRecoveryContactIDs(ids...)
 }
 
-// AddRecoveryContactCommandIDs adds the "recovery_contact_commands" edge to the RecoveryContactCommandReceipt entity by IDs.
-func (_c *UserCreate) AddRecoveryContactCommandIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddRecoveryContactCommandIDs(ids...)
+// AddTraitOfferIDs adds the "trait_offers" edge to the OnboardingTraitOffer entity by IDs.
+func (_c *UserCreate) AddTraitOfferIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddTraitOfferIDs(ids...)
 	return _c
 }
 
-// AddRecoveryContactCommands adds the "recovery_contact_commands" edges to the RecoveryContactCommandReceipt entity.
-func (_c *UserCreate) AddRecoveryContactCommands(v ...*RecoveryContactCommandReceipt) *UserCreate {
+// AddTraitOffers adds the "trait_offers" edges to the OnboardingTraitOffer entity.
+func (_c *UserCreate) AddTraitOffers(v ...*OnboardingTraitOffer) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddRecoveryContactCommandIDs(ids...)
+	return _c.AddTraitOfferIDs(ids...)
 }
 
-// AddPasswordResetTokenIDs adds the "password_reset_tokens" edge to the PasswordResetToken entity by IDs.
-func (_c *UserCreate) AddPasswordResetTokenIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddPasswordResetTokenIDs(ids...)
+// AddOauthFlowIDs adds the "oauth_flows" edge to the OAuthFlow entity by IDs.
+func (_c *UserCreate) AddOauthFlowIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddOauthFlowIDs(ids...)
 	return _c
 }
 
-// AddPasswordResetTokens adds the "password_reset_tokens" edges to the PasswordResetToken entity.
-func (_c *UserCreate) AddPasswordResetTokens(v ...*PasswordResetToken) *UserCreate {
+// AddOauthFlows adds the "oauth_flows" edges to the OAuthFlow entity.
+func (_c *UserCreate) AddOauthFlows(v ...*OAuthFlow) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddPasswordResetTokenIDs(ids...)
-}
-
-// AddSessionIssuanceReceiptIDs adds the "session_issuance_receipts" edge to the AuthSessionIssuanceReceipt entity by IDs.
-func (_c *UserCreate) AddSessionIssuanceReceiptIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddSessionIssuanceReceiptIDs(ids...)
-	return _c
-}
-
-// AddSessionIssuanceReceipts adds the "session_issuance_receipts" edges to the AuthSessionIssuanceReceipt entity.
-func (_c *UserCreate) AddSessionIssuanceReceipts(v ...*AuthSessionIssuanceReceipt) *UserCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddSessionIssuanceReceiptIDs(ids...)
-}
-
-// AddConsumedTraitOfferIDs adds the "consumed_trait_offers" edge to the OnboardingTraitOffer entity by IDs.
-func (_c *UserCreate) AddConsumedTraitOfferIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddConsumedTraitOfferIDs(ids...)
-	return _c
-}
-
-// AddConsumedTraitOffers adds the "consumed_trait_offers" edges to the OnboardingTraitOffer entity.
-func (_c *UserCreate) AddConsumedTraitOffers(v ...*OnboardingTraitOffer) *UserCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddConsumedTraitOfferIDs(ids...)
-}
-
-// AddSessionCommandIDs adds the "session_commands" edge to the AuthSessionCommandReceipt entity by IDs.
-func (_c *UserCreate) AddSessionCommandIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddSessionCommandIDs(ids...)
-	return _c
-}
-
-// AddSessionCommands adds the "session_commands" edges to the AuthSessionCommandReceipt entity.
-func (_c *UserCreate) AddSessionCommands(v ...*AuthSessionCommandReceipt) *UserCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddSessionCommandIDs(ids...)
-}
-
-// AddOauthCompletionTicketIDs adds the "oauth_completion_tickets" edge to the OAuthCompletionTicket entity by IDs.
-func (_c *UserCreate) AddOauthCompletionTicketIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddOauthCompletionTicketIDs(ids...)
-	return _c
-}
-
-// AddOauthCompletionTickets adds the "oauth_completion_tickets" edges to the OAuthCompletionTicket entity.
-func (_c *UserCreate) AddOauthCompletionTickets(v ...*OAuthCompletionTicket) *UserCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddOauthCompletionTicketIDs(ids...)
+	return _c.AddOauthFlowIDs(ids...)
 }
 
 // AddAuthorizationUpdateIDs adds the "authorization_updates" edge to the AuthorizationState entity by IDs.
@@ -466,21 +370,6 @@ func (_c *UserCreate) AddUserTraits(v ...*UserTrait) *UserCreate {
 	return _c.AddUserTraitIDs(ids...)
 }
 
-// AddRewardProfileRevisionIDs adds the "reward_profile_revisions" edge to the UserRewardProfileRevision entity by IDs.
-func (_c *UserCreate) AddRewardProfileRevisionIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddRewardProfileRevisionIDs(ids...)
-	return _c
-}
-
-// AddRewardProfileRevisions adds the "reward_profile_revisions" edges to the UserRewardProfileRevision entity.
-func (_c *UserCreate) AddRewardProfileRevisions(v ...*UserRewardProfileRevision) *UserCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddRewardProfileRevisionIDs(ids...)
-}
-
 // AddUserElementExpIDs adds the "user_element_exps" edge to the UserElementExp entity by IDs.
 func (_c *UserCreate) AddUserElementExpIDs(ids ...uuid.UUID) *UserCreate {
 	_c.mutation.AddUserElementExpIDs(ids...)
@@ -511,34 +400,19 @@ func (_c *UserCreate) AddUserStats(v ...*UserStats) *UserCreate {
 	return _c.AddUserStatIDs(ids...)
 }
 
-// AddCultivationRankingProjectionIDs adds the "cultivation_ranking_projection" edge to the CultivationRankingProjection entity by IDs.
-func (_c *UserCreate) AddCultivationRankingProjectionIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddCultivationRankingProjectionIDs(ids...)
+// AddDailyRankingIDs adds the "daily_rankings" edge to the RankingEntry entity by IDs.
+func (_c *UserCreate) AddDailyRankingIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddDailyRankingIDs(ids...)
 	return _c
 }
 
-// AddCultivationRankingProjection adds the "cultivation_ranking_projection" edges to the CultivationRankingProjection entity.
-func (_c *UserCreate) AddCultivationRankingProjection(v ...*CultivationRankingProjection) *UserCreate {
+// AddDailyRankings adds the "daily_rankings" edges to the RankingEntry entity.
+func (_c *UserCreate) AddDailyRankings(v ...*RankingEntry) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddCultivationRankingProjectionIDs(ids...)
-}
-
-// AddSolvedProblemIDs adds the "solved_problems" edge to the UserSolvedProblem entity by IDs.
-func (_c *UserCreate) AddSolvedProblemIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddSolvedProblemIDs(ids...)
-	return _c
-}
-
-// AddSolvedProblems adds the "solved_problems" edges to the UserSolvedProblem entity.
-func (_c *UserCreate) AddSolvedProblems(v ...*UserSolvedProblem) *UserCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddSolvedProblemIDs(ids...)
+	return _c.AddDailyRankingIDs(ids...)
 }
 
 // AddDifficultyStatIDs adds the "difficulty_stats" edge to the UserDifficultyStats entity by IDs.
@@ -661,21 +535,6 @@ func (_c *UserCreate) AddContestUserRatings(v ...*ContestUserRating) *UserCreate
 	return _c.AddContestUserRatingIDs(ids...)
 }
 
-// AddContestScoringAttemptIDs adds the "contest_scoring_attempts" edge to the ContestScoringAttempt entity by IDs.
-func (_c *UserCreate) AddContestScoringAttemptIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddContestScoringAttemptIDs(ids...)
-	return _c
-}
-
-// AddContestScoringAttempts adds the "contest_scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_c *UserCreate) AddContestScoringAttempts(v ...*ContestScoringAttempt) *UserCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddContestScoringAttemptIDs(ids...)
-}
-
 // AddContestProblemResultIDs adds the "contest_problem_results" edge to the ContestProblemResult entity by IDs.
 func (_c *UserCreate) AddContestProblemResultIDs(ids ...uuid.UUID) *UserCreate {
 	_c.mutation.AddContestProblemResultIDs(ids...)
@@ -706,19 +565,19 @@ func (_c *UserCreate) AddMaterials(v ...*Material) *UserCreate {
 	return _c.AddMaterialIDs(ids...)
 }
 
-// AddMaterialRevisionIDs adds the "material_revisions" edge to the MaterialRevision entity by IDs.
-func (_c *UserCreate) AddMaterialRevisionIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddMaterialRevisionIDs(ids...)
+// AddCreatedMaterialVersionIDs adds the "created_material_versions" edge to the MaterialVersion entity by IDs.
+func (_c *UserCreate) AddCreatedMaterialVersionIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddCreatedMaterialVersionIDs(ids...)
 	return _c
 }
 
-// AddMaterialRevisions adds the "material_revisions" edges to the MaterialRevision entity.
-func (_c *UserCreate) AddMaterialRevisions(v ...*MaterialRevision) *UserCreate {
+// AddCreatedMaterialVersions adds the "created_material_versions" edges to the MaterialVersion entity.
+func (_c *UserCreate) AddCreatedMaterialVersions(v ...*MaterialVersion) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddMaterialRevisionIDs(ids...)
+	return _c.AddCreatedMaterialVersionIDs(ids...)
 }
 
 // AddNotificationIDs adds the "notifications" edge to the Notification entity by IDs.
@@ -766,49 +625,34 @@ func (_c *UserCreate) AddCreatedNotificationCampaigns(v ...*NotificationCampaign
 	return _c.AddCreatedNotificationCampaignIDs(ids...)
 }
 
-// AddNotificationCampaignRevisionIDs adds the "notification_campaign_revisions" edge to the NotificationCampaignRevision entity by IDs.
-func (_c *UserCreate) AddNotificationCampaignRevisionIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddNotificationCampaignRevisionIDs(ids...)
+// AddNotificationCampaignVersionIDs adds the "notification_campaign_versions" edge to the NotificationCampaignVersion entity by IDs.
+func (_c *UserCreate) AddNotificationCampaignVersionIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddNotificationCampaignVersionIDs(ids...)
 	return _c
 }
 
-// AddNotificationCampaignRevisions adds the "notification_campaign_revisions" edges to the NotificationCampaignRevision entity.
-func (_c *UserCreate) AddNotificationCampaignRevisions(v ...*NotificationCampaignRevision) *UserCreate {
+// AddNotificationCampaignVersions adds the "notification_campaign_versions" edges to the NotificationCampaignVersion entity.
+func (_c *UserCreate) AddNotificationCampaignVersions(v ...*NotificationCampaignVersion) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddNotificationCampaignRevisionIDs(ids...)
+	return _c.AddNotificationCampaignVersionIDs(ids...)
 }
 
-// AddExplicitNotificationCampaignRevisionIDs adds the "explicit_notification_campaign_revisions" edge to the NotificationCampaignExplicitUser entity by IDs.
-func (_c *UserCreate) AddExplicitNotificationCampaignRevisionIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddExplicitNotificationCampaignRevisionIDs(ids...)
+// AddNotificationCampaignInteractionIDs adds the "notification_campaign_interactions" edge to the NotificationCampaignInteraction entity by IDs.
+func (_c *UserCreate) AddNotificationCampaignInteractionIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddNotificationCampaignInteractionIDs(ids...)
 	return _c
 }
 
-// AddExplicitNotificationCampaignRevisions adds the "explicit_notification_campaign_revisions" edges to the NotificationCampaignExplicitUser entity.
-func (_c *UserCreate) AddExplicitNotificationCampaignRevisions(v ...*NotificationCampaignExplicitUser) *UserCreate {
+// AddNotificationCampaignInteractions adds the "notification_campaign_interactions" edges to the NotificationCampaignInteraction entity.
+func (_c *UserCreate) AddNotificationCampaignInteractions(v ...*NotificationCampaignInteraction) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddExplicitNotificationCampaignRevisionIDs(ids...)
-}
-
-// AddNotificationCampaignDeliveryIDs adds the "notification_campaign_deliveries" edge to the NotificationCampaignRecipient entity by IDs.
-func (_c *UserCreate) AddNotificationCampaignDeliveryIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddNotificationCampaignDeliveryIDs(ids...)
-	return _c
-}
-
-// AddNotificationCampaignDeliveries adds the "notification_campaign_deliveries" edges to the NotificationCampaignRecipient entity.
-func (_c *UserCreate) AddNotificationCampaignDeliveries(v ...*NotificationCampaignRecipient) *UserCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddNotificationCampaignDeliveryIDs(ids...)
+	return _c.AddNotificationCampaignInteractionIDs(ids...)
 }
 
 // AddContestContentRevisionIDs adds the "contest_content_revisions" edge to the ContestContentRevision entity by IDs.
@@ -856,49 +700,49 @@ func (_c *UserCreate) AddContestContentCommands(v ...*ContestContentCommand) *Us
 	return _c.AddContestContentCommandIDs(ids...)
 }
 
-// AddTenantMembershipIDs adds the "tenant_memberships" edge to the TenantMembership entity by IDs.
-func (_c *UserCreate) AddTenantMembershipIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddTenantMembershipIDs(ids...)
+// AddOrganizationMembershipIDs adds the "organization_memberships" edge to the OrganizationMembership entity by IDs.
+func (_c *UserCreate) AddOrganizationMembershipIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddOrganizationMembershipIDs(ids...)
 	return _c
 }
 
-// AddTenantMemberships adds the "tenant_memberships" edges to the TenantMembership entity.
-func (_c *UserCreate) AddTenantMemberships(v ...*TenantMembership) *UserCreate {
+// AddOrganizationMemberships adds the "organization_memberships" edges to the OrganizationMembership entity.
+func (_c *UserCreate) AddOrganizationMemberships(v ...*OrganizationMembership) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddTenantMembershipIDs(ids...)
+	return _c.AddOrganizationMembershipIDs(ids...)
 }
 
-// AddTenantInvitationIDs adds the "tenant_invitations" edge to the TenantInvitation entity by IDs.
-func (_c *UserCreate) AddTenantInvitationIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddTenantInvitationIDs(ids...)
+// AddOrganizationInvitationIDs adds the "organization_invitations" edge to the OrganizationInvitation entity by IDs.
+func (_c *UserCreate) AddOrganizationInvitationIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddOrganizationInvitationIDs(ids...)
 	return _c
 }
 
-// AddTenantInvitations adds the "tenant_invitations" edges to the TenantInvitation entity.
-func (_c *UserCreate) AddTenantInvitations(v ...*TenantInvitation) *UserCreate {
+// AddOrganizationInvitations adds the "organization_invitations" edges to the OrganizationInvitation entity.
+func (_c *UserCreate) AddOrganizationInvitations(v ...*OrganizationInvitation) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddTenantInvitationIDs(ids...)
+	return _c.AddOrganizationInvitationIDs(ids...)
 }
 
-// AddSentTenantInvitationIDs adds the "sent_tenant_invitations" edge to the TenantInvitation entity by IDs.
-func (_c *UserCreate) AddSentTenantInvitationIDs(ids ...uuid.UUID) *UserCreate {
-	_c.mutation.AddSentTenantInvitationIDs(ids...)
+// AddSentOrganizationInvitationIDs adds the "sent_organization_invitations" edge to the OrganizationInvitation entity by IDs.
+func (_c *UserCreate) AddSentOrganizationInvitationIDs(ids ...uuid.UUID) *UserCreate {
+	_c.mutation.AddSentOrganizationInvitationIDs(ids...)
 	return _c
 }
 
-// AddSentTenantInvitations adds the "sent_tenant_invitations" edges to the TenantInvitation entity.
-func (_c *UserCreate) AddSentTenantInvitations(v ...*TenantInvitation) *UserCreate {
+// AddSentOrganizationInvitations adds the "sent_organization_invitations" edges to the OrganizationInvitation entity.
+func (_c *UserCreate) AddSentOrganizationInvitations(v ...*OrganizationInvitation) *UserCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddSentTenantInvitationIDs(ids...)
+	return _c.AddSentOrganizationInvitationIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -952,28 +796,17 @@ func (_c *UserCreate) defaults() error {
 		v := user.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Status(); !ok {
-		v := user.DefaultStatus
-		_c.mutation.SetStatus(v)
+	if _, ok := _c.mutation.StatusID(); !ok {
+		v := user.DefaultStatusID
+		_c.mutation.SetStatusID(v)
 	}
 	if _, ok := _c.mutation.SecurityVersion(); !ok {
 		v := user.DefaultSecurityVersion
 		_c.mutation.SetSecurityVersion(v)
 	}
-	if _, ok := _c.mutation.ProfileVisibility(); !ok {
-		v := user.DefaultProfileVisibility
-		_c.mutation.SetProfileVisibility(v)
-	}
-	if _, ok := _c.mutation.ProfileVisibilityVersion(); !ok {
-		v := user.DefaultProfileVisibilityVersion
-		_c.mutation.SetProfileVisibilityVersion(v)
-	}
-	if _, ok := _c.mutation.ProfileVisibilityUpdatedAt(); !ok {
-		if user.DefaultProfileVisibilityUpdatedAt == nil {
-			return fmt.Errorf("generate: uninitialized user.DefaultProfileVisibilityUpdatedAt (forgotten import generate/runtime?)")
-		}
-		v := user.DefaultProfileVisibilityUpdatedAt()
-		_c.mutation.SetProfileVisibilityUpdatedAt(v)
+	if _, ok := _c.mutation.ProfilePublic(); !ok {
+		v := user.DefaultProfilePublic
+		_c.mutation.SetProfilePublic(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if user.DefaultID == nil {
@@ -1001,12 +834,12 @@ func (_c *UserCreate) check() error {
 			return &ValidationError{Name: "username", err: fmt.Errorf(`generate: validator failed for field "User.username": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`generate: missing required field "User.status"`)}
+	if _, ok := _c.mutation.StatusID(); !ok {
+		return &ValidationError{Name: "status_id", err: errors.New(`generate: missing required field "User.status_id"`)}
 	}
-	if v, ok := _c.mutation.Status(); ok {
-		if err := user.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "User.status": %w`, err)}
+	if v, ok := _c.mutation.StatusID(); ok {
+		if err := user.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "User.status_id": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.SecurityVersion(); !ok {
@@ -1017,29 +850,11 @@ func (_c *UserCreate) check() error {
 			return &ValidationError{Name: "security_version", err: fmt.Errorf(`generate: validator failed for field "User.security_version": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.ProfileVisibility(); !ok {
-		return &ValidationError{Name: "profile_visibility", err: errors.New(`generate: missing required field "User.profile_visibility"`)}
+	if _, ok := _c.mutation.ProfilePublic(); !ok {
+		return &ValidationError{Name: "profile_public", err: errors.New(`generate: missing required field "User.profile_public"`)}
 	}
-	if v, ok := _c.mutation.ProfileVisibility(); ok {
-		if err := user.ProfileVisibilityValidator(v); err != nil {
-			return &ValidationError{Name: "profile_visibility", err: fmt.Errorf(`generate: validator failed for field "User.profile_visibility": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.ProfileVisibilityVersion(); !ok {
-		return &ValidationError{Name: "profile_visibility_version", err: errors.New(`generate: missing required field "User.profile_visibility_version"`)}
-	}
-	if v, ok := _c.mutation.ProfileVisibilityVersion(); ok {
-		if err := user.ProfileVisibilityVersionValidator(v); err != nil {
-			return &ValidationError{Name: "profile_visibility_version", err: fmt.Errorf(`generate: validator failed for field "User.profile_visibility_version": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.ProfileVisibilityUpdatedAt(); !ok {
-		return &ValidationError{Name: "profile_visibility_updated_at", err: errors.New(`generate: missing required field "User.profile_visibility_updated_at"`)}
-	}
-	if v, ok := _c.mutation.SuspensionReason(); ok {
-		if err := user.SuspensionReasonValidator(v); err != nil {
-			return &ValidationError{Name: "suspension_reason", err: fmt.Errorf(`generate: validator failed for field "User.suspension_reason": %w`, err)}
-		}
+	if len(_c.mutation.StatusEntryIDs()) == 0 {
+		return &ValidationError{Name: "status_entry", err: errors.New(`generate: missing required edge "User.status_entry"`)}
 	}
 	return nil
 }
@@ -1097,33 +912,30 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		_spec.SetField(user.FieldUsername, field.TypeString, value)
 		_node.Username = value
 	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(user.FieldStatus, field.TypeEnum, value)
-		_node.Status = value
-	}
 	if value, ok := _c.mutation.SecurityVersion(); ok {
 		_spec.SetField(user.FieldSecurityVersion, field.TypeInt64, value)
 		_node.SecurityVersion = value
 	}
-	if value, ok := _c.mutation.ProfileVisibility(); ok {
-		_spec.SetField(user.FieldProfileVisibility, field.TypeEnum, value)
-		_node.ProfileVisibility = value
+	if value, ok := _c.mutation.ProfilePublic(); ok {
+		_spec.SetField(user.FieldProfilePublic, field.TypeBool, value)
+		_node.ProfilePublic = value
 	}
-	if value, ok := _c.mutation.ProfileVisibilityVersion(); ok {
-		_spec.SetField(user.FieldProfileVisibilityVersion, field.TypeInt64, value)
-		_node.ProfileVisibilityVersion = value
-	}
-	if value, ok := _c.mutation.ProfileVisibilityUpdatedAt(); ok {
-		_spec.SetField(user.FieldProfileVisibilityUpdatedAt, field.TypeTime, value)
-		_node.ProfileVisibilityUpdatedAt = value
-	}
-	if value, ok := _c.mutation.SuspendedAt(); ok {
-		_spec.SetField(user.FieldSuspendedAt, field.TypeTime, value)
-		_node.SuspendedAt = &value
-	}
-	if value, ok := _c.mutation.SuspensionReason(); ok {
-		_spec.SetField(user.FieldSuspensionReason, field.TypeString, value)
-		_node.SuspensionReason = &value
+	if nodes := _c.mutation.StatusEntryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   user.StatusEntryTable,
+			Columns: []string{user.StatusEntryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.StatusID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.CredentialsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -1134,6 +946,22 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(credential.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.AuthChallengesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.AuthChallengesTable,
+			Columns: []string{user.AuthChallengesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(authchallenge.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1205,60 +1033,12 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.RecoveryContactCommandsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.TraitOffersIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.RecoveryContactCommandsTable,
-			Columns: []string{user.RecoveryContactCommandsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(recoverycontactcommandreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.PasswordResetTokensIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.PasswordResetTokensTable,
-			Columns: []string{user.PasswordResetTokensColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(passwordresettoken.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.SessionIssuanceReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SessionIssuanceReceiptsTable,
-			Columns: []string{user.SessionIssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ConsumedTraitOffersIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.ConsumedTraitOffersTable,
-			Columns: []string{user.ConsumedTraitOffersColumn},
+			Table:   user.TraitOffersTable,
+			Columns: []string{user.TraitOffersColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffer.FieldID, field.TypeUUID),
@@ -1269,31 +1049,15 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.SessionCommandsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.OauthFlowsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.SessionCommandsTable,
-			Columns: []string{user.SessionCommandsColumn},
+			Table:   user.OauthFlowsTable,
+			Columns: []string{user.OauthFlowsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessioncommandreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.OauthCompletionTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.OauthCompletionTicketsTable,
-			Columns: []string{user.OauthCompletionTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(oauthcompletionticket.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(oauthflow.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1365,22 +1129,6 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.RewardProfileRevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.RewardProfileRevisionsTable,
-			Columns: []string{user.RewardProfileRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofilerevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	if nodes := _c.mutation.UserElementExpsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -1413,31 +1161,15 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.CultivationRankingProjectionIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.DailyRankingsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.CultivationRankingProjectionTable,
-			Columns: []string{user.CultivationRankingProjectionColumn},
+			Table:   user.DailyRankingsTable,
+			Columns: []string{user.DailyRankingsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(cultivationrankingprojection.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.SolvedProblemsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.SolvedProblemsTable,
-			Columns: []string{user.SolvedProblemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(usersolvedproblem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(rankingentry.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1573,22 +1305,6 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ContestScoringAttemptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.ContestScoringAttemptsTable,
-			Columns: []string{user.ContestScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	if nodes := _c.mutation.ContestProblemResultsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -1621,15 +1337,15 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.MaterialRevisionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.CreatedMaterialVersionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.MaterialRevisionsTable,
-			Columns: []string{user.MaterialRevisionsColumn},
+			Table:   user.CreatedMaterialVersionsTable,
+			Columns: []string{user.CreatedMaterialVersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(materialversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1685,15 +1401,15 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.NotificationCampaignRevisionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.NotificationCampaignVersionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.NotificationCampaignRevisionsTable,
-			Columns: []string{user.NotificationCampaignRevisionsColumn},
+			Table:   user.NotificationCampaignVersionsTable,
+			Columns: []string{user.NotificationCampaignVersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1701,31 +1417,15 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ExplicitNotificationCampaignRevisionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.NotificationCampaignInteractionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.ExplicitNotificationCampaignRevisionsTable,
-			Columns: []string{user.ExplicitNotificationCampaignRevisionsColumn},
+			Table:   user.NotificationCampaignInteractionsTable,
+			Columns: []string{user.NotificationCampaignInteractionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignexplicituser.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.NotificationCampaignDeliveriesIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.NotificationCampaignDeliveriesTable,
-			Columns: []string{user.NotificationCampaignDeliveriesColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrecipient.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaigninteraction.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1781,15 +1481,15 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.TenantMembershipsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.OrganizationMembershipsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.TenantMembershipsTable,
-			Columns: []string{user.TenantMembershipsColumn},
+			Table:   user.OrganizationMembershipsTable,
+			Columns: []string{user.OrganizationMembershipsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tenantmembership.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(organizationmembership.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1797,15 +1497,15 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.TenantInvitationsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.OrganizationInvitationsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.TenantInvitationsTable,
-			Columns: []string{user.TenantInvitationsColumn},
+			Table:   user.OrganizationInvitationsTable,
+			Columns: []string{user.OrganizationInvitationsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tenantinvitation.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(organizationinvitation.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1813,15 +1513,15 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.SentTenantInvitationsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.SentOrganizationInvitationsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   user.SentTenantInvitationsTable,
-			Columns: []string{user.SentTenantInvitationsColumn},
+			Table:   user.SentOrganizationInvitationsTable,
+			Columns: []string{user.SentOrganizationInvitationsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tenantinvitation.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(organizationinvitation.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1941,15 +1641,15 @@ func (u *UserUpsert) UpdateUsername() *UserUpsert {
 	return u
 }
 
-// SetStatus sets the "status" field.
-func (u *UserUpsert) SetStatus(v user.Status) *UserUpsert {
-	u.Set(user.FieldStatus, v)
+// SetStatusID sets the "status_id" field.
+func (u *UserUpsert) SetStatusID(v int) *UserUpsert {
+	u.Set(user.FieldStatusID, v)
 	return u
 }
 
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *UserUpsert) UpdateStatus() *UserUpsert {
-	u.SetExcluded(user.FieldStatus)
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *UserUpsert) UpdateStatusID() *UserUpsert {
+	u.SetExcluded(user.FieldStatusID)
 	return u
 }
 
@@ -1971,81 +1671,15 @@ func (u *UserUpsert) AddSecurityVersion(v int64) *UserUpsert {
 	return u
 }
 
-// SetProfileVisibility sets the "profile_visibility" field.
-func (u *UserUpsert) SetProfileVisibility(v user.ProfileVisibility) *UserUpsert {
-	u.Set(user.FieldProfileVisibility, v)
+// SetProfilePublic sets the "profile_public" field.
+func (u *UserUpsert) SetProfilePublic(v bool) *UserUpsert {
+	u.Set(user.FieldProfilePublic, v)
 	return u
 }
 
-// UpdateProfileVisibility sets the "profile_visibility" field to the value that was provided on create.
-func (u *UserUpsert) UpdateProfileVisibility() *UserUpsert {
-	u.SetExcluded(user.FieldProfileVisibility)
-	return u
-}
-
-// SetProfileVisibilityVersion sets the "profile_visibility_version" field.
-func (u *UserUpsert) SetProfileVisibilityVersion(v int64) *UserUpsert {
-	u.Set(user.FieldProfileVisibilityVersion, v)
-	return u
-}
-
-// UpdateProfileVisibilityVersion sets the "profile_visibility_version" field to the value that was provided on create.
-func (u *UserUpsert) UpdateProfileVisibilityVersion() *UserUpsert {
-	u.SetExcluded(user.FieldProfileVisibilityVersion)
-	return u
-}
-
-// AddProfileVisibilityVersion adds v to the "profile_visibility_version" field.
-func (u *UserUpsert) AddProfileVisibilityVersion(v int64) *UserUpsert {
-	u.Add(user.FieldProfileVisibilityVersion, v)
-	return u
-}
-
-// SetProfileVisibilityUpdatedAt sets the "profile_visibility_updated_at" field.
-func (u *UserUpsert) SetProfileVisibilityUpdatedAt(v time.Time) *UserUpsert {
-	u.Set(user.FieldProfileVisibilityUpdatedAt, v)
-	return u
-}
-
-// UpdateProfileVisibilityUpdatedAt sets the "profile_visibility_updated_at" field to the value that was provided on create.
-func (u *UserUpsert) UpdateProfileVisibilityUpdatedAt() *UserUpsert {
-	u.SetExcluded(user.FieldProfileVisibilityUpdatedAt)
-	return u
-}
-
-// SetSuspendedAt sets the "suspended_at" field.
-func (u *UserUpsert) SetSuspendedAt(v time.Time) *UserUpsert {
-	u.Set(user.FieldSuspendedAt, v)
-	return u
-}
-
-// UpdateSuspendedAt sets the "suspended_at" field to the value that was provided on create.
-func (u *UserUpsert) UpdateSuspendedAt() *UserUpsert {
-	u.SetExcluded(user.FieldSuspendedAt)
-	return u
-}
-
-// ClearSuspendedAt clears the value of the "suspended_at" field.
-func (u *UserUpsert) ClearSuspendedAt() *UserUpsert {
-	u.SetNull(user.FieldSuspendedAt)
-	return u
-}
-
-// SetSuspensionReason sets the "suspension_reason" field.
-func (u *UserUpsert) SetSuspensionReason(v string) *UserUpsert {
-	u.Set(user.FieldSuspensionReason, v)
-	return u
-}
-
-// UpdateSuspensionReason sets the "suspension_reason" field to the value that was provided on create.
-func (u *UserUpsert) UpdateSuspensionReason() *UserUpsert {
-	u.SetExcluded(user.FieldSuspensionReason)
-	return u
-}
-
-// ClearSuspensionReason clears the value of the "suspension_reason" field.
-func (u *UserUpsert) ClearSuspensionReason() *UserUpsert {
-	u.SetNull(user.FieldSuspensionReason)
+// UpdateProfilePublic sets the "profile_public" field to the value that was provided on create.
+func (u *UserUpsert) UpdateProfilePublic() *UserUpsert {
+	u.SetExcluded(user.FieldProfilePublic)
 	return u
 }
 
@@ -2170,17 +1804,17 @@ func (u *UserUpsertOne) UpdateUsername() *UserUpsertOne {
 	})
 }
 
-// SetStatus sets the "status" field.
-func (u *UserUpsertOne) SetStatus(v user.Status) *UserUpsertOne {
+// SetStatusID sets the "status_id" field.
+func (u *UserUpsertOne) SetStatusID(v int) *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
-		s.SetStatus(v)
+		s.SetStatusID(v)
 	})
 }
 
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *UserUpsertOne) UpdateStatus() *UserUpsertOne {
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateStatusID() *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
-		s.UpdateStatus()
+		s.UpdateStatusID()
 	})
 }
 
@@ -2205,94 +1839,17 @@ func (u *UserUpsertOne) UpdateSecurityVersion() *UserUpsertOne {
 	})
 }
 
-// SetProfileVisibility sets the "profile_visibility" field.
-func (u *UserUpsertOne) SetProfileVisibility(v user.ProfileVisibility) *UserUpsertOne {
+// SetProfilePublic sets the "profile_public" field.
+func (u *UserUpsertOne) SetProfilePublic(v bool) *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
-		s.SetProfileVisibility(v)
+		s.SetProfilePublic(v)
 	})
 }
 
-// UpdateProfileVisibility sets the "profile_visibility" field to the value that was provided on create.
-func (u *UserUpsertOne) UpdateProfileVisibility() *UserUpsertOne {
+// UpdateProfilePublic sets the "profile_public" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateProfilePublic() *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
-		s.UpdateProfileVisibility()
-	})
-}
-
-// SetProfileVisibilityVersion sets the "profile_visibility_version" field.
-func (u *UserUpsertOne) SetProfileVisibilityVersion(v int64) *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.SetProfileVisibilityVersion(v)
-	})
-}
-
-// AddProfileVisibilityVersion adds v to the "profile_visibility_version" field.
-func (u *UserUpsertOne) AddProfileVisibilityVersion(v int64) *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.AddProfileVisibilityVersion(v)
-	})
-}
-
-// UpdateProfileVisibilityVersion sets the "profile_visibility_version" field to the value that was provided on create.
-func (u *UserUpsertOne) UpdateProfileVisibilityVersion() *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.UpdateProfileVisibilityVersion()
-	})
-}
-
-// SetProfileVisibilityUpdatedAt sets the "profile_visibility_updated_at" field.
-func (u *UserUpsertOne) SetProfileVisibilityUpdatedAt(v time.Time) *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.SetProfileVisibilityUpdatedAt(v)
-	})
-}
-
-// UpdateProfileVisibilityUpdatedAt sets the "profile_visibility_updated_at" field to the value that was provided on create.
-func (u *UserUpsertOne) UpdateProfileVisibilityUpdatedAt() *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.UpdateProfileVisibilityUpdatedAt()
-	})
-}
-
-// SetSuspendedAt sets the "suspended_at" field.
-func (u *UserUpsertOne) SetSuspendedAt(v time.Time) *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.SetSuspendedAt(v)
-	})
-}
-
-// UpdateSuspendedAt sets the "suspended_at" field to the value that was provided on create.
-func (u *UserUpsertOne) UpdateSuspendedAt() *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.UpdateSuspendedAt()
-	})
-}
-
-// ClearSuspendedAt clears the value of the "suspended_at" field.
-func (u *UserUpsertOne) ClearSuspendedAt() *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.ClearSuspendedAt()
-	})
-}
-
-// SetSuspensionReason sets the "suspension_reason" field.
-func (u *UserUpsertOne) SetSuspensionReason(v string) *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.SetSuspensionReason(v)
-	})
-}
-
-// UpdateSuspensionReason sets the "suspension_reason" field to the value that was provided on create.
-func (u *UserUpsertOne) UpdateSuspensionReason() *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.UpdateSuspensionReason()
-	})
-}
-
-// ClearSuspensionReason clears the value of the "suspension_reason" field.
-func (u *UserUpsertOne) ClearSuspensionReason() *UserUpsertOne {
-	return u.Update(func(s *UserUpsert) {
-		s.ClearSuspensionReason()
+		s.UpdateProfilePublic()
 	})
 }
 
@@ -2584,17 +2141,17 @@ func (u *UserUpsertBulk) UpdateUsername() *UserUpsertBulk {
 	})
 }
 
-// SetStatus sets the "status" field.
-func (u *UserUpsertBulk) SetStatus(v user.Status) *UserUpsertBulk {
+// SetStatusID sets the "status_id" field.
+func (u *UserUpsertBulk) SetStatusID(v int) *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
-		s.SetStatus(v)
+		s.SetStatusID(v)
 	})
 }
 
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *UserUpsertBulk) UpdateStatus() *UserUpsertBulk {
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateStatusID() *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
-		s.UpdateStatus()
+		s.UpdateStatusID()
 	})
 }
 
@@ -2619,94 +2176,17 @@ func (u *UserUpsertBulk) UpdateSecurityVersion() *UserUpsertBulk {
 	})
 }
 
-// SetProfileVisibility sets the "profile_visibility" field.
-func (u *UserUpsertBulk) SetProfileVisibility(v user.ProfileVisibility) *UserUpsertBulk {
+// SetProfilePublic sets the "profile_public" field.
+func (u *UserUpsertBulk) SetProfilePublic(v bool) *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
-		s.SetProfileVisibility(v)
+		s.SetProfilePublic(v)
 	})
 }
 
-// UpdateProfileVisibility sets the "profile_visibility" field to the value that was provided on create.
-func (u *UserUpsertBulk) UpdateProfileVisibility() *UserUpsertBulk {
+// UpdateProfilePublic sets the "profile_public" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateProfilePublic() *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
-		s.UpdateProfileVisibility()
-	})
-}
-
-// SetProfileVisibilityVersion sets the "profile_visibility_version" field.
-func (u *UserUpsertBulk) SetProfileVisibilityVersion(v int64) *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.SetProfileVisibilityVersion(v)
-	})
-}
-
-// AddProfileVisibilityVersion adds v to the "profile_visibility_version" field.
-func (u *UserUpsertBulk) AddProfileVisibilityVersion(v int64) *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.AddProfileVisibilityVersion(v)
-	})
-}
-
-// UpdateProfileVisibilityVersion sets the "profile_visibility_version" field to the value that was provided on create.
-func (u *UserUpsertBulk) UpdateProfileVisibilityVersion() *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.UpdateProfileVisibilityVersion()
-	})
-}
-
-// SetProfileVisibilityUpdatedAt sets the "profile_visibility_updated_at" field.
-func (u *UserUpsertBulk) SetProfileVisibilityUpdatedAt(v time.Time) *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.SetProfileVisibilityUpdatedAt(v)
-	})
-}
-
-// UpdateProfileVisibilityUpdatedAt sets the "profile_visibility_updated_at" field to the value that was provided on create.
-func (u *UserUpsertBulk) UpdateProfileVisibilityUpdatedAt() *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.UpdateProfileVisibilityUpdatedAt()
-	})
-}
-
-// SetSuspendedAt sets the "suspended_at" field.
-func (u *UserUpsertBulk) SetSuspendedAt(v time.Time) *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.SetSuspendedAt(v)
-	})
-}
-
-// UpdateSuspendedAt sets the "suspended_at" field to the value that was provided on create.
-func (u *UserUpsertBulk) UpdateSuspendedAt() *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.UpdateSuspendedAt()
-	})
-}
-
-// ClearSuspendedAt clears the value of the "suspended_at" field.
-func (u *UserUpsertBulk) ClearSuspendedAt() *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.ClearSuspendedAt()
-	})
-}
-
-// SetSuspensionReason sets the "suspension_reason" field.
-func (u *UserUpsertBulk) SetSuspensionReason(v string) *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.SetSuspensionReason(v)
-	})
-}
-
-// UpdateSuspensionReason sets the "suspension_reason" field to the value that was provided on create.
-func (u *UserUpsertBulk) UpdateSuspensionReason() *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.UpdateSuspensionReason()
-	})
-}
-
-// ClearSuspensionReason clears the value of the "suspension_reason" field.
-func (u *UserUpsertBulk) ClearSuspensionReason() *UserUpsertBulk {
-	return u.Update(func(s *UserUpsert) {
-		s.ClearSuspensionReason()
+		s.UpdateProfilePublic()
 	})
 }
 

@@ -22,14 +22,14 @@ type Tag struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
 	DeletedBy *string `json:"deleted_by,omitempty"`
 	// Name holds the value of the "name" field.
 	Name string `json:"name,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TagQuery when eager-loading is set.
 	Edges        TagEdges `json:"edges"`
@@ -38,36 +38,23 @@ type Tag struct {
 
 // TagEdges holds the relations/edges for other nodes in the graph.
 type TagEdges struct {
-	// Revisions holds the value of the revisions edge.
-	Revisions []*TagRevision `json:"revisions,omitempty"`
 	// Problems holds the value of the problems edge.
 	Problems []*Problem `json:"problems,omitempty"`
 	// Elements holds the value of the elements edge.
 	Elements []*Element `json:"elements,omitempty"`
 	// UserTagStats holds the value of the user_tag_stats edge.
 	UserTagStats []*UserTagStats `json:"user_tag_stats,omitempty"`
-	// MaterialRevisionTags holds the value of the material_revision_tags edge.
-	MaterialRevisionTags []*MaterialRevisionTag `json:"material_revision_tags,omitempty"`
 	// Materials holds the value of the materials edge.
 	Materials []*Material `json:"materials,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [6]bool
-}
-
-// RevisionsOrErr returns the Revisions value or an error if the edge
-// was not loaded in eager-loading.
-func (e TagEdges) RevisionsOrErr() ([]*TagRevision, error) {
-	if e.loadedTypes[0] {
-		return e.Revisions, nil
-	}
-	return nil, &NotLoadedError{edge: "revisions"}
+	loadedTypes [4]bool
 }
 
 // ProblemsOrErr returns the Problems value or an error if the edge
 // was not loaded in eager-loading.
 func (e TagEdges) ProblemsOrErr() ([]*Problem, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[0] {
 		return e.Problems, nil
 	}
 	return nil, &NotLoadedError{edge: "problems"}
@@ -76,7 +63,7 @@ func (e TagEdges) ProblemsOrErr() ([]*Problem, error) {
 // ElementsOrErr returns the Elements value or an error if the edge
 // was not loaded in eager-loading.
 func (e TagEdges) ElementsOrErr() ([]*Element, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[1] {
 		return e.Elements, nil
 	}
 	return nil, &NotLoadedError{edge: "elements"}
@@ -85,25 +72,16 @@ func (e TagEdges) ElementsOrErr() ([]*Element, error) {
 // UserTagStatsOrErr returns the UserTagStats value or an error if the edge
 // was not loaded in eager-loading.
 func (e TagEdges) UserTagStatsOrErr() ([]*UserTagStats, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[2] {
 		return e.UserTagStats, nil
 	}
 	return nil, &NotLoadedError{edge: "user_tag_stats"}
 }
 
-// MaterialRevisionTagsOrErr returns the MaterialRevisionTags value or an error if the edge
-// was not loaded in eager-loading.
-func (e TagEdges) MaterialRevisionTagsOrErr() ([]*MaterialRevisionTag, error) {
-	if e.loadedTypes[4] {
-		return e.MaterialRevisionTags, nil
-	}
-	return nil, &NotLoadedError{edge: "material_revision_tags"}
-}
-
 // MaterialsOrErr returns the Materials value or an error if the edge
 // was not loaded in eager-loading.
 func (e TagEdges) MaterialsOrErr() ([]*Material, error) {
-	if e.loadedTypes[5] {
+	if e.loadedTypes[3] {
 		return e.Materials, nil
 	}
 	return nil, &NotLoadedError{edge: "materials"}
@@ -155,6 +133,12 @@ func (_m *Tag) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case tag.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
+			}
 		case tag.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
@@ -175,12 +159,6 @@ func (_m *Tag) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case tag.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -192,11 +170,6 @@ func (_m *Tag) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Tag) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
-}
-
-// QueryRevisions queries the "revisions" edge of the Tag entity.
-func (_m *Tag) QueryRevisions() *TagRevisionQuery {
-	return NewTagClient(_m.config).QueryRevisions(_m)
 }
 
 // QueryProblems queries the "problems" edge of the Tag entity.
@@ -212,11 +185,6 @@ func (_m *Tag) QueryElements() *ElementQuery {
 // QueryUserTagStats queries the "user_tag_stats" edge of the Tag entity.
 func (_m *Tag) QueryUserTagStats() *UserTagStatsQuery {
 	return NewTagClient(_m.config).QueryUserTagStats(_m)
-}
-
-// QueryMaterialRevisionTags queries the "material_revision_tags" edge of the Tag entity.
-func (_m *Tag) QueryMaterialRevisionTags() *MaterialRevisionTagQuery {
-	return NewTagClient(_m.config).QueryMaterialRevisionTags(_m)
 }
 
 // QueryMaterials queries the "materials" edge of the Tag entity.
@@ -253,6 +221,9 @@ func (_m *Tag) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
@@ -265,9 +236,6 @@ func (_m *Tag) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("name=")
 	builder.WriteString(_m.Name)
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteByte(')')
 	return builder.String()
 }

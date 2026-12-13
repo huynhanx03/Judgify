@@ -99,17 +99,41 @@ groups:
           runbook: ops/runbooks/api-availability.md
           threshold: "500 ms for 10m"
           receiver: local-null
-      - alert: JudgifyJudgeQueueAgeHigh
-        expr: max(judgify_judge_oldest_ready_job_seconds) > 120
+      - alert: JudgifyJudgeDispatchAgeHigh
+        expr: max(judgify_judge_oldest_pending_seconds) > 120
         for: 5m
         labels:
           severity: critical
         annotations:
-          summary: Judgify judge queue age exceeds 120 seconds
+          summary: Oldest pending judge dispatch exceeds 120 seconds
           owner: Judgify operator
           dashboard: /d/judgify-service-overview
           runbook: ops/runbooks/judge-queue.md
           threshold: "120 seconds for 5m"
+          receiver: local-null
+      - alert: JudgifyJetStreamSolveRewardBacklog
+        expr: max(judgify_jetstream_consumer_messages{consumer="solve_reward",state="pending"}) > 500
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: JetStream solve-reward backlog exceeds 500 messages
+          owner: Judgify operator
+          dashboard: /d/judgify-service-overview
+          runbook: ops/runbooks/outbox-lag.md
+          threshold: "500 messages for 10m"
+          receiver: local-null
+      - alert: JudgifyJetStreamParkingNotEmpty
+        expr: max(judgify_jetstream_stream_stats{stream="parking",kind="messages"}) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: JetStream parking stream contains messages
+          owner: Judgify operator
+          dashboard: /d/judgify-service-overview
+          runbook: ops/runbooks/outbox-lag.md
+          threshold: "any parked message for 1m"
           receiver: local-null
       - alert: JudgifyJudgeCapacityUnavailable
         expr: max(judgify_judge_worker_capacity{kind="free"}) < 1

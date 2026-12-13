@@ -1,6 +1,8 @@
 package testutil
 
 import (
+	"context"
+
 	"github.com/huynhanx03/go-common/pkg/common/cache"
 	"github.com/huynhanx03/go-common/pkg/common/cache/ristretto"
 	"github.com/huynhanx03/go-common/pkg/logger"
@@ -25,7 +27,7 @@ func NewCache() *cache.Cache {
 func NewCacheWithL1(l1 cache.L1Engine) *cache.Cache {
 	shared, err := cache.New(cache.Config{L1: l1, Logger: logger.Wrap(zap.NewNop())})
 	if err != nil {
-		l1.Close()
+		_ = l1.Shutdown(context.Background())
 		panic(err)
 	}
 	return shared

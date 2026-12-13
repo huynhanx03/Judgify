@@ -5,42 +5,48 @@ import (
 	"fmt"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect/sql"
 
-	e "github.com/huynhanx03/go-common/pkg/database/ent"
+	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 
 	gen "github.com/huynhanx03/judgify/internal/ent/generate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/intercept"
+	generatedintercept "github.com/huynhanx03/judgify/internal/ent/generate/intercept"
 )
 
-// SoftDeleteMixin embeds the base mixin from pkg/database/ent and overrides
-// Hooks/Interceptors to use the generated client for proper delete-to-update conversion.
+// SoftDeleteMixin embeds shared soft-delete behavior and connects the hook to
+// this service's generated Ent client.
 type SoftDeleteMixin struct {
-	e.SoftDeleteMixin
+	commonent.SoftDeleteMixin
+}
+
+// Interceptors adapts Ent's generated query before adding the shared
+// soft-delete predicate to its SQL selector.
+func (SoftDeleteMixin) Interceptors() []ent.Interceptor {
+	return []ent.Interceptor{
+		ent.TraverseFunc(func(ctx context.Context, query ent.Query) error {
+			generatedQuery, ok := query.(gen.Query)
+			if !ok {
+				return fmt.Errorf("unexpected Ent query %T", query)
+			}
+			adapted, err := generatedintercept.NewQuery(generatedQuery)
+			if err != nil {
+				return err
+			}
+			adapted.WhereP(sql.FieldIsNull(commonent.SoftDeleteAtColumnName))
+			return nil
+		}),
+	}
 }
 
 // Hooks converts delete operations into soft-delete updates.
 func (d SoftDeleteMixin) Hooks() []ent.Hook {
 	return []ent.Hook{
-		e.SoftDeleteHook(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+		commonent.SoftDeleteHook(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
 			mx, ok := m.(interface{ Client() *gen.Client })
 			if !ok {
 				return nil, fmt.Errorf("unexpected mutation type %T", m)
 			}
 			return mx.Client().Mutate(ctx, m)
-		}),
-	}
-}
-
-// Interceptors auto-applies WHERE deleted_at IS NULL to all queries.
-func (d SoftDeleteMixin) Interceptors() []ent.Interceptor {
-	return []ent.Interceptor{
-		intercept.TraverseFunc(func(ctx context.Context, q intercept.Query) error {
-			// Skip soft-delete, means include soft-deleted entities.
-			if e.IsSkipSoftDelete(ctx) {
-				return nil
-			}
-			d.P(q)
-			return nil
 		}),
 	}
 }

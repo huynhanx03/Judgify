@@ -56,14 +56,9 @@ func IDLTE(id uuid.UUID) predicate.OnboardingTraitOffer {
 	return predicate.OnboardingTraitOffer(sql.FieldLTE(FieldID, id))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldTenantID, v))
-}
-
-// PreSessionID applies equality check predicate on the "pre_session_id" field. It's identical to PreSessionIDEQ.
-func PreSessionID(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldPreSessionID, v))
+// UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
+func UserID(v uuid.UUID) predicate.OnboardingTraitOffer {
+	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldUserID, v))
 }
 
 // IdempotencyKey applies equality check predicate on the "idempotency_key" field. It's identical to IdempotencyKeyEQ.
@@ -111,94 +106,29 @@ func ExpiresAt(v time.Time) predicate.OnboardingTraitOffer {
 	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldExpiresAt, v))
 }
 
-// ConsumedByUserID applies equality check predicate on the "consumed_by_user_id" field. It's identical to ConsumedByUserIDEQ.
-func ConsumedByUserID(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldConsumedByUserID, v))
-}
-
 // ConsumedAt applies equality check predicate on the "consumed_at" field. It's identical to ConsumedAtEQ.
 func ConsumedAt(v time.Time) predicate.OnboardingTraitOffer {
 	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldConsumedAt, v))
 }
 
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldTenantID, v))
+// UserIDEQ applies the EQ predicate on the "user_id" field.
+func UserIDEQ(v uuid.UUID) predicate.OnboardingTraitOffer {
+	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldUserID, v))
 }
 
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldNEQ(FieldTenantID, v))
+// UserIDNEQ applies the NEQ predicate on the "user_id" field.
+func UserIDNEQ(v uuid.UUID) predicate.OnboardingTraitOffer {
+	return predicate.OnboardingTraitOffer(sql.FieldNEQ(FieldUserID, v))
 }
 
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldIn(FieldTenantID, vs...))
+// UserIDIn applies the In predicate on the "user_id" field.
+func UserIDIn(vs ...uuid.UUID) predicate.OnboardingTraitOffer {
+	return predicate.OnboardingTraitOffer(sql.FieldIn(FieldUserID, vs...))
 }
 
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldLTE(FieldTenantID, v))
-}
-
-// PreSessionIDEQ applies the EQ predicate on the "pre_session_id" field.
-func PreSessionIDEQ(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldPreSessionID, v))
-}
-
-// PreSessionIDNEQ applies the NEQ predicate on the "pre_session_id" field.
-func PreSessionIDNEQ(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldNEQ(FieldPreSessionID, v))
-}
-
-// PreSessionIDIn applies the In predicate on the "pre_session_id" field.
-func PreSessionIDIn(vs ...uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldIn(FieldPreSessionID, vs...))
-}
-
-// PreSessionIDNotIn applies the NotIn predicate on the "pre_session_id" field.
-func PreSessionIDNotIn(vs ...uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldNotIn(FieldPreSessionID, vs...))
-}
-
-// PreSessionIDGT applies the GT predicate on the "pre_session_id" field.
-func PreSessionIDGT(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldGT(FieldPreSessionID, v))
-}
-
-// PreSessionIDGTE applies the GTE predicate on the "pre_session_id" field.
-func PreSessionIDGTE(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldGTE(FieldPreSessionID, v))
-}
-
-// PreSessionIDLT applies the LT predicate on the "pre_session_id" field.
-func PreSessionIDLT(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldLT(FieldPreSessionID, v))
-}
-
-// PreSessionIDLTE applies the LTE predicate on the "pre_session_id" field.
-func PreSessionIDLTE(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldLTE(FieldPreSessionID, v))
+// UserIDNotIn applies the NotIn predicate on the "user_id" field.
+func UserIDNotIn(vs ...uuid.UUID) predicate.OnboardingTraitOffer {
+	return predicate.OnboardingTraitOffer(sql.FieldNotIn(FieldUserID, vs...))
 }
 
 // IdempotencyKeyEQ applies the EQ predicate on the "idempotency_key" field.
@@ -586,36 +516,6 @@ func ExpiresAtLTE(v time.Time) predicate.OnboardingTraitOffer {
 	return predicate.OnboardingTraitOffer(sql.FieldLTE(FieldExpiresAt, v))
 }
 
-// ConsumedByUserIDEQ applies the EQ predicate on the "consumed_by_user_id" field.
-func ConsumedByUserIDEQ(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldConsumedByUserID, v))
-}
-
-// ConsumedByUserIDNEQ applies the NEQ predicate on the "consumed_by_user_id" field.
-func ConsumedByUserIDNEQ(v uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldNEQ(FieldConsumedByUserID, v))
-}
-
-// ConsumedByUserIDIn applies the In predicate on the "consumed_by_user_id" field.
-func ConsumedByUserIDIn(vs ...uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldIn(FieldConsumedByUserID, vs...))
-}
-
-// ConsumedByUserIDNotIn applies the NotIn predicate on the "consumed_by_user_id" field.
-func ConsumedByUserIDNotIn(vs ...uuid.UUID) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldNotIn(FieldConsumedByUserID, vs...))
-}
-
-// ConsumedByUserIDIsNil applies the IsNil predicate on the "consumed_by_user_id" field.
-func ConsumedByUserIDIsNil() predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldIsNull(FieldConsumedByUserID))
-}
-
-// ConsumedByUserIDNotNil applies the NotNil predicate on the "consumed_by_user_id" field.
-func ConsumedByUserIDNotNil() predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(sql.FieldNotNull(FieldConsumedByUserID))
-}
-
 // ConsumedAtEQ applies the EQ predicate on the "consumed_at" field.
 func ConsumedAtEQ(v time.Time) predicate.OnboardingTraitOffer {
 	return predicate.OnboardingTraitOffer(sql.FieldEQ(FieldConsumedAt, v))
@@ -689,90 +589,21 @@ func HasCatalogRevisionWith(preds ...predicate.CultivationCatalogRevision) predi
 	})
 }
 
-// HasConsumedByUser applies the HasEdge predicate on the "consumed_by_user" edge.
-func HasConsumedByUser() predicate.OnboardingTraitOffer {
+// HasUser applies the HasEdge predicate on the "user" edge.
+func HasUser() predicate.OnboardingTraitOffer {
 	return predicate.OnboardingTraitOffer(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, ConsumedByUserTable, ConsumedByUserColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasConsumedByUserWith applies the HasEdge predicate on the "consumed_by_user" edge with a given conditions (other predicates).
-func HasConsumedByUserWith(preds ...predicate.User) predicate.OnboardingTraitOffer {
+// HasUserWith applies the HasEdge predicate on the "user" edge with a given conditions (other predicates).
+func HasUserWith(preds ...predicate.User) predicate.OnboardingTraitOffer {
 	return predicate.OnboardingTraitOffer(func(s *sql.Selector) {
-		step := newConsumedByUserStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasTalents applies the HasEdge predicate on the "talents" edge.
-func HasTalents() predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, TalentsTable, TalentsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasTalentsWith applies the HasEdge predicate on the "talents" edge with a given conditions (other predicates).
-func HasTalentsWith(preds ...predicate.OnboardingTraitOfferTalent) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(func(s *sql.Selector) {
-		step := newTalentsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasRewardProfileRevision applies the HasEdge predicate on the "reward_profile_revision" edge.
-func HasRewardProfileRevision() predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, RewardProfileRevisionTable, RewardProfileRevisionColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasRewardProfileRevisionWith applies the HasEdge predicate on the "reward_profile_revision" edge with a given conditions (other predicates).
-func HasRewardProfileRevisionWith(preds ...predicate.UserRewardProfileRevision) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(func(s *sql.Selector) {
-		step := newRewardProfileRevisionStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasIssuanceReceipts applies the HasEdge predicate on the "issuance_receipts" edge.
-func HasIssuanceReceipts() predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, IssuanceReceiptsTable, IssuanceReceiptsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasIssuanceReceiptsWith applies the HasEdge predicate on the "issuance_receipts" edge with a given conditions (other predicates).
-func HasIssuanceReceiptsWith(preds ...predicate.AuthSessionIssuanceReceipt) predicate.OnboardingTraitOffer {
-	return predicate.OnboardingTraitOffer(func(s *sql.Selector) {
-		step := newIssuanceReceiptsStep()
+		step := newUserStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -37,7 +37,6 @@ done < <(
     "$root"/docker/*/Dockerfile
 )
 for compose_file in \
-  "$root/deploy/compose.production.yml" \
   "$root/docker/infrastructure/postgres.yml" \
   "$root/docker/infrastructure/envoy.yml"; do
   if grep -n -E '^[[:space:]]+image:[[:space:]]+[^$][^[:space:]@]+(:[^[:space:]@]+)?$' \

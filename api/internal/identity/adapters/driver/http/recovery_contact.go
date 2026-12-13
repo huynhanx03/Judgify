@@ -35,6 +35,30 @@ type recoveryContactHandler struct {
 	application ports.RecoveryContactApplication
 }
 
+type recoveryContactProofFormatManagement interface {
+	ReplaceWithProofFormat(
+		context.Context,
+		uuid.UUID,
+		uuid.UUID,
+		uuid.UUID,
+		string,
+		uint64,
+		entity.RecoveryContactProofFormat,
+	) (*entity.RecoveryContactProjection, error)
+	ResendWithProofFormat(
+		context.Context,
+		uuid.UUID,
+		uuid.UUID,
+		uuid.UUID,
+		uint64,
+		entity.RecoveryContactProofFormat,
+	) (*entity.RecoveryContactProjection, error)
+}
+
+type recoveryContactCodeVerifier interface {
+	VerifyCode(context.Context, uuid.UUID, string) (*entity.RecoveryContactVerificationResult, error)
+}
+
 func NewRecoveryContactHandler(application ports.RecoveryContactApplication) RecoveryContactHandler {
 	return &recoveryContactHandler{application: application}
 }
@@ -87,10 +111,23 @@ func (handler *recoveryContactHandler) Replace(
 	if handler == nil || handler.application == nil || request == nil {
 		return nil, apperr.New(apperr.CodeInternalServer, "authentication service unavailable", nil)
 	}
-	projection, err := handler.application.Replace(
-		ctx, userID, sessionID, request.IdempotencyKey,
-		request.RecoveryEmail, request.ExpectedCurrentVersion,
-	)
+	var projection *entity.RecoveryContactProjection
+	if request.DeliveryMethod == "email_code" {
+		application, ok := handler.application.(recoveryContactProofFormatManagement)
+		if !ok {
+			return nil, apperr.New(apperr.CodeInternalServer, "authentication service unavailable", nil)
+		}
+		projection, err = application.ReplaceWithProofFormat(
+			ctx, userID, sessionID, request.IdempotencyKey,
+			request.RecoveryEmail, request.ExpectedCurrentVersion,
+			entity.RecoveryContactProofFormatEmailCode,
+		)
+	} else {
+		projection, err = handler.application.Replace(
+			ctx, userID, sessionID, request.IdempotencyKey,
+			request.RecoveryEmail, request.ExpectedCurrentVersion,
+		)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -108,9 +145,21 @@ func (handler *recoveryContactHandler) Resend(
 	if handler == nil || handler.application == nil || request == nil {
 		return nil, apperr.New(apperr.CodeInternalServer, "authentication service unavailable", nil)
 	}
-	projection, err := handler.application.Resend(
-		ctx, userID, sessionID, request.IdempotencyKey, request.ExpectedPendingVersion,
-	)
+	var projection *entity.RecoveryContactProjection
+	if request.DeliveryMethod == "email_code" {
+		application, ok := handler.application.(recoveryContactProofFormatManagement)
+		if !ok {
+			return nil, apperr.New(apperr.CodeInternalServer, "authentication service unavailable", nil)
+		}
+		projection, err = application.ResendWithProofFormat(
+			ctx, userID, sessionID, request.IdempotencyKey,
+			request.ExpectedPendingVersion, entity.RecoveryContactProofFormatEmailCode,
+		)
+	} else {
+		projection, err = handler.application.Resend(
+			ctx, userID, sessionID, request.IdempotencyKey, request.ExpectedPendingVersion,
+		)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -326,7 +375,23 @@ func (handler *recoveryContactHandler) Verify(
 			nil,
 		)
 	}
-	if _, err := handler.application.Verify(ctx, request.Token); err != nil {
+	hasLink := request.Token != ""
+	hasCode := request.ChallengeID != uuid.Nil || request.Code != ""
+	if hasLink == hasCode || hasLink && (request.ChallengeID != uuid.Nil || request.Code != "") ||
+		hasCode && (request.ChallengeID == uuid.Nil || request.Code == "") {
+		return nil, apperr.New(apperr.CodeBadRequest, "invalid recovery verification proof", ports.ErrRecoveryContactRejected)
+	}
+	var err error
+	if hasLink {
+		_, err = handler.application.Verify(ctx, request.Token)
+	} else {
+		verifier, ok := handler.application.(recoveryContactCodeVerifier)
+		if !ok {
+			return nil, apperr.New(apperr.CodeInternalServer, "authentication service unavailable", nil)
+		}
+		_, err = verifier.VerifyCode(ctx, request.ChallengeID, request.Code)
+	}
+	if err != nil {
 		return nil, err
 	}
 	return &verifyRecoveryContactResponse{

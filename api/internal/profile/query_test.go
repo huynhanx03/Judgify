@@ -154,9 +154,7 @@ func validProjection() Projection {
 	return Projection{
 		Stats: Stats{TotalExp: 50, Rating: 150, TotalSubmissions: 12, AcceptedCount: 8},
 		RewardProfile: RewardProfile{
-			ID: uuid.New(), Revision: 1,
-			Checksum: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-			Source:   "onboarding", EffectiveAt: time.Date(2026, time.July, 22, 4, 0, 0, 0, time.UTC),
+			EffectiveAt: time.Date(2026, time.July, 22, 4, 0, 0, 0, time.UTC),
 			Traits: []Trait{
 				validProfileTrait("root_bone", "root_bone", 0, "Dragon Bone"),
 				validProfileTrait("talent", "talent", 0, "Focus"),

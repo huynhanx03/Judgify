@@ -54,9 +54,9 @@ func IDLTE(id uuid.UUID) predicate.ContestStanding {
 	return predicate.ContestStanding(sql.FieldLTE(FieldID, id))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldTenantID, v))
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldEQ(FieldVersion, v))
 }
 
 // ContestID applies equality check predicate on the "contest_id" field. It's identical to ContestIDEQ.
@@ -69,14 +69,14 @@ func UserID(v uuid.UUID) predicate.ContestStanding {
 	return predicate.ContestStanding(sql.FieldEQ(FieldUserID, v))
 }
 
-// SolvedCount applies equality check predicate on the "solved_count" field. It's identical to SolvedCountEQ.
-func SolvedCount(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldSolvedCount, v))
+// Score applies equality check predicate on the "score" field. It's identical to ScoreEQ.
+func Score(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldEQ(FieldScore, v))
 }
 
-// Penalty applies equality check predicate on the "penalty" field. It's identical to PenaltyEQ.
-func Penalty(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldPenalty, v))
+// PenaltySeconds applies equality check predicate on the "penalty_seconds" field. It's identical to PenaltySecondsEQ.
+func PenaltySeconds(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldEQ(FieldPenaltySeconds, v))
 }
 
 // LastAcceptedElapsedMs applies equality check predicate on the "last_accepted_elapsed_ms" field. It's identical to LastAcceptedElapsedMsEQ.
@@ -84,74 +84,44 @@ func LastAcceptedElapsedMs(v int64) predicate.ContestStanding {
 	return predicate.ContestStanding(sql.FieldEQ(FieldLastAcceptedElapsedMs, v))
 }
 
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.ContestStanding {
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.ContestStanding {
 	return predicate.ContestStanding(sql.FieldEQ(FieldVersion, v))
 }
 
-// FrozenSolvedCount applies equality check predicate on the "frozen_solved_count" field. It's identical to FrozenSolvedCountEQ.
-func FrozenSolvedCount(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenSolvedCount, v))
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldNEQ(FieldVersion, v))
 }
 
-// FrozenPenalty applies equality check predicate on the "frozen_penalty" field. It's identical to FrozenPenaltyEQ.
-func FrozenPenalty(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenPenalty, v))
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldIn(FieldVersion, vs...))
 }
 
-// FrozenPendingAttempts applies equality check predicate on the "frozen_pending_attempts" field. It's identical to FrozenPendingAttemptsEQ.
-func FrozenPendingAttempts(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenPendingAttempts, v))
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldNotIn(FieldVersion, vs...))
 }
 
-// FrozenLastAcceptedElapsedMs applies equality check predicate on the "frozen_last_accepted_elapsed_ms" field. It's identical to FrozenLastAcceptedElapsedMsEQ.
-func FrozenLastAcceptedElapsedMs(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenLastAcceptedElapsedMs, v))
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldGT(FieldVersion, v))
 }
 
-// FrozenVersion applies equality check predicate on the "frozen_version" field. It's identical to FrozenVersionEQ.
-func FrozenVersion(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenVersion, v))
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldGTE(FieldVersion, v))
 }
 
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldTenantID, v))
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldLT(FieldVersion, v))
 }
 
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNEQ(FieldTenantID, v))
-}
-
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIn(FieldTenantID, vs...))
-}
-
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLTE(FieldTenantID, v))
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldLTE(FieldVersion, v))
 }
 
 // ContestIDEQ applies the EQ predicate on the "contest_id" field.
@@ -194,94 +164,84 @@ func UserIDNotIn(vs ...uuid.UUID) predicate.ContestStanding {
 	return predicate.ContestStanding(sql.FieldNotIn(FieldUserID, vs...))
 }
 
-// SolvedCountEQ applies the EQ predicate on the "solved_count" field.
-func SolvedCountEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldSolvedCount, v))
+// ScoreEQ applies the EQ predicate on the "score" field.
+func ScoreEQ(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldEQ(FieldScore, v))
 }
 
-// SolvedCountNEQ applies the NEQ predicate on the "solved_count" field.
-func SolvedCountNEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNEQ(FieldSolvedCount, v))
+// ScoreNEQ applies the NEQ predicate on the "score" field.
+func ScoreNEQ(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldNEQ(FieldScore, v))
 }
 
-// SolvedCountIn applies the In predicate on the "solved_count" field.
-func SolvedCountIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIn(FieldSolvedCount, vs...))
+// ScoreIn applies the In predicate on the "score" field.
+func ScoreIn(vs ...int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldIn(FieldScore, vs...))
 }
 
-// SolvedCountNotIn applies the NotIn predicate on the "solved_count" field.
-func SolvedCountNotIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotIn(FieldSolvedCount, vs...))
+// ScoreNotIn applies the NotIn predicate on the "score" field.
+func ScoreNotIn(vs ...int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldNotIn(FieldScore, vs...))
 }
 
-// SolvedCountGT applies the GT predicate on the "solved_count" field.
-func SolvedCountGT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGT(FieldSolvedCount, v))
+// ScoreGT applies the GT predicate on the "score" field.
+func ScoreGT(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldGT(FieldScore, v))
 }
 
-// SolvedCountGTE applies the GTE predicate on the "solved_count" field.
-func SolvedCountGTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGTE(FieldSolvedCount, v))
+// ScoreGTE applies the GTE predicate on the "score" field.
+func ScoreGTE(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldGTE(FieldScore, v))
 }
 
-// SolvedCountLT applies the LT predicate on the "solved_count" field.
-func SolvedCountLT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLT(FieldSolvedCount, v))
+// ScoreLT applies the LT predicate on the "score" field.
+func ScoreLT(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldLT(FieldScore, v))
 }
 
-// SolvedCountLTE applies the LTE predicate on the "solved_count" field.
-func SolvedCountLTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLTE(FieldSolvedCount, v))
+// ScoreLTE applies the LTE predicate on the "score" field.
+func ScoreLTE(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldLTE(FieldScore, v))
 }
 
-// PenaltyEQ applies the EQ predicate on the "penalty" field.
-func PenaltyEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldPenalty, v))
+// PenaltySecondsEQ applies the EQ predicate on the "penalty_seconds" field.
+func PenaltySecondsEQ(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldEQ(FieldPenaltySeconds, v))
 }
 
-// PenaltyNEQ applies the NEQ predicate on the "penalty" field.
-func PenaltyNEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNEQ(FieldPenalty, v))
+// PenaltySecondsNEQ applies the NEQ predicate on the "penalty_seconds" field.
+func PenaltySecondsNEQ(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldNEQ(FieldPenaltySeconds, v))
 }
 
-// PenaltyIn applies the In predicate on the "penalty" field.
-func PenaltyIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIn(FieldPenalty, vs...))
+// PenaltySecondsIn applies the In predicate on the "penalty_seconds" field.
+func PenaltySecondsIn(vs ...int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldIn(FieldPenaltySeconds, vs...))
 }
 
-// PenaltyNotIn applies the NotIn predicate on the "penalty" field.
-func PenaltyNotIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotIn(FieldPenalty, vs...))
+// PenaltySecondsNotIn applies the NotIn predicate on the "penalty_seconds" field.
+func PenaltySecondsNotIn(vs ...int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldNotIn(FieldPenaltySeconds, vs...))
 }
 
-// PenaltyGT applies the GT predicate on the "penalty" field.
-func PenaltyGT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGT(FieldPenalty, v))
+// PenaltySecondsGT applies the GT predicate on the "penalty_seconds" field.
+func PenaltySecondsGT(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldGT(FieldPenaltySeconds, v))
 }
 
-// PenaltyGTE applies the GTE predicate on the "penalty" field.
-func PenaltyGTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGTE(FieldPenalty, v))
+// PenaltySecondsGTE applies the GTE predicate on the "penalty_seconds" field.
+func PenaltySecondsGTE(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldGTE(FieldPenaltySeconds, v))
 }
 
-// PenaltyLT applies the LT predicate on the "penalty" field.
-func PenaltyLT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLT(FieldPenalty, v))
+// PenaltySecondsLT applies the LT predicate on the "penalty_seconds" field.
+func PenaltySecondsLT(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldLT(FieldPenaltySeconds, v))
 }
 
-// PenaltyLTE applies the LTE predicate on the "penalty" field.
-func PenaltyLTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLTE(FieldPenalty, v))
-}
-
-// ProblemResultsIsNil applies the IsNil predicate on the "problem_results" field.
-func ProblemResultsIsNil() predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIsNull(FieldProblemResults))
-}
-
-// ProblemResultsNotNil applies the NotNil predicate on the "problem_results" field.
-func ProblemResultsNotNil() predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotNull(FieldProblemResults))
+// PenaltySecondsLTE applies the LTE predicate on the "penalty_seconds" field.
+func PenaltySecondsLTE(v int) predicate.ContestStanding {
+	return predicate.ContestStanding(sql.FieldLTE(FieldPenaltySeconds, v))
 }
 
 // LastAcceptedElapsedMsEQ applies the EQ predicate on the "last_accepted_elapsed_ms" field.
@@ -332,276 +292,6 @@ func LastAcceptedElapsedMsIsNil() predicate.ContestStanding {
 // LastAcceptedElapsedMsNotNil applies the NotNil predicate on the "last_accepted_elapsed_ms" field.
 func LastAcceptedElapsedMsNotNil() predicate.ContestStanding {
 	return predicate.ContestStanding(sql.FieldNotNull(FieldLastAcceptedElapsedMs))
-}
-
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLTE(FieldVersion, v))
-}
-
-// FrozenSolvedCountEQ applies the EQ predicate on the "frozen_solved_count" field.
-func FrozenSolvedCountEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenSolvedCount, v))
-}
-
-// FrozenSolvedCountNEQ applies the NEQ predicate on the "frozen_solved_count" field.
-func FrozenSolvedCountNEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNEQ(FieldFrozenSolvedCount, v))
-}
-
-// FrozenSolvedCountIn applies the In predicate on the "frozen_solved_count" field.
-func FrozenSolvedCountIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIn(FieldFrozenSolvedCount, vs...))
-}
-
-// FrozenSolvedCountNotIn applies the NotIn predicate on the "frozen_solved_count" field.
-func FrozenSolvedCountNotIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotIn(FieldFrozenSolvedCount, vs...))
-}
-
-// FrozenSolvedCountGT applies the GT predicate on the "frozen_solved_count" field.
-func FrozenSolvedCountGT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGT(FieldFrozenSolvedCount, v))
-}
-
-// FrozenSolvedCountGTE applies the GTE predicate on the "frozen_solved_count" field.
-func FrozenSolvedCountGTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGTE(FieldFrozenSolvedCount, v))
-}
-
-// FrozenSolvedCountLT applies the LT predicate on the "frozen_solved_count" field.
-func FrozenSolvedCountLT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLT(FieldFrozenSolvedCount, v))
-}
-
-// FrozenSolvedCountLTE applies the LTE predicate on the "frozen_solved_count" field.
-func FrozenSolvedCountLTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLTE(FieldFrozenSolvedCount, v))
-}
-
-// FrozenPenaltyEQ applies the EQ predicate on the "frozen_penalty" field.
-func FrozenPenaltyEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenPenalty, v))
-}
-
-// FrozenPenaltyNEQ applies the NEQ predicate on the "frozen_penalty" field.
-func FrozenPenaltyNEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNEQ(FieldFrozenPenalty, v))
-}
-
-// FrozenPenaltyIn applies the In predicate on the "frozen_penalty" field.
-func FrozenPenaltyIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIn(FieldFrozenPenalty, vs...))
-}
-
-// FrozenPenaltyNotIn applies the NotIn predicate on the "frozen_penalty" field.
-func FrozenPenaltyNotIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotIn(FieldFrozenPenalty, vs...))
-}
-
-// FrozenPenaltyGT applies the GT predicate on the "frozen_penalty" field.
-func FrozenPenaltyGT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGT(FieldFrozenPenalty, v))
-}
-
-// FrozenPenaltyGTE applies the GTE predicate on the "frozen_penalty" field.
-func FrozenPenaltyGTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGTE(FieldFrozenPenalty, v))
-}
-
-// FrozenPenaltyLT applies the LT predicate on the "frozen_penalty" field.
-func FrozenPenaltyLT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLT(FieldFrozenPenalty, v))
-}
-
-// FrozenPenaltyLTE applies the LTE predicate on the "frozen_penalty" field.
-func FrozenPenaltyLTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLTE(FieldFrozenPenalty, v))
-}
-
-// FrozenProblemResultsIsNil applies the IsNil predicate on the "frozen_problem_results" field.
-func FrozenProblemResultsIsNil() predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIsNull(FieldFrozenProblemResults))
-}
-
-// FrozenProblemResultsNotNil applies the NotNil predicate on the "frozen_problem_results" field.
-func FrozenProblemResultsNotNil() predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotNull(FieldFrozenProblemResults))
-}
-
-// FrozenPendingProblemAttemptsIsNil applies the IsNil predicate on the "frozen_pending_problem_attempts" field.
-func FrozenPendingProblemAttemptsIsNil() predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIsNull(FieldFrozenPendingProblemAttempts))
-}
-
-// FrozenPendingProblemAttemptsNotNil applies the NotNil predicate on the "frozen_pending_problem_attempts" field.
-func FrozenPendingProblemAttemptsNotNil() predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotNull(FieldFrozenPendingProblemAttempts))
-}
-
-// FrozenPendingAttemptsEQ applies the EQ predicate on the "frozen_pending_attempts" field.
-func FrozenPendingAttemptsEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenPendingAttempts, v))
-}
-
-// FrozenPendingAttemptsNEQ applies the NEQ predicate on the "frozen_pending_attempts" field.
-func FrozenPendingAttemptsNEQ(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNEQ(FieldFrozenPendingAttempts, v))
-}
-
-// FrozenPendingAttemptsIn applies the In predicate on the "frozen_pending_attempts" field.
-func FrozenPendingAttemptsIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIn(FieldFrozenPendingAttempts, vs...))
-}
-
-// FrozenPendingAttemptsNotIn applies the NotIn predicate on the "frozen_pending_attempts" field.
-func FrozenPendingAttemptsNotIn(vs ...int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotIn(FieldFrozenPendingAttempts, vs...))
-}
-
-// FrozenPendingAttemptsGT applies the GT predicate on the "frozen_pending_attempts" field.
-func FrozenPendingAttemptsGT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGT(FieldFrozenPendingAttempts, v))
-}
-
-// FrozenPendingAttemptsGTE applies the GTE predicate on the "frozen_pending_attempts" field.
-func FrozenPendingAttemptsGTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGTE(FieldFrozenPendingAttempts, v))
-}
-
-// FrozenPendingAttemptsLT applies the LT predicate on the "frozen_pending_attempts" field.
-func FrozenPendingAttemptsLT(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLT(FieldFrozenPendingAttempts, v))
-}
-
-// FrozenPendingAttemptsLTE applies the LTE predicate on the "frozen_pending_attempts" field.
-func FrozenPendingAttemptsLTE(v int) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLTE(FieldFrozenPendingAttempts, v))
-}
-
-// FrozenLastAcceptedElapsedMsEQ applies the EQ predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsEQ(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenLastAcceptedElapsedMs, v))
-}
-
-// FrozenLastAcceptedElapsedMsNEQ applies the NEQ predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsNEQ(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNEQ(FieldFrozenLastAcceptedElapsedMs, v))
-}
-
-// FrozenLastAcceptedElapsedMsIn applies the In predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsIn(vs ...int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIn(FieldFrozenLastAcceptedElapsedMs, vs...))
-}
-
-// FrozenLastAcceptedElapsedMsNotIn applies the NotIn predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsNotIn(vs ...int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotIn(FieldFrozenLastAcceptedElapsedMs, vs...))
-}
-
-// FrozenLastAcceptedElapsedMsGT applies the GT predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsGT(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGT(FieldFrozenLastAcceptedElapsedMs, v))
-}
-
-// FrozenLastAcceptedElapsedMsGTE applies the GTE predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsGTE(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGTE(FieldFrozenLastAcceptedElapsedMs, v))
-}
-
-// FrozenLastAcceptedElapsedMsLT applies the LT predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsLT(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLT(FieldFrozenLastAcceptedElapsedMs, v))
-}
-
-// FrozenLastAcceptedElapsedMsLTE applies the LTE predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsLTE(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLTE(FieldFrozenLastAcceptedElapsedMs, v))
-}
-
-// FrozenLastAcceptedElapsedMsIsNil applies the IsNil predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsIsNil() predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIsNull(FieldFrozenLastAcceptedElapsedMs))
-}
-
-// FrozenLastAcceptedElapsedMsNotNil applies the NotNil predicate on the "frozen_last_accepted_elapsed_ms" field.
-func FrozenLastAcceptedElapsedMsNotNil() predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotNull(FieldFrozenLastAcceptedElapsedMs))
-}
-
-// FrozenVersionEQ applies the EQ predicate on the "frozen_version" field.
-func FrozenVersionEQ(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldEQ(FieldFrozenVersion, v))
-}
-
-// FrozenVersionNEQ applies the NEQ predicate on the "frozen_version" field.
-func FrozenVersionNEQ(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNEQ(FieldFrozenVersion, v))
-}
-
-// FrozenVersionIn applies the In predicate on the "frozen_version" field.
-func FrozenVersionIn(vs ...int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldIn(FieldFrozenVersion, vs...))
-}
-
-// FrozenVersionNotIn applies the NotIn predicate on the "frozen_version" field.
-func FrozenVersionNotIn(vs ...int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldNotIn(FieldFrozenVersion, vs...))
-}
-
-// FrozenVersionGT applies the GT predicate on the "frozen_version" field.
-func FrozenVersionGT(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGT(FieldFrozenVersion, v))
-}
-
-// FrozenVersionGTE applies the GTE predicate on the "frozen_version" field.
-func FrozenVersionGTE(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldGTE(FieldFrozenVersion, v))
-}
-
-// FrozenVersionLT applies the LT predicate on the "frozen_version" field.
-func FrozenVersionLT(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLT(FieldFrozenVersion, v))
-}
-
-// FrozenVersionLTE applies the LTE predicate on the "frozen_version" field.
-func FrozenVersionLTE(v int64) predicate.ContestStanding {
-	return predicate.ContestStanding(sql.FieldLTE(FieldFrozenVersion, v))
 }
 
 // HasContest applies the HasEdge predicate on the "contest" edge.

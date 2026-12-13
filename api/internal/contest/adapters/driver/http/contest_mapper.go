@@ -7,7 +7,7 @@ func toContestDraftRequest(value contestDraftRequest) contract.ContestDraftReque
 	for i, p := range value.Problems {
 		problems[i] = contract.ContestDraftProblemRequest{ProblemID: p.ProblemID, Alias: p.Alias, Points: p.Points, VisibleBeforeStart: p.VisibleBeforeStart}
 	}
-	return contract.ContestDraftRequest{Reason: value.Reason, Title: value.Title, Description: value.Description, StartTime: value.StartTime, EndTime: value.EndTime, RegistrationMode: value.RegistrationMode, RegistrationOpensAt: value.RegistrationOpensAt, RegistrationClosesAt: value.RegistrationClosesAt, MaxParticipants: value.MaxParticipants, FreezeStandingsAt: value.FreezeStandingsAt, Rated: value.Rated, Problems: problems}
+	return contract.ContestDraftRequest{Reason: value.Reason, Title: value.Title, Description: value.Description, StartTime: value.StartTime, EndTime: value.EndTime, RegistrationMode: value.RegistrationMode, RegistrationOpensAt: value.RegistrationOpensAt, RegistrationClosesAt: value.RegistrationClosesAt, MaxParticipants: value.MaxParticipants, Rated: value.Rated, Problems: problems}
 }
 func toCreateContestRequest(value *createContestRequest) *contract.CreateContestRequest {
 	if value == nil {

@@ -2,7 +2,6 @@ package db
 
 import (
 	"context"
-	"crypto/subtle"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -93,22 +92,15 @@ func (repository *RegistrationCommandRepository) Apply(
 			return ports.RegistrationResult{}, fmt.Errorf("create registration identity: %w", err)
 		}
 	}
-	transitionID, err := uuid.NewV7()
-	if err != nil {
-		return ports.RegistrationResult{}, fmt.Errorf("create registration transition identity: %w", err)
-	}
 	fromStatus := "absent"
 	if registration.exists {
 		fromStatus = string(registration.status)
-		if err := appendRegistrationTransition(ctx, client, transitionID, command, mutation, fromStatus, next); err != nil {
-			return ports.RegistrationResult{}, err
-		}
 		result, err := client.Contest.ExecContext(ctx, `
 UPDATE contest_registrations
-SET status = $4, source = $5, version = $6, official_submission_count = $7,
+		SET status_id = $4, source = $5, version = $6, official_submission_count = $7,
     registered_at = COALESCE($8, registered_at), withdrawn_at = $9, banned_at = $10, reason = $11, updated_at = $12
 WHERE id = $1 AND contest_id = $2 AND user_id = $3 AND version = $13`,
-			next.ID, next.ContestID, next.UserID, next.Status, next.Source, next.Version,
+			next.ID, next.ContestID, next.UserID, registrationStatusID(next.Status), next.Source, next.Version,
 			next.OfficialSubmissionCount, next.RegisteredAt, next.WithdrawnAt, next.BannedAt,
 			next.Reason, now, registration.version,
 		)
@@ -122,28 +114,33 @@ WHERE id = $1 AND contest_id = $2 AND user_id = $3 AND version = $13`,
 	} else {
 		if _, err := client.Contest.ExecContext(ctx, `
 INSERT INTO contest_registrations
-    (id, contest_id, user_id, status, source, version, official_submission_count,
+			(id, contest_id, user_id, status_id, source, version, official_submission_count,
      registered_at, withdrawn_at, banned_at, reason, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)`,
-			next.ID, next.ContestID, next.UserID, next.Status, next.Source, next.Version,
+			next.ID, next.ContestID, next.UserID, registrationStatusID(next.Status), next.Source, next.Version,
 			next.OfficialSubmissionCount, next.RegisteredAt, next.WithdrawnAt, next.BannedAt,
 			next.Reason, now,
 		); err != nil {
 			return ports.RegistrationResult{}, fmt.Errorf("insert contest registration: %w", err)
 		}
-		if err := appendRegistrationTransition(ctx, client, transitionID, command, mutation, fromStatus, next); err != nil {
-			return ports.RegistrationResult{}, err
-		}
 	}
-	return ports.RegistrationResult{
-		Registration: next, ContestVersion: contest.version, OccurredAt: now,
+	stored := ports.RegistrationResult{
+		Registration: next, ContestVersion: contest.version, OccurredAt: now, PreviousStatus: fromStatus,
 		CommandID: command.IdempotencyKey,
-	}, nil
+	}
+	if err := storeContestCommandReceipt(
+		ctx, client, contestRegistrationReceiptType, contestRegistrationScopeType,
+		registrationReceiptScope(command.ContestID, command.UserID),
+		command.IdempotencyKey, command.CommandHash, stored,
+	); err != nil {
+		return ports.RegistrationResult{}, err
+	}
+	return stored, nil
 }
 
 func lockRegistrationCommandContest(ctx context.Context, client *generate.Client, contestID uuid.UUID) (lockedRegistrationContest, error) {
 	rows, err := client.Contest.QueryContext(ctx, `
-SELECT status, version, registration_mode, registration_opens_at,
+SELECT status_id, version, registration_mode, registration_opens_at,
        registration_closes_at, max_participants
 FROM contests
 WHERE id = $1 AND deleted_at IS NULL
@@ -156,11 +153,12 @@ FOR UPDATE`, contestID)
 		return lockedRegistrationContest{}, entity.ErrContestNotFound
 	}
 	var result lockedRegistrationContest
-	var state, mode string
-	if err := rows.Scan(&state, &result.version, &mode, &result.opensAt, &result.closesAt, &result.maxParticipants); err != nil {
+	var stateID int
+	var mode string
+	if err := rows.Scan(&stateID, &result.version, &mode, &result.opensAt, &result.closesAt, &result.maxParticipants); err != nil {
 		return lockedRegistrationContest{}, fmt.Errorf("scan contest registration policy: %w", err)
 	}
-	result.state, result.mode = entity.ContestState(state), entity.RegistrationMode(mode)
+	result.state, result.mode = contestStateFromID(stateID), entity.RegistrationMode(mode)
 	return result, rows.Err()
 }
 
@@ -236,66 +234,36 @@ func buildRegistrationMutation(
 	return result
 }
 
-func appendRegistrationTransition(
-	ctx context.Context,
-	client *generate.Client,
-	transitionID uuid.UUID,
-	command ports.RegistrationCommand,
-	mutation ports.RegistrationMutation,
-	fromStatus string,
-	next entity.ContestRegistration,
-) error {
-	_, err := client.Contest.ExecContext(ctx, `
-INSERT INTO contest_registration_transitions
-    (id, contest_id, registration_id, user_id, command_id, command_hash,
-     registration_version, official_submission_count, mutation, from_status, to_status, source,
-     actor_user_id, actor_session_id, reason, occurred_at, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16)`,
-		transitionID, command.ContestID, next.ID, command.UserID, command.IdempotencyKey,
-		command.CommandHash[:], next.Version, next.OfficialSubmissionCount, mutation, fromStatus,
-		next.Status, next.Source, command.ActorUserID, command.ActorSessionID, next.Reason, next.UpdatedAt,
-	)
-	if err != nil {
-		return fmt.Errorf("append contest registration transition: %w", err)
-	}
-	return nil
-}
-
 func registrationReplay(
 	ctx context.Context,
 	client *generate.Client,
 	command ports.RegistrationCommand,
 ) (ports.RegistrationResult, bool, error) {
-	rows, err := client.Contest.QueryContext(ctx, `
-SELECT registration_id, command_hash, registration_version, official_submission_count,
-       to_status, source, occurred_at
-FROM contest_registration_transitions
-WHERE contest_id = $1 AND user_id = $2 AND command_id = $3`,
-		command.ContestID, command.UserID, command.IdempotencyKey,
+	payload, found, err := loadContestCommandReceipt(
+		ctx, client, contestRegistrationReceiptType, contestRegistrationScopeType,
+		registrationReceiptScope(command.ContestID, command.UserID),
+		command.IdempotencyKey, command.CommandHash,
 	)
 	if err != nil {
 		return ports.RegistrationResult{}, false, fmt.Errorf("read registration command receipt: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-	if !rows.Next() {
-		return ports.RegistrationResult{}, false, rows.Err()
+	if !found {
+		return ports.RegistrationResult{}, false, nil
 	}
-	var storedHash []byte
-	var status, source string
-	var result ports.RegistrationResult
-	result.Registration.ContestID, result.Registration.UserID = command.ContestID, command.UserID
-	if err := rows.Scan(
-		&result.Registration.ID, &storedHash, &result.Registration.Version,
-		&result.Registration.OfficialSubmissionCount, &status, &source, &result.OccurredAt,
-	); err != nil {
-		return ports.RegistrationResult{}, false, fmt.Errorf("scan registration command receipt: %w", err)
+	result, err := decodeContestCommandReceipt[ports.RegistrationResult](payload)
+	if err != nil {
+		return ports.RegistrationResult{}, false, ErrInvalidRegistrationCommandRepository
 	}
-	if rows.Next() || subtle.ConstantTimeCompare(storedHash, command.CommandHash[:]) != 1 {
-		return ports.RegistrationResult{}, false, entity.ErrContestCommandConflict
-	}
-	result.Registration.Status = entity.RegistrationStatus(status)
-	result.Registration.Source = entity.RegistrationSource(source)
 	result.ContestVersion = command.ExpectedContestVersion
+	if result.Registration.ID == uuid.Nil || result.Registration.ContestID != command.ContestID ||
+		result.Registration.UserID != command.UserID || result.Registration.Version < 1 || result.OccurredAt.IsZero() ||
+		result.ContestVersion != command.ExpectedContestVersion {
+		return ports.RegistrationResult{}, false, ErrInvalidRegistrationCommandRepository
+	}
 	result.CommandID, result.ExactReplay = command.IdempotencyKey, true
-	return result, true, rows.Err()
+	return result, true, nil
+}
+
+func registrationReceiptScope(contestID, userID uuid.UUID) string {
+	return contestID.String() + "/" + userID.String()
 }

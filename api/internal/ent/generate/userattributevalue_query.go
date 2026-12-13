@@ -14,7 +14,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinitionrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userattributevalue"
@@ -23,15 +22,13 @@ import (
 // UserAttributeValueQuery is the builder for querying UserAttributeValue entities.
 type UserAttributeValueQuery struct {
 	config
-	ctx                    *QueryContext
-	order                  []userattributevalue.OrderOption
-	inters                 []Interceptor
-	predicates             []predicate.UserAttributeValue
-	withUser               *UserQuery
-	withDefinition         *AttributeDefinitionQuery
-	withDefinitionRevision *AttributeDefinitionRevisionQuery
-	withSourceRevision     *AttributeDefinitionRevisionQuery
-	modifiers              []func(*sql.Selector)
+	ctx            *QueryContext
+	order          []userattributevalue.OrderOption
+	inters         []Interceptor
+	predicates     []predicate.UserAttributeValue
+	withUser       *UserQuery
+	withDefinition *AttributeDefinitionQuery
+	modifiers      []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -105,50 +102,6 @@ func (_q *UserAttributeValueQuery) QueryDefinition() *AttributeDefinitionQuery {
 			sqlgraph.From(userattributevalue.Table, userattributevalue.FieldID, selector),
 			sqlgraph.To(attributedefinition.Table, attributedefinition.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, userattributevalue.DefinitionTable, userattributevalue.DefinitionColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryDefinitionRevision chains the current query on the "definition_revision" edge.
-func (_q *UserAttributeValueQuery) QueryDefinitionRevision() *AttributeDefinitionRevisionQuery {
-	query := (&AttributeDefinitionRevisionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userattributevalue.Table, userattributevalue.FieldID, selector),
-			sqlgraph.To(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userattributevalue.DefinitionRevisionTable, userattributevalue.DefinitionRevisionColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QuerySourceRevision chains the current query on the "source_revision" edge.
-func (_q *UserAttributeValueQuery) QuerySourceRevision() *AttributeDefinitionRevisionQuery {
-	query := (&AttributeDefinitionRevisionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userattributevalue.Table, userattributevalue.FieldID, selector),
-			sqlgraph.To(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userattributevalue.SourceRevisionTable, userattributevalue.SourceRevisionColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -343,15 +296,13 @@ func (_q *UserAttributeValueQuery) Clone() *UserAttributeValueQuery {
 		return nil
 	}
 	return &UserAttributeValueQuery{
-		config:                 _q.config,
-		ctx:                    _q.ctx.Clone(),
-		order:                  append([]userattributevalue.OrderOption{}, _q.order...),
-		inters:                 append([]Interceptor{}, _q.inters...),
-		predicates:             append([]predicate.UserAttributeValue{}, _q.predicates...),
-		withUser:               _q.withUser.Clone(),
-		withDefinition:         _q.withDefinition.Clone(),
-		withDefinitionRevision: _q.withDefinitionRevision.Clone(),
-		withSourceRevision:     _q.withSourceRevision.Clone(),
+		config:         _q.config,
+		ctx:            _q.ctx.Clone(),
+		order:          append([]userattributevalue.OrderOption{}, _q.order...),
+		inters:         append([]Interceptor{}, _q.inters...),
+		predicates:     append([]predicate.UserAttributeValue{}, _q.predicates...),
+		withUser:       _q.withUser.Clone(),
+		withDefinition: _q.withDefinition.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -378,28 +329,6 @@ func (_q *UserAttributeValueQuery) WithDefinition(opts ...func(*AttributeDefinit
 		opt(query)
 	}
 	_q.withDefinition = query
-	return _q
-}
-
-// WithDefinitionRevision tells the query-builder to eager-load the nodes that are connected to
-// the "definition_revision" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *UserAttributeValueQuery) WithDefinitionRevision(opts ...func(*AttributeDefinitionRevisionQuery)) *UserAttributeValueQuery {
-	query := (&AttributeDefinitionRevisionClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withDefinitionRevision = query
-	return _q
-}
-
-// WithSourceRevision tells the query-builder to eager-load the nodes that are connected to
-// the "source_revision" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *UserAttributeValueQuery) WithSourceRevision(opts ...func(*AttributeDefinitionRevisionQuery)) *UserAttributeValueQuery {
-	query := (&AttributeDefinitionRevisionClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withSourceRevision = query
 	return _q
 }
 
@@ -481,11 +410,9 @@ func (_q *UserAttributeValueQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 	var (
 		nodes       = []*UserAttributeValue{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [2]bool{
 			_q.withUser != nil,
 			_q.withDefinition != nil,
-			_q.withDefinitionRevision != nil,
-			_q.withSourceRevision != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -518,18 +445,6 @@ func (_q *UserAttributeValueQuery) sqlAll(ctx context.Context, hooks ...queryHoo
 	if query := _q.withDefinition; query != nil {
 		if err := _q.loadDefinition(ctx, query, nodes, nil,
 			func(n *UserAttributeValue, e *AttributeDefinition) { n.Edges.Definition = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withDefinitionRevision; query != nil {
-		if err := _q.loadDefinitionRevision(ctx, query, nodes, nil,
-			func(n *UserAttributeValue, e *AttributeDefinitionRevision) { n.Edges.DefinitionRevision = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withSourceRevision; query != nil {
-		if err := _q.loadSourceRevision(ctx, query, nodes, nil,
-			func(n *UserAttributeValue, e *AttributeDefinitionRevision) { n.Edges.SourceRevision = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -594,64 +509,6 @@ func (_q *UserAttributeValueQuery) loadDefinition(ctx context.Context, query *At
 	}
 	return nil
 }
-func (_q *UserAttributeValueQuery) loadDefinitionRevision(ctx context.Context, query *AttributeDefinitionRevisionQuery, nodes []*UserAttributeValue, init func(*UserAttributeValue), assign func(*UserAttributeValue, *AttributeDefinitionRevision)) error {
-	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*UserAttributeValue)
-	for i := range nodes {
-		fk := nodes[i].DefinitionRevisionID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(attributedefinitionrevision.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "definition_revision_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
-func (_q *UserAttributeValueQuery) loadSourceRevision(ctx context.Context, query *AttributeDefinitionRevisionQuery, nodes []*UserAttributeValue, init func(*UserAttributeValue), assign func(*UserAttributeValue, *AttributeDefinitionRevision)) error {
-	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*UserAttributeValue)
-	for i := range nodes {
-		fk := nodes[i].SourceRevisionID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(attributedefinitionrevision.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "source_revision_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
 
 func (_q *UserAttributeValueQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -686,12 +543,6 @@ func (_q *UserAttributeValueQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withDefinition != nil {
 			_spec.Node.AddColumnOnce(userattributevalue.FieldAttributeID)
-		}
-		if _q.withDefinitionRevision != nil {
-			_spec.Node.AddColumnOnce(userattributevalue.FieldDefinitionRevisionID)
-		}
-		if _q.withSourceRevision != nil {
-			_spec.Node.AddColumnOnce(userattributevalue.FieldSourceRevisionID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

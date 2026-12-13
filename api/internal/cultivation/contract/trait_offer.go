@@ -8,7 +8,6 @@ import (
 
 type CreateTraitOfferRequest struct {
 	IdempotencyKey uuid.UUID `json:"-"`
-	PreSessionID   uuid.UUID `json:"-"`
 }
 
 type TraitOfferTraitResponse struct {

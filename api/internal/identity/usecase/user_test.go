@@ -50,7 +50,7 @@ func TestGetUserRoleReturnsFirstAssignedRole(t *testing.T) {
 
 	authorization.EXPECT().GetUserRoles(ctx, userID).Return([]string{"admin"}, nil)
 	roleRepo.EXPECT().GetByKey(ctx, "admin").Return(&entity.Role{
-		ID: testutil.ID(2), Key: "admin", Name: "Admin",
+		ID: testutil.ID(2), Key: "admin", Name: "Admin", Type: entity.RoleTypeSystem,
 	}, nil)
 
 	response, err := service.GetRole(ctx, userID)
@@ -78,9 +78,9 @@ func TestGetProfileUsesActiveRevisionedAttributeProjection(t *testing.T) {
 	ctx := context.Background()
 	userID := testutil.ID(1)
 	joinedAt := time.Date(2026, 8, 13, 8, 30, 0, 0, time.UTC)
-	attribute := validProfileAttribute(testutil.ID(2), testutil.ID(3))
+	attribute := validProfileAttribute(constant.AttributeIDFirstName)
 	attribute.HasValue = true
-	attribute.CanonicalValue = json.RawMessage(`"Jerry"`)
+	attribute.Value = json.RawMessage(`"Jerry"`)
 	attribute.ValueVersion = 7
 
 	userRepo.EXPECT().Get(ctx, userID).Return(&entity.User{
@@ -104,14 +104,13 @@ func TestUpdateProfileAttributesWritesCanonicalValueAgainstReviewedRevision(t *t
 	service, userRepo, _, _, attributeValues := newUserTestEnv(t)
 	ctx := context.Background()
 	userID := testutil.ID(1)
-	definitionID := testutil.ID(2)
-	revisionID := testutil.ID(3)
-	current := validProfileAttribute(definitionID, revisionID)
+	definitionID := constant.AttributeIDFirstName
+	current := validProfileAttribute(definitionID)
 	current.HasValue = true
-	current.CanonicalValue = json.RawMessage(`"Old name"`)
+	current.Value = json.RawMessage(`"Old name"`)
 	current.ValueVersion = 2
 	updated := current
-	updated.CanonicalValue = json.RawMessage(`"Jerry"`)
+	updated.Value = json.RawMessage(`"Jerry"`)
 	updated.ValueVersion = 3
 
 	userRepo.EXPECT().Get(ctx, userID).Return(&entity.User{
@@ -124,12 +123,12 @@ func TestUpdateProfileAttributesWritesCanonicalValueAgainstReviewedRevision(t *t
 		),
 		attributeValues.EXPECT().ApplyActiveMutation(
 			ctx,
-			ports.RevisionedUserAttributeValueMutation{
-				UserID:                       userID,
-				DefinitionID:                 definitionID,
-				ExpectedDefinitionRevisionID: revisionID,
-				ExpectedValueVersion:         2,
-				CanonicalValue:               json.RawMessage(`"Jerry"`),
+			ports.UserAttributeValueMutation{
+				UserID:                    userID,
+				DefinitionID:              definitionID,
+				ExpectedDefinitionVersion: 1,
+				ExpectedValueVersion:      2,
+				Value:                     json.RawMessage(`"Jerry"`),
 			},
 		).Return(&entity.UserAttributeValue{}, nil),
 		attributeValues.EXPECT().FindActiveProfileAttributes(ctx, userID).Return(
@@ -142,10 +141,10 @@ func TestUpdateProfileAttributesWritesCanonicalValueAgainstReviewedRevision(t *t
 		ctx,
 		userID,
 		&dto.UpdateProfileAttributesRequest{Mutations: []dto.ProfileAttributeMutation{{
-			DefinitionID:                 definitionID,
-			ExpectedDefinitionRevisionID: revisionID,
-			ExpectedValueVersion:         2,
-			Value:                        json.RawMessage(`"Jerry"`),
+			DefinitionID:              definitionID,
+			ExpectedDefinitionVersion: 1,
+			ExpectedValueVersion:      2,
+			Value:                     json.RawMessage(`"Jerry"`),
 		}}},
 	)
 
@@ -156,20 +155,16 @@ func TestUpdateProfileAttributesWritesCanonicalValueAgainstReviewedRevision(t *t
 	require.Equal(t, "Jerry", response.Profile.FirstName)
 }
 
-func validProfileAttribute(
-	definitionID uuid.UUID,
-	revisionID uuid.UUID,
-) ports.ActiveProfileAttributeValue {
+func validProfileAttribute(definitionID uuid.UUID) ports.ActiveProfileAttributeValue {
 	return ports.ActiveProfileAttributeValue{
-		DefinitionID:         definitionID,
-		DefinitionRevisionID: revisionID,
-		Key:                  constant.AttributeKeyFirstName,
-		Kind:                 "system",
-		DataType:             entity.AttributeValueTypeString,
-		Label:                "First name",
-		Visibility:           entity.AttributeVisibilityPrivate,
-		UserEditable:         true,
-		DisplayOrder:         10,
-		Validation:           json.RawMessage(`{}`),
+		DefinitionID:      definitionID,
+		DefinitionVersion: 1,
+		Kind:              "system",
+		DataType:          entity.AttributeValueTypeString,
+		Label:             "First name",
+		Visibility:        entity.AttributeVisibilityPrivate,
+		UserEditable:      true,
+		DisplayOrder:      10,
+		Validation:        json.RawMessage(`{}`),
 	}
 }

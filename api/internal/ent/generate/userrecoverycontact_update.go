@@ -12,10 +12,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
-	"github.com/huynhanx03/judgify/internal/ent/generate/passwordresettoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactverificationtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
 )
 
@@ -36,6 +35,27 @@ func (_u *UserRecoveryContactUpdate) Where(ps ...predicate.UserRecoveryContact) 
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *UserRecoveryContactUpdate) SetUpdatedAt(v time.Time) *UserRecoveryContactUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *UserRecoveryContactUpdate) SetVersion(v int64) *UserRecoveryContactUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *UserRecoveryContactUpdate) SetNillableVersion(v *int64) *UserRecoveryContactUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *UserRecoveryContactUpdate) AddVersion(v int64) *UserRecoveryContactUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -70,27 +90,6 @@ func (_u *UserRecoveryContactUpdate) SetNillableStatus(v *userrecoverycontact.St
 	if v != nil {
 		_u.SetStatus(*v)
 	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *UserRecoveryContactUpdate) SetVersion(v int64) *UserRecoveryContactUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *UserRecoveryContactUpdate) SetNillableVersion(v *int64) *UserRecoveryContactUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *UserRecoveryContactUpdate) AddVersion(v int64) *UserRecoveryContactUpdate {
-	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -174,34 +173,19 @@ func (_u *UserRecoveryContactUpdate) ClearSourceFederatedIdentityID() *UserRecov
 	return _u
 }
 
-// AddVerificationTokenIDs adds the "verification_tokens" edge to the RecoveryContactVerificationToken entity by IDs.
-func (_u *UserRecoveryContactUpdate) AddVerificationTokenIDs(ids ...uuid.UUID) *UserRecoveryContactUpdate {
-	_u.mutation.AddVerificationTokenIDs(ids...)
+// AddAuthChallengeIDs adds the "auth_challenges" edge to the AuthChallenge entity by IDs.
+func (_u *UserRecoveryContactUpdate) AddAuthChallengeIDs(ids ...uuid.UUID) *UserRecoveryContactUpdate {
+	_u.mutation.AddAuthChallengeIDs(ids...)
 	return _u
 }
 
-// AddVerificationTokens adds the "verification_tokens" edges to the RecoveryContactVerificationToken entity.
-func (_u *UserRecoveryContactUpdate) AddVerificationTokens(v ...*RecoveryContactVerificationToken) *UserRecoveryContactUpdate {
+// AddAuthChallenges adds the "auth_challenges" edges to the AuthChallenge entity.
+func (_u *UserRecoveryContactUpdate) AddAuthChallenges(v ...*AuthChallenge) *UserRecoveryContactUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddVerificationTokenIDs(ids...)
-}
-
-// AddPasswordResetTokenIDs adds the "password_reset_tokens" edge to the PasswordResetToken entity by IDs.
-func (_u *UserRecoveryContactUpdate) AddPasswordResetTokenIDs(ids ...uuid.UUID) *UserRecoveryContactUpdate {
-	_u.mutation.AddPasswordResetTokenIDs(ids...)
-	return _u
-}
-
-// AddPasswordResetTokens adds the "password_reset_tokens" edges to the PasswordResetToken entity.
-func (_u *UserRecoveryContactUpdate) AddPasswordResetTokens(v ...*PasswordResetToken) *UserRecoveryContactUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddPasswordResetTokenIDs(ids...)
+	return _u.AddAuthChallengeIDs(ids...)
 }
 
 // SetSourceFederatedIdentity sets the "source_federated_identity" edge to the FederatedIdentity entity.
@@ -214,46 +198,25 @@ func (_u *UserRecoveryContactUpdate) Mutation() *UserRecoveryContactMutation {
 	return _u.mutation
 }
 
-// ClearVerificationTokens clears all "verification_tokens" edges to the RecoveryContactVerificationToken entity.
-func (_u *UserRecoveryContactUpdate) ClearVerificationTokens() *UserRecoveryContactUpdate {
-	_u.mutation.ClearVerificationTokens()
+// ClearAuthChallenges clears all "auth_challenges" edges to the AuthChallenge entity.
+func (_u *UserRecoveryContactUpdate) ClearAuthChallenges() *UserRecoveryContactUpdate {
+	_u.mutation.ClearAuthChallenges()
 	return _u
 }
 
-// RemoveVerificationTokenIDs removes the "verification_tokens" edge to RecoveryContactVerificationToken entities by IDs.
-func (_u *UserRecoveryContactUpdate) RemoveVerificationTokenIDs(ids ...uuid.UUID) *UserRecoveryContactUpdate {
-	_u.mutation.RemoveVerificationTokenIDs(ids...)
+// RemoveAuthChallengeIDs removes the "auth_challenges" edge to AuthChallenge entities by IDs.
+func (_u *UserRecoveryContactUpdate) RemoveAuthChallengeIDs(ids ...uuid.UUID) *UserRecoveryContactUpdate {
+	_u.mutation.RemoveAuthChallengeIDs(ids...)
 	return _u
 }
 
-// RemoveVerificationTokens removes "verification_tokens" edges to RecoveryContactVerificationToken entities.
-func (_u *UserRecoveryContactUpdate) RemoveVerificationTokens(v ...*RecoveryContactVerificationToken) *UserRecoveryContactUpdate {
+// RemoveAuthChallenges removes "auth_challenges" edges to AuthChallenge entities.
+func (_u *UserRecoveryContactUpdate) RemoveAuthChallenges(v ...*AuthChallenge) *UserRecoveryContactUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveVerificationTokenIDs(ids...)
-}
-
-// ClearPasswordResetTokens clears all "password_reset_tokens" edges to the PasswordResetToken entity.
-func (_u *UserRecoveryContactUpdate) ClearPasswordResetTokens() *UserRecoveryContactUpdate {
-	_u.mutation.ClearPasswordResetTokens()
-	return _u
-}
-
-// RemovePasswordResetTokenIDs removes the "password_reset_tokens" edge to PasswordResetToken entities by IDs.
-func (_u *UserRecoveryContactUpdate) RemovePasswordResetTokenIDs(ids ...uuid.UUID) *UserRecoveryContactUpdate {
-	_u.mutation.RemovePasswordResetTokenIDs(ids...)
-	return _u
-}
-
-// RemovePasswordResetTokens removes "password_reset_tokens" edges to PasswordResetToken entities.
-func (_u *UserRecoveryContactUpdate) RemovePasswordResetTokens(v ...*PasswordResetToken) *UserRecoveryContactUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemovePasswordResetTokenIDs(ids...)
+	return _u.RemoveAuthChallengeIDs(ids...)
 }
 
 // ClearSourceFederatedIdentity clears the "source_federated_identity" edge to the FederatedIdentity entity.
@@ -264,7 +227,9 @@ func (_u *UserRecoveryContactUpdate) ClearSourceFederatedIdentity() *UserRecover
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *UserRecoveryContactUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -291,15 +256,24 @@ func (_u *UserRecoveryContactUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserRecoveryContactUpdate) defaults() {
+func (_u *UserRecoveryContactUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if userrecoverycontact.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized userrecoverycontact.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := userrecoverycontact.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *UserRecoveryContactUpdate) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := userrecoverycontact.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.AddressCiphertext(); ok {
 		if err := userrecoverycontact.AddressCiphertextValidator(v); err != nil {
 			return &ValidationError{Name: "address_ciphertext", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.address_ciphertext": %w`, err)}
@@ -313,11 +287,6 @@ func (_u *UserRecoveryContactUpdate) check() error {
 	if v, ok := _u.mutation.Status(); ok {
 		if err := userrecoverycontact.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := userrecoverycontact.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.version": %w`, err)}
 		}
 	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
@@ -347,6 +316,12 @@ func (_u *UserRecoveryContactUpdate) sqlSave(ctx context.Context) (_node int, er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userrecoverycontact.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.AddressCiphertext(); ok {
 		_spec.SetField(userrecoverycontact.FieldAddressCiphertext, field.TypeBytes, value)
 	}
@@ -355,12 +330,6 @@ func (_u *UserRecoveryContactUpdate) sqlSave(ctx context.Context) (_node int, er
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(userrecoverycontact.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.VerifiedAt(); ok {
 		_spec.SetField(userrecoverycontact.FieldVerifiedAt, field.TypeTime, value)
@@ -380,28 +349,28 @@ func (_u *UserRecoveryContactUpdate) sqlSave(ctx context.Context) (_node int, er
 	if _u.mutation.ReplacedContactIDCleared() {
 		_spec.ClearField(userrecoverycontact.FieldReplacedContactID, field.TypeUUID)
 	}
-	if _u.mutation.VerificationTokensCleared() {
+	if _u.mutation.AuthChallengesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   userrecoverycontact.VerificationTokensTable,
-			Columns: []string{userrecoverycontact.VerificationTokensColumn},
+			Table:   userrecoverycontact.AuthChallengesTable,
+			Columns: []string{userrecoverycontact.AuthChallengesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(recoverycontactverificationtoken.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(authchallenge.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedVerificationTokensIDs(); len(nodes) > 0 && !_u.mutation.VerificationTokensCleared() {
+	if nodes := _u.mutation.RemovedAuthChallengesIDs(); len(nodes) > 0 && !_u.mutation.AuthChallengesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   userrecoverycontact.VerificationTokensTable,
-			Columns: []string{userrecoverycontact.VerificationTokensColumn},
+			Table:   userrecoverycontact.AuthChallengesTable,
+			Columns: []string{userrecoverycontact.AuthChallengesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(recoverycontactverificationtoken.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(authchallenge.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -409,60 +378,15 @@ func (_u *UserRecoveryContactUpdate) sqlSave(ctx context.Context) (_node int, er
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.VerificationTokensIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.AuthChallengesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   userrecoverycontact.VerificationTokensTable,
-			Columns: []string{userrecoverycontact.VerificationTokensColumn},
+			Table:   userrecoverycontact.AuthChallengesTable,
+			Columns: []string{userrecoverycontact.AuthChallengesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(recoverycontactverificationtoken.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.PasswordResetTokensCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   userrecoverycontact.PasswordResetTokensTable,
-			Columns: []string{userrecoverycontact.PasswordResetTokensColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(passwordresettoken.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedPasswordResetTokensIDs(); len(nodes) > 0 && !_u.mutation.PasswordResetTokensCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   userrecoverycontact.PasswordResetTokensTable,
-			Columns: []string{userrecoverycontact.PasswordResetTokensColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(passwordresettoken.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.PasswordResetTokensIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   userrecoverycontact.PasswordResetTokensTable,
-			Columns: []string{userrecoverycontact.PasswordResetTokensColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(passwordresettoken.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(authchallenge.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -527,6 +451,27 @@ func (_u *UserRecoveryContactUpdateOne) SetUpdatedAt(v time.Time) *UserRecoveryC
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *UserRecoveryContactUpdateOne) SetVersion(v int64) *UserRecoveryContactUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *UserRecoveryContactUpdateOne) SetNillableVersion(v *int64) *UserRecoveryContactUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *UserRecoveryContactUpdateOne) AddVersion(v int64) *UserRecoveryContactUpdateOne {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetAddressCiphertext sets the "address_ciphertext" field.
 func (_u *UserRecoveryContactUpdateOne) SetAddressCiphertext(v []byte) *UserRecoveryContactUpdateOne {
 	_u.mutation.SetAddressCiphertext(v)
@@ -558,27 +503,6 @@ func (_u *UserRecoveryContactUpdateOne) SetNillableStatus(v *userrecoverycontact
 	if v != nil {
 		_u.SetStatus(*v)
 	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *UserRecoveryContactUpdateOne) SetVersion(v int64) *UserRecoveryContactUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *UserRecoveryContactUpdateOne) SetNillableVersion(v *int64) *UserRecoveryContactUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *UserRecoveryContactUpdateOne) AddVersion(v int64) *UserRecoveryContactUpdateOne {
-	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -662,34 +586,19 @@ func (_u *UserRecoveryContactUpdateOne) ClearSourceFederatedIdentityID() *UserRe
 	return _u
 }
 
-// AddVerificationTokenIDs adds the "verification_tokens" edge to the RecoveryContactVerificationToken entity by IDs.
-func (_u *UserRecoveryContactUpdateOne) AddVerificationTokenIDs(ids ...uuid.UUID) *UserRecoveryContactUpdateOne {
-	_u.mutation.AddVerificationTokenIDs(ids...)
+// AddAuthChallengeIDs adds the "auth_challenges" edge to the AuthChallenge entity by IDs.
+func (_u *UserRecoveryContactUpdateOne) AddAuthChallengeIDs(ids ...uuid.UUID) *UserRecoveryContactUpdateOne {
+	_u.mutation.AddAuthChallengeIDs(ids...)
 	return _u
 }
 
-// AddVerificationTokens adds the "verification_tokens" edges to the RecoveryContactVerificationToken entity.
-func (_u *UserRecoveryContactUpdateOne) AddVerificationTokens(v ...*RecoveryContactVerificationToken) *UserRecoveryContactUpdateOne {
+// AddAuthChallenges adds the "auth_challenges" edges to the AuthChallenge entity.
+func (_u *UserRecoveryContactUpdateOne) AddAuthChallenges(v ...*AuthChallenge) *UserRecoveryContactUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddVerificationTokenIDs(ids...)
-}
-
-// AddPasswordResetTokenIDs adds the "password_reset_tokens" edge to the PasswordResetToken entity by IDs.
-func (_u *UserRecoveryContactUpdateOne) AddPasswordResetTokenIDs(ids ...uuid.UUID) *UserRecoveryContactUpdateOne {
-	_u.mutation.AddPasswordResetTokenIDs(ids...)
-	return _u
-}
-
-// AddPasswordResetTokens adds the "password_reset_tokens" edges to the PasswordResetToken entity.
-func (_u *UserRecoveryContactUpdateOne) AddPasswordResetTokens(v ...*PasswordResetToken) *UserRecoveryContactUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddPasswordResetTokenIDs(ids...)
+	return _u.AddAuthChallengeIDs(ids...)
 }
 
 // SetSourceFederatedIdentity sets the "source_federated_identity" edge to the FederatedIdentity entity.
@@ -702,46 +611,25 @@ func (_u *UserRecoveryContactUpdateOne) Mutation() *UserRecoveryContactMutation 
 	return _u.mutation
 }
 
-// ClearVerificationTokens clears all "verification_tokens" edges to the RecoveryContactVerificationToken entity.
-func (_u *UserRecoveryContactUpdateOne) ClearVerificationTokens() *UserRecoveryContactUpdateOne {
-	_u.mutation.ClearVerificationTokens()
+// ClearAuthChallenges clears all "auth_challenges" edges to the AuthChallenge entity.
+func (_u *UserRecoveryContactUpdateOne) ClearAuthChallenges() *UserRecoveryContactUpdateOne {
+	_u.mutation.ClearAuthChallenges()
 	return _u
 }
 
-// RemoveVerificationTokenIDs removes the "verification_tokens" edge to RecoveryContactVerificationToken entities by IDs.
-func (_u *UserRecoveryContactUpdateOne) RemoveVerificationTokenIDs(ids ...uuid.UUID) *UserRecoveryContactUpdateOne {
-	_u.mutation.RemoveVerificationTokenIDs(ids...)
+// RemoveAuthChallengeIDs removes the "auth_challenges" edge to AuthChallenge entities by IDs.
+func (_u *UserRecoveryContactUpdateOne) RemoveAuthChallengeIDs(ids ...uuid.UUID) *UserRecoveryContactUpdateOne {
+	_u.mutation.RemoveAuthChallengeIDs(ids...)
 	return _u
 }
 
-// RemoveVerificationTokens removes "verification_tokens" edges to RecoveryContactVerificationToken entities.
-func (_u *UserRecoveryContactUpdateOne) RemoveVerificationTokens(v ...*RecoveryContactVerificationToken) *UserRecoveryContactUpdateOne {
+// RemoveAuthChallenges removes "auth_challenges" edges to AuthChallenge entities.
+func (_u *UserRecoveryContactUpdateOne) RemoveAuthChallenges(v ...*AuthChallenge) *UserRecoveryContactUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveVerificationTokenIDs(ids...)
-}
-
-// ClearPasswordResetTokens clears all "password_reset_tokens" edges to the PasswordResetToken entity.
-func (_u *UserRecoveryContactUpdateOne) ClearPasswordResetTokens() *UserRecoveryContactUpdateOne {
-	_u.mutation.ClearPasswordResetTokens()
-	return _u
-}
-
-// RemovePasswordResetTokenIDs removes the "password_reset_tokens" edge to PasswordResetToken entities by IDs.
-func (_u *UserRecoveryContactUpdateOne) RemovePasswordResetTokenIDs(ids ...uuid.UUID) *UserRecoveryContactUpdateOne {
-	_u.mutation.RemovePasswordResetTokenIDs(ids...)
-	return _u
-}
-
-// RemovePasswordResetTokens removes "password_reset_tokens" edges to PasswordResetToken entities.
-func (_u *UserRecoveryContactUpdateOne) RemovePasswordResetTokens(v ...*PasswordResetToken) *UserRecoveryContactUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemovePasswordResetTokenIDs(ids...)
+	return _u.RemoveAuthChallengeIDs(ids...)
 }
 
 // ClearSourceFederatedIdentity clears the "source_federated_identity" edge to the FederatedIdentity entity.
@@ -765,7 +653,9 @@ func (_u *UserRecoveryContactUpdateOne) Select(field string, fields ...string) *
 
 // Save executes the query and returns the updated UserRecoveryContact entity.
 func (_u *UserRecoveryContactUpdateOne) Save(ctx context.Context) (*UserRecoveryContact, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -792,15 +682,24 @@ func (_u *UserRecoveryContactUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *UserRecoveryContactUpdateOne) defaults() {
+func (_u *UserRecoveryContactUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if userrecoverycontact.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized userrecoverycontact.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := userrecoverycontact.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *UserRecoveryContactUpdateOne) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := userrecoverycontact.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.AddressCiphertext(); ok {
 		if err := userrecoverycontact.AddressCiphertextValidator(v); err != nil {
 			return &ValidationError{Name: "address_ciphertext", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.address_ciphertext": %w`, err)}
@@ -814,11 +713,6 @@ func (_u *UserRecoveryContactUpdateOne) check() error {
 	if v, ok := _u.mutation.Status(); ok {
 		if err := userrecoverycontact.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := userrecoverycontact.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.version": %w`, err)}
 		}
 	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
@@ -865,6 +759,12 @@ func (_u *UserRecoveryContactUpdateOne) sqlSave(ctx context.Context) (_node *Use
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(userrecoverycontact.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.AddressCiphertext(); ok {
 		_spec.SetField(userrecoverycontact.FieldAddressCiphertext, field.TypeBytes, value)
 	}
@@ -873,12 +773,6 @@ func (_u *UserRecoveryContactUpdateOne) sqlSave(ctx context.Context) (_node *Use
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(userrecoverycontact.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.VerifiedAt(); ok {
 		_spec.SetField(userrecoverycontact.FieldVerifiedAt, field.TypeTime, value)
@@ -898,28 +792,28 @@ func (_u *UserRecoveryContactUpdateOne) sqlSave(ctx context.Context) (_node *Use
 	if _u.mutation.ReplacedContactIDCleared() {
 		_spec.ClearField(userrecoverycontact.FieldReplacedContactID, field.TypeUUID)
 	}
-	if _u.mutation.VerificationTokensCleared() {
+	if _u.mutation.AuthChallengesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   userrecoverycontact.VerificationTokensTable,
-			Columns: []string{userrecoverycontact.VerificationTokensColumn},
+			Table:   userrecoverycontact.AuthChallengesTable,
+			Columns: []string{userrecoverycontact.AuthChallengesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(recoverycontactverificationtoken.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(authchallenge.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedVerificationTokensIDs(); len(nodes) > 0 && !_u.mutation.VerificationTokensCleared() {
+	if nodes := _u.mutation.RemovedAuthChallengesIDs(); len(nodes) > 0 && !_u.mutation.AuthChallengesCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   userrecoverycontact.VerificationTokensTable,
-			Columns: []string{userrecoverycontact.VerificationTokensColumn},
+			Table:   userrecoverycontact.AuthChallengesTable,
+			Columns: []string{userrecoverycontact.AuthChallengesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(recoverycontactverificationtoken.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(authchallenge.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -927,60 +821,15 @@ func (_u *UserRecoveryContactUpdateOne) sqlSave(ctx context.Context) (_node *Use
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.VerificationTokensIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.AuthChallengesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   userrecoverycontact.VerificationTokensTable,
-			Columns: []string{userrecoverycontact.VerificationTokensColumn},
+			Table:   userrecoverycontact.AuthChallengesTable,
+			Columns: []string{userrecoverycontact.AuthChallengesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(recoverycontactverificationtoken.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.PasswordResetTokensCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   userrecoverycontact.PasswordResetTokensTable,
-			Columns: []string{userrecoverycontact.PasswordResetTokensColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(passwordresettoken.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedPasswordResetTokensIDs(); len(nodes) > 0 && !_u.mutation.PasswordResetTokensCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   userrecoverycontact.PasswordResetTokensTable,
-			Columns: []string{userrecoverycontact.PasswordResetTokensColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(passwordresettoken.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.PasswordResetTokensIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   userrecoverycontact.PasswordResetTokensTable,
-			Columns: []string{userrecoverycontact.PasswordResetTokensColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(passwordresettoken.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(authchallenge.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

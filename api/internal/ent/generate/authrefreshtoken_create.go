@@ -13,10 +13,8 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
 )
 
 // AuthRefreshTokenCreate is the builder for creating a AuthRefreshToken entity.
@@ -220,51 +218,6 @@ func (_c *AuthRefreshTokenCreate) SetNillableReplacementID(id *uuid.UUID) *AuthR
 // SetReplacement sets the "replacement" edge to the AuthRefreshToken entity.
 func (_c *AuthRefreshTokenCreate) SetReplacement(v *AuthRefreshToken) *AuthRefreshTokenCreate {
 	return _c.SetReplacementID(v.ID)
-}
-
-// AddPresentedReceiptIDs adds the "presented_receipts" edge to the AuthRefreshReceipt entity by IDs.
-func (_c *AuthRefreshTokenCreate) AddPresentedReceiptIDs(ids ...uuid.UUID) *AuthRefreshTokenCreate {
-	_c.mutation.AddPresentedReceiptIDs(ids...)
-	return _c
-}
-
-// AddPresentedReceipts adds the "presented_receipts" edges to the AuthRefreshReceipt entity.
-func (_c *AuthRefreshTokenCreate) AddPresentedReceipts(v ...*AuthRefreshReceipt) *AuthRefreshTokenCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddPresentedReceiptIDs(ids...)
-}
-
-// AddReplacementReceiptIDs adds the "replacement_receipts" edge to the AuthRefreshReceipt entity by IDs.
-func (_c *AuthRefreshTokenCreate) AddReplacementReceiptIDs(ids ...uuid.UUID) *AuthRefreshTokenCreate {
-	_c.mutation.AddReplacementReceiptIDs(ids...)
-	return _c
-}
-
-// AddReplacementReceipts adds the "replacement_receipts" edges to the AuthRefreshReceipt entity.
-func (_c *AuthRefreshTokenCreate) AddReplacementReceipts(v ...*AuthRefreshReceipt) *AuthRefreshTokenCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddReplacementReceiptIDs(ids...)
-}
-
-// AddIssuanceReceiptIDs adds the "issuance_receipts" edge to the AuthSessionIssuanceReceipt entity by IDs.
-func (_c *AuthRefreshTokenCreate) AddIssuanceReceiptIDs(ids ...uuid.UUID) *AuthRefreshTokenCreate {
-	_c.mutation.AddIssuanceReceiptIDs(ids...)
-	return _c
-}
-
-// AddIssuanceReceipts adds the "issuance_receipts" edges to the AuthSessionIssuanceReceipt entity.
-func (_c *AuthRefreshTokenCreate) AddIssuanceReceipts(v ...*AuthSessionIssuanceReceipt) *AuthRefreshTokenCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddIssuanceReceiptIDs(ids...)
 }
 
 // Mutation returns the AuthRefreshTokenMutation object of the builder.
@@ -505,54 +458,6 @@ func (_c *AuthRefreshTokenCreate) createSpec() (*AuthRefreshToken, *sqlgraph.Cre
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ReplacedByID = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.PresentedReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   authrefreshtoken.PresentedReceiptsTable,
-			Columns: []string{authrefreshtoken.PresentedReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authrefreshreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ReplacementReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   authrefreshtoken.ReplacementReceiptsTable,
-			Columns: []string{authrefreshtoken.ReplacementReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authrefreshreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.IssuanceReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   authrefreshtoken.IssuanceReceiptsTable,
-			Columns: []string{authrefreshtoken.IssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

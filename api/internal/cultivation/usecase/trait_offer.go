@@ -114,31 +114,31 @@ func (service *traitOfferService) Create(
 	command ports.CreateOfferCommand,
 ) (*contract.TraitOfferResponse, error) {
 	if service == nil || ctx == nil || ctx.Err() != nil ||
-		command.PreSessionID == uuid.Nil || command.IdempotencyKey == uuid.Nil {
+		command.UserID == uuid.Nil || command.IdempotencyKey == uuid.Nil {
 		return nil, apperr.New(apperr.CodeBadRequest, "invalid trait offer request", entity.ErrTraitOfferInvalid)
 	}
 	logger.FromContext(ctx).Debug(
 		"creating onboarding trait offer",
-		zap.String("pre_session_id", command.PreSessionID.String()),
+		zap.String("user_id", command.UserID.String()),
 	)
 	var offer entity.TraitOffer
 	recovered := false
 	err := service.transactions.Within(ctx, func(txCtx context.Context) error {
-		if err := service.repository.LockPreSession(txCtx, command.PreSessionID); err != nil {
+		if err := service.repository.LockUser(txCtx, command.UserID); err != nil {
 			return err
 		}
 		now := service.now().UTC()
-		if err := service.repository.ExpireIssued(txCtx, command.PreSessionID, now); err != nil {
+		if err := service.repository.ExpireIssued(txCtx, command.UserID, now); err != nil {
 			return err
 		}
 		existing, found, err := service.repository.LoadByIdempotency(
-			txCtx, command.PreSessionID, command.IdempotencyKey,
+			txCtx, command.UserID, command.IdempotencyKey,
 		)
 		if err != nil {
 			return err
 		}
 		if found {
-			count, countErr := service.repository.CountForPreSession(txCtx, command.PreSessionID)
+			count, countErr := service.repository.CountForUser(txCtx, command.UserID)
 			if countErr != nil {
 				return countErr
 			}
@@ -155,6 +155,20 @@ func (service *traitOfferService) Create(
 			)
 			return nil
 		}
+		issued, found, err := service.repository.LoadIssued(txCtx, command.UserID)
+		if err != nil {
+			return err
+		}
+		if found {
+			count, countErr := service.repository.CountForUser(txCtx, command.UserID)
+			if countErr != nil {
+				return countErr
+			}
+			issued.Remaining = max(0, issued.Remaining-count)
+			offer = issued
+			recovered = true
+			return nil
+		}
 
 		catalog, found, err := service.repository.LoadLatestCatalog(txCtx)
 		if err != nil {
@@ -166,14 +180,14 @@ func (service *traitOfferService) Create(
 				return err
 			}
 		}
-		count, err := service.repository.CountForPreSession(txCtx, command.PreSessionID)
+		count, err := service.repository.CountForUser(txCtx, command.UserID)
 		if err != nil {
 			return err
 		}
 		if count >= catalog.MaximumOffers {
 			return entity.ErrTraitOfferQuota
 		}
-		sequence, err := service.repository.NextSequence(txCtx, command.PreSessionID)
+		sequence, err := service.repository.NextSequence(txCtx, command.UserID)
 		if err != nil {
 			return err
 		}
@@ -197,7 +211,7 @@ func (service *traitOfferService) Create(
 			return err
 		}
 		offer = entity.TraitOffer{
-			ID: offerID, PreSessionID: command.PreSessionID,
+			ID: offerID, UserID: command.UserID,
 			IdempotencyKey: command.IdempotencyKey, Sequence: sequence,
 			CatalogRevisionID: catalog.ID, CatalogChecksum: catalog.Checksum,
 			AlgorithmVersion: catalog.AlgorithmVersion,
@@ -210,9 +224,6 @@ func (service *traitOfferService) Create(
 		if err != nil || !offer.Valid() {
 			return entity.ErrTraitOfferInvalid
 		}
-		if err := service.repository.SupersedeIssued(txCtx, command.PreSessionID, now); err != nil {
-			return err
-		}
 		return service.repository.StoreOffer(txCtx, offer)
 	})
 	if err != nil {
@@ -220,7 +231,7 @@ func (service *traitOfferService) Create(
 	}
 	fields := []zap.Field{
 		zap.String("offer_id", offer.ID.String()),
-		zap.String("pre_session_id", offer.PreSessionID.String()),
+		zap.String("user_id", offer.UserID.String()),
 		zap.String("catalog_revision_id", offer.CatalogRevisionID.String()),
 		zap.Int64("offer_sequence", offer.Sequence),
 		zap.Int("remaining_offers", offer.Remaining),

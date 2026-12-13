@@ -4,23 +4,20 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 	commoncasbin "github.com/huynhanx03/go-common/pkg/security/authorization/casbin"
 	commonpassword "github.com/huynhanx03/go-common/pkg/security/password"
+	"github.com/huynhanx03/judgify/internal/platform/correlation"
 
 	identityconstant "github.com/huynhanx03/judgify/internal/constant"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinitionrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/role"
-	"github.com/huynhanx03/judgify/internal/ent/generate/user"
+	identitydomain "github.com/huynhanx03/judgify/internal/identity/domain"
 	"github.com/huynhanx03/judgify/internal/platform/audit"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
-	identityports "github.com/huynhanx03/judgify/internal/ports"
 	tenantdb "github.com/huynhanx03/judgify/internal/tenant/adapters/driven/db"
 	tenantdomain "github.com/huynhanx03/judgify/internal/tenant/domain"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
@@ -31,7 +28,6 @@ const (
 	defaultStudentRoleKey  = identityconstant.DefaultUserRoleKey
 	authorizationStateID   = "default"
 	authorizationRevision  = int64(1)
-	profileSchemaRevision  = int64(1)
 	passwordCredentialType = "password"
 	passwordHashKey        = "hash"
 )
@@ -87,13 +83,6 @@ func Bootstrap(ctx context.Context, client *generate.Client, input Input) (uuid.
 		if createErr := createRequiredSystemAttributes(txCtx, txClient); createErr != nil {
 			return createErr
 		}
-		if createErr := createProfileSchemaState(txCtx, txClient); createErr != nil {
-			return createErr
-		}
-		if createErr := createCultivationRankingState(txCtx, txClient); createErr != nil {
-			return createErr
-		}
-
 		var createErr error
 		administratorID, createErr = uuid.NewV7()
 		if createErr != nil {
@@ -102,7 +91,7 @@ func Bootstrap(ctx context.Context, client *generate.Client, input Input) (uuid.
 		if createErr = txClient.User.Create().
 			SetID(administratorID).
 			SetUsername(input.Username).
-			SetStatus(user.StatusActive).
+			SetStatusID(identitydomain.UserStatusActiveID).
 			SetSecurityVersion(1).
 			Exec(txCtx); createErr != nil {
 			return fmt.Errorf("bootstrap-admin: create administrator: %w", createErr)
@@ -153,11 +142,10 @@ func Bootstrap(ctx context.Context, client *generate.Client, input Input) (uuid.
 			Reason:      "initial production administrator bootstrap",
 			Before:      map[string]any{},
 			After: map[string]any{
-				"administrator_user_id":   administratorID.String(),
-				"authorization_revision":  authorizationRevision,
-				"roles":                   []string{protectedRoleKey, defaultStudentRoleKey},
-				"system_attributes":       systemAttributeKeys(),
-				"profile_schema_revision": profileSchemaRevision,
+				"administrator_user_id":  administratorID.String(),
+				"authorization_revision": authorizationRevision,
+				"roles":                  []string{protectedRoleKey, defaultStudentRoleKey},
+				"system_attribute_ids":   systemAttributeIDs(),
 			},
 		})
 		if createErr != nil {
@@ -171,86 +159,33 @@ func Bootstrap(ctx context.Context, client *generate.Client, input Input) (uuid.
 	return administratorID, nil
 }
 
-func createProfileSchemaState(ctx context.Context, client *generate.Client) error {
-	stateID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("bootstrap-admin: allocate profile schema state: %w", err)
-	}
-	if err := client.ProfileSchemaState.Create().
-		SetID(stateID).
-		SetKey(identityports.ProfileSchemaStateKey).
-		SetRevision(profileSchemaRevision).
-		Exec(ctx); err != nil {
-		return fmt.Errorf("bootstrap-admin: create profile schema state: %w", err)
-	}
-	return nil
-}
-
-func createCultivationRankingState(ctx context.Context, client *generate.Client) error {
-	stateID, err := uuid.NewV7()
-	if err != nil {
-		return fmt.Errorf("bootstrap-admin: allocate cultivation ranking state: %w", err)
-	}
-	if err := client.CultivationRankingState.Create().
-		SetID(stateID).
-		SetKey("global").
-		SetRevision(0).
-		Exec(ctx); err != nil {
-		return fmt.Errorf("bootstrap-admin: create cultivation ranking state: %w", err)
-	}
-	return nil
-}
-
 func createRequiredSystemAttributes(ctx context.Context, client *generate.Client) error {
 	for _, spec := range identityconstant.RequiredSystemAttributeCatalog() {
-		definitionID, err := uuid.NewV7()
-		if err != nil {
-			return fmt.Errorf("bootstrap-admin: allocate system attribute %s: %w", spec.Key, err)
-		}
-		revisionID, err := uuid.NewV7()
-		if err != nil {
-			return fmt.Errorf("bootstrap-admin: allocate system attribute revision %s: %w", spec.Key, err)
-		}
-		if err = client.AttributeDefinition.Create().
-			SetID(definitionID).
-			SetKey(spec.Key).
+		if err := client.AttributeDefinition.Create().
+			SetID(spec.ID).
 			SetKind(attributedefinition.KindSystem).
-			SetRequiredOnOnboarding(true).
-			SetStatus(attributedefinition.StatusActive).
+			SetRequired(true).
+			SetStatusID(identityconstant.AttributeStatusActiveID).
 			SetVersion(1).
-			Exec(ctx); err != nil {
-			return fmt.Errorf("bootstrap-admin: create system attribute %s: %w", spec.Key, err)
-		}
-		if err = client.AttributeDefinitionRevision.Create().
-			SetID(revisionID).
-			SetDefinitionID(definitionID).
-			SetRevision(1).
-			SetDataType(attributedefinitionrevision.DataType(spec.DataType)).
+			SetDataType(attributedefinition.DataType(spec.DataType)).
 			SetLabel(spec.Label).
 			SetDescription(spec.Description).
-			SetVisibility(attributedefinitionrevision.VisibilityPrivate).
+			SetVisibility(attributedefinition.VisibilityPrivate).
 			SetUserEditable(true).
 			SetDisplayOrder(spec.DisplayOrder).
 			SetValidation([]byte(spec.Validation)).
-			SetCreatedAt(time.Now().UTC()).
 			Exec(ctx); err != nil {
-			return fmt.Errorf("bootstrap-admin: create system attribute revision %s: %w", spec.Key, err)
-		}
-		if err = client.AttributeDefinition.UpdateOneID(definitionID).
-			SetDraftRevisionID(revisionID).
-			SetActiveRevisionID(revisionID).
-			Exec(ctx); err != nil {
-			return fmt.Errorf("bootstrap-admin: activate system attribute %s: %w", spec.Key, err)
+			return fmt.Errorf("bootstrap-admin: create system attribute %s: %w", spec.ID, err)
 		}
 	}
 	return nil
 }
 
-func systemAttributeKeys() []string {
+func systemAttributeIDs() []string {
 	catalog := identityconstant.RequiredSystemAttributeCatalog()
 	keys := make([]string, len(catalog))
 	for index, spec := range catalog {
-		keys[index] = spec.Key
+		keys[index] = spec.ID.String()
 	}
 	return keys
 }
@@ -262,15 +197,13 @@ type databaseState struct {
 	casbinRules          int
 	audits               int
 	attributeDefinitions int
-	attributeRevisions   int
 	attributeValues      int
-	profileSchemaStates  int
 	roles                []roleState
 }
 
 type roleState struct {
 	key     string
-	system  bool
+	typeID  int8
 	active  bool
 	version int64
 	deleted bool
@@ -318,25 +251,13 @@ func readDatabaseState(ctx context.Context, client *generate.Client) (databaseSt
 	if state.attributeDefinitions != 0 {
 		return databaseState{}, ErrAlreadyInitialized
 	}
-	if state.attributeRevisions, err = client.AttributeDefinitionRevision.Query().Count(ctx); err != nil {
-		return databaseState{}, fmt.Errorf("bootstrap-admin: inspect attribute revisions: %w", err)
-	}
-	if state.attributeRevisions != 0 {
-		return databaseState{}, ErrAlreadyInitialized
-	}
 	if state.attributeValues, err = client.UserAttributeValue.Query().Count(ctx); err != nil {
 		return databaseState{}, fmt.Errorf("bootstrap-admin: inspect attribute values: %w", err)
 	}
 	if state.attributeValues != 0 {
 		return databaseState{}, ErrAlreadyInitialized
 	}
-	if state.profileSchemaStates, err = client.ProfileSchemaState.Query().Count(ctx); err != nil {
-		return databaseState{}, fmt.Errorf("bootstrap-admin: inspect profile schema state: %w", err)
-	}
-	if state.profileSchemaStates != 0 {
-		return databaseState{}, ErrAlreadyInitialized
-	}
-	records, err := client.Role.Query().All(ctx)
+	records, err := client.Role.Query().Where(role.TypeEQ(int8(identitydomain.RoleTypeSystem))).All(ctx)
 	if err != nil {
 		return databaseState{}, fmt.Errorf("bootstrap-admin: inspect roles: %w", err)
 	}
@@ -347,7 +268,7 @@ func readDatabaseState(ctx context.Context, client *generate.Client) (databaseSt
 		}
 		state.roles = append(state.roles, roleState{
 			key:     record.Key,
-			system:  record.IsSystem,
+			typeID:  record.Type,
 			active:  record.Status == role.StatusActive,
 			version: record.Version,
 			deleted: record.DeletedAt != nil,
@@ -359,8 +280,7 @@ func readDatabaseState(ctx context.Context, client *generate.Client) (databaseSt
 func validateFreshState(state databaseState) error {
 	if state.authorizationStates != 0 || state.users != 0 || state.credentials != 0 ||
 		state.casbinRules != 0 || state.audits != 0 ||
-		state.attributeDefinitions != 0 || state.attributeRevisions != 0 ||
-		state.attributeValues != 0 || state.profileSchemaStates != 0 {
+		state.attributeDefinitions != 0 || state.attributeValues != 0 {
 		return ErrAlreadyInitialized
 	}
 	if len(state.roles) == 0 {
@@ -370,7 +290,7 @@ func validateFreshState(state databaseState) error {
 		return ErrAlreadyInitialized
 	}
 	student := state.roles[0]
-	if student.key != defaultStudentRoleKey || !student.system || !student.active || student.version != 1 || student.deleted {
+	if student.key != defaultStudentRoleKey || student.typeID != int8(identitydomain.RoleTypeSystem) || !student.active || student.version != 1 || student.deleted {
 		return ErrAlreadyInitialized
 	}
 	return nil
@@ -378,10 +298,10 @@ func validateFreshState(state databaseState) error {
 
 func createStudentRole(ctx context.Context, client *generate.Client) error {
 	if err := client.Role.Create().
+		SetType(int8(identitydomain.RoleTypeSystem)).
 		SetKey(defaultStudentRoleKey).
 		SetName("Student").
 		SetDescription("Default learner role").
-		SetIsSystem(true).
 		SetStatus(role.StatusActive).
 		SetVersion(1).
 		Exec(ctx); err != nil {
@@ -392,10 +312,10 @@ func createStudentRole(ctx context.Context, client *generate.Client) error {
 
 func createProtectedRole(ctx context.Context, client *generate.Client) error {
 	if err := client.Role.Create().
+		SetType(int8(identitydomain.RoleTypeSystem)).
 		SetKey(protectedRoleKey).
 		SetName("Super Administrator").
 		SetDescription("Protected break-glass administrator role").
-		SetIsSystem(true).
 		SetStatus(role.StatusActive).
 		SetVersion(1).
 		Exec(ctx); err != nil {

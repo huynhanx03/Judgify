@@ -7,11 +7,13 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	temporalclient "go.temporal.io/sdk/client"
 	"go.uber.org/zap"
 
 	commonoutbox "github.com/huynhanx03/go-common/pkg/mq/outbox"
 	"github.com/huynhanx03/judgify/internal/platform/logging"
 
+	contestlifecycle "github.com/huynhanx03/judgify/internal/application/workflow/contestlifecycle"
 	contestcontract "github.com/huynhanx03/judgify/internal/contest/contract"
 	contestentity "github.com/huynhanx03/judgify/internal/contest/domain"
 	"github.com/huynhanx03/judgify/internal/realtime"
@@ -19,6 +21,32 @@ import (
 )
 
 const contestRealtimeHandler = "realtime.contest-invalidation"
+
+func contestLifecycleWorkflowRoute(temporal temporalclient.Client) commonoutbox.Route {
+	return strictJSONRoute(
+		contestcontract.EventLifecycleChangedV1,
+		"temporal.contest-lifecycle",
+		4<<10,
+		validateContestLifecycleEvent,
+		func(ctx context.Context, event contestcontract.LifecycleChangedV1) error {
+			tenantID, err := tenantctx.RequireTenant(ctx)
+			if err != nil {
+				return ErrInvalidEventDelivery
+			}
+			input := contestlifecycle.Input{TenantID: tenantID, ContestID: event.ContestID}
+			workflowID := "contest-lifecycle/" + event.ContestID.String()
+			_, err = temporal.SignalWithStartWorkflow(
+				ctx, workflowID, contestlifecycle.ChangedSignal, event,
+				temporalclient.StartWorkflowOptions{ID: workflowID, TaskQueue: contestlifecycle.TaskQueue},
+				contestlifecycle.WorkflowName, input,
+			)
+			return err
+		},
+		func(err error) error {
+			return retryableEventFailure("contest_lifecycle_workflow_signal_failed", err)
+		},
+	)
+}
 
 func eventContestRealtimeRoutes(
 	publisher *realtime.HubPublisher,
@@ -223,9 +251,11 @@ func validateContestLifecycleEvent(
 ) error {
 	from := contestentity.ContestState(event.From)
 	to := contestentity.ContestState(event.To)
+	validTransition := contestentity.ValidateContestTransition(from, to) == nil ||
+		from == contestentity.ContestUpcoming && to == contestentity.ContestEnded
 	if event.EventID == uuid.Nil || event.ContestID == uuid.Nil ||
 		event.Version < 2 || event.OccurredAt.IsZero() ||
-		contestentity.ValidateContestTransition(from, to) != nil {
+		!validTransition {
 		return ErrInvalidEventDelivery
 	}
 	return validateEventEnvelope(message, eventEnvelopeExpectation{

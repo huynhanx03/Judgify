@@ -448,7 +448,7 @@ func (_q *FederatedIdentityQuery) sqlAll(ctx context.Context, hooks ...queryHook
 			func(n *FederatedIdentity) { n.Edges.RecoveryContacts = []*UserRecoveryContact{} },
 			func(n *FederatedIdentity, e *UserRecoveryContact) {
 				n.Edges.RecoveryContacts = append(n.Edges.RecoveryContacts, e)
-				if !e.Edges.loadedTypes[3] {
+				if !e.Edges.loadedTypes[2] {
 					e.Edges.SourceFederatedIdentity = n
 				}
 			}); err != nil {

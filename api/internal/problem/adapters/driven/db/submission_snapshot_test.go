@@ -36,11 +36,11 @@ func TestValidSubmissionProblemSnapshotEnforcesExactRewardFence(t *testing.T) {
 
 	reward, encoded := submissionRewardFixture(t)
 	problemID := uuid.MustParse("00000000-0000-0000-0000-000000000101")
-	problemRevisionID := uuid.MustParse("00000000-0000-0000-0000-000000000102")
+	problemVersionID := uuid.MustParse("00000000-0000-0000-0000-000000000102")
 	testsetRevisionID := uuid.MustParse("00000000-0000-0000-0000-000000000103")
 	request := intake.ProblemRequest{
 		ProblemID:                  problemID,
-		ExpectedProblemRevisionID:  &problemRevisionID,
+		ExpectedProblemVersionID:   &problemVersionID,
 		ExpectedTestsetRevisionID:  &testsetRevisionID,
 		ExpectedCheckerKey:         "token",
 		ExpectedCheckerVersion:     "1",
@@ -51,8 +51,9 @@ func TestValidSubmissionProblemSnapshotEnforcesExactRewardFence(t *testing.T) {
 	}
 	result := intake.ProblemSnapshot{
 		ProblemID:              problemID,
-		ProblemRevisionID:      problemRevisionID,
+		ProblemVersionID:       problemVersionID,
 		TestsetRevisionID:      testsetRevisionID,
+		TestPackageSHA256:      [32]byte{1},
 		CheckerKey:             "token",
 		CheckerVersion:         "1",
 		CheckerConfig:          json.RawMessage(`{}`),
@@ -75,42 +76,22 @@ func TestValidSubmissionProblemSnapshotEnforcesExactRewardFence(t *testing.T) {
 func submissionRewardFixture(t *testing.T) (problementity.RewardSnapshot, json.RawMessage) {
 	t.Helper()
 
-	reward, err := problementity.BuildRewardSnapshot(
-		problementity.RewardMappingIdentity{
-			TagMappingID:     uuid.MustParse("00000000-0000-0000-0000-000000000201"),
-			ElementMappingID: uuid.MustParse("00000000-0000-0000-0000-000000000202"),
+	reward, err := problementity.BuildRewardSnapshot(problementity.RewardFacts{
+		Difficulty: problementity.DifficultyRewardFact{
+			ID:      uuid.MustParse("00000000-0000-0000-0000-000000000203"),
+			Version: 1, Name: "Medium", Level: 2, BaseExperience: 100,
 		},
-		1,
-		problementity.RewardFacts{
-			Difficulty: problementity.DifficultyRewardFact{
-				ID:             uuid.MustParse("00000000-0000-0000-0000-000000000203"),
-				Revision:       1,
-				BaseExperience: 100,
-			},
-			Tags: []problementity.TaxonomyRevisionFact{{
-				ID:       uuid.MustParse("00000000-0000-0000-0000-000000000204"),
-				Revision: 1,
-			}},
-			Elements: []problementity.TaxonomyRevisionFact{{
-				ID:       uuid.MustParse("00000000-0000-0000-0000-000000000205"),
-				Revision: 1,
-			}},
-		},
-	)
-	require.NoError(t, err)
-	encoded, err := json.Marshal(struct {
-		DifficultyID       uuid.UUID                             `json:"difficulty_id"`
-		DifficultyRevision int64                                 `json:"difficulty_revision"`
-		BaseExperience     int64                                 `json:"base_exp"`
-		Tags               problementity.TagMappingSnapshot      `json:"tags"`
-		Elements           *problementity.ElementMappingSnapshot `json:"elements"`
-	}{
-		DifficultyID:       reward.DifficultyID,
-		DifficultyRevision: reward.DifficultyRevision,
-		BaseExperience:     reward.BaseExperience,
-		Tags:               reward.Tags,
-		Elements:           reward.Elements,
+		Tags: []problementity.TaxonomyFact{{
+			ID:      uuid.MustParse("00000000-0000-0000-0000-000000000204"),
+			Version: 1, Name: "Sorting",
+		}},
+		Elements: []problementity.TaxonomyFact{{
+			ID:      uuid.MustParse("00000000-0000-0000-0000-000000000205"),
+			Version: 1, Name: "Fire", Code: "fire",
+		}},
 	})
+	require.NoError(t, err)
+	encoded, err := json.Marshal(reward)
 	require.NoError(t, err)
 	return reward, encoded
 }

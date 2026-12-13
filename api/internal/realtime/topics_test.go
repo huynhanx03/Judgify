@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
 	"github.com/huynhanx03/go-common/pkg/security/authorization"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 	"github.com/stretchr/testify/require"
 )
 
@@ -18,6 +19,7 @@ type participantAccessStub struct {
 
 type publicAccessStub struct {
 	visible bool
+	inScope bool
 	err     error
 }
 
@@ -26,6 +28,10 @@ func (stub publicAccessStub) IsPubliclyVisible(
 	uuid.UUID,
 ) (bool, error) {
 	return stub.visible, stub.err
+}
+
+func (stub publicAccessStub) IsInTenantScope(context.Context, uuid.UUID) (bool, error) {
+	return stub.inScope, stub.err
 }
 
 func (stub participantAccessStub) IsRegistered(
@@ -114,7 +120,7 @@ func TestContestAudienceAuthorizationIsFailClosed(t *testing.T) {
 	}
 	authorizer, err := NewTopicAuthorizer(
 		participantAccessStub{registered: true},
-		publicAccessStub{visible: true},
+		publicAccessStub{visible: true, inScope: true},
 		topicStaffAuthorizerStub{allowed: true},
 	)
 	require.NoError(t, err)
@@ -129,55 +135,58 @@ func TestContestAudienceAuthorizationIsFailClosed(t *testing.T) {
 	require.NoError(t, err)
 	otherPrivateTopic, err := ContestPrivateUserTopic(contestID, otherID)
 	require.NoError(t, err)
+	tenantID := uuid.MustParse("00000000-0000-7000-8000-000000000004")
+	ctx, err := tenantctx.WithTenantID(context.Background(), tenantID)
+	require.NoError(t, err)
 
 	require.NoError(t, authorizer.Authorize(
-		context.Background(),
+		ctx,
 		authentication.Anonymous(),
 		publicTopic,
 	))
-	require.NoError(t, authorizer.Authorize(context.Background(), principal, participantTopic))
-	require.NoError(t, authorizer.Authorize(context.Background(), principal, staffTopic))
-	require.NoError(t, authorizer.Authorize(context.Background(), principal, privateTopic))
+	require.NoError(t, authorizer.Authorize(ctx, principal, participantTopic))
+	require.NoError(t, authorizer.Authorize(ctx, principal, staffTopic))
+	require.NoError(t, authorizer.Authorize(ctx, principal, privateTopic))
 	require.ErrorIs(
 		t,
-		authorizer.Authorize(context.Background(), principal, otherPrivateTopic),
+		authorizer.Authorize(ctx, principal, otherPrivateTopic),
 		ErrTopicForbidden,
 	)
 
 	deniedParticipants, err := NewTopicAuthorizer(
 		participantAccessStub{},
-		publicAccessStub{visible: true},
+		publicAccessStub{visible: true, inScope: true},
 		topicStaffAuthorizerStub{allowed: true},
 	)
 	require.NoError(t, err)
 	require.ErrorIs(
 		t,
-		deniedParticipants.Authorize(context.Background(), principal, participantTopic),
+		deniedParticipants.Authorize(ctx, principal, participantTopic),
 		ErrTopicForbidden,
 	)
 
 	deniedStaff, err := NewTopicAuthorizer(
 		participantAccessStub{registered: true},
-		publicAccessStub{visible: true},
+		publicAccessStub{visible: true, inScope: true},
 		topicStaffAuthorizerStub{},
 	)
 	require.NoError(t, err)
 	require.ErrorIs(
 		t,
-		deniedStaff.Authorize(context.Background(), principal, staffTopic),
+		deniedStaff.Authorize(ctx, principal, staffTopic),
 		ErrTopicForbidden,
 	)
 
 	privateContest, err := NewTopicAuthorizer(
 		participantAccessStub{registered: true},
-		publicAccessStub{},
+		publicAccessStub{inScope: true},
 		topicStaffAuthorizerStub{allowed: true},
 	)
 	require.NoError(t, err)
 	require.ErrorIs(
 		t,
 		privateContest.Authorize(
-			context.Background(),
+			ctx,
 			authentication.Anonymous(),
 			publicTopic,
 		),

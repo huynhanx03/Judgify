@@ -16,17 +16,16 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestannouncement"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestclarification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentcommand"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestdraftproblem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/conteststanding"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contesttransition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratinghistory"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingsequenceslot"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -48,6 +47,27 @@ func (_u *ContestUpdate) Where(ps ...predicate.Contest) *ContestUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ContestUpdate) SetUpdatedAt(v time.Time) *ContestUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *ContestUpdate) SetVersion(v int64) *ContestUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ContestUpdate) SetNillableVersion(v *int64) *ContestUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ContestUpdate) AddVersion(v int64) *ContestUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -153,38 +173,17 @@ func (_u *ContestUpdate) SetNillableEndTime(v *time.Time) *ContestUpdate {
 	return _u
 }
 
-// SetStatus sets the "status" field.
-func (_u *ContestUpdate) SetStatus(v contest.Status) *ContestUpdate {
-	_u.mutation.SetStatus(v)
+// SetStatusID sets the "status_id" field.
+func (_u *ContestUpdate) SetStatusID(v int) *ContestUpdate {
+	_u.mutation.SetStatusID(v)
 	return _u
 }
 
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *ContestUpdate) SetNillableStatus(v *contest.Status) *ContestUpdate {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_u *ContestUpdate) SetNillableStatusID(v *int) *ContestUpdate {
 	if v != nil {
-		_u.SetStatus(*v)
+		_u.SetStatusID(*v)
 	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *ContestUpdate) SetVersion(v int64) *ContestUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ContestUpdate) SetNillableVersion(v *int64) *ContestUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ContestUpdate) AddVersion(v int64) *ContestUpdate {
-	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -360,26 +359,6 @@ func (_u *ContestUpdate) AddStandingsProjectionVersion(v int64) *ContestUpdate {
 	return _u
 }
 
-// SetFreezeStandingsAt sets the "freeze_standings_at" field.
-func (_u *ContestUpdate) SetFreezeStandingsAt(v time.Time) *ContestUpdate {
-	_u.mutation.SetFreezeStandingsAt(v)
-	return _u
-}
-
-// SetNillableFreezeStandingsAt sets the "freeze_standings_at" field if the given value is not nil.
-func (_u *ContestUpdate) SetNillableFreezeStandingsAt(v *time.Time) *ContestUpdate {
-	if v != nil {
-		_u.SetFreezeStandingsAt(*v)
-	}
-	return _u
-}
-
-// ClearFreezeStandingsAt clears the value of the "freeze_standings_at" field.
-func (_u *ContestUpdate) ClearFreezeStandingsAt() *ContestUpdate {
-	_u.mutation.ClearFreezeStandingsAt()
-	return _u
-}
-
 // SetRated sets the "rated" field.
 func (_u *ContestUpdate) SetRated(v bool) *ContestUpdate {
 	_u.mutation.SetRated(v)
@@ -508,24 +487,20 @@ func (_u *ContestUpdate) ClearRatingCompletedAt() *ContestUpdate {
 	return _u
 }
 
-// SetAuthor sets the "author" edge to the User entity.
-func (_u *ContestUpdate) SetAuthor(v *User) *ContestUpdate {
-	return _u.SetAuthorID(v.ID)
-}
-
-// AddDraftProblemIDs adds the "draft_problems" edge to the ContestDraftProblem entity by IDs.
-func (_u *ContestUpdate) AddDraftProblemIDs(ids ...uuid.UUID) *ContestUpdate {
-	_u.mutation.AddDraftProblemIDs(ids...)
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_u *ContestUpdate) SetStatusEntryID(id int) *ContestUpdate {
+	_u.mutation.SetStatusEntryID(id)
 	return _u
 }
 
-// AddDraftProblems adds the "draft_problems" edges to the ContestDraftProblem entity.
-func (_u *ContestUpdate) AddDraftProblems(v ...*ContestDraftProblem) *ContestUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddDraftProblemIDs(ids...)
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_u *ContestUpdate) SetStatusEntry(v *Status) *ContestUpdate {
+	return _u.SetStatusEntryID(v.ID)
+}
+
+// SetAuthor sets the "author" edge to the User entity.
+func (_u *ContestUpdate) SetAuthor(v *User) *ContestUpdate {
+	return _u.SetAuthorID(v.ID)
 }
 
 // AddContestProblemIDs adds the "contest_problems" edge to the ContestProblem entity by IDs.
@@ -541,21 +516,6 @@ func (_u *ContestUpdate) AddContestProblems(v ...*ContestProblem) *ContestUpdate
 		ids[i] = v[i].ID
 	}
 	return _u.AddContestProblemIDs(ids...)
-}
-
-// AddTransitionIDs adds the "transitions" edge to the ContestTransition entity by IDs.
-func (_u *ContestUpdate) AddTransitionIDs(ids ...uuid.UUID) *ContestUpdate {
-	_u.mutation.AddTransitionIDs(ids...)
-	return _u
-}
-
-// AddTransitions adds the "transitions" edges to the ContestTransition entity.
-func (_u *ContestUpdate) AddTransitions(v ...*ContestTransition) *ContestUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddTransitionIDs(ids...)
 }
 
 // AddRegistrationIDs adds the "registrations" edge to the ContestRegistration entity by IDs.
@@ -678,6 +638,21 @@ func (_u *ContestUpdate) AddClarifications(v ...*ContestClarification) *ContestU
 	return _u.AddClarificationIDs(ids...)
 }
 
+// AddContentRevisionIDs adds the "content_revisions" edge to the ContestContentRevision entity by IDs.
+func (_u *ContestUpdate) AddContentRevisionIDs(ids ...uuid.UUID) *ContestUpdate {
+	_u.mutation.AddContentRevisionIDs(ids...)
+	return _u
+}
+
+// AddContentRevisions adds the "content_revisions" edges to the ContestContentRevision entity.
+func (_u *ContestUpdate) AddContentRevisions(v ...*ContestContentRevision) *ContestUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddContentRevisionIDs(ids...)
+}
+
 // AddContentCommandIDs adds the "content_commands" edge to the ContestContentCommand entity by IDs.
 func (_u *ContestUpdate) AddContentCommandIDs(ids ...uuid.UUID) *ContestUpdate {
 	_u.mutation.AddContentCommandIDs(ids...)
@@ -691,21 +666,6 @@ func (_u *ContestUpdate) AddContentCommands(v ...*ContestContentCommand) *Contes
 		ids[i] = v[i].ID
 	}
 	return _u.AddContentCommandIDs(ids...)
-}
-
-// AddScoringAttemptIDs adds the "scoring_attempts" edge to the ContestScoringAttempt entity by IDs.
-func (_u *ContestUpdate) AddScoringAttemptIDs(ids ...uuid.UUID) *ContestUpdate {
-	_u.mutation.AddScoringAttemptIDs(ids...)
-	return _u
-}
-
-// AddScoringAttempts adds the "scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_u *ContestUpdate) AddScoringAttempts(v ...*ContestScoringAttempt) *ContestUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddScoringAttemptIDs(ids...)
 }
 
 // AddProblemResultIDs adds the "problem_results" edge to the ContestProblemResult entity by IDs.
@@ -728,31 +688,16 @@ func (_u *ContestUpdate) Mutation() *ContestMutation {
 	return _u.mutation
 }
 
+// ClearStatusEntry clears the "status_entry" edge to the Status entity.
+func (_u *ContestUpdate) ClearStatusEntry() *ContestUpdate {
+	_u.mutation.ClearStatusEntry()
+	return _u
+}
+
 // ClearAuthor clears the "author" edge to the User entity.
 func (_u *ContestUpdate) ClearAuthor() *ContestUpdate {
 	_u.mutation.ClearAuthor()
 	return _u
-}
-
-// ClearDraftProblems clears all "draft_problems" edges to the ContestDraftProblem entity.
-func (_u *ContestUpdate) ClearDraftProblems() *ContestUpdate {
-	_u.mutation.ClearDraftProblems()
-	return _u
-}
-
-// RemoveDraftProblemIDs removes the "draft_problems" edge to ContestDraftProblem entities by IDs.
-func (_u *ContestUpdate) RemoveDraftProblemIDs(ids ...uuid.UUID) *ContestUpdate {
-	_u.mutation.RemoveDraftProblemIDs(ids...)
-	return _u
-}
-
-// RemoveDraftProblems removes "draft_problems" edges to ContestDraftProblem entities.
-func (_u *ContestUpdate) RemoveDraftProblems(v ...*ContestDraftProblem) *ContestUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveDraftProblemIDs(ids...)
 }
 
 // ClearContestProblems clears all "contest_problems" edges to the ContestProblem entity.
@@ -774,27 +719,6 @@ func (_u *ContestUpdate) RemoveContestProblems(v ...*ContestProblem) *ContestUpd
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveContestProblemIDs(ids...)
-}
-
-// ClearTransitions clears all "transitions" edges to the ContestTransition entity.
-func (_u *ContestUpdate) ClearTransitions() *ContestUpdate {
-	_u.mutation.ClearTransitions()
-	return _u
-}
-
-// RemoveTransitionIDs removes the "transitions" edge to ContestTransition entities by IDs.
-func (_u *ContestUpdate) RemoveTransitionIDs(ids ...uuid.UUID) *ContestUpdate {
-	_u.mutation.RemoveTransitionIDs(ids...)
-	return _u
-}
-
-// RemoveTransitions removes "transitions" edges to ContestTransition entities.
-func (_u *ContestUpdate) RemoveTransitions(v ...*ContestTransition) *ContestUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveTransitionIDs(ids...)
 }
 
 // ClearRegistrations clears all "registrations" edges to the ContestRegistration entity.
@@ -965,6 +889,27 @@ func (_u *ContestUpdate) RemoveClarifications(v ...*ContestClarification) *Conte
 	return _u.RemoveClarificationIDs(ids...)
 }
 
+// ClearContentRevisions clears all "content_revisions" edges to the ContestContentRevision entity.
+func (_u *ContestUpdate) ClearContentRevisions() *ContestUpdate {
+	_u.mutation.ClearContentRevisions()
+	return _u
+}
+
+// RemoveContentRevisionIDs removes the "content_revisions" edge to ContestContentRevision entities by IDs.
+func (_u *ContestUpdate) RemoveContentRevisionIDs(ids ...uuid.UUID) *ContestUpdate {
+	_u.mutation.RemoveContentRevisionIDs(ids...)
+	return _u
+}
+
+// RemoveContentRevisions removes "content_revisions" edges to ContestContentRevision entities.
+func (_u *ContestUpdate) RemoveContentRevisions(v ...*ContestContentRevision) *ContestUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveContentRevisionIDs(ids...)
+}
+
 // ClearContentCommands clears all "content_commands" edges to the ContestContentCommand entity.
 func (_u *ContestUpdate) ClearContentCommands() *ContestUpdate {
 	_u.mutation.ClearContentCommands()
@@ -984,27 +929,6 @@ func (_u *ContestUpdate) RemoveContentCommands(v ...*ContestContentCommand) *Con
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveContentCommandIDs(ids...)
-}
-
-// ClearScoringAttempts clears all "scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_u *ContestUpdate) ClearScoringAttempts() *ContestUpdate {
-	_u.mutation.ClearScoringAttempts()
-	return _u
-}
-
-// RemoveScoringAttemptIDs removes the "scoring_attempts" edge to ContestScoringAttempt entities by IDs.
-func (_u *ContestUpdate) RemoveScoringAttemptIDs(ids ...uuid.UUID) *ContestUpdate {
-	_u.mutation.RemoveScoringAttemptIDs(ids...)
-	return _u
-}
-
-// RemoveScoringAttempts removes "scoring_attempts" edges to ContestScoringAttempt entities.
-func (_u *ContestUpdate) RemoveScoringAttempts(v ...*ContestScoringAttempt) *ContestUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveScoringAttemptIDs(ids...)
 }
 
 // ClearProblemResults clears all "problem_results" edges to the ContestProblemResult entity.
@@ -1072,19 +996,19 @@ func (_u *ContestUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestUpdate) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := contest.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Contest.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := contest.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`generate: validator failed for field "Contest.title": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := contest.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Contest.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := contest.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Contest.version": %w`, err)}
+	if v, ok := _u.mutation.StatusID(); ok {
+		if err := contest.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "Contest.status_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.RegistrationMode(); ok {
@@ -1122,6 +1046,9 @@ func (_u *ContestUpdate) check() error {
 			return &ValidationError{Name: "rating_algorithm_version", err: fmt.Errorf(`generate: validator failed for field "Contest.rating_algorithm_version": %w`, err)}
 		}
 	}
+	if _u.mutation.StatusEntryCleared() && len(_u.mutation.StatusEntryIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "Contest.status_entry"`)
+	}
 	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Contest.author"`)
 	}
@@ -1149,6 +1076,12 @@ func (_u *ContestUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(contest.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(contest.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(contest.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(contest.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -1175,15 +1108,6 @@ func (_u *ContestUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.EndTime(); ok {
 		_spec.SetField(contest.FieldEndTime, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(contest.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(contest.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(contest.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.RegistrationMode(); ok {
 		_spec.SetField(contest.FieldRegistrationMode, field.TypeEnum, value)
@@ -1230,12 +1154,6 @@ func (_u *ContestUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedStandingsProjectionVersion(); ok {
 		_spec.AddField(contest.FieldStandingsProjectionVersion, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.FreezeStandingsAt(); ok {
-		_spec.SetField(contest.FieldFreezeStandingsAt, field.TypeTime, value)
-	}
-	if _u.mutation.FreezeStandingsAtCleared() {
-		_spec.ClearField(contest.FieldFreezeStandingsAt, field.TypeTime)
-	}
 	if value, ok := _u.mutation.Rated(); ok {
 		_spec.SetField(contest.FieldRated, field.TypeBool, value)
 	}
@@ -1272,6 +1190,35 @@ func (_u *ContestUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.RatingCompletedAtCleared() {
 		_spec.ClearField(contest.FieldRatingCompletedAt, field.TypeTime)
 	}
+	if _u.mutation.StatusEntryCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   contest.StatusEntryTable,
+			Columns: []string{contest.StatusEntryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.StatusEntryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   contest.StatusEntryTable,
+			Columns: []string{contest.StatusEntryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.AuthorCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -1294,51 +1241,6 @@ func (_u *ContestUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.DraftProblemsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.DraftProblemsTable,
-			Columns: []string{contest.DraftProblemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedDraftProblemsIDs(); len(nodes) > 0 && !_u.mutation.DraftProblemsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.DraftProblemsTable,
-			Columns: []string{contest.DraftProblemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.DraftProblemsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.DraftProblemsTable,
-			Columns: []string{contest.DraftProblemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1384,51 +1286,6 @@ func (_u *ContestUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.TransitionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.TransitionsTable,
-			Columns: []string{contest.TransitionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contesttransition.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedTransitionsIDs(); len(nodes) > 0 && !_u.mutation.TransitionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.TransitionsTable,
-			Columns: []string{contest.TransitionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contesttransition.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TransitionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.TransitionsTable,
-			Columns: []string{contest.TransitionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contesttransition.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1796,6 +1653,51 @@ func (_u *ContestUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ContentRevisionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   contest.ContentRevisionsTable,
+			Columns: []string{contest.ContentRevisionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(contestcontentrevision.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedContentRevisionsIDs(); len(nodes) > 0 && !_u.mutation.ContentRevisionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   contest.ContentRevisionsTable,
+			Columns: []string{contest.ContentRevisionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(contestcontentrevision.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ContentRevisionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   contest.ContentRevisionsTable,
+			Columns: []string{contest.ContentRevisionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(contestcontentrevision.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.ContentCommandsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -1834,51 +1736,6 @@ func (_u *ContestUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestcontentcommand.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ScoringAttemptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.ScoringAttemptsTable,
-			Columns: []string{contest.ScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedScoringAttemptsIDs(); len(nodes) > 0 && !_u.mutation.ScoringAttemptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.ScoringAttemptsTable,
-			Columns: []string{contest.ScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ScoringAttemptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.ScoringAttemptsTable,
-			Columns: []string{contest.ScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1956,6 +1813,27 @@ type ContestUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ContestUpdateOne) SetUpdatedAt(v time.Time) *ContestUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *ContestUpdateOne) SetVersion(v int64) *ContestUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ContestUpdateOne) SetNillableVersion(v *int64) *ContestUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ContestUpdateOne) AddVersion(v int64) *ContestUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -2061,38 +1939,17 @@ func (_u *ContestUpdateOne) SetNillableEndTime(v *time.Time) *ContestUpdateOne {
 	return _u
 }
 
-// SetStatus sets the "status" field.
-func (_u *ContestUpdateOne) SetStatus(v contest.Status) *ContestUpdateOne {
-	_u.mutation.SetStatus(v)
+// SetStatusID sets the "status_id" field.
+func (_u *ContestUpdateOne) SetStatusID(v int) *ContestUpdateOne {
+	_u.mutation.SetStatusID(v)
 	return _u
 }
 
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *ContestUpdateOne) SetNillableStatus(v *contest.Status) *ContestUpdateOne {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_u *ContestUpdateOne) SetNillableStatusID(v *int) *ContestUpdateOne {
 	if v != nil {
-		_u.SetStatus(*v)
+		_u.SetStatusID(*v)
 	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *ContestUpdateOne) SetVersion(v int64) *ContestUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ContestUpdateOne) SetNillableVersion(v *int64) *ContestUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ContestUpdateOne) AddVersion(v int64) *ContestUpdateOne {
-	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -2268,26 +2125,6 @@ func (_u *ContestUpdateOne) AddStandingsProjectionVersion(v int64) *ContestUpdat
 	return _u
 }
 
-// SetFreezeStandingsAt sets the "freeze_standings_at" field.
-func (_u *ContestUpdateOne) SetFreezeStandingsAt(v time.Time) *ContestUpdateOne {
-	_u.mutation.SetFreezeStandingsAt(v)
-	return _u
-}
-
-// SetNillableFreezeStandingsAt sets the "freeze_standings_at" field if the given value is not nil.
-func (_u *ContestUpdateOne) SetNillableFreezeStandingsAt(v *time.Time) *ContestUpdateOne {
-	if v != nil {
-		_u.SetFreezeStandingsAt(*v)
-	}
-	return _u
-}
-
-// ClearFreezeStandingsAt clears the value of the "freeze_standings_at" field.
-func (_u *ContestUpdateOne) ClearFreezeStandingsAt() *ContestUpdateOne {
-	_u.mutation.ClearFreezeStandingsAt()
-	return _u
-}
-
 // SetRated sets the "rated" field.
 func (_u *ContestUpdateOne) SetRated(v bool) *ContestUpdateOne {
 	_u.mutation.SetRated(v)
@@ -2416,24 +2253,20 @@ func (_u *ContestUpdateOne) ClearRatingCompletedAt() *ContestUpdateOne {
 	return _u
 }
 
-// SetAuthor sets the "author" edge to the User entity.
-func (_u *ContestUpdateOne) SetAuthor(v *User) *ContestUpdateOne {
-	return _u.SetAuthorID(v.ID)
-}
-
-// AddDraftProblemIDs adds the "draft_problems" edge to the ContestDraftProblem entity by IDs.
-func (_u *ContestUpdateOne) AddDraftProblemIDs(ids ...uuid.UUID) *ContestUpdateOne {
-	_u.mutation.AddDraftProblemIDs(ids...)
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_u *ContestUpdateOne) SetStatusEntryID(id int) *ContestUpdateOne {
+	_u.mutation.SetStatusEntryID(id)
 	return _u
 }
 
-// AddDraftProblems adds the "draft_problems" edges to the ContestDraftProblem entity.
-func (_u *ContestUpdateOne) AddDraftProblems(v ...*ContestDraftProblem) *ContestUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddDraftProblemIDs(ids...)
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_u *ContestUpdateOne) SetStatusEntry(v *Status) *ContestUpdateOne {
+	return _u.SetStatusEntryID(v.ID)
+}
+
+// SetAuthor sets the "author" edge to the User entity.
+func (_u *ContestUpdateOne) SetAuthor(v *User) *ContestUpdateOne {
+	return _u.SetAuthorID(v.ID)
 }
 
 // AddContestProblemIDs adds the "contest_problems" edge to the ContestProblem entity by IDs.
@@ -2449,21 +2282,6 @@ func (_u *ContestUpdateOne) AddContestProblems(v ...*ContestProblem) *ContestUpd
 		ids[i] = v[i].ID
 	}
 	return _u.AddContestProblemIDs(ids...)
-}
-
-// AddTransitionIDs adds the "transitions" edge to the ContestTransition entity by IDs.
-func (_u *ContestUpdateOne) AddTransitionIDs(ids ...uuid.UUID) *ContestUpdateOne {
-	_u.mutation.AddTransitionIDs(ids...)
-	return _u
-}
-
-// AddTransitions adds the "transitions" edges to the ContestTransition entity.
-func (_u *ContestUpdateOne) AddTransitions(v ...*ContestTransition) *ContestUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddTransitionIDs(ids...)
 }
 
 // AddRegistrationIDs adds the "registrations" edge to the ContestRegistration entity by IDs.
@@ -2586,6 +2404,21 @@ func (_u *ContestUpdateOne) AddClarifications(v ...*ContestClarification) *Conte
 	return _u.AddClarificationIDs(ids...)
 }
 
+// AddContentRevisionIDs adds the "content_revisions" edge to the ContestContentRevision entity by IDs.
+func (_u *ContestUpdateOne) AddContentRevisionIDs(ids ...uuid.UUID) *ContestUpdateOne {
+	_u.mutation.AddContentRevisionIDs(ids...)
+	return _u
+}
+
+// AddContentRevisions adds the "content_revisions" edges to the ContestContentRevision entity.
+func (_u *ContestUpdateOne) AddContentRevisions(v ...*ContestContentRevision) *ContestUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddContentRevisionIDs(ids...)
+}
+
 // AddContentCommandIDs adds the "content_commands" edge to the ContestContentCommand entity by IDs.
 func (_u *ContestUpdateOne) AddContentCommandIDs(ids ...uuid.UUID) *ContestUpdateOne {
 	_u.mutation.AddContentCommandIDs(ids...)
@@ -2599,21 +2432,6 @@ func (_u *ContestUpdateOne) AddContentCommands(v ...*ContestContentCommand) *Con
 		ids[i] = v[i].ID
 	}
 	return _u.AddContentCommandIDs(ids...)
-}
-
-// AddScoringAttemptIDs adds the "scoring_attempts" edge to the ContestScoringAttempt entity by IDs.
-func (_u *ContestUpdateOne) AddScoringAttemptIDs(ids ...uuid.UUID) *ContestUpdateOne {
-	_u.mutation.AddScoringAttemptIDs(ids...)
-	return _u
-}
-
-// AddScoringAttempts adds the "scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_u *ContestUpdateOne) AddScoringAttempts(v ...*ContestScoringAttempt) *ContestUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddScoringAttemptIDs(ids...)
 }
 
 // AddProblemResultIDs adds the "problem_results" edge to the ContestProblemResult entity by IDs.
@@ -2636,31 +2454,16 @@ func (_u *ContestUpdateOne) Mutation() *ContestMutation {
 	return _u.mutation
 }
 
+// ClearStatusEntry clears the "status_entry" edge to the Status entity.
+func (_u *ContestUpdateOne) ClearStatusEntry() *ContestUpdateOne {
+	_u.mutation.ClearStatusEntry()
+	return _u
+}
+
 // ClearAuthor clears the "author" edge to the User entity.
 func (_u *ContestUpdateOne) ClearAuthor() *ContestUpdateOne {
 	_u.mutation.ClearAuthor()
 	return _u
-}
-
-// ClearDraftProblems clears all "draft_problems" edges to the ContestDraftProblem entity.
-func (_u *ContestUpdateOne) ClearDraftProblems() *ContestUpdateOne {
-	_u.mutation.ClearDraftProblems()
-	return _u
-}
-
-// RemoveDraftProblemIDs removes the "draft_problems" edge to ContestDraftProblem entities by IDs.
-func (_u *ContestUpdateOne) RemoveDraftProblemIDs(ids ...uuid.UUID) *ContestUpdateOne {
-	_u.mutation.RemoveDraftProblemIDs(ids...)
-	return _u
-}
-
-// RemoveDraftProblems removes "draft_problems" edges to ContestDraftProblem entities.
-func (_u *ContestUpdateOne) RemoveDraftProblems(v ...*ContestDraftProblem) *ContestUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveDraftProblemIDs(ids...)
 }
 
 // ClearContestProblems clears all "contest_problems" edges to the ContestProblem entity.
@@ -2682,27 +2485,6 @@ func (_u *ContestUpdateOne) RemoveContestProblems(v ...*ContestProblem) *Contest
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveContestProblemIDs(ids...)
-}
-
-// ClearTransitions clears all "transitions" edges to the ContestTransition entity.
-func (_u *ContestUpdateOne) ClearTransitions() *ContestUpdateOne {
-	_u.mutation.ClearTransitions()
-	return _u
-}
-
-// RemoveTransitionIDs removes the "transitions" edge to ContestTransition entities by IDs.
-func (_u *ContestUpdateOne) RemoveTransitionIDs(ids ...uuid.UUID) *ContestUpdateOne {
-	_u.mutation.RemoveTransitionIDs(ids...)
-	return _u
-}
-
-// RemoveTransitions removes "transitions" edges to ContestTransition entities.
-func (_u *ContestUpdateOne) RemoveTransitions(v ...*ContestTransition) *ContestUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveTransitionIDs(ids...)
 }
 
 // ClearRegistrations clears all "registrations" edges to the ContestRegistration entity.
@@ -2873,6 +2655,27 @@ func (_u *ContestUpdateOne) RemoveClarifications(v ...*ContestClarification) *Co
 	return _u.RemoveClarificationIDs(ids...)
 }
 
+// ClearContentRevisions clears all "content_revisions" edges to the ContestContentRevision entity.
+func (_u *ContestUpdateOne) ClearContentRevisions() *ContestUpdateOne {
+	_u.mutation.ClearContentRevisions()
+	return _u
+}
+
+// RemoveContentRevisionIDs removes the "content_revisions" edge to ContestContentRevision entities by IDs.
+func (_u *ContestUpdateOne) RemoveContentRevisionIDs(ids ...uuid.UUID) *ContestUpdateOne {
+	_u.mutation.RemoveContentRevisionIDs(ids...)
+	return _u
+}
+
+// RemoveContentRevisions removes "content_revisions" edges to ContestContentRevision entities.
+func (_u *ContestUpdateOne) RemoveContentRevisions(v ...*ContestContentRevision) *ContestUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveContentRevisionIDs(ids...)
+}
+
 // ClearContentCommands clears all "content_commands" edges to the ContestContentCommand entity.
 func (_u *ContestUpdateOne) ClearContentCommands() *ContestUpdateOne {
 	_u.mutation.ClearContentCommands()
@@ -2892,27 +2695,6 @@ func (_u *ContestUpdateOne) RemoveContentCommands(v ...*ContestContentCommand) *
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveContentCommandIDs(ids...)
-}
-
-// ClearScoringAttempts clears all "scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_u *ContestUpdateOne) ClearScoringAttempts() *ContestUpdateOne {
-	_u.mutation.ClearScoringAttempts()
-	return _u
-}
-
-// RemoveScoringAttemptIDs removes the "scoring_attempts" edge to ContestScoringAttempt entities by IDs.
-func (_u *ContestUpdateOne) RemoveScoringAttemptIDs(ids ...uuid.UUID) *ContestUpdateOne {
-	_u.mutation.RemoveScoringAttemptIDs(ids...)
-	return _u
-}
-
-// RemoveScoringAttempts removes "scoring_attempts" edges to ContestScoringAttempt entities.
-func (_u *ContestUpdateOne) RemoveScoringAttempts(v ...*ContestScoringAttempt) *ContestUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveScoringAttemptIDs(ids...)
 }
 
 // ClearProblemResults clears all "problem_results" edges to the ContestProblemResult entity.
@@ -2993,19 +2775,19 @@ func (_u *ContestUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestUpdateOne) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := contest.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Contest.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Title(); ok {
 		if err := contest.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`generate: validator failed for field "Contest.title": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := contest.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Contest.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := contest.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Contest.version": %w`, err)}
+	if v, ok := _u.mutation.StatusID(); ok {
+		if err := contest.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "Contest.status_id": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.RegistrationMode(); ok {
@@ -3042,6 +2824,9 @@ func (_u *ContestUpdateOne) check() error {
 		if err := contest.RatingAlgorithmVersionValidator(v); err != nil {
 			return &ValidationError{Name: "rating_algorithm_version", err: fmt.Errorf(`generate: validator failed for field "Contest.rating_algorithm_version": %w`, err)}
 		}
+	}
+	if _u.mutation.StatusEntryCleared() && len(_u.mutation.StatusEntryIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "Contest.status_entry"`)
 	}
 	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Contest.author"`)
@@ -3087,6 +2872,12 @@ func (_u *ContestUpdateOne) sqlSave(ctx context.Context) (_node *Contest, err er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(contest.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(contest.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(contest.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(contest.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -3113,15 +2904,6 @@ func (_u *ContestUpdateOne) sqlSave(ctx context.Context) (_node *Contest, err er
 	}
 	if value, ok := _u.mutation.EndTime(); ok {
 		_spec.SetField(contest.FieldEndTime, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(contest.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(contest.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(contest.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.RegistrationMode(); ok {
 		_spec.SetField(contest.FieldRegistrationMode, field.TypeEnum, value)
@@ -3168,12 +2950,6 @@ func (_u *ContestUpdateOne) sqlSave(ctx context.Context) (_node *Contest, err er
 	if value, ok := _u.mutation.AddedStandingsProjectionVersion(); ok {
 		_spec.AddField(contest.FieldStandingsProjectionVersion, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.FreezeStandingsAt(); ok {
-		_spec.SetField(contest.FieldFreezeStandingsAt, field.TypeTime, value)
-	}
-	if _u.mutation.FreezeStandingsAtCleared() {
-		_spec.ClearField(contest.FieldFreezeStandingsAt, field.TypeTime)
-	}
 	if value, ok := _u.mutation.Rated(); ok {
 		_spec.SetField(contest.FieldRated, field.TypeBool, value)
 	}
@@ -3210,6 +2986,35 @@ func (_u *ContestUpdateOne) sqlSave(ctx context.Context) (_node *Contest, err er
 	if _u.mutation.RatingCompletedAtCleared() {
 		_spec.ClearField(contest.FieldRatingCompletedAt, field.TypeTime)
 	}
+	if _u.mutation.StatusEntryCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   contest.StatusEntryTable,
+			Columns: []string{contest.StatusEntryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.StatusEntryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   contest.StatusEntryTable,
+			Columns: []string{contest.StatusEntryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.AuthorCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -3232,51 +3037,6 @@ func (_u *ContestUpdateOne) sqlSave(ctx context.Context) (_node *Contest, err er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.DraftProblemsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.DraftProblemsTable,
-			Columns: []string{contest.DraftProblemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedDraftProblemsIDs(); len(nodes) > 0 && !_u.mutation.DraftProblemsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.DraftProblemsTable,
-			Columns: []string{contest.DraftProblemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.DraftProblemsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.DraftProblemsTable,
-			Columns: []string{contest.DraftProblemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -3322,51 +3082,6 @@ func (_u *ContestUpdateOne) sqlSave(ctx context.Context) (_node *Contest, err er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.TransitionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.TransitionsTable,
-			Columns: []string{contest.TransitionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contesttransition.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedTransitionsIDs(); len(nodes) > 0 && !_u.mutation.TransitionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.TransitionsTable,
-			Columns: []string{contest.TransitionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contesttransition.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TransitionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.TransitionsTable,
-			Columns: []string{contest.TransitionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contesttransition.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -3734,6 +3449,51 @@ func (_u *ContestUpdateOne) sqlSave(ctx context.Context) (_node *Contest, err er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if _u.mutation.ContentRevisionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   contest.ContentRevisionsTable,
+			Columns: []string{contest.ContentRevisionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(contestcontentrevision.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedContentRevisionsIDs(); len(nodes) > 0 && !_u.mutation.ContentRevisionsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   contest.ContentRevisionsTable,
+			Columns: []string{contest.ContentRevisionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(contestcontentrevision.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.ContentRevisionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   contest.ContentRevisionsTable,
+			Columns: []string{contest.ContentRevisionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(contestcontentrevision.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if _u.mutation.ContentCommandsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -3772,51 +3532,6 @@ func (_u *ContestUpdateOne) sqlSave(ctx context.Context) (_node *Contest, err er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestcontentcommand.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ScoringAttemptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.ScoringAttemptsTable,
-			Columns: []string{contest.ScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedScoringAttemptsIDs(); len(nodes) > 0 && !_u.mutation.ScoringAttemptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.ScoringAttemptsTable,
-			Columns: []string{contest.ScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ScoringAttemptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.ScoringAttemptsTable,
-			Columns: []string{contest.ScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

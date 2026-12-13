@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/huynhanx03/go-common/pkg/security/authentication"
 	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	commonlogger "github.com/huynhanx03/judgify/internal/platform/logging"
-	"github.com/huynhanx03/go-common/pkg/security/authentication"
 	"go.uber.org/zap"
 
 	"github.com/huynhanx03/judgify/internal/tenantctx"

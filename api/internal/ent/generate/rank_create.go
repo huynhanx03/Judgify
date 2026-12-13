@@ -381,18 +381,6 @@ func (u *RankUpsert) ClearDeletedBy() *RankUpsert {
 	return u
 }
 
-// SetName sets the "name" field.
-func (u *RankUpsert) SetName(v string) *RankUpsert {
-	u.Set(rank.FieldName, v)
-	return u
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *RankUpsert) UpdateName() *RankUpsert {
-	u.SetExcluded(rank.FieldName)
-	return u
-}
-
 // SetMinRating sets the "min_rating" field.
 func (u *RankUpsert) SetMinRating(v int) *RankUpsert {
 	u.Set(rank.FieldMinRating, v)
@@ -408,24 +396,6 @@ func (u *RankUpsert) UpdateMinRating() *RankUpsert {
 // AddMinRating adds v to the "min_rating" field.
 func (u *RankUpsert) AddMinRating(v int) *RankUpsert {
 	u.Add(rank.FieldMinRating, v)
-	return u
-}
-
-// SetDescription sets the "description" field.
-func (u *RankUpsert) SetDescription(v string) *RankUpsert {
-	u.Set(rank.FieldDescription, v)
-	return u
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *RankUpsert) UpdateDescription() *RankUpsert {
-	u.SetExcluded(rank.FieldDescription)
-	return u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *RankUpsert) ClearDescription() *RankUpsert {
-	u.SetNull(rank.FieldDescription)
 	return u
 }
 
@@ -448,6 +418,12 @@ func (u *RankUpsertOne) UpdateNewValues() *RankUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(rank.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(rank.FieldName)
+		}
+		if _, exists := u.create.mutation.Description(); exists {
+			s.SetIgnore(rank.FieldDescription)
 		}
 	}))
 	return u
@@ -536,20 +512,6 @@ func (u *RankUpsertOne) ClearDeletedBy() *RankUpsertOne {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *RankUpsertOne) SetName(v string) *RankUpsertOne {
-	return u.Update(func(s *RankUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *RankUpsertOne) UpdateName() *RankUpsertOne {
-	return u.Update(func(s *RankUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetMinRating sets the "min_rating" field.
 func (u *RankUpsertOne) SetMinRating(v int) *RankUpsertOne {
 	return u.Update(func(s *RankUpsert) {
@@ -568,27 +530,6 @@ func (u *RankUpsertOne) AddMinRating(v int) *RankUpsertOne {
 func (u *RankUpsertOne) UpdateMinRating() *RankUpsertOne {
 	return u.Update(func(s *RankUpsert) {
 		s.UpdateMinRating()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *RankUpsertOne) SetDescription(v string) *RankUpsertOne {
-	return u.Update(func(s *RankUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *RankUpsertOne) UpdateDescription() *RankUpsertOne {
-	return u.Update(func(s *RankUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *RankUpsertOne) ClearDescription() *RankUpsertOne {
-	return u.Update(func(s *RankUpsert) {
-		s.ClearDescription()
 	})
 }
 
@@ -778,6 +719,12 @@ func (u *RankUpsertBulk) UpdateNewValues() *RankUpsertBulk {
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(rank.FieldCreatedAt)
 			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(rank.FieldName)
+			}
+			if _, exists := b.mutation.Description(); exists {
+				s.SetIgnore(rank.FieldDescription)
+			}
 		}
 	}))
 	return u
@@ -866,20 +813,6 @@ func (u *RankUpsertBulk) ClearDeletedBy() *RankUpsertBulk {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *RankUpsertBulk) SetName(v string) *RankUpsertBulk {
-	return u.Update(func(s *RankUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *RankUpsertBulk) UpdateName() *RankUpsertBulk {
-	return u.Update(func(s *RankUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetMinRating sets the "min_rating" field.
 func (u *RankUpsertBulk) SetMinRating(v int) *RankUpsertBulk {
 	return u.Update(func(s *RankUpsert) {
@@ -898,27 +831,6 @@ func (u *RankUpsertBulk) AddMinRating(v int) *RankUpsertBulk {
 func (u *RankUpsertBulk) UpdateMinRating() *RankUpsertBulk {
 	return u.Update(func(s *RankUpsert) {
 		s.UpdateMinRating()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *RankUpsertBulk) SetDescription(v string) *RankUpsertBulk {
-	return u.Update(func(s *RankUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *RankUpsertBulk) UpdateDescription() *RankUpsertBulk {
-	return u.Update(func(s *RankUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *RankUpsertBulk) ClearDescription() *RankUpsertBulk {
-	return u.Update(func(s *RankUpsert) {
-		s.ClearDescription()
 	})
 }
 

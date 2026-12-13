@@ -113,6 +113,20 @@ func (_c *AuthorizationActionCreate) SetNillableCatalogRevision(v *int64) *Autho
 	return _c
 }
 
+// SetActive sets the "active" field.
+func (_c *AuthorizationActionCreate) SetActive(v bool) *AuthorizationActionCreate {
+	_c.mutation.SetActive(v)
+	return _c
+}
+
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_c *AuthorizationActionCreate) SetNillableActive(v *bool) *AuthorizationActionCreate {
+	if v != nil {
+		_c.SetActive(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *AuthorizationActionCreate) SetID(v uuid.UUID) *AuthorizationActionCreate {
 	_c.mutation.SetID(v)
@@ -183,6 +197,10 @@ func (_c *AuthorizationActionCreate) defaults() {
 		v := authorizationaction.DefaultCatalogRevision
 		_c.mutation.SetCatalogRevision(v)
 	}
+	if _, ok := _c.mutation.Active(); !ok {
+		v := authorizationaction.DefaultActive
+		_c.mutation.SetActive(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := authorizationaction.DefaultID()
 		_c.mutation.SetID(v)
@@ -236,6 +254,9 @@ func (_c *AuthorizationActionCreate) check() error {
 		if err := authorizationaction.CatalogRevisionValidator(v); err != nil {
 			return &ValidationError{Name: "catalog_revision", err: fmt.Errorf(`generate: validator failed for field "AuthorizationAction.catalog_revision": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Active(); !ok {
+		return &ValidationError{Name: "active", err: errors.New(`generate: missing required field "AuthorizationAction.active"`)}
 	}
 	if len(_c.mutation.ResourceIDs()) == 0 {
 		return &ValidationError{Name: "resource", err: errors.New(`generate: missing required edge "AuthorizationAction.resource"`)}
@@ -303,6 +324,10 @@ func (_c *AuthorizationActionCreate) createSpec() (*AuthorizationAction, *sqlgra
 	if value, ok := _c.mutation.CatalogRevision(); ok {
 		_spec.SetField(authorizationaction.FieldCatalogRevision, field.TypeInt64, value)
 		_node.CatalogRevision = value
+	}
+	if value, ok := _c.mutation.Active(); ok {
+		_spec.SetField(authorizationaction.FieldActive, field.TypeBool, value)
+		_node.Active = value
 	}
 	if nodes := _c.mutation.ResourceIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -451,6 +476,18 @@ func (u *AuthorizationActionUpsert) AddCatalogRevision(v int64) *AuthorizationAc
 	return u
 }
 
+// SetActive sets the "active" field.
+func (u *AuthorizationActionUpsert) SetActive(v bool) *AuthorizationActionUpsert {
+	u.Set(authorizationaction.FieldActive, v)
+	return u
+}
+
+// UpdateActive sets the "active" field to the value that was provided on create.
+func (u *AuthorizationActionUpsert) UpdateActive() *AuthorizationActionUpsert {
+	u.SetExcluded(authorizationaction.FieldActive)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -596,6 +633,20 @@ func (u *AuthorizationActionUpsertOne) AddCatalogRevision(v int64) *Authorizatio
 func (u *AuthorizationActionUpsertOne) UpdateCatalogRevision() *AuthorizationActionUpsertOne {
 	return u.Update(func(s *AuthorizationActionUpsert) {
 		s.UpdateCatalogRevision()
+	})
+}
+
+// SetActive sets the "active" field.
+func (u *AuthorizationActionUpsertOne) SetActive(v bool) *AuthorizationActionUpsertOne {
+	return u.Update(func(s *AuthorizationActionUpsert) {
+		s.SetActive(v)
+	})
+}
+
+// UpdateActive sets the "active" field to the value that was provided on create.
+func (u *AuthorizationActionUpsertOne) UpdateActive() *AuthorizationActionUpsertOne {
+	return u.Update(func(s *AuthorizationActionUpsert) {
+		s.UpdateActive()
 	})
 }
 
@@ -911,6 +962,20 @@ func (u *AuthorizationActionUpsertBulk) AddCatalogRevision(v int64) *Authorizati
 func (u *AuthorizationActionUpsertBulk) UpdateCatalogRevision() *AuthorizationActionUpsertBulk {
 	return u.Update(func(s *AuthorizationActionUpsert) {
 		s.UpdateCatalogRevision()
+	})
+}
+
+// SetActive sets the "active" field.
+func (u *AuthorizationActionUpsertBulk) SetActive(v bool) *AuthorizationActionUpsertBulk {
+	return u.Update(func(s *AuthorizationActionUpsert) {
+		s.SetActive(v)
+	})
+}
+
+// UpdateActive sets the "active" field to the value that was provided on create.
+func (u *AuthorizationActionUpsertBulk) UpdateActive() *AuthorizationActionUpsertBulk {
+	return u.Update(func(s *AuthorizationActionUpsert) {
+		s.UpdateActive()
 	})
 }
 

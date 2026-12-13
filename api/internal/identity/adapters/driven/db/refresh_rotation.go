@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -11,15 +12,21 @@ import (
 
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
+	"github.com/huynhanx03/judgify/internal/ent/generate/commandreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
 const refreshRotationRepoName = "refresh rotation"
+
+type refreshReceiptMetadata struct {
+	SessionID          uuid.UUID `json:"session_id"`
+	PresentedTokenID   uuid.UUID `json:"presented_token_id"`
+	ReplacementTokenID uuid.UUID `json:"replacement_token_id"`
+}
 
 type RefreshRotationRepository struct {
 	client *dbent.EntClient
@@ -57,7 +64,7 @@ func (repository *RefreshRotationRepository) ContextByHash(
 	}
 	if record.Status == authrefreshtoken.StatusRevoked || !record.ExpiresAt.After(now.UTC()) ||
 		session.Status != authsession.StatusActive || !session.IdleExpiresAt.After(now.UTC()) ||
-		!session.AbsoluteExpiresAt.After(now.UTC()) || owner.Status != user.StatusActive ||
+		!session.AbsoluteExpiresAt.After(now.UTC()) || owner.StatusID != entity.UserStatusActiveID ||
 		owner.DeletedAt != nil || owner.SecurityVersion < 1 ||
 		session.UserSecurityVersion != owner.SecurityVersion {
 		return ports.RefreshContext{}, fmt.Errorf("%s: credential is not active", refreshRotationRepoName)
@@ -157,16 +164,26 @@ func (repository *RefreshRotationRepository) Rotate(
 		receipt.KeyID == "" || !receipt.ExpiresAt.After(now) {
 		return entity.RefreshRotationResult{}, fmt.Errorf("%s: invalid receipt", refreshRotationRepoName)
 	}
-	if _, err := client.AuthRefreshReceipt.Create().
-		SetID(receipt.ID).
-		SetSessionID(receipt.SessionID).
-		SetPresentedTokenID(receipt.PresentedTokenID).
-		SetIdempotencyKey(receipt.IdempotencyKey).
-		SetReplacementTokenID(receipt.ReplacementTokenID).
-		SetRecoveryCiphertext(append([]byte(nil), receipt.RecoveryCiphertext...)).
-		SetKeyID(receipt.KeyID).
-		SetExpiresAt(receipt.ExpiresAt.UTC()).
-		Save(ctx); err != nil {
+	metadata, err := json.Marshal(refreshReceiptMetadata{
+		SessionID: receipt.SessionID, PresentedTokenID: receipt.PresentedTokenID,
+		ReplacementTokenID: receipt.ReplacementTokenID,
+	})
+	if err != nil {
+		return entity.RefreshRotationResult{}, fmt.Errorf("%s: encode receipt metadata: %w", refreshRotationRepoName, err)
+	}
+	keyID := receipt.KeyID
+	if _, err := createCommandReceipt(ctx, client, commandReceiptInput{
+		id: receipt.ID, receiptType: commandReceiptRefresh,
+		scopeType:          "refresh_token",
+		scopeID:            receipt.SessionID.String() + ":" + receipt.PresentedTokenID.String(),
+		idempotencyKey:     receipt.IdempotencyKey,
+		resultMetadata:     metadata,
+		responseCiphertext: append([]byte(nil), receipt.RecoveryCiphertext...),
+		encryptionKeyID:    &keyID,
+		expiresAt:          &receipt.ExpiresAt,
+		createdAt:          receipt.CreatedAt,
+		updatedAt:          receipt.UpdatedAt,
+	}); err != nil {
 		return entity.RefreshRotationResult{}, commonent.MapEntError(err, refreshRotationRepoName)
 	}
 
@@ -191,21 +208,28 @@ func (repository *RefreshRotationRepository) recoverOrContainReplay(
 	idempotencyKey uuid.UUID,
 	now time.Time,
 ) (entity.RefreshRotationResult, error) {
-	receipt, err := client.AuthRefreshReceipt.Query().Where(
-		authrefreshreceipt.SessionID(presented.SessionID),
-		authrefreshreceipt.PresentedTokenID(presented.ID),
-		authrefreshreceipt.IdempotencyKey(idempotencyKey),
-		authrefreshreceipt.ExpiresAtGT(now),
-		authrefreshreceipt.ErasedAtIsNil(),
-	).Only(ctx)
-	if err == nil {
+	receipt, found, err := findCommandReceipt(
+		ctx, client, commandReceiptRefresh, "refresh_token",
+		presented.SessionID.String()+":"+presented.ID.String(), idempotencyKey, false,
+	)
+	if err != nil {
+		return entity.RefreshRotationResult{}, commonent.MapEntError(err, refreshRotationRepoName)
+	}
+	if found && receipt.ExpiresAt != nil && receipt.ExpiresAt.After(now) &&
+		receipt.ErasedAt == nil && receipt.ResponseCiphertext != nil {
 		// Exact receipt recovery releases credentials, so it must satisfy the same
 		// locked canonical fence as a new issuance. A missing exact receipt is a
 		// replay signal and is contained even when optimistic snapshot fields drift.
 		if validateErr := validateLockedRefreshContext(presented, session, owner, expected, now); validateErr != nil {
 			return entity.RefreshRotationResult{}, validateErr
 		}
-		replacement, loadErr := client.AuthRefreshToken.Get(ctx, receipt.ReplacementTokenID)
+		var metadata refreshReceiptMetadata
+		if err := json.Unmarshal([]byte(receipt.ResultMetadata), &metadata); err != nil ||
+			metadata.SessionID != presented.SessionID || metadata.PresentedTokenID != presented.ID ||
+			metadata.ReplacementTokenID == uuid.Nil {
+			return entity.RefreshRotationResult{}, fmt.Errorf("%s: invalid stored receipt metadata", refreshRotationRepoName)
+		}
+		replacement, loadErr := client.AuthRefreshToken.Get(ctx, metadata.ReplacementTokenID)
 		if loadErr != nil {
 			return entity.RefreshRotationResult{}, commonent.MapEntError(loadErr, refreshRotationRepoName)
 		}
@@ -216,11 +240,8 @@ func (repository *RefreshRotationRepository) recoverOrContainReplay(
 			session,
 			owner,
 			replacement.ExpiresAt,
-			receipt.RecoveryCiphertext,
+			*receipt.ResponseCiphertext,
 		), nil
-	}
-	if !generate.IsNotFound(err) {
-		return entity.RefreshRotationResult{}, commonent.MapEntError(err, refreshRotationRepoName)
 	}
 
 	if _, err := client.AuthRefreshToken.Update().
@@ -268,7 +289,7 @@ func lockRefreshRotationState(
 		Select(
 			user.FieldID,
 			user.FieldUsername,
-			user.FieldStatus,
+			user.FieldStatusID,
 			user.FieldSecurityVersion,
 			user.FieldDeletedAt,
 		).
@@ -329,7 +350,7 @@ func validateLockedRefreshContext(
 		!session.AbsoluteExpiresAt.Equal(expected.AbsoluteExpiresAt) ||
 		session.IdleExpiresAt.Before(expected.IdleExpiresAt) ||
 		!presented.ExpiresAt.Equal(expected.RefreshExpiresAt) ||
-		session.Status != authsession.StatusActive || owner.Status != user.StatusActive ||
+		session.Status != authsession.StatusActive || owner.StatusID != entity.UserStatusActiveID ||
 		owner.DeletedAt != nil || !session.IdleExpiresAt.After(now) ||
 		!session.AbsoluteExpiresAt.After(now) || !presented.ExpiresAt.After(now) {
 		return fmt.Errorf("%s: live state changed", refreshRotationRepoName)
@@ -371,10 +392,11 @@ func (repository *RefreshRotationRepository) MarkReceiptRecovered(
 		receiptID == uuid.Nil || recoveredAt.IsZero() {
 		return fmt.Errorf("%s: invalid recovery marker", refreshRotationRepoName)
 	}
-	_, err := repository.client.DB(ctx).AuthRefreshReceipt.Update().Where(
-		authrefreshreceipt.ID(receiptID),
-		authrefreshreceipt.ErasedAtIsNil(),
-		authrefreshreceipt.ExpiresAtGT(recoveredAt.UTC()),
+	_, err := repository.client.DB(ctx).CommandReceipt.Update().Where(
+		commandreceipt.ID(receiptID),
+		commandreceipt.ReceiptTypeEQ(commandReceiptRefresh),
+		commandreceipt.ErasedAtIsNil(),
+		commandreceipt.ExpiresAtGT(recoveredAt.UTC()),
 	).SetRecoveredAt(recoveredAt.UTC()).Save(ctx)
 	if err != nil {
 		return commonent.MapEntError(err, refreshRotationRepoName)

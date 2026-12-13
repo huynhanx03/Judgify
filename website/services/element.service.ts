@@ -9,14 +9,22 @@ import {
 } from "@/lib/cultivation/catalog-schema";
 import type { Paginated, QueryOptions } from "@/types/api";
 import type { ElementResponse } from "@/types/cultivation";
+import {
+  saveCatalogTranslations,
+  type CatalogTranslations,
+} from "@/services/catalog-i18n.service";
 
 type CreateElementInput = {
-  name: string;
+  name_key: string;
+  description_key?: string;
+  translations: CatalogTranslations;
   code: string;
-  description?: string;
 };
 
-type UpdateElementInput = Partial<CreateElementInput>;
+type UpdateElementInput = {
+  translations: CatalogTranslations;
+  code?: string;
+};
 
 export const elementService = {
   find(
@@ -40,23 +48,35 @@ export const elementService = {
     });
   },
 
-  create(data: CreateElementInput): Promise<ElementResponse> {
-    return api<ElementResponse, CreateElementInput>(ELEMENT_API.CREATE, {
+  async create(data: CreateElementInput): Promise<ElementResponse> {
+    const { translations, ...body } = data;
+    const created = await api<ElementResponse, typeof body>(ELEMENT_API.CREATE, {
       method: "POST",
-      body: data,
+      body,
       schema: elementSchema,
     });
+    await saveCatalogTranslations("cultivation", {
+      name: created.name_key ?? body.name_key,
+      description: created.description_key ?? body.description_key,
+    }, translations, false);
+    return created;
   },
 
-  update(id: string, data: UpdateElementInput): Promise<ElementResponse> {
-    return api<ElementResponse, UpdateElementInput>(
+  async update(id: string, data: UpdateElementInput): Promise<ElementResponse> {
+    const { translations, ...body } = data;
+    const updated = await api<ElementResponse, typeof body>(
       ELEMENT_API.UPDATE(entityIDSchema.parse(id)),
       {
         method: "PUT",
-        body: data,
+        body,
         schema: elementSchema,
       },
     );
+    await saveCatalogTranslations("cultivation", {
+      name: updated.name_key!,
+      description: updated.description_key,
+    }, translations, true);
+    return updated;
   },
 
   async delete(id: string): Promise<void> {

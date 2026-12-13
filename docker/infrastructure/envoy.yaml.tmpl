@@ -24,6 +24,14 @@ static_resources:
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.http.early_header_mutation.header_mutation.v3.HeaderMutation
                       mutations:
+                        - remove: forwarded
+                        - remove: x-forwarded-for
+                        - remove: x-forwarded-host
+                        - remove: x-forwarded-port
+                        - remove: x-forwarded-proto
+                        - remove: x-real-ip
+                        - remove: x-correlation-id
+                        - remove: x-judgify-admission
                         - remove: traceparent
                         - remove: tracestate
                         - remove: baggage
@@ -63,7 +71,7 @@ static_resources:
                       "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
                       log_format:
                         omit_empty_values: true
-                        typed_json_format:
+                        json_format:
                           timestamp: "%START_TIME%"
                           level: "info"
                           message: "HTTP request completed"
@@ -85,17 +93,14 @@ static_resources:
                   virtual_hosts:
                     - name: judgify
                       domains: ["__JUDGIFY_PUBLIC_HOST__"]
-                      request_headers_to_remove:
-                        - x-correlation-id
-                        - x-forwarded-for
-                        - x-forwarded-host
-                        - x-forwarded-proto
-                        - x-real-ip
-                        - x-judgify-admission
                       request_headers_to_add:
                         - header: { key: x-correlation-id, value: "%REQ(X-REQUEST-ID)%" }
                           append_action: OVERWRITE_IF_EXISTS_OR_ADD
                         - header: { key: x-forwarded-proto, value: https }
+                          append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - header: { key: x-forwarded-host, value: "%REQ(:AUTHORITY)%" }
+                          append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        - header: { key: x-forwarded-port, value: "443" }
                           append_action: OVERWRITE_IF_EXISTS_OR_ADD
                       response_headers_to_add:
                         - header: { key: strict-transport-security, value: "max-age=31536000; includeSubDomains" }
@@ -157,14 +162,15 @@ static_resources:
                           redirect: { path_redirect: /api/, response_code: PERMANENT_REDIRECT }
                         - match: { path: /ws }
                           name: websocket
-                          route: { cluster: api, timeout: 0s }
+                          route: { cluster: bff, timeout: 0s }
+                        - match: { prefix: /ws/ }
+                          name: websocket_stream
+                          route: { cluster: bff, timeout: 0s }
                         - match: { prefix: /api/ }
                           name: api
                           route:
-                            cluster: api
-                            prefix_rewrite: /
-                            timeout: 30s
-                            retry_policy: { retry_on: "", num_retries: 0 }
+                            cluster: bff
+                            timeout: 0s
                         - match: { prefix: /_next/static/ }
                           name: next_static
                           typed_per_filter_config:
@@ -200,17 +206,17 @@ static_resources:
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
   clusters:
-    - name: api
+    - name: bff
       connect_timeout: 3s
       type: STRICT_DNS
       lb_policy: ROUND_ROBIN
       load_assignment:
-        cluster_name: api
+        cluster_name: bff
         endpoints:
           - lb_endpoints:
               - endpoint:
                   address:
-                    socket_address: { address: api, port_value: 8000 }
+                    socket_address: { address: __JUDGIFY_BFF_HOST__, port_value: 8010 }
     - name: website
       connect_timeout: 3s
       type: STRICT_DNS
@@ -221,7 +227,7 @@ static_resources:
           - lb_endpoints:
               - endpoint:
                   address:
-                    socket_address: { address: website, port_value: 3000 }
+                    socket_address: { address: __JUDGIFY_WEBSITE_HOST__, port_value: 3000 }
     - name: authz
       connect_timeout: 1s
       type: STRICT_DNS
@@ -235,7 +241,7 @@ static_resources:
         name: envoy.transport_sockets.tls
         typed_config:
           "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
-          sni: api
+          sni: __JUDGIFY_AUTHZ_SERVER_NAME__
           common_tls_context:
             tls_certificates:
               - certificate_chain: { filename: /run/secrets/authz_client_certificate }
@@ -248,7 +254,7 @@ static_resources:
           - lb_endpoints:
               - endpoint:
                   address:
-                    socket_address: { address: api, port_value: 9000 }
+                    socket_address: { address: __JUDGIFY_AUTHZ_HOST__, port_value: 9000 }
     - name: otel
       connect_timeout: 1s
       type: STRICT_DNS
@@ -264,7 +270,7 @@ static_resources:
           - lb_endpoints:
               - endpoint:
                   address:
-                    socket_address: { address: alloy, port_value: 4317 }
+                    socket_address: { address: __JUDGIFY_OTEL_HOST__, port_value: 4317 }
 admin:
   address:
     socket_address: { address: 0.0.0.0, port_value: 9901 }

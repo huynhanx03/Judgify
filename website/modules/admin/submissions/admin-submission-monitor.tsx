@@ -93,14 +93,15 @@ function shortIdentifier(value: string): string {
 
 function SubmissionStatusBadge({
   status,
-}: Pick<AdminSubmissionSummary, "status">) {
+  status_name,
+}: Pick<AdminSubmissionSummary, "status" | "status_name">) {
   const config = STATUS_CONFIG[status];
   return (
     <Badge
       variant="outline"
       className={`${config.className} motion-reduce:animate-none`}
     >
-      {config.label}
+      {status_name || config.label}
     </Badge>
   );
 }
@@ -640,7 +641,10 @@ export function AdminSubmissionMonitor() {
                         {formatDateTime(submission.created_at)}
                       </CardDescription>
                     </div>
-                    <SubmissionStatusBadge status={submission.status} />
+                    <SubmissionStatusBadge
+                      status={submission.status}
+                      status_name={submission.status_name}
+                    />
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -726,7 +730,10 @@ export function AdminSubmissionMonitor() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <SubmissionStatusBadge status={submission.status} />
+                      <SubmissionStatusBadge
+                        status={submission.status}
+                        status_name={submission.status_name}
+                      />
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {submission.language}

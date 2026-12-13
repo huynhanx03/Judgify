@@ -11,9 +11,7 @@ type CreateLevelCommand struct {
 
 // UpdateLevelCommand contains mutable cultivation level data.
 type UpdateLevelCommand struct {
-	Name        *string
-	MinExp      *int64
-	Description *string
+	MinExp *int64
 }
 
 // LevelResponse represents a cultivation level result.

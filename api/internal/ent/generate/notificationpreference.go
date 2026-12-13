@@ -19,16 +19,14 @@ type NotificationPreference struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// Category holds the value of the "category" field.
 	Category notificationpreference.Category `json:"category,omitempty"`
 	// InApp holds the value of the "in_app" field.
 	InApp bool `json:"in_app,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -70,7 +68,7 @@ func (*NotificationPreference) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case notificationpreference.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case notificationpreference.FieldID, notificationpreference.FieldTenantID, notificationpreference.FieldUserID:
+		case notificationpreference.FieldID, notificationpreference.FieldUserID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -93,11 +91,11 @@ func (_m *NotificationPreference) assignValues(columns []string, values []any) e
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case notificationpreference.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
+		case notificationpreference.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
 			}
 		case notificationpreference.FieldUserID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -116,12 +114,6 @@ func (_m *NotificationPreference) assignValues(columns []string, values []any) e
 				return fmt.Errorf("unexpected type %T for field in_app", values[i])
 			} else if value.Valid {
 				_m.InApp = value.Bool
-			}
-		case notificationpreference.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
 			}
 		case notificationpreference.FieldUpdatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -170,8 +162,8 @@ func (_m *NotificationPreference) String() string {
 	var builder strings.Builder
 	builder.WriteString("NotificationPreference(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
@@ -181,9 +173,6 @@ func (_m *NotificationPreference) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("in_app=")
 	builder.WriteString(fmt.Sprintf("%v", _m.InApp))
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))

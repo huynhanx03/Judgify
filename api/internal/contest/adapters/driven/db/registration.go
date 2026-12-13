@@ -76,7 +76,7 @@ func (r *RegistrationRepository) Register(ctx context.Context, contestID, userID
 		_, err = client.ContestRegistration.Create().
 			SetContestID(contestID).
 			SetUserID(userID).
-			SetStatus(contestregistration.StatusRegistered).
+			SetStatusID(registrationStatusID(entity.RegistrationRegistered)).
 			SetSource(contestregistration.SourceExplicit).
 			SetVersion(1).
 			SetOfficialSubmissionCount(0).
@@ -155,7 +155,7 @@ func lockRegistrationContest(
 		Where(contest.IDEQ(contestID)).
 		Select(
 			contest.FieldID,
-			contest.FieldStatus,
+			contest.FieldStatusID,
 			contest.FieldStartTime,
 			contest.FieldEndTime,
 			contest.FieldMaxParticipants,
@@ -199,10 +199,10 @@ func validateRegistrationWindow(record *generate.Contest, now time.Time) error {
 		record.EndTime.IsZero() || !record.StartTime.Before(record.EndTime) {
 		return entity.ErrContestRegistrationNotOpen
 	}
-	if record.Status == contest.StatusRunning || record.Status == contest.StatusEnded || !now.Before(record.StartTime) {
+	if record.StatusID == contestStateID(entity.ContestRunning) || record.StatusID == contestStateID(entity.ContestEnded) || !now.Before(record.StartTime) {
 		return entity.ErrContestRegistrationStarted
 	}
-	if record.Status != contest.StatusUpcoming {
+	if record.StatusID != contestStateID(entity.ContestUpcoming) {
 		return entity.ErrContestRegistrationNotOpen
 	}
 	return nil
@@ -247,9 +247,7 @@ func (r *RegistrationRepository) Exists(ctx context.Context, contestID, userID u
 		Where(
 			contestregistration.ContestIDEQ(contestID),
 			contestregistration.UserIDEQ(userID),
-			contestregistration.StatusEQ(
-				contestregistration.StatusRegistered,
-			),
+			contestregistration.StatusIDEQ(registrationStatusID(entity.RegistrationRegistered)),
 		).
 		Exist(ctx)
 	if err != nil {
@@ -268,7 +266,7 @@ func (r *RegistrationRepository) GetProjection(
 		return nil, ErrInvalidRegistrationRepository
 	}
 	rows, err := r.client.DB(ctx).ContestRegistration.QueryContext(ctx, `
-SELECT id, status, version
+SELECT id, status_id, version
 FROM contest_registrations
 WHERE contest_id = $1 AND user_id = $2`,
 		contestID,
@@ -291,8 +289,8 @@ WHERE contest_id = $1 AND user_id = $2`,
 		return nil, nil
 	}
 	var result ports.RegistrationProjection
-	var status string
-	if err := rows.Scan(&result.ID, &status, &result.Version); err != nil {
+	var statusID int
+	if err := rows.Scan(&result.ID, &statusID, &result.Version); err != nil {
 		return nil, fmt.Errorf(
 			"scan contest registration projection: %w",
 			err,
@@ -301,7 +299,7 @@ WHERE contest_id = $1 AND user_id = $2`,
 	if rows.Next() || result.ID == uuid.Nil || result.Version < 1 {
 		return nil, ErrInvalidRegistrationRepository
 	}
-	result.Status = entity.RegistrationStatus(status)
+	result.Status = registrationStatusFromID(statusID)
 	if !result.Status.Valid() {
 		return nil, ErrInvalidRegistrationRepository
 	}
@@ -318,9 +316,7 @@ func (r *RegistrationRepository) CountByContest(ctx context.Context, contestID u
 	count, err := r.client.DB(ctx).ContestRegistration.Query().
 		Where(
 			contestregistration.ContestIDEQ(contestID),
-			contestregistration.StatusEQ(
-				contestregistration.StatusRegistered,
-			),
+			contestregistration.StatusIDEQ(registrationStatusID(entity.RegistrationRegistered)),
 		).
 		Count(ctx)
 	if err != nil {

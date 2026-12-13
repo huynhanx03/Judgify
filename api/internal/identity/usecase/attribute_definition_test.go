@@ -21,22 +21,26 @@ func newAttrDefTestEnv(t *testing.T) (*attributeDefinitionService, *identityMock
 	ctrl := gomock.NewController(t)
 	repo := identityMocks.NewMockAttributeDefinitionRepository(ctrl)
 	c := testutil.NewCache()
-	svc := NewAttributeDefinitionService(repo, appcache.New(c).IdentityAttributeDefinition).(*attributeDefinitionService)
+	svc := NewAttributeDefinitionService(
+		repo, appcache.New(c).IdentityAttributeDefinition, testutil.TxManager{},
+		&authorizationAuditAppender{}, &authorizationOutboxAppender{},
+	).(*attributeDefinitionService)
 	return svc, repo
 }
 
 func TestFindAttributeDefinitions_Success(t *testing.T) {
 	svc, repo := newAttrDefTestEnv(t)
-	records := []*entity.AttributeDefinition{{ID: testutil.ID(1), Key: "avatar"}}
+	records := []*entity.AttributeDefinition{{ID: testutil.ID(1), Label: "Avatar"}}
 	repo.EXPECT().Find(gomock.Any(), gomock.Any()).Return(&d.Paginated[*entity.AttributeDefinition]{Records: &records, Pagination: d.CalculatePagination(1, 10, 1)}, nil)
 	resp, err := svc.Find(context.Background(), &d.QueryOptions{})
 	assert.NoError(t, err)
 	assert.Len(t, *resp.Records, 1)
 }
 
-func TestFindAttributeDefinitions_NilRecords(t *testing.T) {
+func TestFindAttributeDefinitions_Empty(t *testing.T) {
 	svc, repo := newAttrDefTestEnv(t)
-	repo.EXPECT().Find(gomock.Any(), gomock.Any()).Return(&d.Paginated[*entity.AttributeDefinition]{Records: nil, Pagination: d.CalculatePagination(1, 10, 0)}, nil)
+	records := []*entity.AttributeDefinition{}
+	repo.EXPECT().Find(gomock.Any(), gomock.Any()).Return(&d.Paginated[*entity.AttributeDefinition]{Records: &records, Pagination: d.CalculatePagination(1, 10, 0)}, nil)
 	resp, err := svc.Find(context.Background(), &d.QueryOptions{})
 	assert.NoError(t, err)
 	assert.Empty(t, *resp.Records)
@@ -52,26 +56,29 @@ func TestFindAttributeDefinitions_RepoError(t *testing.T) {
 
 func TestGetAttributeDefinition_CacheMiss(t *testing.T) {
 	svc, repo := newAttrDefTestEnv(t)
-	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.AttributeDefinition{ID: testutil.ID(1), Key: "avatar"}, nil)
+	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.AttributeDefinition{ID: testutil.ID(1), Label: "Avatar"}, nil)
 	resp, err := svc.Get(context.Background(), testutil.ID(1))
 	assert.NoError(t, err)
-	assert.Equal(t, "avatar", resp.Key)
+	assert.Equal(t, "Avatar", resp.Label)
 }
 
 func TestGetAttributeDefinition_CacheHit(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := identityMocks.NewMockAttributeDefinitionRepository(ctrl)
 	c := testutil.NewCache()
-	svc := NewAttributeDefinitionService(repo, appcache.New(c).IdentityAttributeDefinition).(*attributeDefinitionService)
+	svc := NewAttributeDefinitionService(
+		repo, appcache.New(c).IdentityAttributeDefinition, testutil.TxManager{},
+		&authorizationAuditAppender{}, &authorizationOutboxAppender{},
+	).(*attributeDefinitionService)
 
 	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(
-		&entity.AttributeDefinition{ID: testutil.ID(1), Key: "cached"}, nil,
+		&entity.AttributeDefinition{ID: testutil.ID(1), Label: "Cached"}, nil,
 	).Times(1)
 	_, err := svc.Get(context.Background(), testutil.ID(1))
 	assert.NoError(t, err)
 	resp, err := svc.Get(context.Background(), testutil.ID(1))
 	assert.NoError(t, err)
-	assert.Equal(t, "cached", resp.Key)
+	assert.Equal(t, "Cached", resp.Label)
 }
 
 func TestGetAttributeDefinition_NotFound(t *testing.T) {

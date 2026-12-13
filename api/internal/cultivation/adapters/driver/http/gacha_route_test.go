@@ -24,12 +24,11 @@ func TestUserTraitProjectionHasNoMutationRoutes(t *testing.T) {
 	require.NotContains(t, string(source), `userTraits.DELETE(`)
 }
 
-func TestRewardProfileRoutesExposeSelfReadAndGuardedAdministration(t *testing.T) {
+func TestRewardProfileRoutesExposeOnlySelfRead(t *testing.T) {
 	source := parsedCultivationRoutes(t)
 	require.Contains(t, string(source), `rewardProfile.GET(""`)
-	require.Contains(t, string(source), `"/reward-profiles/:user_id"`)
-	require.Contains(t, string(source), `"/reward-profiles/:user_id/preview"`)
-	require.Contains(t, string(source), `permissions.PermissionScopePublish`)
+	require.NotContains(t, string(source), `"/reward-profiles/:user_id"`)
+	require.NotContains(t, string(source), `"/reward-profiles/:user_id/preview"`)
 }
 
 func parsedCultivationRoutes(t *testing.T) []byte {

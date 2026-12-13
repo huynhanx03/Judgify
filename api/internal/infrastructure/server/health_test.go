@@ -26,7 +26,6 @@ func TestAPIHealthRegistryAggregatesCriticalReadinessAndJanitorDegradation(t *te
 		RealtimeAuthorizationTailer: &healthStub{},
 		SecurityEmail:               &healthStub{err: errors.New("provider queue unavailable")},
 		ReceiptJanitor:              &healthStub{err: errors.New("cleanup unavailable")},
-		OperationRunner:             &healthStub{},
 		DebugWindow:                 &healthStub{},
 	})
 	require.NoError(t, err)
@@ -50,7 +49,6 @@ func TestAPIHealthRegistryAggregatesCriticalReadinessAndJanitorDegradation(t *te
 		{Name: "database", Healthy: true, Critical: true},
 		{Name: "debug-window", Healthy: true, Critical: true},
 		{Name: "event-delivery", Healthy: true, Critical: true},
-		{Name: "operation-runner", Healthy: true, Critical: false},
 		{Name: "realtime-authorization-tailer", Healthy: true, Critical: true},
 		{Name: "realtime-hub", Healthy: true, Critical: true},
 		{Name: "receipt-janitor", Healthy: false, Critical: false, ErrorCode: "receipt_janitor_degraded"},
@@ -74,7 +72,6 @@ func TestAPIHealthRoutesExposeLiveReadyAndCompatiblePing(t *testing.T) {
 		RealtimeAuthorizationTailer: &healthStub{},
 		SecurityEmail:               &healthStub{},
 		ReceiptJanitor:              &healthStub{},
-		OperationRunner:             &healthStub{},
 		DebugWindow:                 &healthStub{},
 	})
 	require.NoError(t, err)

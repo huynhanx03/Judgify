@@ -12,9 +12,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/oauthcompletionticket"
 	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
 // OAuthFlowUpdate is the builder for updating OAuthFlow entities.
@@ -34,6 +34,130 @@ func (_u *OAuthFlowUpdate) Where(ps ...predicate.OAuthFlow) *OAuthFlowUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *OAuthFlowUpdate) SetUpdatedAt(v time.Time) *OAuthFlowUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCompletionTicketID sets the "completion_ticket_id" field.
+func (_u *OAuthFlowUpdate) SetCompletionTicketID(v uuid.UUID) *OAuthFlowUpdate {
+	_u.mutation.SetCompletionTicketID(v)
+	return _u
+}
+
+// SetNillableCompletionTicketID sets the "completion_ticket_id" field if the given value is not nil.
+func (_u *OAuthFlowUpdate) SetNillableCompletionTicketID(v *uuid.UUID) *OAuthFlowUpdate {
+	if v != nil {
+		_u.SetCompletionTicketID(*v)
+	}
+	return _u
+}
+
+// ClearCompletionTicketID clears the value of the "completion_ticket_id" field.
+func (_u *OAuthFlowUpdate) ClearCompletionTicketID() *OAuthFlowUpdate {
+	_u.mutation.ClearCompletionTicketID()
+	return _u
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (_u *OAuthFlowUpdate) SetTicketHash(v []byte) *OAuthFlowUpdate {
+	_u.mutation.SetTicketHash(v)
+	return _u
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (_u *OAuthFlowUpdate) ClearTicketHash() *OAuthFlowUpdate {
+	_u.mutation.ClearTicketHash()
+	return _u
+}
+
+// SetProviderSubject sets the "provider_subject" field.
+func (_u *OAuthFlowUpdate) SetProviderSubject(v string) *OAuthFlowUpdate {
+	_u.mutation.SetProviderSubject(v)
+	return _u
+}
+
+// SetNillableProviderSubject sets the "provider_subject" field if the given value is not nil.
+func (_u *OAuthFlowUpdate) SetNillableProviderSubject(v *string) *OAuthFlowUpdate {
+	if v != nil {
+		_u.SetProviderSubject(*v)
+	}
+	return _u
+}
+
+// ClearProviderSubject clears the value of the "provider_subject" field.
+func (_u *OAuthFlowUpdate) ClearProviderSubject() *OAuthFlowUpdate {
+	_u.mutation.ClearProviderSubject()
+	return _u
+}
+
+// SetProviderProfileCiphertext sets the "provider_profile_ciphertext" field.
+func (_u *OAuthFlowUpdate) SetProviderProfileCiphertext(v []byte) *OAuthFlowUpdate {
+	_u.mutation.SetProviderProfileCiphertext(v)
+	return _u
+}
+
+// ClearProviderProfileCiphertext clears the value of the "provider_profile_ciphertext" field.
+func (_u *OAuthFlowUpdate) ClearProviderProfileCiphertext() *OAuthFlowUpdate {
+	_u.mutation.ClearProviderProfileCiphertext()
+	return _u
+}
+
+// SetBoundUserID sets the "bound_user_id" field.
+func (_u *OAuthFlowUpdate) SetBoundUserID(v uuid.UUID) *OAuthFlowUpdate {
+	_u.mutation.SetBoundUserID(v)
+	return _u
+}
+
+// SetNillableBoundUserID sets the "bound_user_id" field if the given value is not nil.
+func (_u *OAuthFlowUpdate) SetNillableBoundUserID(v *uuid.UUID) *OAuthFlowUpdate {
+	if v != nil {
+		_u.SetBoundUserID(*v)
+	}
+	return _u
+}
+
+// ClearBoundUserID clears the value of the "bound_user_id" field.
+func (_u *OAuthFlowUpdate) ClearBoundUserID() *OAuthFlowUpdate {
+	_u.mutation.ClearBoundUserID()
+	return _u
+}
+
+// SetCompletionExpiresAt sets the "completion_expires_at" field.
+func (_u *OAuthFlowUpdate) SetCompletionExpiresAt(v time.Time) *OAuthFlowUpdate {
+	_u.mutation.SetCompletionExpiresAt(v)
+	return _u
+}
+
+// SetNillableCompletionExpiresAt sets the "completion_expires_at" field if the given value is not nil.
+func (_u *OAuthFlowUpdate) SetNillableCompletionExpiresAt(v *time.Time) *OAuthFlowUpdate {
+	if v != nil {
+		_u.SetCompletionExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearCompletionExpiresAt clears the value of the "completion_expires_at" field.
+func (_u *OAuthFlowUpdate) ClearCompletionExpiresAt() *OAuthFlowUpdate {
+	_u.mutation.ClearCompletionExpiresAt()
+	return _u
+}
+
+// SetCompletionConsumedAt sets the "completion_consumed_at" field.
+func (_u *OAuthFlowUpdate) SetCompletionConsumedAt(v time.Time) *OAuthFlowUpdate {
+	_u.mutation.SetCompletionConsumedAt(v)
+	return _u
+}
+
+// SetNillableCompletionConsumedAt sets the "completion_consumed_at" field if the given value is not nil.
+func (_u *OAuthFlowUpdate) SetNillableCompletionConsumedAt(v *time.Time) *OAuthFlowUpdate {
+	if v != nil {
+		_u.SetCompletionConsumedAt(*v)
+	}
+	return _u
+}
+
+// ClearCompletionConsumedAt clears the value of the "completion_consumed_at" field.
+func (_u *OAuthFlowUpdate) ClearCompletionConsumedAt() *OAuthFlowUpdate {
+	_u.mutation.ClearCompletionConsumedAt()
 	return _u
 }
 
@@ -71,19 +195,9 @@ func (_u *OAuthFlowUpdate) ClearConsumedAt() *OAuthFlowUpdate {
 	return _u
 }
 
-// AddCompletionTicketIDs adds the "completion_tickets" edge to the OAuthCompletionTicket entity by IDs.
-func (_u *OAuthFlowUpdate) AddCompletionTicketIDs(ids ...uuid.UUID) *OAuthFlowUpdate {
-	_u.mutation.AddCompletionTicketIDs(ids...)
-	return _u
-}
-
-// AddCompletionTickets adds the "completion_tickets" edges to the OAuthCompletionTicket entity.
-func (_u *OAuthFlowUpdate) AddCompletionTickets(v ...*OAuthCompletionTicket) *OAuthFlowUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddCompletionTicketIDs(ids...)
+// SetBoundUser sets the "bound_user" edge to the User entity.
+func (_u *OAuthFlowUpdate) SetBoundUser(v *User) *OAuthFlowUpdate {
+	return _u.SetBoundUserID(v.ID)
 }
 
 // Mutation returns the OAuthFlowMutation object of the builder.
@@ -91,25 +205,10 @@ func (_u *OAuthFlowUpdate) Mutation() *OAuthFlowMutation {
 	return _u.mutation
 }
 
-// ClearCompletionTickets clears all "completion_tickets" edges to the OAuthCompletionTicket entity.
-func (_u *OAuthFlowUpdate) ClearCompletionTickets() *OAuthFlowUpdate {
-	_u.mutation.ClearCompletionTickets()
+// ClearBoundUser clears the "bound_user" edge to the User entity.
+func (_u *OAuthFlowUpdate) ClearBoundUser() *OAuthFlowUpdate {
+	_u.mutation.ClearBoundUser()
 	return _u
-}
-
-// RemoveCompletionTicketIDs removes the "completion_tickets" edge to OAuthCompletionTicket entities by IDs.
-func (_u *OAuthFlowUpdate) RemoveCompletionTicketIDs(ids ...uuid.UUID) *OAuthFlowUpdate {
-	_u.mutation.RemoveCompletionTicketIDs(ids...)
-	return _u
-}
-
-// RemoveCompletionTickets removes "completion_tickets" edges to OAuthCompletionTicket entities.
-func (_u *OAuthFlowUpdate) RemoveCompletionTickets(v ...*OAuthCompletionTicket) *OAuthFlowUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveCompletionTicketIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -150,6 +249,16 @@ func (_u *OAuthFlowUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *OAuthFlowUpdate) check() error {
+	if v, ok := _u.mutation.TicketHash(); ok {
+		if err := oauthflow.TicketHashValidator(v); err != nil {
+			return &ValidationError{Name: "ticket_hash", err: fmt.Errorf(`generate: validator failed for field "OAuthFlow.ticket_hash": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProviderSubject(); ok {
+		if err := oauthflow.ProviderSubjectValidator(v); err != nil {
+			return &ValidationError{Name: "provider_subject", err: fmt.Errorf(`generate: validator failed for field "OAuthFlow.provider_subject": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := oauthflow.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "OAuthFlow.status": %w`, err)}
@@ -182,6 +291,42 @@ func (_u *OAuthFlowUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.PreSessionIDCleared() {
 		_spec.ClearField(oauthflow.FieldPreSessionID, field.TypeUUID)
 	}
+	if value, ok := _u.mutation.CompletionTicketID(); ok {
+		_spec.SetField(oauthflow.FieldCompletionTicketID, field.TypeUUID, value)
+	}
+	if _u.mutation.CompletionTicketIDCleared() {
+		_spec.ClearField(oauthflow.FieldCompletionTicketID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.TicketHash(); ok {
+		_spec.SetField(oauthflow.FieldTicketHash, field.TypeBytes, value)
+	}
+	if _u.mutation.TicketHashCleared() {
+		_spec.ClearField(oauthflow.FieldTicketHash, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.ProviderSubject(); ok {
+		_spec.SetField(oauthflow.FieldProviderSubject, field.TypeString, value)
+	}
+	if _u.mutation.ProviderSubjectCleared() {
+		_spec.ClearField(oauthflow.FieldProviderSubject, field.TypeString)
+	}
+	if value, ok := _u.mutation.ProviderProfileCiphertext(); ok {
+		_spec.SetField(oauthflow.FieldProviderProfileCiphertext, field.TypeBytes, value)
+	}
+	if _u.mutation.ProviderProfileCiphertextCleared() {
+		_spec.ClearField(oauthflow.FieldProviderProfileCiphertext, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.CompletionExpiresAt(); ok {
+		_spec.SetField(oauthflow.FieldCompletionExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.CompletionExpiresAtCleared() {
+		_spec.ClearField(oauthflow.FieldCompletionExpiresAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.CompletionConsumedAt(); ok {
+		_spec.SetField(oauthflow.FieldCompletionConsumedAt, field.TypeTime, value)
+	}
+	if _u.mutation.CompletionConsumedAtCleared() {
+		_spec.ClearField(oauthflow.FieldCompletionConsumedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(oauthflow.FieldStatus, field.TypeEnum, value)
 	}
@@ -191,44 +336,28 @@ func (_u *OAuthFlowUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ConsumedAtCleared() {
 		_spec.ClearField(oauthflow.FieldConsumedAt, field.TypeTime)
 	}
-	if _u.mutation.CompletionTicketsCleared() {
+	if _u.mutation.BoundUserCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   oauthflow.CompletionTicketsTable,
-			Columns: []string{oauthflow.CompletionTicketsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   oauthflow.BoundUserTable,
+			Columns: []string{oauthflow.BoundUserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(oauthcompletionticket.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedCompletionTicketsIDs(); len(nodes) > 0 && !_u.mutation.CompletionTicketsCleared() {
+	if nodes := _u.mutation.BoundUserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   oauthflow.CompletionTicketsTable,
-			Columns: []string{oauthflow.CompletionTicketsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   oauthflow.BoundUserTable,
+			Columns: []string{oauthflow.BoundUserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(oauthcompletionticket.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.CompletionTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   oauthflow.CompletionTicketsTable,
-			Columns: []string{oauthflow.CompletionTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(oauthcompletionticket.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -261,6 +390,130 @@ type OAuthFlowUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *OAuthFlowUpdateOne) SetUpdatedAt(v time.Time) *OAuthFlowUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetCompletionTicketID sets the "completion_ticket_id" field.
+func (_u *OAuthFlowUpdateOne) SetCompletionTicketID(v uuid.UUID) *OAuthFlowUpdateOne {
+	_u.mutation.SetCompletionTicketID(v)
+	return _u
+}
+
+// SetNillableCompletionTicketID sets the "completion_ticket_id" field if the given value is not nil.
+func (_u *OAuthFlowUpdateOne) SetNillableCompletionTicketID(v *uuid.UUID) *OAuthFlowUpdateOne {
+	if v != nil {
+		_u.SetCompletionTicketID(*v)
+	}
+	return _u
+}
+
+// ClearCompletionTicketID clears the value of the "completion_ticket_id" field.
+func (_u *OAuthFlowUpdateOne) ClearCompletionTicketID() *OAuthFlowUpdateOne {
+	_u.mutation.ClearCompletionTicketID()
+	return _u
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (_u *OAuthFlowUpdateOne) SetTicketHash(v []byte) *OAuthFlowUpdateOne {
+	_u.mutation.SetTicketHash(v)
+	return _u
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (_u *OAuthFlowUpdateOne) ClearTicketHash() *OAuthFlowUpdateOne {
+	_u.mutation.ClearTicketHash()
+	return _u
+}
+
+// SetProviderSubject sets the "provider_subject" field.
+func (_u *OAuthFlowUpdateOne) SetProviderSubject(v string) *OAuthFlowUpdateOne {
+	_u.mutation.SetProviderSubject(v)
+	return _u
+}
+
+// SetNillableProviderSubject sets the "provider_subject" field if the given value is not nil.
+func (_u *OAuthFlowUpdateOne) SetNillableProviderSubject(v *string) *OAuthFlowUpdateOne {
+	if v != nil {
+		_u.SetProviderSubject(*v)
+	}
+	return _u
+}
+
+// ClearProviderSubject clears the value of the "provider_subject" field.
+func (_u *OAuthFlowUpdateOne) ClearProviderSubject() *OAuthFlowUpdateOne {
+	_u.mutation.ClearProviderSubject()
+	return _u
+}
+
+// SetProviderProfileCiphertext sets the "provider_profile_ciphertext" field.
+func (_u *OAuthFlowUpdateOne) SetProviderProfileCiphertext(v []byte) *OAuthFlowUpdateOne {
+	_u.mutation.SetProviderProfileCiphertext(v)
+	return _u
+}
+
+// ClearProviderProfileCiphertext clears the value of the "provider_profile_ciphertext" field.
+func (_u *OAuthFlowUpdateOne) ClearProviderProfileCiphertext() *OAuthFlowUpdateOne {
+	_u.mutation.ClearProviderProfileCiphertext()
+	return _u
+}
+
+// SetBoundUserID sets the "bound_user_id" field.
+func (_u *OAuthFlowUpdateOne) SetBoundUserID(v uuid.UUID) *OAuthFlowUpdateOne {
+	_u.mutation.SetBoundUserID(v)
+	return _u
+}
+
+// SetNillableBoundUserID sets the "bound_user_id" field if the given value is not nil.
+func (_u *OAuthFlowUpdateOne) SetNillableBoundUserID(v *uuid.UUID) *OAuthFlowUpdateOne {
+	if v != nil {
+		_u.SetBoundUserID(*v)
+	}
+	return _u
+}
+
+// ClearBoundUserID clears the value of the "bound_user_id" field.
+func (_u *OAuthFlowUpdateOne) ClearBoundUserID() *OAuthFlowUpdateOne {
+	_u.mutation.ClearBoundUserID()
+	return _u
+}
+
+// SetCompletionExpiresAt sets the "completion_expires_at" field.
+func (_u *OAuthFlowUpdateOne) SetCompletionExpiresAt(v time.Time) *OAuthFlowUpdateOne {
+	_u.mutation.SetCompletionExpiresAt(v)
+	return _u
+}
+
+// SetNillableCompletionExpiresAt sets the "completion_expires_at" field if the given value is not nil.
+func (_u *OAuthFlowUpdateOne) SetNillableCompletionExpiresAt(v *time.Time) *OAuthFlowUpdateOne {
+	if v != nil {
+		_u.SetCompletionExpiresAt(*v)
+	}
+	return _u
+}
+
+// ClearCompletionExpiresAt clears the value of the "completion_expires_at" field.
+func (_u *OAuthFlowUpdateOne) ClearCompletionExpiresAt() *OAuthFlowUpdateOne {
+	_u.mutation.ClearCompletionExpiresAt()
+	return _u
+}
+
+// SetCompletionConsumedAt sets the "completion_consumed_at" field.
+func (_u *OAuthFlowUpdateOne) SetCompletionConsumedAt(v time.Time) *OAuthFlowUpdateOne {
+	_u.mutation.SetCompletionConsumedAt(v)
+	return _u
+}
+
+// SetNillableCompletionConsumedAt sets the "completion_consumed_at" field if the given value is not nil.
+func (_u *OAuthFlowUpdateOne) SetNillableCompletionConsumedAt(v *time.Time) *OAuthFlowUpdateOne {
+	if v != nil {
+		_u.SetCompletionConsumedAt(*v)
+	}
+	return _u
+}
+
+// ClearCompletionConsumedAt clears the value of the "completion_consumed_at" field.
+func (_u *OAuthFlowUpdateOne) ClearCompletionConsumedAt() *OAuthFlowUpdateOne {
+	_u.mutation.ClearCompletionConsumedAt()
 	return _u
 }
 
@@ -298,19 +551,9 @@ func (_u *OAuthFlowUpdateOne) ClearConsumedAt() *OAuthFlowUpdateOne {
 	return _u
 }
 
-// AddCompletionTicketIDs adds the "completion_tickets" edge to the OAuthCompletionTicket entity by IDs.
-func (_u *OAuthFlowUpdateOne) AddCompletionTicketIDs(ids ...uuid.UUID) *OAuthFlowUpdateOne {
-	_u.mutation.AddCompletionTicketIDs(ids...)
-	return _u
-}
-
-// AddCompletionTickets adds the "completion_tickets" edges to the OAuthCompletionTicket entity.
-func (_u *OAuthFlowUpdateOne) AddCompletionTickets(v ...*OAuthCompletionTicket) *OAuthFlowUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddCompletionTicketIDs(ids...)
+// SetBoundUser sets the "bound_user" edge to the User entity.
+func (_u *OAuthFlowUpdateOne) SetBoundUser(v *User) *OAuthFlowUpdateOne {
+	return _u.SetBoundUserID(v.ID)
 }
 
 // Mutation returns the OAuthFlowMutation object of the builder.
@@ -318,25 +561,10 @@ func (_u *OAuthFlowUpdateOne) Mutation() *OAuthFlowMutation {
 	return _u.mutation
 }
 
-// ClearCompletionTickets clears all "completion_tickets" edges to the OAuthCompletionTicket entity.
-func (_u *OAuthFlowUpdateOne) ClearCompletionTickets() *OAuthFlowUpdateOne {
-	_u.mutation.ClearCompletionTickets()
+// ClearBoundUser clears the "bound_user" edge to the User entity.
+func (_u *OAuthFlowUpdateOne) ClearBoundUser() *OAuthFlowUpdateOne {
+	_u.mutation.ClearBoundUser()
 	return _u
-}
-
-// RemoveCompletionTicketIDs removes the "completion_tickets" edge to OAuthCompletionTicket entities by IDs.
-func (_u *OAuthFlowUpdateOne) RemoveCompletionTicketIDs(ids ...uuid.UUID) *OAuthFlowUpdateOne {
-	_u.mutation.RemoveCompletionTicketIDs(ids...)
-	return _u
-}
-
-// RemoveCompletionTickets removes "completion_tickets" edges to OAuthCompletionTicket entities.
-func (_u *OAuthFlowUpdateOne) RemoveCompletionTickets(v ...*OAuthCompletionTicket) *OAuthFlowUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveCompletionTicketIDs(ids...)
 }
 
 // Where appends a list predicates to the OAuthFlowUpdate builder.
@@ -390,6 +618,16 @@ func (_u *OAuthFlowUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *OAuthFlowUpdateOne) check() error {
+	if v, ok := _u.mutation.TicketHash(); ok {
+		if err := oauthflow.TicketHashValidator(v); err != nil {
+			return &ValidationError{Name: "ticket_hash", err: fmt.Errorf(`generate: validator failed for field "OAuthFlow.ticket_hash": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProviderSubject(); ok {
+		if err := oauthflow.ProviderSubjectValidator(v); err != nil {
+			return &ValidationError{Name: "provider_subject", err: fmt.Errorf(`generate: validator failed for field "OAuthFlow.provider_subject": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := oauthflow.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "OAuthFlow.status": %w`, err)}
@@ -439,6 +677,42 @@ func (_u *OAuthFlowUpdateOne) sqlSave(ctx context.Context) (_node *OAuthFlow, er
 	if _u.mutation.PreSessionIDCleared() {
 		_spec.ClearField(oauthflow.FieldPreSessionID, field.TypeUUID)
 	}
+	if value, ok := _u.mutation.CompletionTicketID(); ok {
+		_spec.SetField(oauthflow.FieldCompletionTicketID, field.TypeUUID, value)
+	}
+	if _u.mutation.CompletionTicketIDCleared() {
+		_spec.ClearField(oauthflow.FieldCompletionTicketID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.TicketHash(); ok {
+		_spec.SetField(oauthflow.FieldTicketHash, field.TypeBytes, value)
+	}
+	if _u.mutation.TicketHashCleared() {
+		_spec.ClearField(oauthflow.FieldTicketHash, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.ProviderSubject(); ok {
+		_spec.SetField(oauthflow.FieldProviderSubject, field.TypeString, value)
+	}
+	if _u.mutation.ProviderSubjectCleared() {
+		_spec.ClearField(oauthflow.FieldProviderSubject, field.TypeString)
+	}
+	if value, ok := _u.mutation.ProviderProfileCiphertext(); ok {
+		_spec.SetField(oauthflow.FieldProviderProfileCiphertext, field.TypeBytes, value)
+	}
+	if _u.mutation.ProviderProfileCiphertextCleared() {
+		_spec.ClearField(oauthflow.FieldProviderProfileCiphertext, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.CompletionExpiresAt(); ok {
+		_spec.SetField(oauthflow.FieldCompletionExpiresAt, field.TypeTime, value)
+	}
+	if _u.mutation.CompletionExpiresAtCleared() {
+		_spec.ClearField(oauthflow.FieldCompletionExpiresAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.CompletionConsumedAt(); ok {
+		_spec.SetField(oauthflow.FieldCompletionConsumedAt, field.TypeTime, value)
+	}
+	if _u.mutation.CompletionConsumedAtCleared() {
+		_spec.ClearField(oauthflow.FieldCompletionConsumedAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(oauthflow.FieldStatus, field.TypeEnum, value)
 	}
@@ -448,44 +722,28 @@ func (_u *OAuthFlowUpdateOne) sqlSave(ctx context.Context) (_node *OAuthFlow, er
 	if _u.mutation.ConsumedAtCleared() {
 		_spec.ClearField(oauthflow.FieldConsumedAt, field.TypeTime)
 	}
-	if _u.mutation.CompletionTicketsCleared() {
+	if _u.mutation.BoundUserCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   oauthflow.CompletionTicketsTable,
-			Columns: []string{oauthflow.CompletionTicketsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   oauthflow.BoundUserTable,
+			Columns: []string{oauthflow.BoundUserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(oauthcompletionticket.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedCompletionTicketsIDs(); len(nodes) > 0 && !_u.mutation.CompletionTicketsCleared() {
+	if nodes := _u.mutation.BoundUserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   oauthflow.CompletionTicketsTable,
-			Columns: []string{oauthflow.CompletionTicketsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   oauthflow.BoundUserTable,
+			Columns: []string{oauthflow.BoundUserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(oauthcompletionticket.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.CompletionTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   oauthflow.CompletionTicketsTable,
-			Columns: []string{oauthflow.CompletionTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(oauthcompletionticket.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

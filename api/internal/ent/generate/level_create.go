@@ -386,18 +386,6 @@ func (u *LevelUpsert) ClearDeletedBy() *LevelUpsert {
 	return u
 }
 
-// SetName sets the "name" field.
-func (u *LevelUpsert) SetName(v string) *LevelUpsert {
-	u.Set(level.FieldName, v)
-	return u
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *LevelUpsert) UpdateName() *LevelUpsert {
-	u.SetExcluded(level.FieldName)
-	return u
-}
-
 // SetMinExp sets the "min_exp" field.
 func (u *LevelUpsert) SetMinExp(v int64) *LevelUpsert {
 	u.Set(level.FieldMinExp, v)
@@ -413,24 +401,6 @@ func (u *LevelUpsert) UpdateMinExp() *LevelUpsert {
 // AddMinExp adds v to the "min_exp" field.
 func (u *LevelUpsert) AddMinExp(v int64) *LevelUpsert {
 	u.Add(level.FieldMinExp, v)
-	return u
-}
-
-// SetDescription sets the "description" field.
-func (u *LevelUpsert) SetDescription(v string) *LevelUpsert {
-	u.Set(level.FieldDescription, v)
-	return u
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *LevelUpsert) UpdateDescription() *LevelUpsert {
-	u.SetExcluded(level.FieldDescription)
-	return u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *LevelUpsert) ClearDescription() *LevelUpsert {
-	u.SetNull(level.FieldDescription)
 	return u
 }
 
@@ -453,6 +423,12 @@ func (u *LevelUpsertOne) UpdateNewValues() *LevelUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(level.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(level.FieldName)
+		}
+		if _, exists := u.create.mutation.Description(); exists {
+			s.SetIgnore(level.FieldDescription)
 		}
 	}))
 	return u
@@ -541,20 +517,6 @@ func (u *LevelUpsertOne) ClearDeletedBy() *LevelUpsertOne {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *LevelUpsertOne) SetName(v string) *LevelUpsertOne {
-	return u.Update(func(s *LevelUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *LevelUpsertOne) UpdateName() *LevelUpsertOne {
-	return u.Update(func(s *LevelUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetMinExp sets the "min_exp" field.
 func (u *LevelUpsertOne) SetMinExp(v int64) *LevelUpsertOne {
 	return u.Update(func(s *LevelUpsert) {
@@ -573,27 +535,6 @@ func (u *LevelUpsertOne) AddMinExp(v int64) *LevelUpsertOne {
 func (u *LevelUpsertOne) UpdateMinExp() *LevelUpsertOne {
 	return u.Update(func(s *LevelUpsert) {
 		s.UpdateMinExp()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *LevelUpsertOne) SetDescription(v string) *LevelUpsertOne {
-	return u.Update(func(s *LevelUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *LevelUpsertOne) UpdateDescription() *LevelUpsertOne {
-	return u.Update(func(s *LevelUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *LevelUpsertOne) ClearDescription() *LevelUpsertOne {
-	return u.Update(func(s *LevelUpsert) {
-		s.ClearDescription()
 	})
 }
 
@@ -783,6 +724,12 @@ func (u *LevelUpsertBulk) UpdateNewValues() *LevelUpsertBulk {
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(level.FieldCreatedAt)
 			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(level.FieldName)
+			}
+			if _, exists := b.mutation.Description(); exists {
+				s.SetIgnore(level.FieldDescription)
+			}
 		}
 	}))
 	return u
@@ -871,20 +818,6 @@ func (u *LevelUpsertBulk) ClearDeletedBy() *LevelUpsertBulk {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *LevelUpsertBulk) SetName(v string) *LevelUpsertBulk {
-	return u.Update(func(s *LevelUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *LevelUpsertBulk) UpdateName() *LevelUpsertBulk {
-	return u.Update(func(s *LevelUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetMinExp sets the "min_exp" field.
 func (u *LevelUpsertBulk) SetMinExp(v int64) *LevelUpsertBulk {
 	return u.Update(func(s *LevelUpsert) {
@@ -903,27 +836,6 @@ func (u *LevelUpsertBulk) AddMinExp(v int64) *LevelUpsertBulk {
 func (u *LevelUpsertBulk) UpdateMinExp() *LevelUpsertBulk {
 	return u.Update(func(s *LevelUpsert) {
 		s.UpdateMinExp()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *LevelUpsertBulk) SetDescription(v string) *LevelUpsertBulk {
-	return u.Update(func(s *LevelUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *LevelUpsertBulk) UpdateDescription() *LevelUpsertBulk {
-	return u.Update(func(s *LevelUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *LevelUpsertBulk) ClearDescription() *LevelUpsertBulk {
-	return u.Update(func(s *LevelUpsert) {
-		s.ClearDescription()
 	})
 }
 

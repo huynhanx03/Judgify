@@ -15,7 +15,6 @@ import (
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/oauthcompletionticket"
 	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
@@ -158,45 +157,30 @@ func (repository *OAuthDurableRepository) CompleteCallback(
 	if err := validateOAuthCallbackAgainstFlow(command, flow); err != nil {
 		return err
 	}
-	updated, err := client.OAuthFlow.Update().Where(
+	ticket := command.Ticket
+	update := client.OAuthFlow.Update().Where(
 		oauthflow.ID(flow.ID),
 		oauthflow.StatusEQ(oauthflow.StatusPending),
 		oauthflow.ExpiresAtGT(now),
+		oauthflow.CompletionTicketIDIsNil(),
+		oauthflow.TicketHashIsNil(),
 	).SetStatus(oauthflow.StatusConsumed).
 		SetConsumedAt(now).
-		SetUpdatedAt(now).
-		Save(ctx)
+		SetCompletionTicketID(ticket.ID).
+		SetTicketHash(append([]byte(nil), ticket.TicketHash...)).
+		SetProviderSubject(ticket.ProviderSubject).
+		SetProviderProfileCiphertext(append([]byte(nil), ticket.ProviderProfileCiphertext...)).
+		SetCompletionExpiresAt(ticket.ExpiresAt.UTC()).
+		SetUpdatedAt(now)
+	if ticket.Binding.UserID != uuid.Nil {
+		update.SetBoundUserID(ticket.Binding.UserID)
+	}
+	updated, err := update.Save(ctx)
 	if err != nil {
 		return mapOAuthPersistenceError(err)
 	}
 	if updated != 1 {
 		return ports.ErrOAuthTransitionConflict
-	}
-	ticket := command.Ticket
-	create := client.OAuthCompletionTicket.Create().
-		SetID(ticket.ID).
-		SetFlowID(ticket.FlowID).
-		SetTicketHash(append([]byte(nil), ticket.TicketHash...)).
-		SetProvider(ticket.Provider).
-		SetProviderSubject(ticket.ProviderSubject).
-		SetPurpose(oauthcompletionticket.Purpose(ticket.Purpose)).
-		SetProviderProfileCiphertext(append([]byte(nil), ticket.ProviderProfileCiphertext...)).
-		SetKeyID(ticket.KeyID).
-		SetStatus(oauthcompletionticket.StatusIssued).
-		SetExpiresAt(ticket.ExpiresAt.UTC()).
-		SetCreatedAt(now).
-		SetUpdatedAt(now)
-	if ticket.Binding.PreSessionID != uuid.Nil {
-		create.SetPreSessionID(ticket.Binding.PreSessionID)
-	}
-	if ticket.Binding.UserID != uuid.Nil {
-		create.SetBoundUserID(ticket.Binding.UserID)
-	}
-	if ticket.Binding.SessionID != uuid.Nil {
-		create.SetBoundSessionID(ticket.Binding.SessionID)
-	}
-	if _, err := create.Save(ctx); err != nil {
-		return mapOAuthPersistenceError(err)
 	}
 	return nil
 }
@@ -215,26 +199,22 @@ func (repository *OAuthDurableRepository) TicketSnapshot(
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	ticket, err := repository.client.DB(ctx).OAuthCompletionTicket.Query().Where(
-		oauthcompletionticket.TicketHashEQ(append([]byte(nil), lookup.TicketHash...)),
-	).WithFlow().Only(ctx)
+	flow, err := repository.client.DB(ctx).OAuthFlow.Query().Where(
+		oauthflow.TicketHashEQ(append([]byte(nil), lookup.TicketHash...)),
+	).Only(ctx)
 	if err != nil {
 		if generate.IsNotFound(err) {
 			return nil, ports.ErrOAuthCredentialRejected
 		}
 		return nil, commonent.MapEntError(err, oauthDurableRepositoryName)
 	}
-	if !ticket.ExpiresAt.After(lookup.Now.UTC()) || ticket.Status == oauthcompletionticket.StatusExpired {
+	if flow.CompletionExpiresAt == nil || !flow.CompletionExpiresAt.After(lookup.Now.UTC()) {
 		return nil, ports.ErrOAuthCredentialExpired
 	}
-	if ticket.Status != oauthcompletionticket.StatusIssued &&
-		ticket.Status != oauthcompletionticket.StatusConsumed {
+	if entity.OAuthPurpose(flow.Purpose) != lookup.Purpose {
 		return nil, ports.ErrOAuthCredentialRejected
 	}
-	if entity.OAuthPurpose(ticket.Purpose) != lookup.Purpose {
-		return nil, ports.ErrOAuthCredentialRejected
-	}
-	return oauthTicketRecord(ticket)
+	return oauthTicketRecord(flow)
 }
 
 func (repository *OAuthDurableRepository) ConsumeTicket(
@@ -262,38 +242,35 @@ func (repository *OAuthDurableRepository) ConsumeTicket(
 			return nil, err
 		}
 	}
-	ticket, err := client.OAuthCompletionTicket.Query().Where(
-		oauthcompletionticket.TicketHashEQ(append([]byte(nil), claim.TicketHash...)),
-	).WithFlow().ForUpdate().Only(ctx)
+	flow, err := client.OAuthFlow.Query().Where(
+		oauthflow.TicketHashEQ(append([]byte(nil), claim.TicketHash...)),
+	).ForUpdate().Only(ctx)
 	if err != nil {
 		if generate.IsNotFound(err) {
 			return nil, ports.ErrOAuthCredentialRejected
 		}
 		return nil, commonent.MapEntError(err, oauthDurableRepositoryName)
 	}
-	if !ticket.ExpiresAt.After(now) || ticket.Status == oauthcompletionticket.StatusExpired {
+	if flow.CompletionExpiresAt == nil || !flow.CompletionExpiresAt.After(now) {
 		return nil, ports.ErrOAuthCredentialExpired
 	}
-	if entity.OAuthPurpose(ticket.Purpose) != claim.Purpose ||
-		!oauthBindingsEqual(oauthTicketBinding(ticket), claim.Binding) {
+	if entity.OAuthPurpose(flow.Purpose) != claim.Purpose ||
+		!oauthBindingsEqual(oauthTicketBinding(flow), claim.Binding) {
 		return nil, ports.ErrOAuthCredentialRejected
 	}
-	if ticket.Status != oauthcompletionticket.StatusIssued {
-		if ticket.Status != oauthcompletionticket.StatusConsumed {
-			return nil, ports.ErrOAuthCredentialRejected
-		}
-		record, recordErr := oauthTicketRecord(ticket)
+	if flow.CompletionConsumedAt != nil {
+		record, recordErr := oauthTicketRecord(flow)
 		if recordErr != nil {
 			return nil, recordErr
 		}
 		return &ports.OAuthTicketClaimResult{Ticket: record, Fresh: false}, nil
 	}
-	updated, err := client.OAuthCompletionTicket.Update().Where(
-		oauthcompletionticket.ID(ticket.ID),
-		oauthcompletionticket.StatusEQ(oauthcompletionticket.StatusIssued),
-		oauthcompletionticket.ExpiresAtGT(now),
-	).SetStatus(oauthcompletionticket.StatusConsumed).
-		SetConsumedAt(now).
+	updated, err := client.OAuthFlow.Update().Where(
+		oauthflow.ID(flow.ID),
+		oauthflow.TicketHashEQ(append([]byte(nil), claim.TicketHash...)),
+		oauthflow.CompletionConsumedAtIsNil(),
+		oauthflow.CompletionExpiresAtGT(now),
+	).SetCompletionConsumedAt(now).
 		SetUpdatedAt(now).
 		Save(ctx)
 	if err != nil {
@@ -302,12 +279,11 @@ func (repository *OAuthDurableRepository) ConsumeTicket(
 	if updated != 1 {
 		return nil, ports.ErrOAuthTransitionConflict
 	}
-	record, err := oauthTicketRecord(ticket)
+	flow.CompletionConsumedAt = oauthTimePointer(now)
+	record, err := oauthTicketRecord(flow)
 	if err != nil {
 		return nil, err
 	}
-	record.Status = entity.OAuthCompletionTicketStatusConsumed
-	record.ConsumedAt = oauthTimePointer(now)
 	return &ports.OAuthTicketClaimResult{Ticket: record, Fresh: true}, nil
 }
 
@@ -333,7 +309,7 @@ func oauthLinkBindingSnapshot(
 		}
 		return entity.OAuthBinding{}, commonent.MapEntError(err, oauthDurableRepositoryName)
 	}
-	if owner.Status != user.StatusActive || owner.DeletedAt != nil ||
+	if owner.StatusID != entity.UserStatusActiveID || owner.DeletedAt != nil ||
 		session.Status != authsession.StatusActive || !session.IdleExpiresAt.After(now) ||
 		!session.AbsoluteExpiresAt.After(now) ||
 		session.UserSecurityVersion != owner.SecurityVersion {
@@ -377,7 +353,7 @@ func lockOAuthLinkBinding(
 		}
 		return commonent.MapEntError(err, oauthDurableRepositoryName)
 	}
-	if owner.Status != user.StatusActive || owner.DeletedAt != nil {
+	if owner.StatusID != entity.UserStatusActiveID || owner.DeletedAt != nil {
 		return ports.ErrOAuthCredentialRejected
 	}
 	session, err := client.AuthSession.Query().Where(
@@ -433,35 +409,28 @@ func oauthFlowRecord(record *generate.OAuthFlow) (*entity.OAuthFlow, error) {
 	return flow, nil
 }
 
-func oauthTicketRecord(record *generate.OAuthCompletionTicket) (*entity.OAuthCompletionTicket, error) {
-	if record == nil {
+func oauthTicketRecord(record *generate.OAuthFlow) (*entity.OAuthCompletionTicket, error) {
+	if record == nil || record.CompletionTicketID == nil || record.TicketHash == nil ||
+		record.ProviderSubject == nil || record.ProviderProfileCiphertext == nil ||
+		record.CompletionExpiresAt == nil || record.ConsumedAt == nil ||
+		record.Status != oauthflow.StatusConsumed {
 		return nil, fmt.Errorf("%s: invalid ticket record", oauthDurableRepositoryName)
 	}
-	flow, err := record.Edges.FlowOrErr()
-	if err != nil {
-		return nil, commonent.MapEntError(err, oauthDurableRepositoryName)
-	}
 	purpose := entity.OAuthPurpose(record.Purpose)
-	flowPurpose := entity.OAuthPurpose(flow.Purpose)
-	if record.FlowID != flow.ID || record.Provider != flow.Provider || purpose != flowPurpose ||
-		record.KeyID != flow.KeyID || flow.Status != oauthflow.StatusConsumed ||
-		flow.ConsumedAt == nil || !flow.ConsumedAt.Equal(record.CreatedAt) ||
-		!oauthTicketBindingMatchesStoredFlow(
-			oauthTicketBinding(record),
-			oauthFlowBinding(flow),
-			purpose,
-		) {
-		return nil, fmt.Errorf("%s: corrupt ticket-flow relationship", oauthDurableRepositoryName)
+	status := entity.OAuthCompletionTicketStatusIssued
+	if record.CompletionConsumedAt != nil {
+		status = entity.OAuthCompletionTicketStatusConsumed
 	}
 	ticket := &entity.OAuthCompletionTicket{
-		ID: record.ID, FlowID: record.FlowID,
-		TicketHash: append([]byte(nil), record.TicketHash...), Provider: record.Provider,
-		ProviderSubject: record.ProviderSubject, Purpose: purpose,
-		Binding: oauthTicketBinding(record), RedirectURI: flow.RedirectURI,
-		ProviderProfileCiphertext: append([]byte(nil), record.ProviderProfileCiphertext...),
-		KeyID:                     record.KeyID, Status: entity.OAuthCompletionTicketStatus(record.Status),
-		ExpiresAt: record.ExpiresAt.UTC(), ConsumedAt: oauthTimePointerFrom(record.ConsumedAt),
-		CreatedAt: record.CreatedAt.UTC(),
+		ID: *record.CompletionTicketID, FlowID: record.ID,
+		TicketHash: append([]byte(nil), (*record.TicketHash)...), Provider: record.Provider,
+		ProviderSubject: *record.ProviderSubject, Purpose: purpose,
+		Binding: oauthTicketBinding(record), RedirectURI: record.RedirectURI,
+		ProviderProfileCiphertext: append([]byte(nil), (*record.ProviderProfileCiphertext)...),
+		KeyID:                     record.KeyID, Status: status,
+		ExpiresAt:  record.CompletionExpiresAt.UTC(),
+		ConsumedAt: oauthTimePointerFrom(record.CompletionConsumedAt),
+		CreatedAt:  record.ConsumedAt.UTC(),
 	}
 	if !validOAuthTicketRecord(ticket) {
 		return nil, fmt.Errorf("%s: corrupt ticket record", oauthDurableRepositoryName)
@@ -480,16 +449,10 @@ func oauthFlowBinding(record *generate.OAuthFlow) entity.OAuthBinding {
 	return binding
 }
 
-func oauthTicketBinding(record *generate.OAuthCompletionTicket) entity.OAuthBinding {
-	var binding entity.OAuthBinding
-	if record.PreSessionID != nil {
-		binding.PreSessionID = *record.PreSessionID
-	}
-	if record.BoundUserID != nil {
+func oauthTicketBinding(record *generate.OAuthFlow) entity.OAuthBinding {
+	binding := oauthFlowBinding(record)
+	if record != nil && record.BoundUserID != nil {
 		binding.UserID = *record.BoundUserID
-	}
-	if record.BoundSessionID != nil {
-		binding.SessionID = *record.BoundSessionID
 	}
 	return binding
 }

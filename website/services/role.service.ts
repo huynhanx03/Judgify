@@ -348,7 +348,7 @@ function validCreateRoleReceipt(
     roleDescription(receipt.role) === (input.description ?? "") &&
     receipt.role.status === "active" &&
     receipt.role.version === 1 &&
-    !receipt.role.is_system &&
+    receipt.role.type === 1 &&
     !receipt.role.is_protected
   );
 }
@@ -371,8 +371,8 @@ function validRoleMetadataReview(
     preview.after.version !== input.expected_version + 1 ||
     preview.before.status !== "active" ||
     preview.before.key !== preview.after.key ||
-    preview.before.is_system ||
-    preview.after.is_system ||
+    preview.before.type !== 1 ||
+    preview.after.type !== preview.before.type ||
     preview.before.is_protected ||
     preview.after.is_protected ||
     Date.parse(review.expires_at) <= Date.now()
@@ -401,7 +401,7 @@ function sameRole(left: Role, right: Role): boolean {
     left.key === right.key &&
     left.name === right.name &&
     roleDescription(left) === roleDescription(right) &&
-    left.is_system === right.is_system &&
+    left.type === right.type &&
     left.is_protected === right.is_protected &&
     left.status === right.status &&
     left.version === right.version

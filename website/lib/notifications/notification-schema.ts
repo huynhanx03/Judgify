@@ -1,10 +1,8 @@
 import {
   NOTIFICATION_CATEGORIES,
-  NOTIFICATION_CONTENT_KINDS,
   NOTIFICATION_POLICY,
   REQUIRED_NOTIFICATION_CATEGORIES,
   type NotificationCategory,
-  type NotificationContentKind,
 } from "@/constants/notification";
 import {
   compareISODateTime,
@@ -25,7 +23,6 @@ import {
 } from "@/lib/api/schema";
 import type {
   Notification,
-  NotificationCampaignContent,
   NotificationListResponse,
   NotificationLivePayload,
   NotificationMutationResponse,
@@ -38,9 +35,14 @@ import type {
 const notificationCategorySchema = enumSchema(
   NOTIFICATION_CATEGORIES,
 ) as Schema<NotificationCategory>;
-const notificationContentKindSchema = enumSchema(
-  NOTIFICATION_CONTENT_KINDS,
-) as Schema<NotificationContentKind>;
+const notificationKindSchema: Schema<0 | 1> = {
+  parse(value: unknown, path = "$"): 0 | 1 {
+    if (value !== 0 && value !== 1) {
+      throw new TypeError(`${path}: invalid notification kind`);
+    }
+    return value;
+  },
+};
 const requiredCategories = new Set<NotificationCategory>(
   REQUIRED_NOTIFICATION_CATEGORIES,
 );
@@ -104,72 +106,54 @@ const notificationParametersSchema: Schema<NotificationParameters> = {
 
 const rawNotificationSchema = strictObjectSchema({
   id: entityIDSchema,
+  kind: notificationKindSchema,
   type: notificationTypeSchema,
   category: notificationCategorySchema,
-  content_kind: notificationContentKindSchema,
   title_key: optionalSchema(messageKeySchema),
   body_key: optionalSchema(messageKeySchema),
   params: optionalSchema(notificationParametersSchema),
-  campaign_revision_id: optionalSchema(entityIDSchema),
-  campaign_title: optionalSchema(
+  title: optionalSchema(
     stringSchema({
       minimumLength: 1,
       maximumLength: 160,
       label: "notification campaign title",
     }),
   ),
+  sanitized_html: optionalSchema(
+    stringSchema({
+      minimumLength: 1,
+      maximumLength: 2 * 1024 * 1024,
+      label: "notification campaign rendered content",
+    }),
+  ),
   action_path: optionalSchema(actionPathSchema),
   version: integerSchema({ minimum: 1, label: "notification version" }),
   created_at: isoDateTimeSchema,
   read_at: optionalSchema(isoDateTimeSchema),
-  archived_at: optionalSchema(isoDateTimeSchema),
-  expires_at: optionalSchema(isoDateTimeSchema),
 });
 
 export const notificationSchema: Schema<Notification> = {
   parse(value: unknown, path = "$"): Notification {
     const notification = rawNotificationSchema.parse(value, path);
-    const isCatalog = notification.content_kind === "catalog";
+    const isPersonal = notification.kind === 0;
     if (
-      (isCatalog &&
+      (isPersonal &&
         (!notification.title_key ||
           !notification.body_key ||
-          notification.campaign_revision_id !== undefined ||
-          notification.campaign_title !== undefined)) ||
-      (!isCatalog &&
-        (!notification.campaign_revision_id ||
+          notification.title !== undefined ||
+          notification.sanitized_html !== undefined)) ||
+      (!isPersonal &&
+        (!notification.title ||
+          !notification.sanitized_html ||
           notification.title_key !== undefined ||
           notification.body_key !== undefined ||
           notification.params !== undefined))
     ) {
       throw new TypeError(`${path}: inconsistent notification content`);
     }
-    if (
-      notification.expires_at &&
-      compareISODateTime(notification.expires_at, notification.created_at) <= 0
-    ) {
-      throw new TypeError(`${path}: notification expiry is not after creation`);
-    }
     return notification;
   },
 };
-
-export const notificationCampaignContentSchema: Schema<NotificationCampaignContent> =
-  strictObjectSchema({
-    notification_id: entityIDSchema,
-    revision_id: entityIDSchema,
-    title: stringSchema({
-      minimumLength: 1,
-      maximumLength: 160,
-      label: "notification campaign title",
-    }),
-    sanitized_html: stringSchema({
-      minimumLength: 1,
-      maximumLength: 2 * 1024 * 1024,
-      label: "notification campaign rendered content",
-    }),
-    action_path: optionalSchema(actionPathSchema),
-  });
 
 const rawListResponseSchema = strictObjectSchema({
   items: arraySchema(notificationSchema, {

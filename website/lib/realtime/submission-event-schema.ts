@@ -22,7 +22,7 @@ const rawSubmissionJudgedV1Schema = strictObjectSchema({
   user_id: entityIDSchema,
   problem_id: entityIDSchema,
   contest_id: optionalSchema(entityIDSchema),
-  generation: integerSchema({ minimum: 1, label: "submission generation" }),
+  run_number: integerSchema({ minimum: 1, label: "submission run number" }),
   verdict: stringSchema({
     minimumLength: 1,
     maximumLength: 64,

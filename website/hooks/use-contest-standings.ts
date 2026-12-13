@@ -16,8 +16,6 @@ import type { EntityID } from "@/types/api";
 
 interface UseContestStandings {
   standings: Standing[];
-  view: ContestStandingsSnapshot["view"] | null;
-  frozenAt: ContestStandingsSnapshot["frozen_at"] | null;
   projectionVersion: number;
   myStanding: Standing | null;
   hasSelfError: boolean;
@@ -216,8 +214,6 @@ export function useContestStandings(
 
   return {
     standings,
-    view: currentSnapshot?.view ?? null,
-    frozenAt: currentSnapshot?.frozen_at ?? null,
     projectionVersion: currentSnapshot?.projection_version ?? 0,
     myStanding,
     hasSelfError: enabled && authenticated && hasSelfError,

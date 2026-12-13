@@ -11,12 +11,12 @@ const (
 	Label = "notification_inbox_state"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "user_id"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldVersion holds the string denoting the version field in the database.
 	FieldVersion = "version"
 	// FieldUnreadCount holds the string denoting the unread_count field in the database.
 	FieldUnreadCount = "unread_count"
+	// FieldCampaignReadThroughAt holds the string denoting the campaign_read_through_at field in the database.
+	FieldCampaignReadThroughAt = "campaign_read_through_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
 	// Table holds the table name of the notificationinboxstate in the database.
@@ -26,9 +26,9 @@ const (
 // Columns holds all SQL columns for notificationinboxstate fields.
 var Columns = []string{
 	FieldID,
-	FieldTenantID,
 	FieldVersion,
 	FieldUnreadCount,
+	FieldCampaignReadThroughAt,
 	FieldUpdatedAt,
 }
 
@@ -61,11 +61,6 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
-}
-
 // ByVersion orders the results by the version field.
 func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldVersion, opts...).ToFunc()
@@ -74,6 +69,11 @@ func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 // ByUnreadCount orders the results by the unread_count field.
 func ByUnreadCount(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUnreadCount, opts...).ToFunc()
+}
+
+// ByCampaignReadThroughAt orders the results by the campaign_read_through_at field.
+func ByCampaignReadThroughAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCampaignReadThroughAt, opts...).ToFunc()
 }
 
 // ByUpdatedAt orders the results by the updated_at field.

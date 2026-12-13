@@ -31,6 +31,8 @@ const (
 	FieldDisplayOrder = "display_order"
 	// FieldCatalogRevision holds the string denoting the catalog_revision field in the database.
 	FieldCatalogRevision = "catalog_revision"
+	// FieldActive holds the string denoting the active field in the database.
+	FieldActive = "active"
 	// EdgeResource holds the string denoting the resource edge name in mutations.
 	EdgeResource = "resource"
 	// Table holds the table name of the authorizationaction in the database.
@@ -55,6 +57,7 @@ var Columns = []string{
 	FieldDescription,
 	FieldDisplayOrder,
 	FieldCatalogRevision,
+	FieldActive,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -88,6 +91,8 @@ var (
 	DefaultCatalogRevision int64
 	// CatalogRevisionValidator is a validator for the "catalog_revision" field. It is called by the builders before save.
 	CatalogRevisionValidator func(int64) error
+	// DefaultActive holds the default value on creation for the "active" field.
+	DefaultActive bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -138,6 +143,11 @@ func ByDisplayOrder(opts ...sql.OrderTermOption) OrderOption {
 // ByCatalogRevision orders the results by the catalog_revision field.
 func ByCatalogRevision(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCatalogRevision, opts...).ToFunc()
+}
+
+// ByActive orders the results by the active field.
+func ByActive(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActive, opts...).ToFunc()
 }
 
 // ByResourceField orders the results by resource field.

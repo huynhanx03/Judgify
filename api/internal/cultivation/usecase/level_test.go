@@ -87,11 +87,15 @@ func TestCreateLevel_RepoError(t *testing.T) {
 func TestUpdateLevel_Success(t *testing.T) {
 	svc, repo := newLevelTestEnv(t)
 	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Level{ID: testutil.ID(1), Name: "Beginner", MinExp: 0}, nil)
-	repo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(nil)
-	newName := "Novice"
-	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateLevelCommand{Name: &newName})
+	newMinExp := int64(100)
+	repo.EXPECT().Update(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, current *entity.Level) error {
+		assert.Equal(t, int64(100), current.MinExp)
+		return nil
+	})
+	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateLevelCommand{MinExp: &newMinExp})
 	assert.NoError(t, err)
-	assert.Equal(t, "Novice", resp.Name)
+	assert.Equal(t, "Beginner", resp.Name, "translation identity remains immutable during catalog updates")
+	assert.Equal(t, int64(100), resp.MinExp)
 }
 
 func TestUpdateLevel_NotFound(t *testing.T) {
@@ -106,8 +110,8 @@ func TestUpdateLevel_RepoError(t *testing.T) {
 	svc, repo := newLevelTestEnv(t)
 	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Level{ID: testutil.ID(1)}, nil)
 	repo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(apperr.New(apperr.CodeDatabaseError, "err", nil))
-	n := "x"
-	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateLevelCommand{Name: &n})
+	n := int64(1)
+	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateLevelCommand{MinExp: &n})
 	assert.Nil(t, resp)
 	assert.Error(t, err)
 }

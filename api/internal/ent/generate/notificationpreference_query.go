@@ -302,12 +302,12 @@ func (_q *NotificationPreferenceQuery) WithUser(opts ...func(*UserQuery)) *Notif
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		Version int64 `json:"version,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.NotificationPreference.Query().
-//		GroupBy(notificationpreference.FieldTenantID).
+//		GroupBy(notificationpreference.FieldVersion).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *NotificationPreferenceQuery) GroupBy(field string, fields ...string) *NotificationPreferenceGroupBy {
@@ -325,11 +325,11 @@ func (_q *NotificationPreferenceQuery) GroupBy(field string, fields ...string) *
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		Version int64 `json:"version,omitempty"`
 //	}
 //
 //	client.NotificationPreference.Query().
-//		Select(notificationpreference.FieldTenantID).
+//		Select(notificationpreference.FieldVersion).
 //		Scan(ctx, &v)
 func (_q *NotificationPreferenceQuery) Select(fields ...string) *NotificationPreferenceSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

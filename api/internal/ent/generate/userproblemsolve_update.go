@@ -4,14 +4,12 @@ package generate
 
 import (
 	"context"
-	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
-	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
@@ -72,120 +70,43 @@ func (_u *UserProblemSolveUpdate) ClearActiveSubmissionID() *UserProblemSolveUpd
 	return _u
 }
 
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (_u *UserProblemSolveUpdate) SetActiveJudgementID(v uuid.UUID) *UserProblemSolveUpdate {
-	_u.mutation.SetActiveJudgementID(v)
+// SetActiveRunID sets the "active_run_id" field.
+func (_u *UserProblemSolveUpdate) SetActiveRunID(v uuid.UUID) *UserProblemSolveUpdate {
+	_u.mutation.SetActiveRunID(v)
 	return _u
 }
 
-// SetNillableActiveJudgementID sets the "active_judgement_id" field if the given value is not nil.
-func (_u *UserProblemSolveUpdate) SetNillableActiveJudgementID(v *uuid.UUID) *UserProblemSolveUpdate {
+// SetNillableActiveRunID sets the "active_run_id" field if the given value is not nil.
+func (_u *UserProblemSolveUpdate) SetNillableActiveRunID(v *uuid.UUID) *UserProblemSolveUpdate {
 	if v != nil {
-		_u.SetActiveJudgementID(*v)
+		_u.SetActiveRunID(*v)
 	}
 	return _u
 }
 
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (_u *UserProblemSolveUpdate) ClearActiveJudgementID() *UserProblemSolveUpdate {
-	_u.mutation.ClearActiveJudgementID()
+// ClearActiveRunID clears the value of the "active_run_id" field.
+func (_u *UserProblemSolveUpdate) ClearActiveRunID() *UserProblemSolveUpdate {
+	_u.mutation.ClearActiveRunID()
 	return _u
 }
 
-// SetActiveGeneration sets the "active_generation" field.
-func (_u *UserProblemSolveUpdate) SetActiveGeneration(v int64) *UserProblemSolveUpdate {
-	_u.mutation.ResetActiveGeneration()
-	_u.mutation.SetActiveGeneration(v)
+// SetRewardGrantSourceID sets the "reward_grant_source_id" field.
+func (_u *UserProblemSolveUpdate) SetRewardGrantSourceID(v uuid.UUID) *UserProblemSolveUpdate {
+	_u.mutation.SetRewardGrantSourceID(v)
 	return _u
 }
 
-// SetNillableActiveGeneration sets the "active_generation" field if the given value is not nil.
-func (_u *UserProblemSolveUpdate) SetNillableActiveGeneration(v *int64) *UserProblemSolveUpdate {
+// SetNillableRewardGrantSourceID sets the "reward_grant_source_id" field if the given value is not nil.
+func (_u *UserProblemSolveUpdate) SetNillableRewardGrantSourceID(v *uuid.UUID) *UserProblemSolveUpdate {
 	if v != nil {
-		_u.SetActiveGeneration(*v)
+		_u.SetRewardGrantSourceID(*v)
 	}
 	return _u
 }
 
-// AddActiveGeneration adds value to the "active_generation" field.
-func (_u *UserProblemSolveUpdate) AddActiveGeneration(v int64) *UserProblemSolveUpdate {
-	_u.mutation.AddActiveGeneration(v)
-	return _u
-}
-
-// ClearActiveGeneration clears the value of the "active_generation" field.
-func (_u *UserProblemSolveUpdate) ClearActiveGeneration() *UserProblemSolveUpdate {
-	_u.mutation.ClearActiveGeneration()
-	return _u
-}
-
-// SetActiveProblemRevisionID sets the "active_problem_revision_id" field.
-func (_u *UserProblemSolveUpdate) SetActiveProblemRevisionID(v uuid.UUID) *UserProblemSolveUpdate {
-	_u.mutation.SetActiveProblemRevisionID(v)
-	return _u
-}
-
-// SetNillableActiveProblemRevisionID sets the "active_problem_revision_id" field if the given value is not nil.
-func (_u *UserProblemSolveUpdate) SetNillableActiveProblemRevisionID(v *uuid.UUID) *UserProblemSolveUpdate {
-	if v != nil {
-		_u.SetActiveProblemRevisionID(*v)
-	}
-	return _u
-}
-
-// ClearActiveProblemRevisionID clears the value of the "active_problem_revision_id" field.
-func (_u *UserProblemSolveUpdate) ClearActiveProblemRevisionID() *UserProblemSolveUpdate {
-	_u.mutation.ClearActiveProblemRevisionID()
-	return _u
-}
-
-// SetRewardFacts sets the "reward_facts" field.
-func (_u *UserProblemSolveUpdate) SetRewardFacts(v jsontext.Value) *UserProblemSolveUpdate {
-	_u.mutation.SetRewardFacts(v)
-	return _u
-}
-
-// AppendRewardFacts appends value to the "reward_facts" field.
-func (_u *UserProblemSolveUpdate) AppendRewardFacts(v jsontext.Value) *UserProblemSolveUpdate {
-	_u.mutation.AppendRewardFacts(v)
-	return _u
-}
-
-// ClearRewardFacts clears the value of the "reward_facts" field.
-func (_u *UserProblemSolveUpdate) ClearRewardFacts() *UserProblemSolveUpdate {
-	_u.mutation.ClearRewardFacts()
-	return _u
-}
-
-// SetRewardFactsChecksum sets the "reward_facts_checksum" field.
-func (_u *UserProblemSolveUpdate) SetRewardFactsChecksum(v []byte) *UserProblemSolveUpdate {
-	_u.mutation.SetRewardFactsChecksum(v)
-	return _u
-}
-
-// ClearRewardFactsChecksum clears the value of the "reward_facts_checksum" field.
-func (_u *UserProblemSolveUpdate) ClearRewardFactsChecksum() *UserProblemSolveUpdate {
-	_u.mutation.ClearRewardFactsChecksum()
-	return _u
-}
-
-// SetActiveRewardTransitionID sets the "active_reward_transition_id" field.
-func (_u *UserProblemSolveUpdate) SetActiveRewardTransitionID(v uuid.UUID) *UserProblemSolveUpdate {
-	_u.mutation.SetActiveRewardTransitionID(v)
-	return _u
-}
-
-// SetNillableActiveRewardTransitionID sets the "active_reward_transition_id" field if the given value is not nil.
-func (_u *UserProblemSolveUpdate) SetNillableActiveRewardTransitionID(v *uuid.UUID) *UserProblemSolveUpdate {
-	if v != nil {
-		_u.SetActiveRewardTransitionID(*v)
-	}
-	return _u
-}
-
-// ClearActiveRewardTransitionID clears the value of the "active_reward_transition_id" field.
-func (_u *UserProblemSolveUpdate) ClearActiveRewardTransitionID() *UserProblemSolveUpdate {
-	_u.mutation.ClearActiveRewardTransitionID()
+// ClearRewardGrantSourceID clears the value of the "reward_grant_source_id" field.
+func (_u *UserProblemSolveUpdate) ClearRewardGrantSourceID() *UserProblemSolveUpdate {
+	_u.mutation.ClearRewardGrantSourceID()
 	return _u
 }
 
@@ -298,11 +219,6 @@ func (_u *UserProblemSolveUpdate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "UserProblemSolve.status": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.ActiveGeneration(); ok {
-		if err := userproblemsolve.ActiveGenerationValidator(v); err != nil {
-			return &ValidationError{Name: "active_generation", err: fmt.Errorf(`generate: validator failed for field "UserProblemSolve.active_generation": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.RewardProvenance(); ok {
 		if err := userproblemsolve.RewardProvenanceValidator(v); err != nil {
 			return &ValidationError{Name: "reward_provenance", err: fmt.Errorf(`generate: validator failed for field "UserProblemSolve.reward_provenance": %w`, err)}
@@ -346,49 +262,17 @@ func (_u *UserProblemSolveUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if _u.mutation.ActiveSubmissionIDCleared() {
 		_spec.ClearField(userproblemsolve.FieldActiveSubmissionID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.ActiveJudgementID(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveJudgementID, field.TypeUUID, value)
+	if value, ok := _u.mutation.ActiveRunID(); ok {
+		_spec.SetField(userproblemsolve.FieldActiveRunID, field.TypeUUID, value)
 	}
-	if _u.mutation.ActiveJudgementIDCleared() {
-		_spec.ClearField(userproblemsolve.FieldActiveJudgementID, field.TypeUUID)
+	if _u.mutation.ActiveRunIDCleared() {
+		_spec.ClearField(userproblemsolve.FieldActiveRunID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.ActiveGeneration(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveGeneration, field.TypeInt64, value)
+	if value, ok := _u.mutation.RewardGrantSourceID(); ok {
+		_spec.SetField(userproblemsolve.FieldRewardGrantSourceID, field.TypeUUID, value)
 	}
-	if value, ok := _u.mutation.AddedActiveGeneration(); ok {
-		_spec.AddField(userproblemsolve.FieldActiveGeneration, field.TypeInt64, value)
-	}
-	if _u.mutation.ActiveGenerationCleared() {
-		_spec.ClearField(userproblemsolve.FieldActiveGeneration, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.ActiveProblemRevisionID(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveProblemRevisionID, field.TypeUUID, value)
-	}
-	if _u.mutation.ActiveProblemRevisionIDCleared() {
-		_spec.ClearField(userproblemsolve.FieldActiveProblemRevisionID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.RewardFacts(); ok {
-		_spec.SetField(userproblemsolve.FieldRewardFacts, field.TypeJSON, value)
-	}
-	if value, ok := _u.mutation.AppendedRewardFacts(); ok {
-		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, userproblemsolve.FieldRewardFacts, value)
-		})
-	}
-	if _u.mutation.RewardFactsCleared() {
-		_spec.ClearField(userproblemsolve.FieldRewardFacts, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.RewardFactsChecksum(); ok {
-		_spec.SetField(userproblemsolve.FieldRewardFactsChecksum, field.TypeBytes, value)
-	}
-	if _u.mutation.RewardFactsChecksumCleared() {
-		_spec.ClearField(userproblemsolve.FieldRewardFactsChecksum, field.TypeBytes)
-	}
-	if value, ok := _u.mutation.ActiveRewardTransitionID(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveRewardTransitionID, field.TypeUUID, value)
-	}
-	if _u.mutation.ActiveRewardTransitionIDCleared() {
-		_spec.ClearField(userproblemsolve.FieldActiveRewardTransitionID, field.TypeUUID)
+	if _u.mutation.RewardGrantSourceIDCleared() {
+		_spec.ClearField(userproblemsolve.FieldRewardGrantSourceID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.RewardProvenance(); ok {
 		_spec.SetField(userproblemsolve.FieldRewardProvenance, field.TypeEnum, value)
@@ -470,120 +354,43 @@ func (_u *UserProblemSolveUpdateOne) ClearActiveSubmissionID() *UserProblemSolve
 	return _u
 }
 
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (_u *UserProblemSolveUpdateOne) SetActiveJudgementID(v uuid.UUID) *UserProblemSolveUpdateOne {
-	_u.mutation.SetActiveJudgementID(v)
+// SetActiveRunID sets the "active_run_id" field.
+func (_u *UserProblemSolveUpdateOne) SetActiveRunID(v uuid.UUID) *UserProblemSolveUpdateOne {
+	_u.mutation.SetActiveRunID(v)
 	return _u
 }
 
-// SetNillableActiveJudgementID sets the "active_judgement_id" field if the given value is not nil.
-func (_u *UserProblemSolveUpdateOne) SetNillableActiveJudgementID(v *uuid.UUID) *UserProblemSolveUpdateOne {
+// SetNillableActiveRunID sets the "active_run_id" field if the given value is not nil.
+func (_u *UserProblemSolveUpdateOne) SetNillableActiveRunID(v *uuid.UUID) *UserProblemSolveUpdateOne {
 	if v != nil {
-		_u.SetActiveJudgementID(*v)
+		_u.SetActiveRunID(*v)
 	}
 	return _u
 }
 
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (_u *UserProblemSolveUpdateOne) ClearActiveJudgementID() *UserProblemSolveUpdateOne {
-	_u.mutation.ClearActiveJudgementID()
+// ClearActiveRunID clears the value of the "active_run_id" field.
+func (_u *UserProblemSolveUpdateOne) ClearActiveRunID() *UserProblemSolveUpdateOne {
+	_u.mutation.ClearActiveRunID()
 	return _u
 }
 
-// SetActiveGeneration sets the "active_generation" field.
-func (_u *UserProblemSolveUpdateOne) SetActiveGeneration(v int64) *UserProblemSolveUpdateOne {
-	_u.mutation.ResetActiveGeneration()
-	_u.mutation.SetActiveGeneration(v)
+// SetRewardGrantSourceID sets the "reward_grant_source_id" field.
+func (_u *UserProblemSolveUpdateOne) SetRewardGrantSourceID(v uuid.UUID) *UserProblemSolveUpdateOne {
+	_u.mutation.SetRewardGrantSourceID(v)
 	return _u
 }
 
-// SetNillableActiveGeneration sets the "active_generation" field if the given value is not nil.
-func (_u *UserProblemSolveUpdateOne) SetNillableActiveGeneration(v *int64) *UserProblemSolveUpdateOne {
+// SetNillableRewardGrantSourceID sets the "reward_grant_source_id" field if the given value is not nil.
+func (_u *UserProblemSolveUpdateOne) SetNillableRewardGrantSourceID(v *uuid.UUID) *UserProblemSolveUpdateOne {
 	if v != nil {
-		_u.SetActiveGeneration(*v)
+		_u.SetRewardGrantSourceID(*v)
 	}
 	return _u
 }
 
-// AddActiveGeneration adds value to the "active_generation" field.
-func (_u *UserProblemSolveUpdateOne) AddActiveGeneration(v int64) *UserProblemSolveUpdateOne {
-	_u.mutation.AddActiveGeneration(v)
-	return _u
-}
-
-// ClearActiveGeneration clears the value of the "active_generation" field.
-func (_u *UserProblemSolveUpdateOne) ClearActiveGeneration() *UserProblemSolveUpdateOne {
-	_u.mutation.ClearActiveGeneration()
-	return _u
-}
-
-// SetActiveProblemRevisionID sets the "active_problem_revision_id" field.
-func (_u *UserProblemSolveUpdateOne) SetActiveProblemRevisionID(v uuid.UUID) *UserProblemSolveUpdateOne {
-	_u.mutation.SetActiveProblemRevisionID(v)
-	return _u
-}
-
-// SetNillableActiveProblemRevisionID sets the "active_problem_revision_id" field if the given value is not nil.
-func (_u *UserProblemSolveUpdateOne) SetNillableActiveProblemRevisionID(v *uuid.UUID) *UserProblemSolveUpdateOne {
-	if v != nil {
-		_u.SetActiveProblemRevisionID(*v)
-	}
-	return _u
-}
-
-// ClearActiveProblemRevisionID clears the value of the "active_problem_revision_id" field.
-func (_u *UserProblemSolveUpdateOne) ClearActiveProblemRevisionID() *UserProblemSolveUpdateOne {
-	_u.mutation.ClearActiveProblemRevisionID()
-	return _u
-}
-
-// SetRewardFacts sets the "reward_facts" field.
-func (_u *UserProblemSolveUpdateOne) SetRewardFacts(v jsontext.Value) *UserProblemSolveUpdateOne {
-	_u.mutation.SetRewardFacts(v)
-	return _u
-}
-
-// AppendRewardFacts appends value to the "reward_facts" field.
-func (_u *UserProblemSolveUpdateOne) AppendRewardFacts(v jsontext.Value) *UserProblemSolveUpdateOne {
-	_u.mutation.AppendRewardFacts(v)
-	return _u
-}
-
-// ClearRewardFacts clears the value of the "reward_facts" field.
-func (_u *UserProblemSolveUpdateOne) ClearRewardFacts() *UserProblemSolveUpdateOne {
-	_u.mutation.ClearRewardFacts()
-	return _u
-}
-
-// SetRewardFactsChecksum sets the "reward_facts_checksum" field.
-func (_u *UserProblemSolveUpdateOne) SetRewardFactsChecksum(v []byte) *UserProblemSolveUpdateOne {
-	_u.mutation.SetRewardFactsChecksum(v)
-	return _u
-}
-
-// ClearRewardFactsChecksum clears the value of the "reward_facts_checksum" field.
-func (_u *UserProblemSolveUpdateOne) ClearRewardFactsChecksum() *UserProblemSolveUpdateOne {
-	_u.mutation.ClearRewardFactsChecksum()
-	return _u
-}
-
-// SetActiveRewardTransitionID sets the "active_reward_transition_id" field.
-func (_u *UserProblemSolveUpdateOne) SetActiveRewardTransitionID(v uuid.UUID) *UserProblemSolveUpdateOne {
-	_u.mutation.SetActiveRewardTransitionID(v)
-	return _u
-}
-
-// SetNillableActiveRewardTransitionID sets the "active_reward_transition_id" field if the given value is not nil.
-func (_u *UserProblemSolveUpdateOne) SetNillableActiveRewardTransitionID(v *uuid.UUID) *UserProblemSolveUpdateOne {
-	if v != nil {
-		_u.SetActiveRewardTransitionID(*v)
-	}
-	return _u
-}
-
-// ClearActiveRewardTransitionID clears the value of the "active_reward_transition_id" field.
-func (_u *UserProblemSolveUpdateOne) ClearActiveRewardTransitionID() *UserProblemSolveUpdateOne {
-	_u.mutation.ClearActiveRewardTransitionID()
+// ClearRewardGrantSourceID clears the value of the "reward_grant_source_id" field.
+func (_u *UserProblemSolveUpdateOne) ClearRewardGrantSourceID() *UserProblemSolveUpdateOne {
+	_u.mutation.ClearRewardGrantSourceID()
 	return _u
 }
 
@@ -709,11 +516,6 @@ func (_u *UserProblemSolveUpdateOne) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "UserProblemSolve.status": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.ActiveGeneration(); ok {
-		if err := userproblemsolve.ActiveGenerationValidator(v); err != nil {
-			return &ValidationError{Name: "active_generation", err: fmt.Errorf(`generate: validator failed for field "UserProblemSolve.active_generation": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.RewardProvenance(); ok {
 		if err := userproblemsolve.RewardProvenanceValidator(v); err != nil {
 			return &ValidationError{Name: "reward_provenance", err: fmt.Errorf(`generate: validator failed for field "UserProblemSolve.reward_provenance": %w`, err)}
@@ -774,49 +576,17 @@ func (_u *UserProblemSolveUpdateOne) sqlSave(ctx context.Context) (_node *UserPr
 	if _u.mutation.ActiveSubmissionIDCleared() {
 		_spec.ClearField(userproblemsolve.FieldActiveSubmissionID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.ActiveJudgementID(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveJudgementID, field.TypeUUID, value)
+	if value, ok := _u.mutation.ActiveRunID(); ok {
+		_spec.SetField(userproblemsolve.FieldActiveRunID, field.TypeUUID, value)
 	}
-	if _u.mutation.ActiveJudgementIDCleared() {
-		_spec.ClearField(userproblemsolve.FieldActiveJudgementID, field.TypeUUID)
+	if _u.mutation.ActiveRunIDCleared() {
+		_spec.ClearField(userproblemsolve.FieldActiveRunID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.ActiveGeneration(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveGeneration, field.TypeInt64, value)
+	if value, ok := _u.mutation.RewardGrantSourceID(); ok {
+		_spec.SetField(userproblemsolve.FieldRewardGrantSourceID, field.TypeUUID, value)
 	}
-	if value, ok := _u.mutation.AddedActiveGeneration(); ok {
-		_spec.AddField(userproblemsolve.FieldActiveGeneration, field.TypeInt64, value)
-	}
-	if _u.mutation.ActiveGenerationCleared() {
-		_spec.ClearField(userproblemsolve.FieldActiveGeneration, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.ActiveProblemRevisionID(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveProblemRevisionID, field.TypeUUID, value)
-	}
-	if _u.mutation.ActiveProblemRevisionIDCleared() {
-		_spec.ClearField(userproblemsolve.FieldActiveProblemRevisionID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.RewardFacts(); ok {
-		_spec.SetField(userproblemsolve.FieldRewardFacts, field.TypeJSON, value)
-	}
-	if value, ok := _u.mutation.AppendedRewardFacts(); ok {
-		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, userproblemsolve.FieldRewardFacts, value)
-		})
-	}
-	if _u.mutation.RewardFactsCleared() {
-		_spec.ClearField(userproblemsolve.FieldRewardFacts, field.TypeJSON)
-	}
-	if value, ok := _u.mutation.RewardFactsChecksum(); ok {
-		_spec.SetField(userproblemsolve.FieldRewardFactsChecksum, field.TypeBytes, value)
-	}
-	if _u.mutation.RewardFactsChecksumCleared() {
-		_spec.ClearField(userproblemsolve.FieldRewardFactsChecksum, field.TypeBytes)
-	}
-	if value, ok := _u.mutation.ActiveRewardTransitionID(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveRewardTransitionID, field.TypeUUID, value)
-	}
-	if _u.mutation.ActiveRewardTransitionIDCleared() {
-		_spec.ClearField(userproblemsolve.FieldActiveRewardTransitionID, field.TypeUUID)
+	if _u.mutation.RewardGrantSourceIDCleared() {
+		_spec.ClearField(userproblemsolve.FieldRewardGrantSourceID, field.TypeUUID)
 	}
 	if value, ok := _u.mutation.RewardProvenance(); ok {
 		_spec.SetField(userproblemsolve.FieldRewardProvenance, field.TypeEnum, value)

@@ -18,7 +18,11 @@ func toRarityResponse(result *contract.RarityResponse) *rarityResponse {
 	if result == nil {
 		return nil
 	}
-	return &rarityResponse{ID: result.ID.String(), Name: result.Name, Code: result.Code, Weight: result.Weight, Description: result.Description}
+	return &rarityResponse{
+		ID: result.ID.String(), Name: result.Name, NameKey: result.Name,
+		Code: result.Code, Weight: result.Weight,
+		Description: result.Description, DescriptionKey: result.Description,
+	}
 }
 func toRarityResponses(results []*contract.RarityResponse) []*rarityResponse {
 	if results == nil {
@@ -34,12 +38,12 @@ func toRarityPage(result *d.Paginated[*contract.RarityResponse]) *d.Paginated[*r
 	return d.MapPaginated(result, toRarityResponse)
 }
 func toCreateRarityCommand(request *createRarityRequest) *contract.CreateRarityCommand {
-	return &contract.CreateRarityCommand{Name: request.Name, Code: request.Code, Weight: request.Weight, Description: request.Description}
+	return &contract.CreateRarityCommand{Name: request.NameKey, Code: request.Code, Weight: request.Weight, Description: request.DescriptionKey}
 }
 func toUpdateRarityCommand(request *updateRarityRequest) (uuid.UUID, *contract.UpdateRarityCommand, error) {
 	id, err := uuid.Parse(request.ID)
 	if err != nil {
 		return uuid.Nil, nil, fmt.Errorf("parse rarity id: %w", err)
 	}
-	return id, &contract.UpdateRarityCommand{Name: request.Name, Code: request.Code, Weight: request.Weight, Description: request.Description}, nil
+	return id, &contract.UpdateRarityCommand{Code: request.Code, Weight: request.Weight}, nil
 }

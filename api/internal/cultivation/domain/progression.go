@@ -39,18 +39,17 @@ type AdjustmentPreview struct {
 }
 
 type AdjustmentCommand struct {
-	ID                      uuid.UUID
-	UserID                  uuid.UUID
-	Delta                   int64
-	ExpectedBalance         int64
-	ExpectedVersion         int64
-	IncidentID              string
-	Reason                  string
-	PreviewChecksum         [sha256.Size]byte
-	ReversedEntryID         *uuid.UUID
-	RewardRuleRevisionID    *uuid.UUID
-	RewardProfileRevisionID *uuid.UUID
-	SourceChecksum          [sha256.Size]byte
+	ID                   uuid.UUID
+	UserID               uuid.UUID
+	Delta                int64
+	ExpectedBalance      int64
+	ExpectedVersion      int64
+	IncidentID           string
+	Reason               string
+	PreviewChecksum      [sha256.Size]byte
+	ReversedEntryID      *uuid.UUID
+	RewardRuleRevisionID *uuid.UUID
+	SourceChecksum       [sha256.Size]byte
 }
 
 type AdjustmentResult struct {
@@ -76,17 +75,16 @@ type ProgressionLedgerEntry struct {
 	// Reward revision identifiers and the source checksum are immutable
 	// provenance for a solve-derived entry.  They are intentionally optional:
 	// manual and legacy entries do not evaluate the live reward timeline.
-	RewardRuleRevisionID    *uuid.UUID
-	RewardProfileRevisionID *uuid.UUID
-	SourceChecksum          [sha256.Size]byte
-	Delta                   int64
-	BalanceBefore           int64
-	BalanceAfter            int64
-	ProgressionVersion      int64
-	IncidentID              string
-	Reason                  string
-	CorrelationID           string
-	OccurredAt              time.Time
+	RewardRuleRevisionID *uuid.UUID
+	SourceChecksum       [sha256.Size]byte
+	Delta                int64
+	BalanceBefore        int64
+	BalanceAfter         int64
+	ProgressionVersion   int64
+	IncidentID           string
+	Reason               string
+	CorrelationID        string
+	OccurredAt           time.Time
 }
 
 func NormalizeAdjustmentCommand(command AdjustmentCommand, maximumAbsoluteDelta int64) (AdjustmentCommand, error) {

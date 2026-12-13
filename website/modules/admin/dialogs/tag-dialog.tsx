@@ -13,17 +13,31 @@ import {
   Dialog, DialogContent, DialogDescription,
   DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { TEXT } from "@/constants/text";
 import { ADMIN_TEXT } from "@/constants/admin-text";
 import type { Tag } from "@/types/tag";
 import type { ElementResponse } from "@/types/cultivation";
+import {
+  CatalogLocalizationFields,
+  useCatalogLocalization,
+} from "@/modules/admin/dialogs/catalog-localization-fields";
+import type { CatalogTranslations } from "@/services/catalog-i18n.service";
+
+type TagCreateInput = {
+  name_key: string;
+  translations: CatalogTranslations;
+  element_ids?: string[];
+};
+
+type TagUpdateInput = {
+  translations: CatalogTranslations;
+  element_ids?: string[];
+};
 
 interface TagDialogProps {
   open: boolean;
   editing: Tag | null;
-  onSave: (input: { name: string; element_ids?: string[] }) => Promise<void>;
+  onSave: (input: TagCreateInput | TagUpdateInput) => Promise<void>;
   onClose: () => void;
   isSaving: boolean;
   /** Elements list loaded by the parent page — avoids a duplicate network request */
@@ -31,9 +45,10 @@ interface TagDialogProps {
 }
 
 export function TagDialog({ open, editing, onSave, onClose, isSaving, elements }: TagDialogProps) {
-  const [name, setName] = useState(editing?.name ?? "");
+  const localization = useCatalogLocalization("problem", "tag", editing);
+  const editingElementIDs = editing?.elements?.map((element) => element.id).join(",") ?? "";
   const [selectedIds, setSelectedIds] = useState<string[]>(
-    editing?.elements?.map((element) => element.id) ?? [],
+    editingElementIDs ? editingElementIDs.split(",") : [],
   );
 
   function toggleElement(id: string) {
@@ -43,8 +58,15 @@ export function TagDialog({ open, editing, onSave, onClose, isSaving, elements }
   }
 
   function handleSubmit() {
-    if (!name.trim()) return;
-    onSave({ name: name.trim(), element_ids: selectedIds.length ? selectedIds : undefined });
+    if (!localization.valid) return;
+    const business = { element_ids: selectedIds.length ? selectedIds : undefined };
+    const translations = localization.draft.translations;
+    if (editing) void onSave({ ...business, translations });
+    else void onSave({
+      ...business,
+      name_key: localization.draft.nameKey,
+      translations,
+    });
   }
 
   return (
@@ -60,10 +82,7 @@ export function TagDialog({ open, editing, onSave, onClose, isSaving, elements }
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="tag-name">{ADMIN_TEXT.FIELDS.NAME}</Label>
-            <Input id="tag-name" placeholder={ADMIN_TEXT.EXAMPLES.TAG} value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
+          <CatalogLocalizationFields localization={localization} editing={Boolean(editing)} disabled={isSaving} />
 
           {elements.length > 0 && (
             <fieldset className="space-y-2">
@@ -96,7 +115,7 @@ export function TagDialog({ open, editing, onSave, onClose, isSaving, elements }
           </Button>
           <Button
             className="cursor-pointer"
-            disabled={!name.trim() || isSaving}
+            disabled={!localization.valid || isSaving}
             onClick={handleSubmit}
           >
             {isSaving && <Loader2 className="h-4 w-4 animate-spin mr-2 motion-reduce:animate-none" aria-hidden="true" />}

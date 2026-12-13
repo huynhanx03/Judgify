@@ -24,17 +24,20 @@ func TestRegistrationRepositoryRegisterSerializesAdmissionAndCommits(t *testing.
 	now := time.Date(2026, time.July, 22, 9, 0, 0, 0, time.UTC)
 
 	mock.ExpectBegin()
+	expectContestTenantBinding(mock)
 	expectLockedRegistrationContest(mock, contestID, "upcoming", now.Add(time.Hour), now.Add(3*time.Hour), 10)
 	expectDatabaseClock(mock, now)
 	mock.ExpectQuery(`SELECT .* FROM "contest_registrations"`).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 	mock.ExpectQuery(`SELECT COUNT\(.* FROM "contest_registrations"`).
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(9))
+	mock.ExpectQuery(`SELECT .* FROM "contests"`).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(contestID))
 	mock.ExpectExec(`INSERT INTO "contest_registrations"`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
-	require.NoError(t, repository.Register(context.Background(), contestID, userID))
+	require.NoError(t, repository.Register(contestTenantContext(t), contestID, userID))
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -61,13 +64,14 @@ func TestRegistrationRepositoryRegisterRejectsDuplicateBeforeCapacityCheck(t *te
 	now := time.Date(2026, time.July, 22, 9, 0, 0, 0, time.UTC)
 
 	mock.ExpectBegin()
+	expectContestTenantBinding(mock)
 	expectLockedRegistrationContest(mock, contestID, "upcoming", now.Add(time.Hour), now.Add(3*time.Hour), 1)
 	expectDatabaseClock(mock, now)
 	mock.ExpectQuery(`SELECT .* FROM "contest_registrations"`).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(uuid.New()))
 	mock.ExpectRollback()
 
-	err := repository.Register(context.Background(), contestID, userID)
+	err := repository.Register(contestTenantContext(t), contestID, userID)
 	require.ErrorIs(t, err, entity.ErrContestAlreadyRegistered)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
@@ -79,6 +83,7 @@ func TestRegistrationRepositoryRegisterRejectsFullContestWithoutInsert(t *testin
 	now := time.Date(2026, time.July, 22, 9, 0, 0, 0, time.UTC)
 
 	mock.ExpectBegin()
+	expectContestTenantBinding(mock)
 	expectLockedRegistrationContest(mock, contestID, "upcoming", now.Add(time.Hour), now.Add(3*time.Hour), 10)
 	expectDatabaseClock(mock, now)
 	mock.ExpectQuery(`SELECT .* FROM "contest_registrations"`).
@@ -87,7 +92,7 @@ func TestRegistrationRepositoryRegisterRejectsFullContestWithoutInsert(t *testin
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(10))
 	mock.ExpectRollback()
 
-	err := repository.Register(context.Background(), contestID, userID)
+	err := repository.Register(contestTenantContext(t), contestID, userID)
 	require.ErrorIs(t, err, entity.ErrContestRegistrationFull)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
@@ -98,11 +103,12 @@ func TestRegistrationRepositoryRegisterRejectsDraftContest(t *testing.T) {
 	now := time.Date(2026, time.July, 22, 9, 0, 0, 0, time.UTC)
 
 	mock.ExpectBegin()
+	expectContestTenantBinding(mock)
 	expectLockedRegistrationContest(mock, contestID, "draft", now.Add(time.Hour), now.Add(3*time.Hour), 0)
 	expectDatabaseClock(mock, now)
 	mock.ExpectRollback()
 
-	err := repository.Register(context.Background(), contestID, uuid.New())
+	err := repository.Register(contestTenantContext(t), contestID, uuid.New())
 	require.ErrorIs(t, err, entity.ErrContestRegistrationNotOpen)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
@@ -113,11 +119,12 @@ func TestRegistrationRepositoryRegisterUsesDatabaseClockToRejectStartedContest(t
 	now := time.Date(2026, time.July, 22, 10, 0, 0, 0, time.UTC)
 
 	mock.ExpectBegin()
+	expectContestTenantBinding(mock)
 	expectLockedRegistrationContest(mock, contestID, "upcoming", now, now.Add(2*time.Hour), 0)
 	expectDatabaseClock(mock, now)
 	mock.ExpectRollback()
 
-	err := repository.Register(context.Background(), contestID, uuid.New())
+	err := repository.Register(contestTenantContext(t), contestID, uuid.New())
 	require.ErrorIs(t, err, entity.ErrContestRegistrationStarted)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
@@ -127,11 +134,12 @@ func TestRegistrationRepositoryRegisterMapsMissingContest(t *testing.T) {
 	contestID := uuid.MustParse("00000000-0000-7000-8000-000000000001")
 
 	mock.ExpectBegin()
+	expectContestTenantBinding(mock)
 	mock.ExpectQuery(`SELECT .* FROM "contests".*FOR UPDATE`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "status", "start_time", "end_time", "max_participants"}))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "status_id", "start_time", "end_time", "max_participants"}))
 	mock.ExpectRollback()
 
-	err := repository.Register(context.Background(), contestID, uuid.New())
+	err := repository.Register(contestTenantContext(t), contestID, uuid.New())
 	require.ErrorIs(t, err, entity.ErrContestNotFound)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
@@ -143,13 +151,14 @@ func TestRegistrationRepositoryUnregisterSerializesLifecycleAndCommits(t *testin
 	now := time.Date(2026, time.July, 22, 9, 0, 0, 0, time.UTC)
 
 	mock.ExpectBegin()
+	expectContestTenantBinding(mock)
 	expectLockedRegistrationContest(mock, contestID, "upcoming", now.Add(time.Hour), now.Add(3*time.Hour), 10)
 	expectDatabaseClock(mock, now)
 	mock.ExpectExec(`DELETE FROM "contest_registrations"`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
-	require.NoError(t, repository.Unregister(context.Background(), contestID, userID))
+	require.NoError(t, repository.Unregister(contestTenantContext(t), contestID, userID))
 	require.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -171,11 +180,12 @@ func TestRegistrationRepositoryUnregisterRejectsLifecycleAfterStart(t *testing.T
 			now := time.Date(2026, time.July, 22, 10, 0, 0, 0, time.UTC)
 
 			mock.ExpectBegin()
+			expectContestTenantBinding(mock)
 			expectLockedRegistrationContest(mock, contestID, test.status, test.startTime(now), now.Add(2*time.Hour), 0)
 			expectDatabaseClock(mock, now)
 			mock.ExpectRollback()
 
-			err := repository.Unregister(context.Background(), contestID, uuid.New())
+			err := repository.Unregister(contestTenantContext(t), contestID, uuid.New())
 			require.ErrorIs(t, err, entity.ErrContestRegistrationStarted)
 			require.NoError(t, mock.ExpectationsWereMet())
 		})
@@ -188,15 +198,20 @@ func TestRegistrationRepositoryUnregisterReportsMissingRegistration(t *testing.T
 	now := time.Date(2026, time.July, 22, 9, 0, 0, 0, time.UTC)
 
 	mock.ExpectBegin()
+	expectContestTenantBinding(mock)
 	expectLockedRegistrationContest(mock, contestID, "upcoming", now.Add(time.Hour), now.Add(3*time.Hour), 0)
 	expectDatabaseClock(mock, now)
 	mock.ExpectExec(`DELETE FROM "contest_registrations"`).
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectRollback()
 
-	err := repository.Unregister(context.Background(), contestID, uuid.New())
+	err := repository.Unregister(contestTenantContext(t), contestID, uuid.New())
 	require.ErrorIs(t, err, entity.ErrContestRegistrationNotFound)
 	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func expectContestTenantBinding(mock sqlmock.Sqlmock) {
+	mock.ExpectExec(`SELECT pg_catalog.set_config`).WithArgs(sqlmock.AnyArg()).WillReturnResult(sqlmock.NewResult(0, 1))
 }
 
 func expectLockedRegistrationContest(
@@ -208,8 +223,8 @@ func expectLockedRegistrationContest(
 	maxParticipants int,
 ) {
 	mock.ExpectQuery(`SELECT .* FROM "contests".*FOR UPDATE`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "status", "start_time", "end_time", "max_participants"}).
-			AddRow(id, status, startTime, endTime, maxParticipants))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "status_id", "start_time", "end_time", "max_participants"}).
+			AddRow(id, contestStateID(entity.ContestState(status)), startTime, endTime, maxParticipants))
 }
 
 func expectDatabaseClock(mock sqlmock.Sqlmock, now time.Time) {

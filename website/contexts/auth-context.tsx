@@ -18,7 +18,7 @@ import {
   CAPABILITY_STATUS,
 } from "@/constants/authorization";
 import { APP_ROUTES } from "@/constants/routes";
-import { useSession } from "@/contexts/session-context";
+import { useSession, type SessionLoginResult } from "@/contexts/session-context";
 import { useOptionalTenant } from "@/contexts/tenant-context";
 import { ApiError } from "@/lib/api/error";
 import {
@@ -36,7 +36,10 @@ import type {
   CapabilityRequirement,
   CapabilityStatus,
   LoginRequest,
+  MFAChallengeResponse,
+  MFAProofMethod,
   OAuthFinalizeLoginRequest,
+  CompleteOnboardingRequest,
   RegisterRequest,
 } from "@/types/auth";
 import type { SessionPrincipal } from "@/types/session";
@@ -54,12 +57,19 @@ interface AuthContextValue {
   canAny: (requirements: readonly CapabilityRequirement[]) => boolean;
   refreshCapabilities: () => Promise<boolean>;
   retryBootstrap: () => void;
-  login: (request: LoginRequest, destination?: string) => Promise<void>;
+  login: (request: LoginRequest, destination?: string) => Promise<SessionLoginResult>;
   completeOAuth: (
     request?: OAuthFinalizeLoginRequest,
     destination?: string,
+  ) => Promise<SessionLoginResult>;
+  completeMFA: (
+    challenge: MFAChallengeResponse,
+    method: MFAProofMethod,
+    code: string,
+    destination?: string,
   ) => Promise<void>;
   register: (request: RegisterRequest, destination?: string) => Promise<void>;
+  completeOnboarding: (request: CompleteOnboardingRequest) => Promise<void>;
   logout: (destination?: string) => Promise<void>;
   setUser: (user: SessionPrincipal | null) => void;
 }
@@ -90,10 +100,13 @@ export function useAuth(): AuthContextValue {
       request: LoginRequest,
       destination: string = APP_ROUTES.ARENA,
     ) => {
-      await session.establish("password-login", (idempotencyKey) =>
+      const result = await session.beginLogin("password-login", (idempotencyKey) =>
         authService.login(request, idempotencyKey),
       );
-      router.push(safeAppDestination(destination, APP_ROUTES.ARENA));
+      if (result.status === "authenticated") {
+        router.push(safeAppDestination(destination, APP_ROUTES.ARENA));
+      }
+      return result;
     },
     [router, session],
   );
@@ -101,7 +114,7 @@ export function useAuth(): AuthContextValue {
   const register = useCallback(
     async (
       request: RegisterRequest,
-      destination: string = APP_ROUTES.ARENA,
+      destination: string = APP_ROUTES.ONBOARDING,
     ) => {
       await session.establish("password-registration", (idempotencyKey) =>
         authService.register(request, idempotencyKey),
@@ -111,14 +124,68 @@ export function useAuth(): AuthContextValue {
     [router, session],
   );
 
+  const completeOnboarding = useCallback(
+    async (request: CompleteOnboardingRequest) => {
+      if (!authenticated) {
+        throw new ApiError({
+          code: "authentication_required",
+          status: 401,
+          cid: crypto.randomUUID(),
+          retryable: false,
+        });
+      }
+      await authService.completeOnboarding(authenticated.user.id, request);
+      const canonical = await session.revalidate();
+      if (!canonical || canonical.onboarding_required) {
+        throw new ApiError({
+          code: "onboarding_not_completed",
+          status: 503,
+          cid: crypto.randomUUID(),
+          retryable: true,
+        });
+      }
+      router.replace(APP_ROUTES.ARENA);
+    },
+    [authenticated, router, session],
+  );
+
   const completeOAuth = useCallback(
     async (
       request: OAuthFinalizeLoginRequest = {},
       destination: string = APP_ROUTES.ARENA,
     ) => {
-      await session.establish("oauth-finalize-login", (idempotencyKey) =>
+      const result = await session.beginLogin("oauth-finalize-login", (idempotencyKey) =>
         authService.finalizeOAuthLogin(request, idempotencyKey),
       );
+      if (result.status === "authenticated") {
+        router.push(safeAppDestination(destination, APP_ROUTES.ARENA));
+      }
+      return result;
+    },
+    [router, session],
+  );
+
+  const completeMFA = useCallback(
+    async (
+      challenge: MFAChallengeResponse,
+      method: MFAProofMethod,
+      code: string,
+      destination: string = APP_ROUTES.ARENA,
+    ) => {
+      await authService.verifyMFA({
+        challenge_id: challenge.challenge_id,
+        method,
+        code,
+      });
+      const established = await session.revalidate();
+      if (!established) {
+        throw new ApiError({
+          code: "session_not_established",
+          status: 503,
+          cid: crypto.randomUUID(),
+          retryable: true,
+        });
+      }
       router.push(safeAppDestination(destination, APP_ROUTES.ARENA));
     },
     [router, session],
@@ -197,7 +264,9 @@ export function useAuth(): AuthContextValue {
     retryBootstrap,
     login,
     completeOAuth,
+    completeMFA,
     register,
+    completeOnboarding,
     logout,
     setUser,
   };

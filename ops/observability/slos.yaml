@@ -29,10 +29,10 @@ objectives:
     budget: 0.01
     runbook: ops/runbooks/judge-queue.md
 
-  - id: judge_queue_start
-    description: Claimable judge work starts before the validated queue-age ceiling.
-    metric: judgify_judge_oldest_ready_job_seconds
-    query: 'judgify_judge_oldest_ready_job_seconds'
+  - id: judge_dispatch_start
+    description: Pending judge dispatches start before the validated age ceiling.
+    metric: judgify_judge_oldest_pending_seconds
+    query: 'judgify_judge_oldest_pending_seconds'
     target: 0.99
     threshold_seconds: 120
     window: 30d

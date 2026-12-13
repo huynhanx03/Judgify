@@ -12,9 +12,12 @@ import (
 var (
 	// ErrInvalidUnitOfWork reports a nil dependency, context, or callback.
 	ErrInvalidUnitOfWork = errors.New("transaction: invalid unit of work")
-	// ErrNestedTransaction reports an attempt to start a transaction from an
-	// already active transaction scope.
-	ErrNestedTransaction = errors.New("transaction: nested transaction")
+	// ErrNestedTransaction reports an attempt to open a second UnitOfWork
+	// directly. Service-level tx.Manager calls join the active boundary.
+	ErrNestedTransaction = errors.New("transaction: nested unit of work")
+	// ErrTransactionMismatch reports an attempt to use a transaction scope with
+	// a UnitOfWork owned by a different Ent transaction manager.
+	ErrTransactionMismatch = errors.New("transaction: transaction manager mismatch")
 	// ErrTransactionRequired reports a persistence operation that must be part
 	// of a UnitOfWork but received an ordinary context.
 	ErrTransactionRequired = errors.New("transaction: transaction required")

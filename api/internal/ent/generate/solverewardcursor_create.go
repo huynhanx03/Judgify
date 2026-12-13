@@ -24,12 +24,6 @@ type SolveRewardCursorCreate struct {
 	conflict []sql.ConflictOption
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *SolveRewardCursorCreate) SetTenantID(v uuid.UUID) *SolveRewardCursorCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
 // SetSolveID sets the "solve_id" field.
 func (_c *SolveRewardCursorCreate) SetSolveID(v uuid.UUID) *SolveRewardCursorCreate {
 	_c.mutation.SetSolveID(v)
@@ -90,20 +84,6 @@ func (_c *SolveRewardCursorCreate) SetNillableActiveLedgerEntryID(v *uuid.UUID) 
 	return _c
 }
 
-// SetLastTransitionID sets the "last_transition_id" field.
-func (_c *SolveRewardCursorCreate) SetLastTransitionID(v uuid.UUID) *SolveRewardCursorCreate {
-	_c.mutation.SetLastTransitionID(v)
-	return _c
-}
-
-// SetNillableLastTransitionID sets the "last_transition_id" field if the given value is not nil.
-func (_c *SolveRewardCursorCreate) SetNillableLastTransitionID(v *uuid.UUID) *SolveRewardCursorCreate {
-	if v != nil {
-		_c.SetLastTransitionID(*v)
-	}
-	return _c
-}
-
 // SetLastEventID sets the "last_event_id" field.
 func (_c *SolveRewardCursorCreate) SetLastEventID(v uuid.UUID) *SolveRewardCursorCreate {
 	_c.mutation.SetLastEventID(v)
@@ -118,9 +98,9 @@ func (_c *SolveRewardCursorCreate) SetNillableLastEventID(v *uuid.UUID) *SolveRe
 	return _c
 }
 
-// SetLastTransitionHash sets the "last_transition_hash" field.
-func (_c *SolveRewardCursorCreate) SetLastTransitionHash(v []byte) *SolveRewardCursorCreate {
-	_c.mutation.SetLastTransitionHash(v)
+// SetLastEventHash sets the "last_event_hash" field.
+func (_c *SolveRewardCursorCreate) SetLastEventHash(v []byte) *SolveRewardCursorCreate {
+	_c.mutation.SetLastEventHash(v)
 	return _c
 }
 
@@ -271,9 +251,6 @@ func (_c *SolveRewardCursorCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *SolveRewardCursorCreate) check() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "SolveRewardCursor.tenant_id"`)}
-	}
 	if _, ok := _c.mutation.SolveID(); !ok {
 		return &ValidationError{Name: "solve_id", err: errors.New(`generate: missing required field "SolveRewardCursor.solve_id"`)}
 	}
@@ -359,10 +336,6 @@ func (_c *SolveRewardCursorCreate) createSpec() (*SolveRewardCursor, *sqlgraph.C
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(solverewardcursor.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
-	}
 	if value, ok := _c.mutation.SolveID(); ok {
 		_spec.SetField(solverewardcursor.FieldSolveID, field.TypeUUID, value)
 		_node.SolveID = value
@@ -387,17 +360,13 @@ func (_c *SolveRewardCursorCreate) createSpec() (*SolveRewardCursor, *sqlgraph.C
 		_spec.SetField(solverewardcursor.FieldActiveLedgerEntryID, field.TypeUUID, value)
 		_node.ActiveLedgerEntryID = &value
 	}
-	if value, ok := _c.mutation.LastTransitionID(); ok {
-		_spec.SetField(solverewardcursor.FieldLastTransitionID, field.TypeUUID, value)
-		_node.LastTransitionID = &value
-	}
 	if value, ok := _c.mutation.LastEventID(); ok {
 		_spec.SetField(solverewardcursor.FieldLastEventID, field.TypeUUID, value)
 		_node.LastEventID = &value
 	}
-	if value, ok := _c.mutation.LastTransitionHash(); ok {
-		_spec.SetField(solverewardcursor.FieldLastTransitionHash, field.TypeBytes, value)
-		_node.LastTransitionHash = &value
+	if value, ok := _c.mutation.LastEventHash(); ok {
+		_spec.SetField(solverewardcursor.FieldLastEventHash, field.TypeBytes, value)
+		_node.LastEventHash = &value
 	}
 	if value, ok := _c.mutation.ReconciliationState(); ok {
 		_spec.SetField(solverewardcursor.FieldReconciliationState, field.TypeEnum, value)
@@ -426,7 +395,7 @@ func (_c *SolveRewardCursorCreate) createSpec() (*SolveRewardCursor, *sqlgraph.C
 // of the `INSERT` statement. For example:
 //
 //	client.SolveRewardCursor.Create().
-//		SetTenantID(v).
+//		SetSolveID(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -435,7 +404,7 @@ func (_c *SolveRewardCursorCreate) createSpec() (*SolveRewardCursor, *sqlgraph.C
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.SolveRewardCursorUpsert) {
-//			SetTenantID(v+v).
+//			SetSolveID(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *SolveRewardCursorCreate) OnConflict(opts ...sql.ConflictOption) *SolveRewardCursorUpsertOne {
@@ -519,24 +488,6 @@ func (u *SolveRewardCursorUpsert) ClearActiveLedgerEntryID() *SolveRewardCursorU
 	return u
 }
 
-// SetLastTransitionID sets the "last_transition_id" field.
-func (u *SolveRewardCursorUpsert) SetLastTransitionID(v uuid.UUID) *SolveRewardCursorUpsert {
-	u.Set(solverewardcursor.FieldLastTransitionID, v)
-	return u
-}
-
-// UpdateLastTransitionID sets the "last_transition_id" field to the value that was provided on create.
-func (u *SolveRewardCursorUpsert) UpdateLastTransitionID() *SolveRewardCursorUpsert {
-	u.SetExcluded(solverewardcursor.FieldLastTransitionID)
-	return u
-}
-
-// ClearLastTransitionID clears the value of the "last_transition_id" field.
-func (u *SolveRewardCursorUpsert) ClearLastTransitionID() *SolveRewardCursorUpsert {
-	u.SetNull(solverewardcursor.FieldLastTransitionID)
-	return u
-}
-
 // SetLastEventID sets the "last_event_id" field.
 func (u *SolveRewardCursorUpsert) SetLastEventID(v uuid.UUID) *SolveRewardCursorUpsert {
 	u.Set(solverewardcursor.FieldLastEventID, v)
@@ -555,21 +506,21 @@ func (u *SolveRewardCursorUpsert) ClearLastEventID() *SolveRewardCursorUpsert {
 	return u
 }
 
-// SetLastTransitionHash sets the "last_transition_hash" field.
-func (u *SolveRewardCursorUpsert) SetLastTransitionHash(v []byte) *SolveRewardCursorUpsert {
-	u.Set(solverewardcursor.FieldLastTransitionHash, v)
+// SetLastEventHash sets the "last_event_hash" field.
+func (u *SolveRewardCursorUpsert) SetLastEventHash(v []byte) *SolveRewardCursorUpsert {
+	u.Set(solverewardcursor.FieldLastEventHash, v)
 	return u
 }
 
-// UpdateLastTransitionHash sets the "last_transition_hash" field to the value that was provided on create.
-func (u *SolveRewardCursorUpsert) UpdateLastTransitionHash() *SolveRewardCursorUpsert {
-	u.SetExcluded(solverewardcursor.FieldLastTransitionHash)
+// UpdateLastEventHash sets the "last_event_hash" field to the value that was provided on create.
+func (u *SolveRewardCursorUpsert) UpdateLastEventHash() *SolveRewardCursorUpsert {
+	u.SetExcluded(solverewardcursor.FieldLastEventHash)
 	return u
 }
 
-// ClearLastTransitionHash clears the value of the "last_transition_hash" field.
-func (u *SolveRewardCursorUpsert) ClearLastTransitionHash() *SolveRewardCursorUpsert {
-	u.SetNull(solverewardcursor.FieldLastTransitionHash)
+// ClearLastEventHash clears the value of the "last_event_hash" field.
+func (u *SolveRewardCursorUpsert) ClearLastEventHash() *SolveRewardCursorUpsert {
+	u.SetNull(solverewardcursor.FieldLastEventHash)
 	return u
 }
 
@@ -661,9 +612,6 @@ func (u *SolveRewardCursorUpsertOne) UpdateNewValues() *SolveRewardCursorUpsertO
 	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
 		if _, exists := u.create.mutation.ID(); exists {
 			s.SetIgnore(solverewardcursor.FieldID)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(solverewardcursor.FieldTenantID)
 		}
 		if _, exists := u.create.mutation.SolveID(); exists {
 			s.SetIgnore(solverewardcursor.FieldSolveID)
@@ -764,27 +712,6 @@ func (u *SolveRewardCursorUpsertOne) ClearActiveLedgerEntryID() *SolveRewardCurs
 	})
 }
 
-// SetLastTransitionID sets the "last_transition_id" field.
-func (u *SolveRewardCursorUpsertOne) SetLastTransitionID(v uuid.UUID) *SolveRewardCursorUpsertOne {
-	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.SetLastTransitionID(v)
-	})
-}
-
-// UpdateLastTransitionID sets the "last_transition_id" field to the value that was provided on create.
-func (u *SolveRewardCursorUpsertOne) UpdateLastTransitionID() *SolveRewardCursorUpsertOne {
-	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.UpdateLastTransitionID()
-	})
-}
-
-// ClearLastTransitionID clears the value of the "last_transition_id" field.
-func (u *SolveRewardCursorUpsertOne) ClearLastTransitionID() *SolveRewardCursorUpsertOne {
-	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.ClearLastTransitionID()
-	})
-}
-
 // SetLastEventID sets the "last_event_id" field.
 func (u *SolveRewardCursorUpsertOne) SetLastEventID(v uuid.UUID) *SolveRewardCursorUpsertOne {
 	return u.Update(func(s *SolveRewardCursorUpsert) {
@@ -806,24 +733,24 @@ func (u *SolveRewardCursorUpsertOne) ClearLastEventID() *SolveRewardCursorUpsert
 	})
 }
 
-// SetLastTransitionHash sets the "last_transition_hash" field.
-func (u *SolveRewardCursorUpsertOne) SetLastTransitionHash(v []byte) *SolveRewardCursorUpsertOne {
+// SetLastEventHash sets the "last_event_hash" field.
+func (u *SolveRewardCursorUpsertOne) SetLastEventHash(v []byte) *SolveRewardCursorUpsertOne {
 	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.SetLastTransitionHash(v)
+		s.SetLastEventHash(v)
 	})
 }
 
-// UpdateLastTransitionHash sets the "last_transition_hash" field to the value that was provided on create.
-func (u *SolveRewardCursorUpsertOne) UpdateLastTransitionHash() *SolveRewardCursorUpsertOne {
+// UpdateLastEventHash sets the "last_event_hash" field to the value that was provided on create.
+func (u *SolveRewardCursorUpsertOne) UpdateLastEventHash() *SolveRewardCursorUpsertOne {
 	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.UpdateLastTransitionHash()
+		s.UpdateLastEventHash()
 	})
 }
 
-// ClearLastTransitionHash clears the value of the "last_transition_hash" field.
-func (u *SolveRewardCursorUpsertOne) ClearLastTransitionHash() *SolveRewardCursorUpsertOne {
+// ClearLastEventHash clears the value of the "last_event_hash" field.
+func (u *SolveRewardCursorUpsertOne) ClearLastEventHash() *SolveRewardCursorUpsertOne {
 	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.ClearLastTransitionHash()
+		s.ClearLastEventHash()
 	})
 }
 
@@ -1047,7 +974,7 @@ func (_c *SolveRewardCursorCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.SolveRewardCursorUpsert) {
-//			SetTenantID(v+v).
+//			SetSolveID(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *SolveRewardCursorCreateBulk) OnConflict(opts ...sql.ConflictOption) *SolveRewardCursorUpsertBulk {
@@ -1093,9 +1020,6 @@ func (u *SolveRewardCursorUpsertBulk) UpdateNewValues() *SolveRewardCursorUpsert
 		for _, b := range u.create.builders {
 			if _, exists := b.mutation.ID(); exists {
 				s.SetIgnore(solverewardcursor.FieldID)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(solverewardcursor.FieldTenantID)
 			}
 			if _, exists := b.mutation.SolveID(); exists {
 				s.SetIgnore(solverewardcursor.FieldSolveID)
@@ -1197,27 +1121,6 @@ func (u *SolveRewardCursorUpsertBulk) ClearActiveLedgerEntryID() *SolveRewardCur
 	})
 }
 
-// SetLastTransitionID sets the "last_transition_id" field.
-func (u *SolveRewardCursorUpsertBulk) SetLastTransitionID(v uuid.UUID) *SolveRewardCursorUpsertBulk {
-	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.SetLastTransitionID(v)
-	})
-}
-
-// UpdateLastTransitionID sets the "last_transition_id" field to the value that was provided on create.
-func (u *SolveRewardCursorUpsertBulk) UpdateLastTransitionID() *SolveRewardCursorUpsertBulk {
-	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.UpdateLastTransitionID()
-	})
-}
-
-// ClearLastTransitionID clears the value of the "last_transition_id" field.
-func (u *SolveRewardCursorUpsertBulk) ClearLastTransitionID() *SolveRewardCursorUpsertBulk {
-	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.ClearLastTransitionID()
-	})
-}
-
 // SetLastEventID sets the "last_event_id" field.
 func (u *SolveRewardCursorUpsertBulk) SetLastEventID(v uuid.UUID) *SolveRewardCursorUpsertBulk {
 	return u.Update(func(s *SolveRewardCursorUpsert) {
@@ -1239,24 +1142,24 @@ func (u *SolveRewardCursorUpsertBulk) ClearLastEventID() *SolveRewardCursorUpser
 	})
 }
 
-// SetLastTransitionHash sets the "last_transition_hash" field.
-func (u *SolveRewardCursorUpsertBulk) SetLastTransitionHash(v []byte) *SolveRewardCursorUpsertBulk {
+// SetLastEventHash sets the "last_event_hash" field.
+func (u *SolveRewardCursorUpsertBulk) SetLastEventHash(v []byte) *SolveRewardCursorUpsertBulk {
 	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.SetLastTransitionHash(v)
+		s.SetLastEventHash(v)
 	})
 }
 
-// UpdateLastTransitionHash sets the "last_transition_hash" field to the value that was provided on create.
-func (u *SolveRewardCursorUpsertBulk) UpdateLastTransitionHash() *SolveRewardCursorUpsertBulk {
+// UpdateLastEventHash sets the "last_event_hash" field to the value that was provided on create.
+func (u *SolveRewardCursorUpsertBulk) UpdateLastEventHash() *SolveRewardCursorUpsertBulk {
 	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.UpdateLastTransitionHash()
+		s.UpdateLastEventHash()
 	})
 }
 
-// ClearLastTransitionHash clears the value of the "last_transition_hash" field.
-func (u *SolveRewardCursorUpsertBulk) ClearLastTransitionHash() *SolveRewardCursorUpsertBulk {
+// ClearLastEventHash clears the value of the "last_event_hash" field.
+func (u *SolveRewardCursorUpsertBulk) ClearLastEventHash() *SolveRewardCursorUpsertBulk {
 	return u.Update(func(s *SolveRewardCursorUpsert) {
-		s.ClearLastTransitionHash()
+		s.ClearLastEventHash()
 	})
 }
 

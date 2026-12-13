@@ -3,7 +3,6 @@ import { api } from "@/lib/api/client";
 import { entityIDSchema } from "@/lib/api/contracts";
 import { voidSchema } from "@/lib/api/schema";
 import { runIdempotentCommand } from "@/lib/api/idempotent-command";
-import { preSessionBootstrap } from "@/lib/auth/pre-session";
 import {
   traitEffectSchema,
   traitOfferSchema,
@@ -19,25 +18,33 @@ import type {
   TraitResponse,
   TraitType,
 } from "@/types/cultivation";
+import {
+  saveCatalogTranslations,
+  type CatalogTranslations,
+} from "@/services/catalog-i18n.service";
 
 export type TraitMutationInput = {
   code: string;
   type: TraitType;
-  name: string;
+  name_key: string;
+  description_key?: string;
+  translations: CatalogTranslations;
   rarity_id: string;
-  description?: string;
   display_order: number;
   effect: TraitEffectSpec;
   reason: string;
 };
 
-export type TraitUpdateInput = Partial<Omit<TraitMutationInput, "code" | "reason">> & {
+export type TraitUpdateInput = Partial<Omit<TraitMutationInput, "code" | "reason" | "name_key" | "description_key" | "translations">> & {
   expected_version: number;
   reason: string;
   active?: boolean;
+  translations: CatalogTranslations;
 };
 
-function normalizeTraitInput(data: TraitMutationInput | TraitUpdateInput) {
+type TraitPayload = Omit<TraitMutationInput, "translations"> | Omit<TraitUpdateInput, "translations">;
+
+function normalizeTraitInput(data: TraitPayload) {
   const effect = data.effect
     ? traitEffectSchema.parse({
         ...data.effect,
@@ -83,16 +90,24 @@ export const cultivationService = {
 
   // Traits — administrative mutations.
   createTrait(data: TraitMutationInput): Promise<TraitResponse> {
-    const body = normalizeTraitInput(data);
+    const { translations, ...input } = data;
+    const body = normalizeTraitInput(input);
     return api<TraitResponse, typeof body>(TRAIT_API.CREATE, {
       method: "POST",
       body,
       schema: traitSchema,
+    }).then(async (created) => {
+      await saveCatalogTranslations("cultivation", {
+        name: created.name_key ?? data.name_key,
+        description: created.description_key ?? data.description_key,
+      }, translations, false);
+      return created;
     });
   },
 
   updateTrait(id: string, data: TraitUpdateInput): Promise<TraitResponse> {
-    const body = normalizeTraitInput(data);
+    const { translations, ...input } = data;
+    const body = normalizeTraitInput(input);
     return api<TraitResponse, typeof body>(
       TRAIT_API.UPDATE(entityIDSchema.parse(id)),
       {
@@ -100,7 +115,13 @@ export const cultivationService = {
         body,
         schema: traitSchema,
       },
-    );
+    ).then(async (updated) => {
+      await saveCatalogTranslations("cultivation", {
+        name: updated.name_key!,
+        description: updated.description_key,
+      }, translations, true);
+      return updated;
+    });
   },
 
   async deleteTrait(
@@ -119,13 +140,10 @@ export const cultivationService = {
 
   // Every browser retry reuses one semantic idempotency key; a deliberate
   // reroll receives a fresh key only after the preceding offer is acknowledged.
-  async createTraitOffer(signal?: AbortSignal): Promise<TraitOfferResponse> {
-    await preSessionBootstrap.ensure();
-    return runIdempotentCommand("onboarding-trait-offer", (idempotencyKey) =>
+  async createTraitOffer(userId: string, signal?: AbortSignal): Promise<TraitOfferResponse> {
+    return runIdempotentCommand(`onboarding-trait-offer-${userId}`, (idempotencyKey) =>
       api<TraitOfferResponse, never>(ONBOARDING_TRAIT_API.CREATE_OFFER, {
         method: "POST",
-        auth: "none",
-        retryUnauthorized: false,
         idempotencyKey,
         signal,
         schema: traitOfferSchema,

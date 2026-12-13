@@ -2,7 +2,6 @@ package schema
 
 import (
 	"github.com/google/uuid"
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 
 	"entgo.io/ent"
 	"entgo.io/ent/schema/edge"
@@ -20,8 +19,7 @@ type UserTagStats struct {
 func (UserTagStats) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		e.UUIDMixin{},
-
-		mixin.TenantOwnedMixin{}}
+	}
 }
 
 func (UserTagStats) Fields() []ent.Field {

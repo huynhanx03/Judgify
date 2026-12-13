@@ -161,7 +161,7 @@ func (repository *EntRepository) Get(
 	}
 	if _, txErr := platformtx.Client(ctx, nil); errors.Is(txErr, platformtx.ErrTransactionRequired) {
 		var value Operation
-		err := platformtx.NewEntUnitOfWork(repository.client.Client()).Within(
+		err := repository.client.UnitOfWork().Within(
 			ctx,
 			func(txCtx context.Context) error {
 				var readErr error
@@ -202,7 +202,7 @@ func (repository *EntRepository) Find(
 	}
 	if _, txErr := platformtx.Client(ctx, nil); errors.Is(txErr, platformtx.ErrTransactionRequired) {
 		var page Page
-		err := platformtx.NewEntUnitOfWork(repository.client.Client()).Within(
+		err := repository.client.UnitOfWork().Within(
 			ctx,
 			func(txCtx context.Context) error {
 				var readErr error
@@ -280,7 +280,7 @@ func (repository *EntRepository) FindBatches(
 	}
 	if _, txErr := platformtx.Client(ctx, nil); errors.Is(txErr, platformtx.ErrTransactionRequired) {
 		var page BatchProjectionPage
-		err := platformtx.NewEntUnitOfWork(repository.client.Client()).Within(
+		err := repository.client.UnitOfWork().Within(
 			ctx,
 			func(txCtx context.Context) error {
 				var readErr error
@@ -407,6 +407,7 @@ func (repository *EntRepository) Claim(
 			WHERE status = 'running'
 			  AND requested_action IN ('pause', 'cancel')
 			  AND (leased_until IS NULL OR leased_until <= clock_timestamp())
+			  AND ($4::uuid IS NULL OR id = $4)
 		),
 		candidate AS (
 			SELECT id
@@ -415,6 +416,7 @@ func (repository *EntRepository) Claim(
 			  AND requested_action = 'none'
 			  AND available_at <= clock_timestamp()
 			  AND (lease_owner IS NULL OR leased_until <= clock_timestamp())
+			  AND ($4::uuid IS NULL OR id = $4)
 			ORDER BY available_at ASC, created_at ASC, id ASC
 			FOR UPDATE SKIP LOCKED
 			LIMIT 1
@@ -436,6 +438,7 @@ func (repository *EntRepository) Claim(
 		command.Owner,
 		token,
 		leaseMilliseconds,
+		optionalOperationID(command.OperationID),
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Operation{}, false, nil
@@ -753,18 +756,23 @@ func (repository *EntRepository) LockControl(
 	); err != nil {
 		return ControlResult{}, false, fmt.Errorf("operation: lock control: %w", err)
 	}
-	// operation_control_receipts is append-only: once a receipt is written it
+	// Operation control receipts are append-only: once a receipt is written it
 	// can never be updated or deleted (trigger + ACL revocation). FOR SHARE would
 	// guard against mutations that cannot occur. Serialisation against concurrent
 	// callers with the same idempotency key is already provided by the
 	// pg_advisory_xact_lock taken above.
 	rows, err := client.AuditLog.QueryContext(
 		ctx,
-		`SELECT request_hash, audit_id, resulting_version, resulting_status,
-		        result_projection
-		 FROM operation_control_receipts
-		 WHERE operation_id = $1 AND idempotency_key = $2`,
-		command.OperationID,
+		`SELECT request_fingerprint, audit_id, result_payload
+		 FROM command_receipts
+		 WHERE receipt_type = 'operation.control.v1'
+		   AND scope_type = 'operation' AND scope_id = $1
+		   AND tenant_id IS NOT DISTINCT FROM (
+		       SELECT tenant_id FROM operations WHERE id = $1::uuid
+		   )
+		   AND EXISTS (SELECT 1 FROM operations WHERE id = $1::uuid)
+		   AND idempotency_key = $2`,
+		command.OperationID.String(),
 		command.IdempotencyKey,
 	)
 	if err != nil {
@@ -779,15 +787,11 @@ func (repository *EntRepository) LockControl(
 	}
 	var persistedHash []byte
 	var auditID uuid.UUID
-	var resultingVersion int64
-	var resultingStatus string
-	var resultProjection []byte
+	var resultPayload []byte
 	if err := rows.Scan(
 		&persistedHash,
 		&auditID,
-		&resultingVersion,
-		&resultingStatus,
-		&resultProjection,
+		&resultPayload,
 	); err != nil {
 		return ControlResult{}, false, err
 	}
@@ -795,13 +799,26 @@ func (repository *EntRepository) LockControl(
 		!equalDigest(persistedHash, requestHash) || auditID == uuid.Nil {
 		return ControlResult{}, false, ErrConflict
 	}
-	projected, err := decodeProjection(resultProjection)
+	var stored struct {
+		ExpectedVersion  int64           `json:"expected_version"`
+		ResultingVersion int64           `json:"resulting_version"`
+		ResultingStatus  Status          `json:"resulting_status"`
+		Projection       json.RawMessage `json:"result_projection"`
+		ActorUserID      uuid.UUID       `json:"actor_user_id"`
+		ActorSessionID   uuid.UUID       `json:"actor_session_id"`
+	}
+	if err := json.Unmarshal(resultPayload, &stored); err != nil ||
+		stored.ExpectedVersion != command.ExpectedVersion || stored.ActorUserID != command.ActorUserID ||
+		stored.ActorSessionID != command.ActorSessionID || len(stored.Projection) == 0 {
+		return ControlResult{}, false, ErrConflict
+	}
+	projected, err := decodeProjection(stored.Projection)
 	if err != nil ||
 		validateProjectionMatches(
 			projected,
 			command.OperationID,
-			resultingVersion,
-			Status(resultingStatus),
+			stored.ResultingVersion,
+			stored.ResultingStatus,
 		) != nil {
 		return ControlResult{}, false, errors.Join(ErrInvalidProjection, err)
 	}
@@ -937,30 +954,39 @@ func (repository *EntRepository) ApplyControl(
 	if err != nil {
 		return Operation{}, ErrInvalidOperation
 	}
+	controlResult, err := json.Marshal(struct {
+		Action           ControlAction   `json:"action"`
+		ExpectedVersion  int64           `json:"expected_version"`
+		ResultingVersion int64           `json:"resulting_version"`
+		ResultingStatus  Status          `json:"resulting_status"`
+		Projection       json.RawMessage `json:"result_projection"`
+		ActorUserID      uuid.UUID       `json:"actor_user_id"`
+		ActorSessionID   uuid.UUID       `json:"actor_session_id"`
+	}{
+		Action: command.Action, ExpectedVersion: command.ExpectedVersion,
+		ResultingVersion: updated.Version, ResultingStatus: updated.Status,
+		Projection: resultProjection, ActorUserID: command.ActorUserID,
+		ActorSessionID: command.ActorSessionID,
+	})
+	if err != nil {
+		return Operation{}, ErrInvalidOperation
+	}
 	if _, err := client.AuditLog.ExecContext(
 		ctx,
-		`INSERT INTO operation_control_receipts (
-			id, tenant_id, operation_id, idempotency_key, request_hash, action,
-			expected_version, resulting_version, resulting_status,
-			result_projection, actor_user_id, actor_session_id, audit_id, created_at
+		`INSERT INTO command_receipts (
+			id, tenant_id, receipt_type, scope_type, scope_id, idempotency_key,
+			request_fingerprint, audit_id, result_payload, created_at, updated_at
 		) VALUES (
-			$1, $2, $3, $4, $5, $6,
-			$7, $8, $9,
-			$10::jsonb, $11, $12, $13, clock_timestamp()
+			$1, $2, 'operation.control.v1', 'operation', $3, $4,
+			$5, $6, $7::jsonb, clock_timestamp(), clock_timestamp()
 		)`,
 		receiptID,
 		updated.TenantID,
-		command.OperationID,
+		command.OperationID.String(),
 		command.IdempotencyKey,
 		requestHash[:],
-		string(command.Action),
-		command.ExpectedVersion,
-		updated.Version,
-		string(updated.Status),
-		resultProjection,
-		command.ActorUserID,
-		command.ActorSessionID,
 		auditID,
+		controlResult,
 	); err != nil {
 		if operationSQLState(err) == "23505" {
 			return Operation{}, errors.Join(ErrConflict, err)
@@ -1203,6 +1229,13 @@ func requireOneOperationRow(result sql.Result) error {
 		return ErrLeaseLost
 	}
 	return nil
+}
+
+func optionalOperationID(value uuid.UUID) any {
+	if value == uuid.Nil {
+		return nil
+	}
+	return value
 }
 
 func equalDigest(value []byte, expected [sha256.Size]byte) bool {

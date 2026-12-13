@@ -13,10 +13,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
-	"github.com/huynhanx03/judgify/internal/ent/generate/elementrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tagrevisionelement"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userelementexp"
 )
 
@@ -37,6 +35,27 @@ func (_u *ElementUpdate) Where(ps ...predicate.Element) *ElementUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ElementUpdate) SetUpdatedAt(v time.Time) *ElementUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *ElementUpdate) SetVersion(v int64) *ElementUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ElementUpdate) SetNillableVersion(v *int64) *ElementUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ElementUpdate) AddVersion(v int64) *ElementUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -80,20 +99,6 @@ func (_u *ElementUpdate) ClearDeletedBy() *ElementUpdate {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *ElementUpdate) SetName(v string) *ElementUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *ElementUpdate) SetNillableName(v *string) *ElementUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetCode sets the "code" field.
 func (_u *ElementUpdate) SetCode(v string) *ElementUpdate {
 	_u.mutation.SetCode(v)
@@ -106,77 +111,6 @@ func (_u *ElementUpdate) SetNillableCode(v *string) *ElementUpdate {
 		_u.SetCode(*v)
 	}
 	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *ElementUpdate) SetDescription(v string) *ElementUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *ElementUpdate) SetNillableDescription(v *string) *ElementUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *ElementUpdate) ClearDescription() *ElementUpdate {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *ElementUpdate) SetVersion(v int64) *ElementUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ElementUpdate) SetNillableVersion(v *int64) *ElementUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ElementUpdate) AddVersion(v int64) *ElementUpdate {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// AddRevisionIDs adds the "revisions" edge to the ElementRevision entity by IDs.
-func (_u *ElementUpdate) AddRevisionIDs(ids ...uuid.UUID) *ElementUpdate {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the ElementRevision entity.
-func (_u *ElementUpdate) AddRevisions(v ...*ElementRevision) *ElementUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRevisionIDs(ids...)
-}
-
-// AddTagRevisionElementIDs adds the "tag_revision_elements" edge to the TagRevisionElement entity by IDs.
-func (_u *ElementUpdate) AddTagRevisionElementIDs(ids ...uuid.UUID) *ElementUpdate {
-	_u.mutation.AddTagRevisionElementIDs(ids...)
-	return _u
-}
-
-// AddTagRevisionElements adds the "tag_revision_elements" edges to the TagRevisionElement entity.
-func (_u *ElementUpdate) AddTagRevisionElements(v ...*TagRevisionElement) *ElementUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddTagRevisionElementIDs(ids...)
 }
 
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
@@ -212,48 +146,6 @@ func (_u *ElementUpdate) AddUserElementExps(v ...*UserElementExp) *ElementUpdate
 // Mutation returns the ElementMutation object of the builder.
 func (_u *ElementUpdate) Mutation() *ElementMutation {
 	return _u.mutation
-}
-
-// ClearRevisions clears all "revisions" edges to the ElementRevision entity.
-func (_u *ElementUpdate) ClearRevisions() *ElementUpdate {
-	_u.mutation.ClearRevisions()
-	return _u
-}
-
-// RemoveRevisionIDs removes the "revisions" edge to ElementRevision entities by IDs.
-func (_u *ElementUpdate) RemoveRevisionIDs(ids ...uuid.UUID) *ElementUpdate {
-	_u.mutation.RemoveRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveRevisions removes "revisions" edges to ElementRevision entities.
-func (_u *ElementUpdate) RemoveRevisions(v ...*ElementRevision) *ElementUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRevisionIDs(ids...)
-}
-
-// ClearTagRevisionElements clears all "tag_revision_elements" edges to the TagRevisionElement entity.
-func (_u *ElementUpdate) ClearTagRevisionElements() *ElementUpdate {
-	_u.mutation.ClearTagRevisionElements()
-	return _u
-}
-
-// RemoveTagRevisionElementIDs removes the "tag_revision_elements" edge to TagRevisionElement entities by IDs.
-func (_u *ElementUpdate) RemoveTagRevisionElementIDs(ids ...uuid.UUID) *ElementUpdate {
-	_u.mutation.RemoveTagRevisionElementIDs(ids...)
-	return _u
-}
-
-// RemoveTagRevisionElements removes "tag_revision_elements" edges to TagRevisionElement entities.
-func (_u *ElementUpdate) RemoveTagRevisionElements(v ...*TagRevisionElement) *ElementUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveTagRevisionElementIDs(ids...)
 }
 
 // ClearTags clears all "tags" edges to the Tag entity.
@@ -342,24 +234,14 @@ func (_u *ElementUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ElementUpdate) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := element.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Element.name": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := element.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Element.version": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Code(); ok {
 		if err := element.CodeValidator(v); err != nil {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`generate: validator failed for field "Element.code": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := element.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Element.description": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := element.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Element.version": %w`, err)}
 		}
 	}
 	return nil
@@ -386,6 +268,12 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(element.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(element.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(element.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(element.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -398,113 +286,11 @@ func (_u *ElementUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(element.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(element.FieldName, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(element.FieldCode, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(element.FieldDescription, field.TypeString, value)
-	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(element.FieldDescription, field.TypeString)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(element.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(element.FieldVersion, field.TypeInt64, value)
-	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.RevisionsTable,
-			Columns: []string{element.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(elementrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.RevisionsTable,
-			Columns: []string{element.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(elementrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.RevisionsTable,
-			Columns: []string{element.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(elementrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.TagRevisionElementsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.TagRevisionElementsTable,
-			Columns: []string{element.TagRevisionElementsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevisionelement.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedTagRevisionElementsIDs(); len(nodes) > 0 && !_u.mutation.TagRevisionElementsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.TagRevisionElementsTable,
-			Columns: []string{element.TagRevisionElementsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevisionelement.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TagRevisionElementsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.TagRevisionElementsTable,
-			Columns: []string{element.TagRevisionElementsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevisionelement.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.TagsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -624,6 +410,27 @@ func (_u *ElementUpdateOne) SetUpdatedAt(v time.Time) *ElementUpdateOne {
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *ElementUpdateOne) SetVersion(v int64) *ElementUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ElementUpdateOne) SetNillableVersion(v *int64) *ElementUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ElementUpdateOne) AddVersion(v int64) *ElementUpdateOne {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *ElementUpdateOne) SetDeletedAt(v time.Time) *ElementUpdateOne {
 	_u.mutation.SetDeletedAt(v)
@@ -664,20 +471,6 @@ func (_u *ElementUpdateOne) ClearDeletedBy() *ElementUpdateOne {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *ElementUpdateOne) SetName(v string) *ElementUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *ElementUpdateOne) SetNillableName(v *string) *ElementUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetCode sets the "code" field.
 func (_u *ElementUpdateOne) SetCode(v string) *ElementUpdateOne {
 	_u.mutation.SetCode(v)
@@ -690,77 +483,6 @@ func (_u *ElementUpdateOne) SetNillableCode(v *string) *ElementUpdateOne {
 		_u.SetCode(*v)
 	}
 	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *ElementUpdateOne) SetDescription(v string) *ElementUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *ElementUpdateOne) SetNillableDescription(v *string) *ElementUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *ElementUpdateOne) ClearDescription() *ElementUpdateOne {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *ElementUpdateOne) SetVersion(v int64) *ElementUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ElementUpdateOne) SetNillableVersion(v *int64) *ElementUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ElementUpdateOne) AddVersion(v int64) *ElementUpdateOne {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// AddRevisionIDs adds the "revisions" edge to the ElementRevision entity by IDs.
-func (_u *ElementUpdateOne) AddRevisionIDs(ids ...uuid.UUID) *ElementUpdateOne {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the ElementRevision entity.
-func (_u *ElementUpdateOne) AddRevisions(v ...*ElementRevision) *ElementUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRevisionIDs(ids...)
-}
-
-// AddTagRevisionElementIDs adds the "tag_revision_elements" edge to the TagRevisionElement entity by IDs.
-func (_u *ElementUpdateOne) AddTagRevisionElementIDs(ids ...uuid.UUID) *ElementUpdateOne {
-	_u.mutation.AddTagRevisionElementIDs(ids...)
-	return _u
-}
-
-// AddTagRevisionElements adds the "tag_revision_elements" edges to the TagRevisionElement entity.
-func (_u *ElementUpdateOne) AddTagRevisionElements(v ...*TagRevisionElement) *ElementUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddTagRevisionElementIDs(ids...)
 }
 
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
@@ -796,48 +518,6 @@ func (_u *ElementUpdateOne) AddUserElementExps(v ...*UserElementExp) *ElementUpd
 // Mutation returns the ElementMutation object of the builder.
 func (_u *ElementUpdateOne) Mutation() *ElementMutation {
 	return _u.mutation
-}
-
-// ClearRevisions clears all "revisions" edges to the ElementRevision entity.
-func (_u *ElementUpdateOne) ClearRevisions() *ElementUpdateOne {
-	_u.mutation.ClearRevisions()
-	return _u
-}
-
-// RemoveRevisionIDs removes the "revisions" edge to ElementRevision entities by IDs.
-func (_u *ElementUpdateOne) RemoveRevisionIDs(ids ...uuid.UUID) *ElementUpdateOne {
-	_u.mutation.RemoveRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveRevisions removes "revisions" edges to ElementRevision entities.
-func (_u *ElementUpdateOne) RemoveRevisions(v ...*ElementRevision) *ElementUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRevisionIDs(ids...)
-}
-
-// ClearTagRevisionElements clears all "tag_revision_elements" edges to the TagRevisionElement entity.
-func (_u *ElementUpdateOne) ClearTagRevisionElements() *ElementUpdateOne {
-	_u.mutation.ClearTagRevisionElements()
-	return _u
-}
-
-// RemoveTagRevisionElementIDs removes the "tag_revision_elements" edge to TagRevisionElement entities by IDs.
-func (_u *ElementUpdateOne) RemoveTagRevisionElementIDs(ids ...uuid.UUID) *ElementUpdateOne {
-	_u.mutation.RemoveTagRevisionElementIDs(ids...)
-	return _u
-}
-
-// RemoveTagRevisionElements removes "tag_revision_elements" edges to TagRevisionElement entities.
-func (_u *ElementUpdateOne) RemoveTagRevisionElements(v ...*TagRevisionElement) *ElementUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveTagRevisionElementIDs(ids...)
 }
 
 // ClearTags clears all "tags" edges to the Tag entity.
@@ -939,24 +619,14 @@ func (_u *ElementUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ElementUpdateOne) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := element.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Element.name": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := element.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Element.version": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Code(); ok {
 		if err := element.CodeValidator(v); err != nil {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`generate: validator failed for field "Element.code": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := element.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Element.description": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := element.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Element.version": %w`, err)}
 		}
 	}
 	return nil
@@ -1000,6 +670,12 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(element.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(element.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(element.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(element.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -1012,113 +688,11 @@ func (_u *ElementUpdateOne) sqlSave(ctx context.Context) (_node *Element, err er
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(element.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(element.FieldName, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(element.FieldCode, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(element.FieldDescription, field.TypeString, value)
-	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(element.FieldDescription, field.TypeString)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(element.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(element.FieldVersion, field.TypeInt64, value)
-	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.RevisionsTable,
-			Columns: []string{element.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(elementrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.RevisionsTable,
-			Columns: []string{element.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(elementrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.RevisionsTable,
-			Columns: []string{element.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(elementrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.TagRevisionElementsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.TagRevisionElementsTable,
-			Columns: []string{element.TagRevisionElementsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevisionelement.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedTagRevisionElementsIDs(); len(nodes) > 0 && !_u.mutation.TagRevisionElementsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.TagRevisionElementsTable,
-			Columns: []string{element.TagRevisionElementsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevisionelement.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TagRevisionElementsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.TagRevisionElementsTable,
-			Columns: []string{element.TagRevisionElementsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevisionelement.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.TagsCleared() {
 		edge := &sqlgraph.EdgeSpec{

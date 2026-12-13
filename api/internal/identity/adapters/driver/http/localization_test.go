@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/huynhanx03/go-common/pkg/i18n"
-	cultivationcontract "github.com/huynhanx03/judgify/internal/cultivation/contract"
 	"github.com/stretchr/testify/require"
 )
 
@@ -34,11 +33,11 @@ func TestLocalizeTraitOfferUsesTraitAndRarityKeys(t *testing.T) {
 		"trait.local_talent_1.name":  "Quick Study",
 		"rarity.common.name":         "Common",
 	}}
-	offer := &cultivationcontract.TraitOfferResponse{
-		RootBone: &cultivationcontract.TraitOfferTraitResponse{
+	offer := &OnboardingTraitOfferResponse{
+		RootBone: &OnboardingTraitResponse{
 			Name: "trait.local_root_bone.name", RarityName: "rarity.common.name",
 		},
-		Talents: []*cultivationcontract.TraitOfferTraitResponse{{
+		Talents: []*OnboardingTraitResponse{{
 			Name: "trait.local_talent_1.name", RarityName: "rarity.common.name",
 		}},
 	}

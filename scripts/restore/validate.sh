@@ -15,7 +15,7 @@ DO $validation$
 DECLARE
     missing text[];
     invalid_constraints bigint;
-    invalid_jobs bigint;
+    invalid_attempts bigint;
     invalid_outbox bigint;
     authorization_rows bigint;
     migration_rows bigint;
@@ -32,7 +32,9 @@ BEGIN
             ('authorization_states'),
             ('problems'),
             ('submissions'),
-            ('judge_jobs'),
+            ('judge_specs'),
+            ('judge_attempts'),
+            ('mq_inbox'),
             ('outbox_events'),
             ('audit_logs')
     ) AS required(name)
@@ -52,13 +54,29 @@ BEGIN
     END IF;
 
     SELECT count(*)
-    INTO invalid_jobs
-    FROM judge_jobs
-    WHERE attempts > max_attempts
-       OR (state = 'leased' AND (lease_until IS NULL OR heartbeat_at IS NULL))
-       OR (state <> 'leased' AND lease_until IS NOT NULL);
-    IF invalid_jobs <> 0 THEN
-        RAISE EXCEPTION 'restore contains % invalid judge jobs', invalid_jobs;
+    INTO invalid_attempts
+    FROM judge_attempts AS attempt
+    LEFT JOIN judge_specs AS spec
+      ON spec.job_id = attempt.job_id
+     AND spec.submission_id = attempt.submission_id
+     AND spec.generation = attempt.generation
+     AND spec.id = attempt.judge_spec_id
+    WHERE spec.id IS NULL
+       OR attempt.attempt_number > spec.max_attempts
+       OR (
+           attempt.state IN ('created', 'preparing', 'compiling', 'running', 'finalizing')
+           AND (attempt.lease_until IS NULL OR attempt.lease_until <= attempt.started_at)
+       )
+       OR (
+           attempt.state IN ('succeeded', 'infrastructure_failed', 'lease_lost', 'cancelled')
+           AND attempt.lease_until IS NOT NULL
+       )
+       OR (
+           attempt.retry_at IS NOT NULL
+           AND attempt.state NOT IN ('infrastructure_failed', 'lease_lost')
+       );
+    IF invalid_attempts <> 0 THEN
+        RAISE EXCEPTION 'restore contains % invalid judge attempts', invalid_attempts;
     END IF;
 
     SELECT count(*)

@@ -16,6 +16,7 @@ import (
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	entity "github.com/huynhanx03/judgify/internal/submission/domain"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 type adminSubmissionQueries struct {
@@ -42,7 +43,8 @@ func TestFindForAdminUsesTypedFiltersDeterministicBoundAndSafeProjection(t *test
 	mock.ExpectQuery("records").WillReturnRows(sqlmock.NewRows(adminSubmissionSummaryFields))
 	problemID, userID, contestID := uuid.New(), uuid.New(), uuid.New()
 
-	page, err := repository.FindForAdmin(context.Background(), entity.AdminSubmissionQuery{
+	ctx := adminSubmissionContext(t)
+	page, err := repository.FindForAdmin(ctx, entity.AdminSubmissionQuery{
 		Page: 2, PageSize: 25, Status: "accepted", Language: "go",
 		ProblemID: &problemID, UserID: &userID, ContestID: &contestID,
 	})
@@ -91,7 +93,7 @@ func TestFindForAdminClampsDeletedLastPageBeforeSelecting(t *testing.T) {
 	mock.ExpectQuery("count").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(1))
 	mock.ExpectQuery("records").WillReturnRows(sqlmock.NewRows(adminSubmissionSummaryFields))
 
-	page, err := repository.FindForAdmin(context.Background(), entity.AdminSubmissionQuery{
+	page, err := repository.FindForAdmin(adminSubmissionContext(t), entity.AdminSubmissionQuery{
 		Page: 3, PageSize: 25,
 	})
 	require.NoError(t, err)
@@ -101,6 +103,14 @@ func TestFindForAdminClampsDeletedLastPageBeforeSelecting(t *testing.T) {
 	queries := captured.snapshot()
 	require.Len(t, queries, 2)
 	require.NotContains(t, strings.ToUpper(queries[1]), "OFFSET 50")
+}
+
+func adminSubmissionContext(t *testing.T) context.Context {
+	t.Helper()
+	tenantID := uuid.New()
+	scope, err := tenantctx.Tenant(tenantID)
+	require.NoError(t, err)
+	return tenantctx.WithContext(context.Background(), scope)
 }
 
 func newAdminSubmissionRepository(

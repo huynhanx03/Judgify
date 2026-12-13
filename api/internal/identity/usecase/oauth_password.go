@@ -27,6 +27,11 @@ import (
 
 var usernameSanitizer = regexp.MustCompile(`[^a-z0-9]+`)
 
+const (
+	passwordResetDeliveryLink     = "link"
+	passwordResetDeliveryEmailOTP = "email_code"
+)
+
 type oauthProfile struct {
 	Username  string
 	Password  string
@@ -54,9 +59,26 @@ func (s *authenticationService) getProvider(name string) (ConfiguredOAuthProvide
 // verified recovery destination are resolved inside the password-reset
 // lifecycle; OAuth provider profile data is never recovery authority.
 func (s *authenticationService) ForgotPassword(ctx context.Context, req *dto.ForgotPasswordRequest) (*dto.ForgotPasswordResponse, error) {
+	deliveryMethod := strings.TrimSpace(strings.ToLower(reqDeliveryMethod(req)))
 	successResp := &dto.ForgotPasswordResponse{Status: dto.ForgotPasswordStatusAccepted}
+	if deliveryMethod == passwordResetDeliveryEmailOTP {
+		challengeID, err := uuid.NewRandom()
+		if err == nil {
+			successResp.ChallengeID = challengeID
+		}
+	}
 	if s == nil || req == nil || len(req.IPHash) != 32 ||
 		isNilTokenDependency(s.passwordReset) || isNilTokenDependency(s.cache) {
+		return successResp, nil
+	}
+	if deliveryMethod != "" && deliveryMethod != passwordResetDeliveryLink &&
+		deliveryMethod != passwordResetDeliveryEmailOTP {
+		return successResp, nil
+	}
+	if deliveryMethod == "" {
+		deliveryMethod = passwordResetDeliveryLink
+	}
+	if deliveryMethod == passwordResetDeliveryEmailOTP && successResp.ChallengeID == uuid.Nil {
 		return successResp, nil
 	}
 	rateLimitKey := constant.CacheKeyAuthRateLimitForgot + hex.EncodeToString(req.IPHash)
@@ -81,18 +103,40 @@ func (s *authenticationService) ForgotPassword(ctx context.Context, req *dto.For
 		if !isAppErrorCode(err, apperr.CodeNotFound) {
 			logPasswordResetLookupFailure(ctx, "user", err)
 		}
-		s.obscurePasswordReset(ctx)
+		if deliveryMethod == passwordResetDeliveryEmailOTP {
+			s.obscurePasswordResetCode(ctx, successResp.ChallengeID)
+		} else {
+			s.obscurePasswordReset(ctx)
+		}
 		return successResp, nil
 	}
 
-	if err := s.passwordReset.Issue(ctx, user); err != nil {
+	var issueErr error
+	if deliveryMethod == passwordResetDeliveryEmailOTP {
+		if lifecycle, ok := s.passwordReset.(ports.PasswordResetOTPLifecycle); ok {
+			issueErr = lifecycle.IssueCode(ctx, user, successResp.ChallengeID)
+		} else {
+			s.obscurePasswordReset(ctx)
+			return successResp, nil
+		}
+	} else {
+		issueErr = s.passwordReset.Issue(ctx, user)
+	}
+	if issueErr != nil {
 		logger.FromContext(ctx).Warn(
 			"password reset request could not be completed",
-			zap.String("error_class", classifyPasswordResetFailure(err)),
+			zap.String("error_class", classifyPasswordResetFailure(issueErr)),
 		)
 		return successResp, nil
 	}
 	return successResp, nil
+}
+
+func reqDeliveryMethod(req *dto.ForgotPasswordRequest) string {
+	if req == nil {
+		return ""
+	}
+	return req.DeliveryMethod
 }
 
 func (s *authenticationService) obscurePasswordReset(ctx context.Context) {
@@ -107,12 +151,43 @@ func (s *authenticationService) obscurePasswordReset(ctx context.Context) {
 	}
 }
 
+func (s *authenticationService) obscurePasswordResetCode(ctx context.Context, challengeID uuid.UUID) {
+	if s == nil || isNilTokenDependency(s.passwordReset) {
+		return
+	}
+	if lifecycle, ok := s.passwordReset.(ports.PasswordResetOTPLifecycle); ok {
+		if err := lifecycle.ObscureCode(ctx, challengeID); err != nil {
+			logger.FromContext(ctx).Warn(
+				"password reset decoy work could not be completed",
+				zap.String("error_class", classifyPasswordResetFailure(err)),
+			)
+		}
+		return
+	}
+	s.obscurePasswordReset(ctx)
+}
+
 // ResetPassword validates the one-time token and updates an existing password credential.
 func (s *authenticationService) ResetPassword(ctx context.Context, req *dto.ResetPasswordRequest) (*dto.ResetPasswordResponse, error) {
 	if s.passwordReset == nil || req == nil {
 		return nil, apperr.New(apperr.CodeInternalServer, "authentication service unavailable", ErrInvalidTokenLifecycle)
 	}
-	if err := s.passwordReset.Consume(ctx, req.Token, req.NewPassword); err != nil {
+	var err error
+	if req.Token != "" {
+		if req.ChallengeID != uuid.Nil || req.Code != "" {
+			return nil, apperr.New(apperr.CodeBadRequest, "invalid password reset proof", ports.ErrPasswordResetRejected)
+		}
+		err = s.passwordReset.Consume(ctx, req.Token, req.NewPassword)
+	} else if req.ChallengeID != uuid.Nil && req.Code != "" {
+		lifecycle, ok := s.passwordReset.(ports.PasswordResetOTPLifecycle)
+		if !ok {
+			return nil, apperr.New(apperr.CodeInternalServer, "authentication service unavailable", ErrInvalidTokenLifecycle)
+		}
+		err = lifecycle.ConsumeCode(ctx, req.ChallengeID, req.Code, req.NewPassword)
+	} else {
+		return nil, apperr.New(apperr.CodeBadRequest, "invalid password reset proof", ports.ErrPasswordResetRejected)
+	}
+	if err != nil {
 		return nil, err
 	}
 	return &dto.ResetPasswordResponse{Success: true}, nil
@@ -127,10 +202,6 @@ func (s *authenticationService) createOAuthUser(
 	profileEvidence dto.ProfileSchemaEvidence,
 	authenticatedAt time.Time,
 ) (*entity.User, error) {
-	if _, err := s.resolveRole(ctx, defaultRoleKey); err != nil {
-		return nil, err
-	}
-
 	username := strings.TrimSpace(profile.Username)
 	if username == "" {
 		generated, err := s.generateOAuthUsername(ctx, providerName, providerProfile)
@@ -181,9 +252,6 @@ func (s *authenticationService) createOAuthUser(
 		if _, err := s.attrValueRepo.ApplyActiveMutation(ctx, mutation); err != nil {
 			return nil, err
 		}
-	}
-	if err := s.authzService.SetUserRoles(ctx, user.ID, []string{defaultRoleKey}); err != nil {
-		return nil, apperr.New(apperr.CodeDatabaseError, "failed to assign user roles", err)
 	}
 	identity := federatedIdentityFromProfile(user.ID, providerName, providerProfile, authenticatedAt)
 	identity.ID = federatedIdentityID
@@ -255,14 +323,14 @@ func (s *authenticationService) profileFromOAuthProvider(
 
 func oauthProfileSuggestions(profile oauthProfile) []dto.ProfileValueSuggestion {
 	inputs := []struct {
-		key     string
-		value   any
-		present bool
+		definitionID uuid.UUID
+		value        any
+		present      bool
 	}{
-		{key: constant.AttributeKeyFirstName, value: profile.FirstName, present: profile.FirstName != ""},
-		{key: constant.AttributeKeyLastName, value: profile.LastName, present: profile.LastName != ""},
-		{key: constant.AttributeKeyGender, value: profile.Gender, present: true},
-		{key: constant.AttributeKeyBirthday, value: profile.Birthday, present: profile.Birthday != ""},
+		{definitionID: constant.AttributeIDFirstName, value: profile.FirstName, present: profile.FirstName != ""},
+		{definitionID: constant.AttributeIDLastName, value: profile.LastName, present: profile.LastName != ""},
+		{definitionID: constant.AttributeIDGender, value: profile.Gender, present: true},
+		{definitionID: constant.AttributeIDBirthday, value: profile.Birthday, present: profile.Birthday != ""},
 	}
 	result := make([]dto.ProfileValueSuggestion, 0, len(inputs))
 	for _, input := range inputs {
@@ -273,7 +341,7 @@ func oauthProfileSuggestions(profile oauthProfile) []dto.ProfileValueSuggestion 
 		if err != nil {
 			continue
 		}
-		result = append(result, dto.ProfileValueSuggestion{Key: input.key, Value: value})
+		result = append(result, dto.ProfileValueSuggestion{DefinitionID: input.definitionID, Value: value})
 	}
 	return result
 }

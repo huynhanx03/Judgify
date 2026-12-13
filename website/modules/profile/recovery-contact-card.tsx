@@ -27,6 +27,7 @@ import {
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   RECOVERY_CONTACT_DELIVERY_STATE,
+  RECOVERY_CONTACT_DELIVERY_METHOD,
   RECOVERY_CONTACT_PURPOSE,
   RECOVERY_CONTACT_REAUTHENTICATION_STATUS,
   RECOVERY_CONTACT_UI,
@@ -37,6 +38,7 @@ import { notify } from "@/lib/toast";
 import { authService } from "@/services/auth.service";
 import type {
   RecoveryContactDeliveryState,
+  RecoveryContactDeliveryMethod,
   RecoveryContactPurpose,
   RecoveryContactResponse,
 } from "@/types/auth";
@@ -215,7 +217,10 @@ export function RecoveryContactCard() {
     if (!pending || secondsUntil(pending.resend_available_at) > 0) return;
     await runMutation(
       "resend",
-      () => authService.resendRecoveryContactVerification(pending.version),
+      () => authService.resendRecoveryContactVerification(
+        pending.version,
+        RECOVERY_CONTACT_DELIVERY_METHOD.LINK,
+      ),
       TEXT.PROFILE.RECOVERY_CONTACT.RESEND_SUCCESS,
     );
   }
@@ -256,7 +261,10 @@ export function RecoveryContactCard() {
     }
   }
 
-  async function handleReplace(email: string) {
+  async function handleReplace(
+    email: string,
+    deliveryMethod: RecoveryContactDeliveryMethod,
+  ) {
     const current = projection?.current;
     if (!current) {
       setReplaceError(TEXT.PROFILE.RECOVERY_CONTACT.ACTION_ERROR);
@@ -264,7 +272,7 @@ export function RecoveryContactCard() {
     }
     const succeeded = await runMutation(
       "replace",
-      () => authService.replaceRecoveryContact(email, current.version),
+      () => authService.replaceRecoveryContact(email, current.version, deliveryMethod),
       TEXT.PROFILE.RECOVERY_CONTACT.REPLACE_SUCCESS,
     );
     if (succeeded) setReplaceOpen(false);

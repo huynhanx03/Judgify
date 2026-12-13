@@ -67,6 +67,12 @@ var operations = map[entity.SecurityMutationKind]operation{
 	entity.SecurityMutationPasswordChanged: {
 		eventType: "identity.password.changed.v1", resource: "user_security", status: "completed",
 	},
+	entity.SecurityMutationTOTPEnabled: {
+		eventType: "identity.totp.enabled.v1", resource: "user_security", status: "enabled",
+	},
+	entity.SecurityMutationTOTPDisabled: {
+		eventType: "identity.totp.disabled.v1", resource: "user_security", status: "disabled",
+	},
 	entity.SecurityMutationSessionRevoked: {
 		eventType: "identity.session.revoked.v1", resource: "authentication_session", status: "revoked",
 	},
@@ -259,6 +265,9 @@ func validMutation(mutation entity.SecurityMutation) bool {
 	case entity.SecurityMutationPasswordChanged:
 		return mutation.SessionID != nil && mutation.TargetSessionID == nil && mutation.ContactID == nil &&
 			mutation.IntentID == nil && mutation.Version == 0 && mutation.SecurityVersion > 0
+	case entity.SecurityMutationTOTPEnabled, entity.SecurityMutationTOTPDisabled:
+		return mutation.SessionID != nil && mutation.TargetSessionID == nil && mutation.ContactID == nil &&
+			mutation.IntentID == nil && mutation.Version > 0 && mutation.SecurityVersion == 0
 	case entity.SecurityMutationSessionRevoked:
 		return mutation.SessionID != nil && mutation.TargetSessionID != nil && mutation.ContactID == nil &&
 			mutation.IntentID == nil && mutation.Version == 0 && mutation.SecurityVersion == 0

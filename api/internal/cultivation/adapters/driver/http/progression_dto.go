@@ -46,23 +46,22 @@ type progressionAdjustmentResponse struct {
 	CreatedAt     time.Time `json:"created_at"`
 }
 type progressionLedgerEntryResponse struct {
-	ID                      string    `json:"id"`
-	Kind                    string    `json:"kind"`
-	SourceType              string    `json:"source_type"`
-	SourceAggregateID       string    `json:"source_aggregate_id"`
-	SourceVersion           int64     `json:"source_version"`
-	ReversedEntryID         *string   `json:"reversed_entry_id,omitempty"`
-	RewardRuleRevisionID    *string   `json:"reward_rule_revision_id,omitempty"`
-	RewardProfileRevisionID *string   `json:"reward_profile_revision_id,omitempty"`
-	SourceChecksum          string    `json:"source_checksum"`
-	Delta                   int64     `json:"delta"`
-	BalanceBefore           int64     `json:"balance_before"`
-	BalanceAfter            int64     `json:"balance_after"`
-	ProgressionVersion      int64     `json:"progression_version"`
-	IncidentID              string    `json:"incident_id,omitempty"`
-	Reason                  string    `json:"reason,omitempty"`
-	CorrelationID           string    `json:"correlation_id"`
-	OccurredAt              time.Time `json:"occurred_at"`
+	ID                   string    `json:"id"`
+	Kind                 string    `json:"kind"`
+	SourceType           string    `json:"source_type"`
+	SourceAggregateID    string    `json:"source_aggregate_id"`
+	SourceVersion        int64     `json:"source_version"`
+	ReversedEntryID      *string   `json:"reversed_entry_id,omitempty"`
+	RewardRuleRevisionID *string   `json:"reward_rule_revision_id,omitempty"`
+	SourceChecksum       string    `json:"source_checksum"`
+	Delta                int64     `json:"delta"`
+	BalanceBefore        int64     `json:"balance_before"`
+	BalanceAfter         int64     `json:"balance_after"`
+	ProgressionVersion   int64     `json:"progression_version"`
+	IncidentID           string    `json:"incident_id,omitempty"`
+	Reason               string    `json:"reason,omitempty"`
+	CorrelationID        string    `json:"correlation_id"`
+	OccurredAt           time.Time `json:"occurred_at"`
 }
 type progressionLedgerPageResponse struct {
 	Entries    []progressionLedgerEntryResponse `json:"entries"`

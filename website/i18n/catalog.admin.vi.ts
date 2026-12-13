@@ -23,7 +23,6 @@ const ADMIN_PERMISSION_RESOURCE_LABELS: Record<string, string> = {
   level: "Cấp độ",
   judge: "Vận hành hệ thống chấm",
   material: "Tài liệu",
-  material_category: "Danh mục tài liệu",
   notification: "Chiến dịch thông báo",
   operation: "Tác vụ nền",
   problem: "Bài tập",
@@ -50,7 +49,6 @@ const ADMIN_PERMISSION_RESOURCE_DESCRIPTIONS: Record<string, string> = {
   level: "Quản lý các mốc tiến trình tu luyện.",
   judge: "Theo dõi worker, hàng đợi bền vững và runtime capability đã kích hoạt.",
   material: "Quản lý tài liệu học tập và nội dung biên tập.",
-  material_category: "Sắp xếp tài liệu học tập theo danh mục.",
   notification:
     "Soạn, phê duyệt và theo dõi việc phát thông báo đến người dùng.",
   operation:
@@ -337,11 +335,7 @@ export const admin = {
       EDIT_DESCRIPTION: "Cập nhật thông tin bài tập.",
       CREATE_DESCRIPTION: "Thêm bài tập mới vào hệ thống.",
       PUBLISHED: "Published",
-      DRAFT: "Draft",
-      HIDDEN_TITLE: "Ẩn (hidden)",
-      VISIBLE_TITLE: "Hiện (visible)",
       BACK_LABEL: "Quay lại danh sách bài tập",
-      PUBLISH_TOGGLE_LABEL: "Thay đổi trạng thái xuất bản",
       REMOVE_TEST_CASE_LABEL: (index: number) => `Xóa test case số ${index}`,
       VISIBILITY_TOGGLE_LABEL: (index: number) =>
         `Thay đổi chế độ hiển thị của test case số ${index}`,
@@ -354,7 +348,7 @@ export const admin = {
       FORM_HAS_ERRORS:
         "Hãy kiểm tra các trường bắt buộc và giới hạn trước khi lưu.",
       IMMUTABLE_DESCRIPTION:
-        "Soạn nội dung, chính sách chấm và toàn bộ testset trong một bản nháp có phiên bản. Bản đã xuất bản luôn bất biến cho đến lần xuất bản kế tiếp.",
+        "Mỗi lần lưu cập nhật bài tập đang dùng và tạo một phiên bản để có thể khôi phục sau này.",
       RELEASE: (releaseID: string) => `Release chấm: ${releaseID}`,
       AUTHORING_RESTRICTED:
         "Tài khoản cần quyền tạo và cập nhật bài tập để hoàn tất toàn bộ quy trình authoring.",
@@ -372,7 +366,7 @@ export const admin = {
       CATALOG_VERIFY_ERROR:
         "Không thể xác minh catalog mới nhất nên thao tác chưa được gửi. Hãy thử lại khi kết nối ổn định.",
       RELOAD_CATALOG: "Tải lại catalog",
-      VALIDATION_TITLE: "Bản nháp chưa sẵn sàng",
+      VALIDATION_TITLE: "Nội dung chưa sẵn sàng",
       CONFLICT_TITLE: "Có phiên bản mới hơn trên máy chủ",
       CONFLICT_DESCRIPTION:
         "Bản đang mở đã cũ. Tải dữ liệu mới nhất rồi áp dụng lại thay đổi để tránh ghi đè công việc của người khác.",
@@ -386,14 +380,7 @@ export const admin = {
         "Không thể tải bản mới nhất. Nội dung đang soạn vẫn được giữ nguyên.",
       CONTENT_TITLE: "Nội dung bài tập",
       CONTENT_DESCRIPTION:
-        "Tiêu đề, định danh ổn định và đề bài Markdown có hỗ trợ công thức toán.",
-      SLUG: "Slug",
-      SLUG_PLACEHOLDER: "two-sum",
-      SLUG_HINT:
-        "Dùng chữ thường, số và dấu gạch ngang; slug trở thành định danh URL ổn định.",
-      SLUG_IMMUTABLE: "Slug không đổi sau khi aggregate được tạo.",
-      SLUG_INVALID: (maximum: number) =>
-        `Slug phải ở dạng kebab-case và không vượt quá ${maximum} byte.`,
+        "Tiêu đề và đề bài Markdown có hỗ trợ công thức toán.",
       TITLE_INVALID: (maximum: number) =>
         `Tiêu đề là bắt buộc và không vượt quá ${maximum} byte.`,
       STATEMENT: "Đề bài (Markdown)",
@@ -434,7 +421,7 @@ export const admin = {
         `Input và output của mỗi test có thể để trống, nhưng không chứa NUL và không vượt quá ${maximum} byte.`,
       JUDGE_POLICY_TITLE: "Giới hạn thực thi",
       JUDGE_POLICY_DESCRIPTION:
-        "Các giá trị này được đóng băng trong revision và áp dụng cho từng test.",
+        "Các giới hạn này được đóng băng trong từng phiên bản và áp dụng cho từng test.",
       SELECT_DIFFICULTY: "— Chọn độ khó —",
       CPU_LIMIT: "CPU (ms)",
       WALL_LIMIT: "Wall (ms)",
@@ -442,7 +429,7 @@ export const admin = {
       PROCESS_LIMIT: "Số tiến trình",
       RUNTIME_CHECKER_TITLE: "Runtime & checker",
       RUNTIME_CHECKER_DESCRIPTION:
-        "Chỉ các profile đã được phê duyệt trong release hiện tại mới có thể xuất bản.",
+        "Chỉ các profile đã được phê duyệt trong release hiện tại mới có thể lưu.",
       ALLOWED_RUNTIMES: "Runtime được phép",
       RUNTIME_VERSION: (version: string) => `Profile ${version}`,
       RUNTIME_INCOMPATIBLE:
@@ -476,45 +463,61 @@ export const admin = {
         "Độ khó và tag được snapshot để kết quả thưởng không thay đổi theo dữ liệu tương lai.",
       AUDIT_REASON: "Lý do thay đổi",
       AUDIT_REASON_DESCRIPTION:
-        "Bắt buộc cho mỗi lần lưu, xuất bản hoặc lưu trữ để truy vết bằng CID.",
+        "Ghi lý do cho thao tác quản trị để tra cứu trong audit log.",
       AUDIT_REASON_PLACEHOLDER:
         "Mô tả ngắn gọn mục đích của thay đổi này...",
       REASON_INVALID: (maximum: number) =>
         `Lý do là bắt buộc và không vượt quá ${maximum} byte.`,
-      DRAFT_SAVED: "Đã lưu một revision bản nháp mới.",
-      SAVE_DRAFT_ERROR: "Không thể lưu bản nháp.",
-      INITIAL_DRAFT_ROLLBACK_REASON:
-        "Tự động lưu trữ shell tạo mới vì không thể lưu revision bản nháp đầu tiên.",
-      PUBLISH_SUCCESS: "Đã xuất bản đúng revision và testset vừa chọn.",
-      PUBLISH_ERROR: "Không thể xuất bản bài tập.",
+      SAVE_SUCCESS: "Đã lưu và cập nhật bài tập.",
+      SAVE_ERROR: "Không thể lưu bài tập.",
       RENDER_REJECTED:
-        "Bản render bị từ chối; hãy sửa chẩn đoán trước khi xuất bản.",
+        "Bản render bị từ chối; hãy sửa chẩn đoán trước khi lưu.",
       RENDER_DIAGNOSTIC: (code: string) => `Render: ${code}`,
       ARCHIVE_SUCCESS: "Đã lưu trữ bài tập.",
       ARCHIVE_ERROR: "Không thể lưu trữ bài tập.",
-      SAVING: "Đang lưu bản nháp...",
-      PUBLISHING: "Đang xuất bản...",
+      SAVING: "Đang lưu...",
       ARCHIVING: "Đang lưu trữ...",
+      RESTORING: "Đang khôi phục...",
+      RESTORE_SUCCESS: "Đã khôi phục bài tập và công khai lại.",
+      RESTORE_ERROR: "Không thể khôi phục bài tập.",
       UNSAVED_CHANGES: "Có thay đổi chưa lưu",
-      ALL_CHANGES_SAVED: "Nội dung đã khớp revision gần nhất",
-      VERSION: (version: number) => `Optimistic version ${version}`,
-      NOT_CREATED: "Aggregate chưa được tạo",
+      ALL_CHANGES_SAVED: "Nội dung đã khớp phiên bản hiện tại",
+      VERSION: (version: number) => `Phiên bản hiện tại: v${version}`,
+      NOT_CREATED: "Chưa lưu bài tập",
       ARCHIVE: "Lưu trữ",
-      SAVE_DRAFT: "Lưu bản nháp",
-      PUBLISH: "Xuất bản",
       LEAVE_TITLE: "Rời editor và bỏ thay đổi?",
       LEAVE_DESCRIPTION:
-        "Những nội dung chưa tạo revision sẽ không được giữ lại.",
+        "Các thay đổi chưa lưu trong trình duyệt sẽ bị bỏ.",
       LEAVE_CONFIRM: "Rời editor",
       ARCHIVE_TITLE: "Lưu trữ bài tập?",
       ARCHIVE_DESCRIPTION:
-        "Bài tập sẽ biến mất khỏi danh sách công khai, nhưng revision đã xuất bản và lịch sử audit vẫn được giữ nguyên.",
+        "Bài tập sẽ biến mất khỏi danh sách công khai. Các phiên bản và lịch sử audit vẫn được giữ nguyên.",
       ARCHIVE_CONFIRM: "Xác nhận lưu trữ",
+      RESTORE: "Khôi phục",
+      RESTORE_TITLE: "Công khai lại bài tập này?",
+      RESTORE_DESCRIPTION:
+        "Phiên bản hiện tại sẽ được công khai lại. Nội dung không thay đổi và thao tác được ghi vào audit log.",
+      RESTORE_CONFIRM: "Công khai lại",
+      RESTORE_REASON_PLACEHOLDER: "Nhập lý do công khai lại bài tập...",
       ARCHIVED: "Đã lưu trữ",
       ARCHIVED_READ_ONLY:
-        "Bài tập đã lưu trữ là dữ liệu chỉ đọc. Revision và lịch sử audit được giữ nguyên; không thể lưu hoặc xuất bản lại.",
+        "Bài tập đã lưu trữ không còn công khai và chỉ đọc. Bạn có thể khôi phục để công khai lại nội dung hiện tại.",
+      VERSION_HISTORY: "Lịch sử phiên bản",
+      VERSION_HISTORY_DESCRIPTION:
+        "Khôi phục sẽ tạo một phiên bản mới từ nội dung đã chọn; lịch sử cũ được giữ nguyên.",
+      CURRENT_VERSION: (version: number) => `v${version} · hiện tại`,
+      HISTORICAL_VERSION: (version: number) => `Phiên bản v${version}`,
+      SELECT_VERSION: "Chọn phiên bản để khôi phục",
+      ROLLBACK: "Khôi phục phiên bản",
+      ROLLBACK_TITLE: "Khôi phục phiên bản này?",
+      ROLLBACK_DESCRIPTION:
+        "Nội dung hiện tại sẽ được thay bằng nội dung của phiên bản đã chọn. Một phiên bản mới sẽ được tạo và trạng thái công khai/lưu trữ hiện tại được giữ nguyên.",
+      ROLLBACK_CONFIRM: "Xác nhận khôi phục",
+      ROLLBACK_REASON_PLACEHOLDER: "Nhập lý do khôi phục phiên bản...",
+      ROLLBACK_SUCCESS: "Đã khôi phục phiên bản và tạo phiên bản mới.",
+      ROLLBACK_ERROR: "Không thể khôi phục phiên bản.",
       ARCHIVE_DIRTY_HINT:
-        "Hãy lưu bản nháp trước khi lưu trữ để không mất thay đổi cục bộ.",
+        "Hãy lưu thay đổi trước khi lưu trữ để không mất nội dung đang sửa.",
       TAG_UNAVAILABLE: (id: string) =>
         `Tag ${id} không còn trong danh mục — bấm để loại bỏ`,
     },
@@ -719,7 +722,7 @@ export const admin = {
         "Dữ liệu vận hành đang tạm thời không khả dụng. Hãy thử lại mà không cần tải lại trang.",
       QUEUE_TITLE: "Hàng đợi bền vững",
       QUEUE_DESCRIPTION:
-        "Ảnh chụp nhất quán của toàn bộ vòng đời job trong local Forge queue.",
+        "Ảnh chụp nhất quán của toàn bộ vòng đời job được giao qua JetStream.",
       READY: "Sẵn sàng",
       LEASED: "Đang thực thi",
       RETRY_WAIT: "Chờ thử lại",
@@ -847,7 +850,6 @@ export const admin = {
       KIND_LABELS: {
         NOTIFICATION_CAMPAIGN: "Chiến dịch thông báo",
         CONTEST_RATING_RERATING: "Tính lại rating lịch sử",
-		CULTIVATION_RANKING_RECONCILIATION: "Đối soát bảng xếp hạng tu luyện",
         IDENTITY_ATTRIBUTE_VALUE_MIGRATION: "Di chuyển giá trị thuộc tính hồ sơ",
       },
       KIND_INVALID:
@@ -1038,18 +1040,48 @@ export const admin = {
         "Đã ghi nhận lệnh hủy chiến dịch và dừng các batch chưa bắt đầu.",
       CANCEL_REPLAYED:
         "Máy chủ trả lại đúng biên nhận hủy trước đó; không tạo thay đổi trùng lặp.",
+      SCHEDULE_DIALOG: {
+        TITLE: "Lên lịch phát chiến dịch",
+        DESCRIPTION:
+          "Chọn thời điểm phát theo giờ địa phương. Bỏ trống để phát ngay.",
+        SCHEDULED_FOR: "Thời điểm phát",
+        SEND_NOW: "Phát ngay",
+        CONFIRM: "Lên lịch",
+        PENDING: "Đang lưu lịch...",
+        ERROR: "Không thể lên lịch chiến dịch.",
+      },
+      CANCEL_DIALOG: {
+        TITLE: "Hủy chiến dịch",
+        DESCRIPTION: "Chiến dịch chưa phát sẽ không còn được gửi.",
+        CONFIRM: "Hủy chiến dịch",
+        PENDING: "Đang hủy...",
+        ERROR: "Không thể hủy chiến dịch.",
+      },
+      DETAIL: {
+        DESCRIPTION: "Nội dung và số lượt xem, nhấp duy nhất của chiến dịch.",
+        VIEWS: "Người đã xem",
+        CLICKS: "Người đã nhấp",
+        CONTENT: "Nội dung",
+        INTERACTIONS: "Người tương tác",
+        INTERACTION_TYPE: "Loại tương tác",
+        VIEW: "Đã xem",
+        CLICK: "Đã nhấp",
+        EMPTY: "Chưa có tương tác.",
+        LOAD_ERROR: "Không thể tải danh sách tương tác.",
+      },
       STATUS: {
         DRAFT: "Bản nháp",
         SCHEDULED: "Đã lên lịch",
-        SENDING: "Đang phát",
-        COMPLETED: "Hoàn tất",
-        FAILED: "Thất bại",
+        PUBLISHED: "Đã phát",
         CANCELLED: "Đã hủy",
       },
       AUDIENCE: {
         EXPLICIT_USERS: "Danh sách người dùng",
         ROLE: "Theo vai trò",
         ALL_ACTIVE: "Toàn bộ tài khoản hoạt động",
+        EXPERIMENT: "Thử nghiệm A/B",
+        EXPERIMENT_VALUE: (id: string, cohort: string, percent: number) =>
+          `Thử nghiệm ${id} · Nhóm ${cohort} · ${percent}%`,
         EXPLICIT_COUNT: (count: number) =>
           `${count.toLocaleString(APP_LOCALE)} người dùng được chọn`,
         ROLE_ID: (id: string) => `Vai trò ${id}`,
@@ -1076,6 +1108,11 @@ export const admin = {
         AUDIENCE_DESCRIPTION:
           "Chọn phạm vi nhỏ nhất đáp ứng mục tiêu. Phạm vi rộng cần quyền riêng và xác thực lại khi duyệt.",
         AUDIENCE_KIND: "Loại phạm vi",
+        EXPERIMENT_ID: "Mã thử nghiệm",
+        COHORT: "Nhóm thử nghiệm",
+        COHORT_A: "Nhóm A",
+        COHORT_B: "Nhóm B",
+        COHORT_PERCENT: "Tỷ lệ chia nhóm (%)",
         ROLE: "Vai trò",
         ROLE_PLACEHOLDER: "Chọn một vai trò",
         ROLES_LOADING: "Đang tải vai trò...",
@@ -1176,57 +1213,6 @@ export const admin = {
         CONFIRM: "Xác thực & hủy phát",
         CANCELLING: "Đang hủy an toàn...",
       },
-      DETAIL: {
-        DESCRIPTION:
-          "Nội dung, phạm vi, tiến độ và định danh vận hành của chiến dịch.",
-        OVERVIEW_TAB: "Tổng quan",
-        RECIPIENTS_TAB: "Người nhận",
-        DELIVERY_PROGRESS: "Tiến độ phát",
-        PROGRESS_COUNT: (processed: number, total: number) =>
-          `${processed.toLocaleString(APP_LOCALE)}/${total.toLocaleString(APP_LOCALE)} người đã xử lý`,
-        CONTENT: "Nội dung đã render",
-        ACTION_PATH: "Đường dẫn hành động",
-        AUDIENCE: "Phạm vi đã chọn",
-        SELECTOR: "Bộ chọn người nhận",
-        AUTHOR: "Người tạo revision",
-        TIMELINE: "Dòng thời gian",
-        STARTED_AT: "Bắt đầu phát",
-        COMPLETED_AT: "Hoàn tất",
-        CANCELLED_AT: "Đã hủy lúc",
-        CANCELLED_BY: "Người hủy",
-        CANCELLED_BY_VALUE: (value: string) => `Người hủy: ${value}`,
-        CANCEL_REASON: "Lý do hủy",
-        CANCELLATION_PENDING:
-          "Worker đã nhận yêu cầu hủy và sẽ xác nhận tại biên batch an toàn.",
-        IDENTIFIERS: "Định danh truy vết",
-        CAMPAIGN_ID: "Campaign ID",
-        REVISION_ID: "Revision ID",
-        OPERATION_ID: "Operation ID",
-        OPEN_OPERATION: "Mở control plane tác vụ",
-        IMMUTABLE_NOTICE:
-          "Chiến dịch đã lên lịch là dữ liệu chỉ đọc. Nội dung và tập người nhận đã được đóng băng để bảo toàn kiểm toán.",
-      },
-      RECIPIENT: {
-        TITLE: "Kết quả theo người nhận",
-        DESCRIPTION:
-          "Projection an toàn theo từng tài khoản; payload nội dung và dữ liệu xác thực không xuất hiện tại đây.",
-        FILTER: "Lọc trạng thái người nhận",
-        ALL_STATUSES: "Tất cả trạng thái",
-        LOAD_ERROR: "Không thể tải kết quả phát đến người nhận.",
-        EMPTY: "Không có người nhận trong trạng thái đã chọn.",
-        TABLE_LABEL: "Kết quả phát thông báo theo người nhận",
-        USER: "Người dùng",
-        STATE: "Trạng thái",
-        RESULT: "Thông báo / mã kết quả",
-        ATTEMPTS: "Số lần thử",
-        PROCESSED_AT: "Xử lý lúc",
-        STATUS: {
-          PENDING: "Đang chờ",
-          CREATED: "Đã tạo",
-          SKIPPED: "Bỏ qua",
-          FAILED: "Thất bại",
-        },
-      },
     },
 
     AUDIT: {
@@ -1316,7 +1302,6 @@ export const admin = {
     // Users page
     USERS_TITLE: "Người Dùng",
     USERS_SUBTITLE: "Quản lý tài khoản người dùng trong hệ thống",
-    USERS_CREATE: "Mời Người Dùng",
     USERS_EMPTY: "Chưa có người dùng nào",
     USERS_SEARCH_PLACEHOLDER: "Tìm theo tên đăng nhập...",
     USERS_LOADING: "Đang tải danh sách người dùng",
@@ -1328,7 +1313,7 @@ export const admin = {
     USERS_ROLE_CATALOG_ERROR:
       "Không thể tải catalog vai trò. Danh sách người dùng vẫn khả dụng.",
     USERS_ROLE_CATALOG_EMPTY:
-      "Hệ thống chưa có vai trò khả dụng; không thể tạo người dùng hoặc chỉnh sửa phân quyền.",
+      "Hệ thống chưa có vai trò khả dụng để chỉnh sửa phân quyền.",
     USERS_COL_ID: "ID",
     USERS_COL_USERNAME: "Tên đăng nhập",
     USERS_COL_STATUS: "Trạng thái",
@@ -1340,114 +1325,6 @@ export const admin = {
     USERS_EDIT_ROLE_ERROR: "Cập nhật thất bại",
     USERS_FORM_ROLES: "Vai trò",
     USERS_ROLE_REQUIRED: "Chọn ít nhất một vai trò.",
-    USERS_INVITATION: {
-      TITLE: "Mời người dùng mới",
-      DESCRIPTION:
-        "Chuẩn bị tài khoản, phân quyền và hồ sơ ban đầu; người nhận tự đặt mật khẩu qua liên kết bảo mật.",
-      SECURITY_TITLE: "Quản trị viên không tạo mật khẩu thay người dùng",
-      SECURITY_DESCRIPTION:
-        "Judgify chỉ gửi liên kết dùng một lần tới email khôi phục. Tài khoản chưa thể đăng nhập cho đến khi người nhận tự đặt mật khẩu.",
-      USERNAME: "Tên đăng nhập",
-      USERNAME_PLACEHOLDER: "Ví dụ: user01",
-      USERNAME_INVALID: "Tên đăng nhập chưa đúng định dạng yêu cầu.",
-      RECOVERY_EMAIL: "Email nhận lời mời",
-      RECOVERY_EMAIL_PLACEHOLDER: "tenban@example.com",
-      RECOVERY_EMAIL_HELP:
-        "Địa chỉ này sẽ trở thành email khôi phục đã xác minh sau khi người nhận chấp nhận lời mời.",
-      RECOVERY_EMAIL_INVALID: "Nhập một địa chỉ email hợp lệ.",
-      ROLES: "Vai trò ban đầu",
-      ROLES_REQUIRED: "Chọn ít nhất một vai trò.",
-      REASON: "Lý do mời tài khoản",
-      REASON_PLACEHOLDER:
-        "Mô tả nhu cầu cấp tài khoản để lưu trong nhật ký kiểm toán...",
-      REASON_HELP: "Lý do chỉ xuất hiện trong nhật ký quản trị, không gửi qua email.",
-      REASON_INVALID: "Nhập lý do hợp lệ trước khi kiểm tra lời mời.",
-      REASON_COUNT: (current: number, maximum: number) =>
-        `${current}/${maximum} ký tự`,
-      REVIEW: "Kiểm tra lời mời",
-      REVIEWING: "Đang kiểm tra...",
-      SERVER_REVIEWED: "Lời mời đã được máy chủ kiểm tra",
-      CONFIRMATION_EXPIRES: (value: string) =>
-        `Bản xác nhận quản trị có hiệu lực đến ${value}`,
-      ACCOUNT: "Tài khoản",
-      DESTINATION: "Điểm nhận đã che",
-      PROFILE_FIELDS: "Trường hồ sơ",
-      REASON_REVIEWED: "Lý do đã ghi nhận",
-      IMMUTABLE_NOTICE:
-        "Lệnh chỉ áp dụng đúng tên đăng nhập, email, vai trò, hồ sơ, lý do và phiên quản trị đang hiển thị. Mọi chỉnh sửa đều phải được kiểm tra lại.",
-      REAUTH_TITLE: "Xác minh lại danh tính",
-      REAUTH_DESCRIPTION:
-        "Phiên bảo mật đã quá thời hạn cho thao tác nhạy cảm. Nhập mật khẩu hiện tại để gửi đúng lời mời đã kiểm tra.",
-      CURRENT_PASSWORD: "Mật khẩu hiện tại",
-      PASSWORD_REQUIRED: "Nhập mật khẩu hiện tại để xác minh lại danh tính.",
-      BACK: "Quay lại chỉnh sửa",
-      SEND_INVITATION: "Gửi lời mời",
-      SENDING: "Đang gửi...",
-      PREVIEW_ERROR:
-        "Chưa thể kiểm tra lời mời. Bản nháp của bạn vẫn được giữ nguyên.",
-      APPLY_ERROR:
-        "Chưa thể gửi lời mời. Có thể thử lại an toàn với cùng mã lệnh.",
-      REAUTH_REQUIRED:
-        "Cần xác minh lại danh tính trước khi gửi lời mời này.",
-      REAUTH_ERROR:
-        "Mật khẩu không đúng hoặc chưa thể xác minh lại phiên quản trị lúc này.",
-      EXPIRED:
-        "Bản xác nhận đã hết hạn. Quay lại để máy chủ kiểm tra lời mời lần nữa.",
-      CONFLICT:
-        "Dữ liệu liên quan đã thay đổi. Catalog mới nhất đã được tải lại; hãy kiểm tra bản nháp rồi thử lại.",
-      SUCCESS: "Đã tạo tài khoản chờ và xếp lịch gửi lời mời.",
-    },
-    USERS_INVITATION_RESEND: {
-      TITLE: "Gửi lại lời mời",
-      DESCRIPTION: (username: string) =>
-        `Thu hồi liên kết cũ và phát hành lời mời mới cho tài khoản “${username}”.`,
-      EFFECT:
-        "Liên kết đang còn hiệu lực sẽ bị vô hiệu hóa ngay khi lệnh hoàn tất. Chỉ liên kết mới nhất mới có thể kích hoạt tài khoản.",
-      REASON: "Lý do gửi lại",
-      REASON_PLACEHOLDER:
-        "Ví dụ: người nhận báo liên kết cũ đã hết hạn hoặc không còn truy cập được...",
-      REASON_HELP:
-        "Lý do được lưu trong nhật ký kiểm toán và không xuất hiện trong email.",
-      REASON_INVALID: "Nhập lý do hợp lệ trước khi kiểm tra lệnh gửi lại.",
-      REASON_COUNT: (current: number, maximum: number) =>
-        `${current}/${maximum} ký tự`,
-      REVIEW: "Kiểm tra lệnh gửi lại",
-      REVIEWING: "Đang kiểm tra...",
-      SERVER_REVIEWED: "Lệnh gửi lại đã được máy chủ kiểm tra",
-      CONFIRMATION_EXPIRES: (value: string) =>
-        `Bản xác nhận quản trị có hiệu lực đến ${value}`,
-      DESTINATION: "Điểm nhận đã che",
-      CURRENT_EXPIRY: "Liên kết hiện tại hết hạn",
-      VERSION: "Phiên bản lời mời",
-      REASON_REVIEWED: "Lý do đã ghi nhận",
-      IMMUTABLE_NOTICE:
-        "Khi xác nhận, máy chủ chỉ áp dụng đúng tài khoản, phiên bản lời mời, lý do và phiên quản trị đang hiển thị. Liên kết cũ sẽ không thể dùng lại.",
-      REAUTH_TITLE: "Xác minh lại danh tính",
-      REAUTH_DESCRIPTION:
-        "Phiên bảo mật đã quá thời hạn cho thao tác nhạy cảm. Nhập mật khẩu hiện tại để phát hành đúng lời mời đã kiểm tra.",
-      CURRENT_PASSWORD: "Mật khẩu hiện tại",
-      PASSWORD_REQUIRED: "Nhập mật khẩu hiện tại để xác minh lại danh tính.",
-      BACK: "Quay lại chỉnh sửa",
-      SEND: "Thu hồi và gửi lại",
-      SENDING: "Đang phát hành...",
-      PREVIEW_ERROR:
-        "Chưa thể kiểm tra lệnh gửi lại. Lý do của bạn vẫn được giữ nguyên.",
-      APPLY_ERROR:
-        "Chưa thể phát hành lời mời mới. Có thể thử lại an toàn với cùng mã lệnh.",
-      REAUTH_REQUIRED:
-        "Cần xác minh lại danh tính trước khi phát hành lời mời mới.",
-      REAUTH_ERROR:
-        "Mật khẩu không đúng hoặc chưa thể xác minh lại phiên quản trị lúc này.",
-      EXPIRED:
-        "Bản xác nhận đã hết hạn. Quay lại để máy chủ kiểm tra trạng thái mới nhất.",
-      CONFLICT:
-        "Lời mời hoặc tài khoản vừa thay đổi ở nơi khác. Dữ liệu mới nhất đang được tải lại; hãy kiểm tra lại trước khi tiếp tục.",
-      RATE_LIMITED:
-        "Lời mời vừa được gửi gần đây. Hãy chờ hết thời gian giới hạn rồi thử lại.",
-      SUCCESS:
-        "Đã thu hồi liên kết cũ và xếp lịch gửi lời mời mới.",
-      ACTION: (username: string) => `Gửi lại lời mời cho ${username}`,
-    },
     USERS_ROLE_REASON_LABEL: "Lý do thay đổi vai trò",
     USERS_ROLE_REASON_PLACEHOLDER:
       "Mô tả ngắn gọn lý do cần thay đổi vai trò...",
@@ -1518,10 +1395,8 @@ export const admin = {
             ? `Kiểm tra việc cho phép tài khoản “${username}” hoạt động trở lại.`
             : `Kiểm tra việc xoá tài khoản “${username}” và thu hồi quyền truy cập.`,
       TARGET_ACCOUNT: "Tài khoản chịu tác động",
-      STATUS: (status: "invited" | "active" | "suspended" | "deleted") =>
-        status === "invited"
-          ? "Đang chờ nhận lời mời"
-          : status === "active"
+      STATUS: (status: "active" | "suspended" | "deleted") =>
+        status === "active"
           ? "Đang hoạt động"
           : status === "suspended"
             ? "Đã tạm ngưng"
@@ -1536,17 +1411,12 @@ export const admin = {
       REASON_INVALID: "Nhập lý do hợp lệ trước khi yêu cầu máy chủ kiểm tra.",
       REASON_COUNT: (current: number, maximum: number) =>
         `${current}/${maximum} ký tự`,
-      EFFECT: (
-        action: "suspend" | "reactivate" | "delete",
-        currentStatus: "invited" | "active" | "suspended" | "deleted",
-      ) =>
+      EFFECT: (action: "suspend" | "reactivate" | "delete") =>
         action === "suspend"
           ? "Tất cả phiên đăng nhập của người dùng sẽ bị thu hồi ngay sau khi giao dịch hoàn tất. Dữ liệu tài khoản được giữ nguyên để có thể kích hoạt lại."
           : action === "reactivate"
             ? "Người dùng có thể đăng nhập lại sau khi thay đổi hoàn tất; các phiên cũ vẫn bị vô hiệu và không được khôi phục."
-            : currentStatus === "invited"
-              ? "Tài khoản chờ sẽ được xoá mềm; liên kết lời mời, email đang chờ và vai trò trực tiếp đều bị thu hồi. Người nhận không thể dùng lại liên kết cũ."
-              : "Tài khoản sẽ được xoá mềm, toàn bộ phiên và liên kết vai trò trực tiếp bị thu hồi. Thao tác này không có nút hoàn tác trong giao diện.",
+            : "Tài khoản sẽ bị xoá mềm, toàn bộ phiên và liên kết vai trò trực tiếp bị thu hồi. Thao tác này không có nút hoàn tác trong giao diện.",
       REVIEW: "Kiểm tra thay đổi",
       REVIEWING: "Đang kiểm tra...",
       SERVER_REVIEWED: "Đã được máy chủ kiểm tra",
@@ -1814,6 +1684,18 @@ export const admin = {
       SAFE_INTEGER_INVALID: (field: string) =>
         `${field} phải là số nguyên không âm không vượt quá ${Number.MAX_SAFE_INTEGER}.`,
     },
+    CATALOG_I18N: {
+      SECTION: "Nội dung đa ngôn ngữ",
+      CREATE_HELP: "Tự đặt key cho nội dung; key phải bắt đầu bằng namespace của danh mục.",
+      UPDATE_HELP: "Key là định danh cố định. Chỉ có thể chỉnh nội dung bản dịch.",
+      NAME_KEY: "Key tên",
+      DESCRIPTION_KEY: "Key mô tả",
+      NAME_TRANSLATION: "Tên hiển thị",
+      DESCRIPTION_TRANSLATION: "Mô tả hiển thị",
+      VIETNAMESE: "Tiếng Việt (bắt buộc)",
+      ENGLISH: "Tiếng Anh",
+      LOAD_ERROR: "Không tải được bản dịch hiện tại. Hãy tải lại trước khi lưu.",
+    },
 
     LOOKUPS: {
       USER_SEARCH_LABEL: "Người dùng",
@@ -1835,26 +1717,22 @@ export const admin = {
       TITLE: "Định Nghĩa Thuộc Tính",
       SUBTITLE: "Quản lý các thuộc tính hồ sơ được hệ thống hỗ trợ.",
       CREATE: "Tạo Thuộc Tính",
-      SEARCH_PLACEHOLDER: "Tìm theo khóa...",
+      SEARCH_PLACEHOLDER: "Tìm theo tên...",
       EMPTY: "Chưa có định nghĩa thuộc tính nào",
       DIALOG_CREATE_TITLE: "Tạo Định Nghĩa Thuộc Tính",
       DIALOG_CREATE_DESC: "Thêm thuộc tính mới vào danh mục hồ sơ.",
       DIALOG_EDIT_TITLE: "Chỉnh Sửa Định Nghĩa Thuộc Tính",
       DIALOG_EDIT_DESC: "Cập nhật kiểu dữ liệu hoặc mô tả thuộc tính.",
-      COL_KEY: "Khóa",
       COL_DATA_TYPE: "Kiểu dữ liệu",
       COL_STATUS: "Vòng đời",
       COL_DESCRIPTION: "Mô tả",
-      KEY_PLACEHOLDER: "VD: date_of_birth",
-      KEY_IMMUTABLE: "Khóa là định danh ổn định và không thể thay đổi sau khi tạo.",
       DESCRIPTION_PLACEHOLDER: "Mô tả mục đích của thuộc tính...",
-      KEY_INVALID: "Khóa phải có từ 2 đến 50 ký tự.",
       DESCRIPTION_INVALID: "Mô tả không được dài quá 1.024 ký tự.",
       LABEL: "Tên hiển thị",
       LABEL_PLACEHOLDER: "VD: Ngày sinh",
       DISPLAY_ORDER: "Thứ tự hiển thị",
       DISPLAY_ORDER_DESCRIPTION:
-        "Số nhỏ hơn xuất hiện trước; các trường cùng thứ tự được xếp theo khóa ổn định.",
+        "Số nhỏ hơn xuất hiện trước; các trường cùng thứ tự được xếp theo mã định danh.",
       DISPLAY_ORDER_INVALID: "Nhập số nguyên từ 0 đến 10.000.",
       VISIBILITY: "Phạm vi hiển thị",
       VISIBILITY_PUBLIC: "Công khai",
@@ -2216,7 +2094,6 @@ export const admin = {
       FORM_END_TIME: "Thời gian kết thúc",
       FORM_MAX_PARTICIPANTS: "Giới hạn người tham gia",
       FORM_CAPACITY_UNLIMITED: "Để trống nếu không giới hạn",
-      FORM_FREEZE_TIME: "Thời điểm đóng băng bảng xếp hạng",
       FORM_RATED: "Tính rating",
       FORM_RATED_HINT:
         "Áp dụng expected-rank-v1 sau khi toàn bộ chấm bài chính thức đã ổn định.",
@@ -2338,8 +2215,6 @@ export const admin = {
       OVERVIEW_SCHEDULE: "Lịch đại hội",
       OVERVIEW_START: "Bắt đầu",
       OVERVIEW_END: "Kết thúc",
-      OVERVIEW_FREEZE: "Đóng băng công khai",
-      OVERVIEW_NO_FREEZE: "Không đóng băng",
       OVERVIEW_ALGORITHM: "Thuật toán rating",
       OVERVIEW_OFFICIAL_TAB: "Bảng Xếp Hạng Chính Thức",
       OVERVIEW_RATING_TAB: "Biến Động Rating",
@@ -2350,37 +2225,15 @@ export const admin = {
       OVERVIEW_LIVE: "Đồng bộ thời gian thực",
     },
 
-    MATERIAL_CATEGORIES: {
-      TITLE: "Danh Mục Tàng Kinh Các",
-      SUBTITLE: "Quản lý danh mục bài viết học tập",
-      CREATE: "Tạo Danh Mục",
-      SEARCH_PLACEHOLDER: "Tìm theo tên...",
-      EMPTY: "Chưa có danh mục nào",
-      COL_NAME: "Tên",
-      COL_DESC: "Mô tả",
-      COL_ARTICLES: "Bài viết",
-      DIALOG_CREATE_TITLE: "Tạo Danh Mục Mới",
-      DIALOG_CREATE_DESC: "Thêm danh mục mới cho Tàng Kinh Các.",
-      DIALOG_EDIT_TITLE: "Chỉnh Sửa Danh Mục",
-      DIALOG_EDIT_DESC: "Cập nhật thông tin danh mục.",
-      FORM_NAME: "Tên danh mục",
-      FORM_NAME_PLACEHOLDER: "VD: Cấu Trúc Dữ Liệu",
-      FORM_DESCRIPTION: "Mô tả",
-      FORM_DESCRIPTION_PLACEHOLDER: "Mô tả ngắn về danh mục...",
-    },
-
     MATERIALS: {
       TITLE: "Tàng Kinh Các",
       SUBTITLE: "Quản lý bài viết học tập",
       CREATE: "Tạo Bài Viết",
       SEARCH_PLACEHOLDER: "Tìm theo tiêu đề...",
       EMPTY: "Chưa có bài viết nào",
-	  EDITOR_LOAD_ERROR:
-		"Không thể tải đầy đủ bản nháp để chỉnh sửa. Hãy thử lại.",
-	  MUTATION_CONFLICT:
-		"Tài liệu hoặc đường dẫn vừa thay đổi trên máy chủ. Danh sách đã được tải lại; hãy mở lại tài liệu trước khi thử tiếp.",
+	  EDITOR_LOAD_ERROR: "Không thể tải tài liệu để chỉnh sửa. Hãy thử lại.",
       COL_TITLE: "Tiêu đề",
-      COL_CATEGORY: "Danh mục",
+      COL_TAGS: "Nhãn",
       COL_DIFFICULTY: "Độ khó",
       COL_STATUS: "Trạng thái",
       COL_VIEWS: "Lượt xem",
@@ -2391,114 +2244,41 @@ export const admin = {
       DIALOG_EDIT_DESC: "Cập nhật nội dung bài viết.",
       FORM_TITLE: "Tiêu đề",
       FORM_TITLE_PLACEHOLDER: "VD: Giới thiệu Stack và Queue",
-      FORM_SLUG: "Đường dẫn",
-      FORM_SLUG_PLACEHOLDER: "VD: gioi-thieu-stack-va-queue",
       FORM_DESCRIPTION: "Mô tả",
       FORM_DESCRIPTION_PLACEHOLDER: "Mô tả ngắn về bài viết...",
       FORM_CONTENT: "Nội dung (Markdown)",
       FORM_CONTENT_PLACEHOLDER: "Viết nội dung bài viết ở đây...",
-      FORM_CATEGORY: "Danh mục",
       FORM_DIFFICULTY: "Độ khó",
       FORM_TAGS: "Nhãn",
-      FORM_STATUS: "Trạng thái",
+      FORM_UPDATE_PUBLIC_VERSION:
+        "Lưu sẽ cập nhật nội dung công khai ngay và tạo phiên bản mới.",
+      FORM_CREATE_PUBLIC: "Tạo tài liệu sẽ xuất bản ngay.",
       FORM_VISIBILITY: "Hiển thị",
-      FORM_CHANGE_SUMMARY: "Tóm tắt thay đổi",
-      FORM_CHANGE_SUMMARY_PLACEHOLDER:
-        "Mô tả nội dung và lý do của phiên bản này...",
-      FORM_CHANGE_SUMMARY_HINT:
-        "Tóm tắt được lưu cùng phiên bản bất biến và nhật ký kiểm toán.",
-      STATUS_DRAFT: "Nháp",
-      STATUS_IN_REVIEW: "Chờ duyệt",
       STATUS_PUBLISHED: "Đã xuất bản",
       STATUS_ARCHIVED: "Đã lưu trữ",
       VISIBILITY_PUBLIC: "Công khai",
       VISIBILITY_AUTHENTICATED: "Người dùng đã đăng nhập",
-      FILTER_CATEGORY_ALL: "Tất cả danh mục",
       FILTER_DIFFICULTY_ALL: "Tất cả độ khó",
+      FILTER_TAG: "Lọc theo nhãn",
+      FILTER_TAG_ALL: "Tất cả nhãn",
       FILTER_STATUS_ALL: "Tất cả trạng thái",
-      PUBLISH: "Xuất bản phiên bản hiện tại",
-		SUBMIT_REVIEW: "Gửi duyệt tài liệu",
-		RETURN_TO_DRAFT: "Trả tài liệu về bản nháp",
-      ARCHIVE: "Lưu trữ tài liệu",
-      ROLLBACK: "Khôi phục phiên bản",
-      RENAME: "Đổi đường dẫn tài liệu",
-      ROLLBACK_REVISION: "Phiên bản cần khôi phục",
-      ROLLBACK_REVISION_PLACEHOLDER: "Chọn một phiên bản đã lưu",
+      ARCHIVE_CONFIRM: "Ẩn tài liệu này khỏi thư viện?",
+      RESTORE_CONFIRM: "Xuất bản lại tài liệu này?",
+      ROLLBACK_CONFIRM: (version: number) =>
+        `Khôi phục phiên bản ${version}? Nội dung hiện tại sẽ thành một phiên bản mới.`,
+      ARCHIVE_ACTION: "Lưu trữ tài liệu",
+      RESTORE_ACTION: "Khôi phục tài liệu",
+      VERSION_HISTORY_LABEL: "Lịch sử phiên bản tài liệu",
+      VERSION_HISTORY_TITLE: "Lịch sử phiên bản",
+      ROLLBACK_ACTION: "Khôi phục",
+      CURRENT_VERSION: "Hiện tại",
+      NO_SAVED_VERSIONS: "Chưa có phiên bản đã lưu.",
       ROLLBACK_REVISION_LOADING: "Đang tải lịch sử phiên bản...",
       ROLLBACK_REVISION_LOAD_ERROR:
         "Không thể tải lịch sử phiên bản. Hãy thử lại.",
-      ROLLBACK_REVISION_LOAD_MORE: "Tải thêm phiên bản",
-      ROLLBACK_REVISION_EMPTY: "Chưa có phiên bản cũ để khôi phục.",
-      ROLLBACK_REVISION_NUMBER: (revision: number) =>
-        `Phiên bản ${revision}`,
-	  ROLLBACK_REVISION_CURRENT: "Đang là bản nháp hoặc bản xuất bản hiện tại",
-	  ROLLBACK_REVISION_NOT_PRIOR: "Không cũ hơn bản đang xuất bản",
-      ROLLBACK_REVISION_CREATED_AT: (value: string) => `Tạo lúc ${value}`,
-      LIFECYCLE_REASON: "Lý do thao tác",
-      LIFECYCLE_REASON_PLACEHOLDER:
-        "Nêu rõ lý do để lưu trong nhật ký kiểm toán...",
       LIFECYCLE_SUCCESS: "Trạng thái tài liệu đã được cập nhật.",
-      LIFECYCLE_REPLAY_SUCCESS:
-        "Lệnh đã được xử lý trước đó; hệ thống vừa khôi phục đúng biên nhận đã cam kết.",
       LIFECYCLE_ERROR:
         "Không thể cập nhật trạng thái tài liệu. Dữ liệu hiện tại không thay đổi.",
-      LIFECYCLE_REVIEW_INVALID:
-        "Bản xem trước đã hết hiệu lực hoặc tài liệu vừa thay đổi. Nội dung bạn nhập vẫn được giữ lại; hãy xem trước lại.",
-      LIFECYCLE_RECENT_AUTH_REQUIRED:
-        "Phiên xác thực không còn đủ mới cho thao tác nhạy cảm. Hãy đăng nhập lại, sau đó tạo bản xem trước mới.",
-      LIFECYCLE_REVIEW_DESCRIPTION:
-        "Đối chiếu thay đổi do máy chủ xác minh trước khi áp dụng lệnh.",
-      LIFECYCLE_CREATE_REVIEW: "Tạo bản xem trước",
-      LIFECYCLE_APPLY_REVIEWED: "Xác nhận và áp dụng",
-      LIFECYCLE_REVIEW_TITLE: "Bản xem trước đã được xác minh",
-      LIFECYCLE_REVIEW_HELP:
-        "Bản xem trước này chỉ hợp lệ cho đúng tài liệu, phiên bản, lý do và phiên đăng nhập hiện tại.",
-      LIFECYCLE_EXPIRES_AT: (value: string) => `Hết hạn ${value}`,
-      LIFECYCLE_BEFORE: "Trước thay đổi",
-      LIFECYCLE_AFTER: "Sau thay đổi",
-      LIFECYCLE_CHANGE_DIRECTION: "Thay đổi từ trạng thái trước sang trạng thái sau",
-      LIFECYCLE_SERVER_VERIFIED:
-        "Phiên bản nội dung và bản dựng hiển thị đích đã được máy chủ kiểm tra. Hệ thống sẽ kiểm tra lại trong giao dịch dữ liệu khi áp dụng.",
-      LIFECYCLE_FIELD_STATUS: "Trạng thái",
-      LIFECYCLE_FIELD_VERSION: "Phiên bản dữ liệu",
-      LIFECYCLE_FIELD_REVISION: "Phiên bản nội dung",
-      LIFECYCLE_FIELD_TITLE: "Tiêu đề",
-      LIFECYCLE_FIELD_VISIBILITY: "Phạm vi hiển thị",
-      LIFECYCLE_FIELD_TAGS: "Nhãn đã chuẩn hoá",
-      LIFECYCLE_FIELD_ARTIFACT: "Bản dựng hiển thị",
-      LIFECYCLE_FIELD_PIPELINE: "Bộ dựng / làm sạch",
-      LIFECYCLE_FIELD_CHECKSUM: "Mã kiểm toàn vẹn",
-      LIFECYCLE_TAG_COUNT: (count: number) => `${count} nhãn`,
-      LIFECYCLE_TITLE: {
-        publish: "Xuất bản tài liệu?",
-		submit_review: "Gửi tài liệu để duyệt?",
-		return_to_draft: "Trả tài liệu về bản nháp?",
-        archive: "Lưu trữ tài liệu?",
-        rollback: "Khôi phục phiên bản?",
-        rename: "Đổi đường dẫn tài liệu?",
-      },
-      LIFECYCLE_DESCRIPTION: {
-        publish:
-          "Phiên bản nháp và render artifact hiện tại sẽ được công bố nguyên vẹn.",
-		submit_review:
-		  "Bản nháp hiện tại sẽ được khoá trạng thái để người duyệt kiểm tra; nội dung không bị xuất bản.",
-		return_to_draft:
-		  "Tài liệu sẽ được trả về bản nháp kèm lý do để tác giả chỉnh sửa; lịch sử revision vẫn được giữ nguyên.",
-        archive:
-          "Tài liệu sẽ biến mất khỏi danh sách công khai nhưng lịch sử vẫn được giữ lại.",
-        rollback:
-          "Phiên bản bất biến đã chọn sẽ được xuất bản lại; lịch sử hiện tại không bị ghi đè.",
-        rename:
-          "Đường dẫn hiện tại sẽ được giữ làm liên kết chuyển hướng vĩnh viễn.",
-      },
-      LIFECYCLE_CONFIRM: {
-        publish: "Xuất bản",
-		submit_review: "Gửi duyệt",
-		return_to_draft: "Trả về nháp",
-        archive: "Lưu trữ",
-        rollback: "Khôi phục",
-        rename: "Đổi đường dẫn",
-      },
     },
 
     // Shared action toast messages

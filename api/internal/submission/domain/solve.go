@@ -10,8 +10,8 @@ import (
 )
 
 var (
-	ErrInvalidSolveState      = errors.New("submission: invalid solve state")
-	ErrInvalidSolveTransition = errors.New("submission: invalid solve transition")
+	ErrInvalidSolveState  = errors.New("submission: invalid solve state")
+	ErrInvalidSolveChange = errors.New("submission: invalid solve change")
 )
 
 type SolveStatus string
@@ -27,20 +27,20 @@ const (
 	RewardProvenanceLive RewardProvenance = "live"
 )
 
-type SolveTransitionProvenance string
+type SolveChangeProvenance string
 
 const (
-	SolveTransitionLive SolveTransitionProvenance = "live"
+	SolveChangeLive SolveChangeProvenance = "live"
 )
 
 // SolveSelection identifies the earliest currently active accepted result.
-// RewardGrantSourceID is the first-solve transition whose grant remains live.
+// RewardGrantSourceID is the event that first granted the live solve reward.
 type SolveSelection struct {
 	Status              SolveStatus
 	SubmissionID        *uuid.UUID
-	JudgementID         *uuid.UUID
-	Generation          *int64
-	ProblemRevisionID   *uuid.UUID
+	RunID               *uuid.UUID
+	RunNumber           *int64
+	ProblemVersionID    *uuid.UUID
 	RewardFacts         json.RawMessage
 	RewardFactsChecksum *[32]byte
 	RewardGrantSourceID *uuid.UUID
@@ -49,16 +49,15 @@ type SolveSelection struct {
 }
 
 type UserProblemSolve struct {
-	ID                       uuid.UUID
-	UserID                   uuid.UUID
-	ProblemID                uuid.UUID
-	Version                  int64
-	Selection                SolveSelection
-	ActiveRewardTransitionID *uuid.UUID
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	ProblemID uuid.UUID
+	Version   int64
+	Selection SolveSelection
 }
 
-type SolveTransition struct {
-	ID            uuid.UUID
+type SolveChange struct {
+	EventID       uuid.UUID
 	SolveID       uuid.UUID
 	UserID        uuid.UUID
 	ProblemID     uuid.UUID
@@ -66,14 +65,14 @@ type SolveTransition struct {
 	ToVersion     int64
 	From          SolveSelection
 	To            SolveSelection
-	Provenance    SolveTransitionProvenance
+	Provenance    SolveChangeProvenance
 	OccurredAt    time.Time
 	CorrelationID string
 }
 
-type SolveTransitionMetadata struct {
-	ID            uuid.UUID
-	Provenance    SolveTransitionProvenance
+type SolveChangeMetadata struct {
+	EventID       uuid.UUID
+	Provenance    SolveChangeProvenance
 	OccurredAt    time.Time
 	CorrelationID string
 }
@@ -92,12 +91,9 @@ func (solve UserProblemSolve) Validate() error {
 		return ErrInvalidSolveState
 	}
 	if solve.Selection.Status == SolveSolved {
-		if solve.Version < 1 || solve.ActiveRewardTransitionID == nil ||
-			*solve.ActiveRewardTransitionID == uuid.Nil {
+		if solve.Version < 1 {
 			return ErrInvalidSolveState
 		}
-	} else if solve.ActiveRewardTransitionID != nil {
-		return ErrInvalidSolveState
 	}
 	return nil
 }
@@ -110,13 +106,13 @@ func (selection SolveSelection) Validate() error {
 	if selection.SubmissionID != nil {
 		present++
 	}
-	if selection.JudgementID != nil {
+	if selection.RunID != nil {
 		present++
 	}
-	if selection.Generation != nil {
+	if selection.RunNumber != nil {
 		present++
 	}
-	if selection.ProblemRevisionID != nil {
+	if selection.ProblemVersionID != nil {
 		present++
 	}
 	if selection.RewardFacts != nil {
@@ -141,8 +137,9 @@ func (selection SolveSelection) Validate() error {
 		return nil
 	}
 	if present != 9 || *selection.SubmissionID == uuid.Nil ||
-		*selection.JudgementID == uuid.Nil || *selection.Generation < 1 ||
-		*selection.ProblemRevisionID == uuid.Nil || len(selection.RewardFacts) == 0 ||
+		*selection.RunID == uuid.Nil ||
+		*selection.RunNumber < 1 ||
+		*selection.ProblemVersionID == uuid.Nil || len(selection.RewardFacts) == 0 ||
 		len(selection.RewardFacts) > 64<<10 || !json.Valid(selection.RewardFacts) ||
 		!jsonObject(selection.RewardFacts) ||
 		*selection.RewardFactsChecksum == ([32]byte{}) ||
@@ -155,26 +152,26 @@ func (selection SolveSelection) Validate() error {
 	return nil
 }
 
-// TransitionSolve produces the next projection and its single immutable,
-// contiguous transition. Callers persist both in the same transaction.
-func TransitionSolve(
+// ChangeSolve produces the next projection and its contiguous state change.
+// Callers persist the projection and its outbox event in the same transaction.
+func ChangeSolve(
 	current UserProblemSolve,
 	desired SolveSelection,
-	metadata SolveTransitionMetadata,
-) (UserProblemSolve, SolveTransition, error) {
+	metadata SolveChangeMetadata,
+) (UserProblemSolve, SolveChange, error) {
 	if err := current.Validate(); err != nil {
-		return UserProblemSolve{}, SolveTransition{}, err
+		return UserProblemSolve{}, SolveChange{}, err
 	}
 	to := cloneSolveSelection(desired)
 	if current.Selection.Status == SolveUnsolved && to.Status == SolveSolved {
-		if to.RewardGrantSourceID != nil && *to.RewardGrantSourceID != metadata.ID {
-			return UserProblemSolve{}, SolveTransition{}, ErrInvalidSolveTransition
+		if to.RewardGrantSourceID != nil && *to.RewardGrantSourceID != metadata.EventID {
+			return UserProblemSolve{}, SolveChange{}, ErrInvalidSolveChange
 		}
-		grantSource := metadata.ID
+		grantSource := metadata.EventID
 		to.RewardGrantSourceID = &grantSource
 		rewardProvenance := RewardProvenanceLive
 		if to.RewardProvenance != nil && *to.RewardProvenance != rewardProvenance {
-			return UserProblemSolve{}, SolveTransition{}, ErrInvalidSolveTransition
+			return UserProblemSolve{}, SolveChange{}, ErrInvalidSolveChange
 		}
 		to.RewardProvenance = &rewardProvenance
 	}
@@ -184,48 +181,42 @@ func TransitionSolve(
 		to.RewardGrantSourceID = &grantSource
 		to.RewardProvenance = &provenance
 	}
-	if to.Validate() != nil || metadata.ID == uuid.Nil || metadata.OccurredAt.IsZero() ||
+	if to.Validate() != nil || metadata.EventID == uuid.Nil || metadata.OccurredAt.IsZero() ||
 		metadata.CorrelationID == "" ||
-		metadata.Provenance != SolveTransitionLive {
-		return UserProblemSolve{}, SolveTransition{}, ErrInvalidSolveTransition
+		metadata.Provenance != SolveChangeLive {
+		return UserProblemSolve{}, SolveChange{}, ErrInvalidSolveChange
 	}
 	if current.Selection.Status == SolveUnsolved && desired.Status == SolveUnsolved {
-		return UserProblemSolve{}, SolveTransition{}, ErrInvalidSolveTransition
+		return UserProblemSolve{}, SolveChange{}, ErrInvalidSolveChange
 	}
 	if solveSelectionsEqual(current.Selection, to) {
-		return UserProblemSolve{}, SolveTransition{}, ErrInvalidSolveTransition
+		return UserProblemSolve{}, SolveChange{}, ErrInvalidSolveChange
 	}
 
 	next := current
 	next.Version = current.Version + 1
 	next.Selection = cloneSolveSelection(to)
-	if to.Status == SolveSolved {
-		transitionID := metadata.ID
-		next.ActiveRewardTransitionID = &transitionID
-	} else {
-		next.ActiveRewardTransitionID = nil
-	}
 	if err := next.Validate(); err != nil {
-		return UserProblemSolve{}, SolveTransition{}, err
+		return UserProblemSolve{}, SolveChange{}, err
 	}
-	transition := SolveTransition{
-		ID: metadata.ID, SolveID: current.ID,
+	change := SolveChange{
+		EventID: metadata.EventID, SolveID: current.ID,
 		UserID: current.UserID, ProblemID: current.ProblemID,
 		FromVersion: current.Version, ToVersion: next.Version,
 		From: cloneSolveSelection(current.Selection), To: cloneSolveSelection(to),
 		Provenance: metadata.Provenance, OccurredAt: metadata.OccurredAt,
 		CorrelationID: metadata.CorrelationID,
 	}
-	return next, transition, nil
+	return next, change, nil
 }
 
 func cloneSolveSelection(value SolveSelection) SolveSelection {
 	result := value
 	result.RewardFacts = append(json.RawMessage(nil), value.RewardFacts...)
 	result.SubmissionID = cloneUUID(value.SubmissionID)
-	result.JudgementID = cloneUUID(value.JudgementID)
-	result.Generation = cloneInt64(value.Generation)
-	result.ProblemRevisionID = cloneUUID(value.ProblemRevisionID)
+	result.RunID = cloneUUID(value.RunID)
+	result.RunNumber = cloneInt64(value.RunNumber)
+	result.ProblemVersionID = cloneUUID(value.ProblemVersionID)
 	result.RewardFactsChecksum = cloneChecksum(value.RewardFactsChecksum)
 	result.RewardGrantSourceID = cloneUUID(value.RewardGrantSourceID)
 	result.RewardProvenance = cloneRewardProvenance(value.RewardProvenance)
@@ -275,9 +266,9 @@ func cloneTime(value *time.Time) *time.Time {
 
 func solveSelectionsEqual(first, second SolveSelection) bool {
 	return first.Status == second.Status && equalUUID(first.SubmissionID, second.SubmissionID) &&
-		equalUUID(first.JudgementID, second.JudgementID) &&
-		equalInt64(first.Generation, second.Generation) &&
-		equalUUID(first.ProblemRevisionID, second.ProblemRevisionID) &&
+		equalUUID(first.RunID, second.RunID) &&
+		equalInt64(first.RunNumber, second.RunNumber) &&
+		equalUUID(first.ProblemVersionID, second.ProblemVersionID) &&
 		bytes.Equal(first.RewardFacts, second.RewardFacts) &&
 		equalChecksum(first.RewardFactsChecksum, second.RewardFactsChecksum) &&
 		equalUUID(first.RewardGrantSourceID, second.RewardGrantSourceID) &&

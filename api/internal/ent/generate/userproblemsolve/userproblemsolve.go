@@ -19,8 +19,6 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldProblemID holds the string denoting the problem_id field in the database.
@@ -29,18 +27,10 @@ const (
 	FieldStatus = "status"
 	// FieldActiveSubmissionID holds the string denoting the active_submission_id field in the database.
 	FieldActiveSubmissionID = "active_submission_id"
-	// FieldActiveJudgementID holds the string denoting the active_judgement_id field in the database.
-	FieldActiveJudgementID = "active_judgement_id"
-	// FieldActiveGeneration holds the string denoting the active_generation field in the database.
-	FieldActiveGeneration = "active_generation"
-	// FieldActiveProblemRevisionID holds the string denoting the active_problem_revision_id field in the database.
-	FieldActiveProblemRevisionID = "active_problem_revision_id"
-	// FieldRewardFacts holds the string denoting the reward_facts field in the database.
-	FieldRewardFacts = "reward_facts"
-	// FieldRewardFactsChecksum holds the string denoting the reward_facts_checksum field in the database.
-	FieldRewardFactsChecksum = "reward_facts_checksum"
-	// FieldActiveRewardTransitionID holds the string denoting the active_reward_transition_id field in the database.
-	FieldActiveRewardTransitionID = "active_reward_transition_id"
+	// FieldActiveRunID holds the string denoting the active_run_id field in the database.
+	FieldActiveRunID = "active_run_id"
+	// FieldRewardGrantSourceID holds the string denoting the reward_grant_source_id field in the database.
+	FieldRewardGrantSourceID = "reward_grant_source_id"
 	// FieldRewardProvenance holds the string denoting the reward_provenance field in the database.
 	FieldRewardProvenance = "reward_provenance"
 	// FieldSolvedAt holds the string denoting the solved_at field in the database.
@@ -56,17 +46,12 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-	FieldTenantID,
 	FieldUserID,
 	FieldProblemID,
 	FieldStatus,
 	FieldActiveSubmissionID,
-	FieldActiveJudgementID,
-	FieldActiveGeneration,
-	FieldActiveProblemRevisionID,
-	FieldRewardFacts,
-	FieldRewardFactsChecksum,
-	FieldActiveRewardTransitionID,
+	FieldActiveRunID,
+	FieldRewardGrantSourceID,
 	FieldRewardProvenance,
 	FieldSolvedAt,
 	FieldVersion,
@@ -89,8 +74,6 @@ var (
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
-	// ActiveGenerationValidator is a validator for the "active_generation" field. It is called by the builders before save.
-	ActiveGenerationValidator func(int64) error
 	// DefaultVersion holds the default value on creation for the "version" field.
 	DefaultVersion int64
 	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
@@ -165,11 +148,6 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
-}
-
 // ByUserID orders the results by the user_id field.
 func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
@@ -190,24 +168,14 @@ func ByActiveSubmissionID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldActiveSubmissionID, opts...).ToFunc()
 }
 
-// ByActiveJudgementID orders the results by the active_judgement_id field.
-func ByActiveJudgementID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldActiveJudgementID, opts...).ToFunc()
+// ByActiveRunID orders the results by the active_run_id field.
+func ByActiveRunID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldActiveRunID, opts...).ToFunc()
 }
 
-// ByActiveGeneration orders the results by the active_generation field.
-func ByActiveGeneration(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldActiveGeneration, opts...).ToFunc()
-}
-
-// ByActiveProblemRevisionID orders the results by the active_problem_revision_id field.
-func ByActiveProblemRevisionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldActiveProblemRevisionID, opts...).ToFunc()
-}
-
-// ByActiveRewardTransitionID orders the results by the active_reward_transition_id field.
-func ByActiveRewardTransitionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldActiveRewardTransitionID, opts...).ToFunc()
+// ByRewardGrantSourceID orders the results by the reward_grant_source_id field.
+func ByRewardGrantSourceID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRewardGrantSourceID, opts...).ToFunc()
 }
 
 // ByRewardProvenance orders the results by the reward_provenance field.

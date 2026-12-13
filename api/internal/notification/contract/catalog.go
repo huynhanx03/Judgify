@@ -18,12 +18,8 @@ const (
 	CategoryOperation     = "operation"
 	CategoryCampaign      = "campaign"
 
-	ContentKindCatalog  = "catalog"
-	ContentKindCampaign = "campaign"
-
-	EventCreated  = "notification.created.v1"
-	EventRead     = "notification.read.v1"
-	EventArchived = "notification.archived.v1"
+	EventCreated = "notification.created.v1"
+	EventRead    = "notification.read.v1"
 
 	NotificationAggregateType      = "notification"
 	NotificationInboxAggregateType = "notification_inbox"
@@ -75,10 +71,6 @@ func ValidCategory(value string) bool { return slices.Contains(categories, value
 
 func RequiredCategory(value string) bool {
 	return value == CategorySecurity || value == CategoryAuthorization || value == CategoryOperation
-}
-
-func ValidContentKind(value string) bool {
-	return value == ContentKindCatalog || value == ContentKindCampaign
 }
 
 func ValidType(value string) bool {

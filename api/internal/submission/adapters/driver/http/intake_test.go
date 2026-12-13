@@ -12,8 +12,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 
-	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
+	"github.com/huynhanx03/judgify/internal/platform/correlation"
 
 	contract "github.com/huynhanx03/judgify/internal/submission/contract"
 )
@@ -23,10 +23,10 @@ func TestSubmitAcceptedRequiresOneIdempotencyKeyAndReturnsCommittedSnapshot(t *t
 	submissionID := uuid.New()
 	commandService := &submissionCommandServiceStub{
 		response: &contract.SubmissionAcceptedResponse{
-			ID:                    submissionID,
-			AggregateVersion:      1,
-			LatestGeneration:      1,
-			LatestGenerationPhase: "queued",
+			ID:               submissionID,
+			AggregateVersion: 1,
+			LatestRunNumber:  1,
+			LatestRunPhase:   "queued",
 			SubmittedAt: time.Date(
 				2026,
 				time.July,

@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -8,16 +9,18 @@ import (
 
 // AttributeDefinition represents the definition of a user attribute.
 type AttributeDefinition struct {
-	ID                   uuid.UUID                    `json:"id"`
-	Key                  string                       `json:"key"`
-	Kind                 string                       `json:"kind"`
-	RequiredOnOnboarding bool                         `json:"required_on_onboarding"`
-	Status               string                       `json:"status"`
-	Version              int64                        `json:"version"`
-	DraftRevisionID      *uuid.UUID                   `json:"draft_revision_id,omitempty"`
-	ActiveRevisionID     *uuid.UUID                   `json:"active_revision_id,omitempty"`
-	DraftRevision        *AttributeDefinitionRevision `json:"draft_revision,omitempty"`
-	ActiveRevision       *AttributeDefinitionRevision `json:"active_revision,omitempty"`
-	CreatedAt            time.Time                    `json:"created_at"`
-	UpdatedAt            time.Time                    `json:"updated_at"`
+	ID           uuid.UUID           `json:"id"`
+	Kind         string              `json:"kind"`
+	Required     bool                `json:"required"`
+	StatusID     int                 `json:"status_id"`
+	Version      int64               `json:"version"`
+	DataType     AttributeValueType  `json:"data_type"`
+	Label        string              `json:"label"`
+	Description  string              `json:"description,omitempty"`
+	Visibility   AttributeVisibility `json:"visibility"`
+	UserEditable bool                `json:"user_editable"`
+	DisplayOrder int                 `json:"display_order"`
+	Validation   json.RawMessage     `json:"validation"`
+	CreatedAt    time.Time           `json:"created_at"`
+	UpdatedAt    time.Time           `json:"updated_at"`
 }

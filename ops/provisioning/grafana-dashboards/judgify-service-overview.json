@@ -78,7 +78,7 @@
       "id": 3,
       "targets": [
         {
-          "expr": "max by (state) (judgify_judge_jobs)",
+          "expr": "max by (state) (judgify_judge_dispatches)",
           "refId": "A"
         }
       ],
@@ -105,11 +105,11 @@
       "id": 4,
       "targets": [
         {
-          "expr": "max(judgify_judge_oldest_ready_job_seconds)",
+          "expr": "max(judgify_judge_oldest_pending_seconds)",
           "refId": "A"
         }
       ],
-      "title": "Oldest ready judge job",
+      "title": "Oldest pending judge dispatch",
       "type": "timeseries"
     },
     {

@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"entgo.io/ent"
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
@@ -64,16 +63,10 @@ func (AuditLog) Fields() []ent.Field {
 			MaxLen(1024).
 			Immutable(),
 		field.JSON("before_data", json.RawMessage{}).
-			SchemaType(map[string]string{
-				dialect.Postgres: "jsonb",
-				dialect.SQLite:   "json",
-			}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.JSON("after_data", json.RawMessage{}).
-			SchemaType(map[string]string{
-				dialect.Postgres: "jsonb",
-				dialect.SQLite:   "json",
-			}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.String("correlation_id").
 			NotEmpty().
@@ -90,12 +83,11 @@ func (AuditLog) Fields() []ent.Field {
 
 func (AuditLog) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.From("tenant", Tenant.Type).
+		edge.From("tenant", Organization.Type).
 			Ref("audit_logs").
 			Field("tenant_id").
 			Unique().
-			Immutable().
-			Annotations(entsql.OnDelete(entsql.Restrict)),
+			Immutable(),
 	}
 }
 

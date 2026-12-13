@@ -1,9 +1,7 @@
-import type {
-  NotificationCategory,
-  NotificationContentKind,
-} from "@/constants/notification";
 import type { Cursor, EntityID, ISODateTime } from "@/types/api";
+import type { NotificationCategory } from "@/constants/notification";
 
+export type NotificationKind = 0 | 1;
 export type NotificationParameter = string | number | boolean | null;
 export type NotificationParameters = Readonly<
   Record<string, NotificationParameter>
@@ -11,34 +9,23 @@ export type NotificationParameters = Readonly<
 
 export interface Notification {
   id: EntityID;
+  kind: NotificationKind;
   type: string;
   category: NotificationCategory;
-  content_kind: NotificationContentKind;
   title_key?: string;
   body_key?: string;
   params?: NotificationParameters;
-  campaign_revision_id?: EntityID;
-  campaign_title?: string;
+  title?: string;
+  sanitized_html?: string;
   action_path?: string;
   version: number;
   created_at: ISODateTime;
   read_at?: ISODateTime;
-  archived_at?: ISODateTime;
-  expires_at?: ISODateTime;
-}
-
-export interface NotificationCampaignContent {
-  notification_id: EntityID;
-  revision_id: EntityID;
-  title: string;
-  sanitized_html: string;
-  action_path?: string;
 }
 
 export interface NotificationListQuery {
   cursor?: string;
   limit?: number;
-  includeArchived?: boolean;
 }
 
 export interface NotificationListResponse {

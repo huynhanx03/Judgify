@@ -86,17 +86,11 @@ func (s *rarityService) Update(ctx context.Context, id uuid.UUID, command *contr
 			return platformmutation.Command{}, err
 		}
 		before := rarityDocument(e)
-		if command.Name != nil {
-			e.Name = *command.Name
-		}
 		if command.Code != nil {
 			e.Code = *command.Code
 		}
 		if command.Weight != nil {
 			e.Weight = *command.Weight
-		}
-		if command.Description != nil {
-			e.Description = *command.Description
 		}
 		if err := s.rarityRepo.Update(txCtx, e); err != nil {
 			return platformmutation.Command{}, err

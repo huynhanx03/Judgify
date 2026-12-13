@@ -43,16 +43,14 @@ type progressionTagDelta struct {
 }
 
 type progressionRewardVector struct {
-	TotalExperience         int64
-	Elements                []progressionElementDelta
-	Difficulties            []progressionDifficultyDelta
-	Tags                    []progressionTagDelta
-	SourceChecksum          [sha256Size]byte
-	RewardRuleRevisionID    uuid.UUID
-	RewardRuleVersion       int64
-	RewardProfileRevisionID uuid.UUID
-	RewardProfileVersion    int64
-	Provenance              stdjson.RawMessage
+	TotalExperience      int64
+	Elements             []progressionElementDelta
+	Difficulties         []progressionDifficultyDelta
+	Tags                 []progressionTagDelta
+	SourceChecksum       [sha256Size]byte
+	RewardRuleRevisionID uuid.UUID
+	RewardRuleVersion    int64
+	Provenance           stdjson.RawMessage
 }
 
 type progressionBalance struct {
@@ -62,11 +60,14 @@ type progressionBalance struct {
 }
 
 type solveRewardProvenanceReward struct {
-	DifficultyID       uuid.UUID                             `json:"difficulty_id"`
-	DifficultyRevision int64                                 `json:"difficulty_revision"`
-	BaseExperience     int64                                 `json:"base_exp"`
-	Tags               problementity.TagMappingSnapshot      `json:"tags"`
-	Elements           *problementity.ElementMappingSnapshot `json:"elements"`
+	DifficultyID          uuid.UUID                      `json:"difficulty_id"`
+	DifficultyVersion     int64                          `json:"difficulty_version"`
+	DifficultyName        string                         `json:"difficulty_name"`
+	DifficultyLevel       int                            `json:"difficulty_level"`
+	DifficultyDescription string                         `json:"difficulty_description"`
+	BaseExperience        int64                          `json:"base_exp"`
+	Tags                  problementity.TagSnapshot      `json:"tags"`
+	Elements              *problementity.ElementSnapshot `json:"elements"`
 }
 
 type solveRewardProvenanceTrait struct {
@@ -84,21 +85,20 @@ type solveRewardProvenanceTrait struct {
 }
 
 type storedProgressionGrant struct {
-	ID                 uuid.UUID
-	UserID             uuid.UUID
-	SourceType         string
-	SourceAggregateID  uuid.UUID
-	SourceVersion      int64
-	SourceTransitionID uuid.UUID
-	SourceEventID      uuid.UUID
-	Vector             progressionRewardVector
+	ID                uuid.UUID
+	UserID            uuid.UUID
+	SourceType        string
+	SourceAggregateID uuid.UUID
+	SourceVersion     int64
+	SourceEventID     uuid.UUID
+	Vector            progressionRewardVector
 }
 
 func (projector *SolveRewardProjector) applyContiguousSolveReward(
 	ctx context.Context,
 	tx *stdsql.Tx,
 	cursor solveRewardCursor,
-	transition cultivationcontract.SolveRewardTransition,
+	transition cultivationcontract.SolveRewardChange,
 	now time.Time,
 ) (solveRewardApplication, error) {
 	switch transition.Kind {
@@ -187,9 +187,9 @@ func (projector *SolveRewardProjector) applyContiguousSolveReward(
 }
 
 func buildSolveRewardGrantVector(
-	transition cultivationcontract.SolveRewardTransition,
+	transition cultivationcontract.SolveRewardChange,
 	rule cultivationentity.RewardRuleRevision,
-	profile cultivationentity.UserRewardProfileRevision,
+	profile cultivationentity.UserRewardProfile,
 ) (progressionRewardVector, error) {
 	if transition.Kind != cultivationcontract.SolveRewardGrant || transition.To.Reward == nil {
 		return progressionRewardVector{}, permanentSolveReward(ErrSolveRewardConflict)
@@ -223,10 +223,8 @@ func buildSolveRewardGrantVector(
 			DifficultyID: reward.DifficultyID,
 			SolvedDelta:  1,
 		}},
-		RewardRuleRevisionID:    rule.ID,
-		RewardRuleVersion:       rule.Revision,
-		RewardProfileRevisionID: profile.ID,
-		RewardProfileVersion:    profile.Revision,
+		RewardRuleRevisionID: rule.ID,
+		RewardRuleVersion:    rule.Revision,
 	}
 	if len(calculated.Elements) > 0 {
 		vector.Elements = make([]progressionElementDelta, 0, len(calculated.Elements))
@@ -256,7 +254,7 @@ func buildSolveRewardGrantVector(
 }
 
 func buildSolveRewardReversalVector(
-	transition cultivationcontract.SolveRewardTransition,
+	transition cultivationcontract.SolveRewardChange,
 	grant storedProgressionGrant,
 ) (progressionRewardVector, error) {
 	if transition.Kind != cultivationcontract.SolveRewardReversal ||
@@ -264,15 +262,13 @@ func buildSolveRewardReversalVector(
 		return progressionRewardVector{}, permanentSolveReward(ErrSolveRewardConflict)
 	}
 	vector := progressionRewardVector{
-		TotalExperience:         -grant.Vector.TotalExperience,
-		Elements:                make([]progressionElementDelta, len(grant.Vector.Elements)),
-		Difficulties:            make([]progressionDifficultyDelta, len(grant.Vector.Difficulties)),
-		Tags:                    make([]progressionTagDelta, len(grant.Vector.Tags)),
-		SourceChecksum:          grant.Vector.SourceChecksum,
-		RewardRuleRevisionID:    grant.Vector.RewardRuleRevisionID,
-		RewardRuleVersion:       grant.Vector.RewardRuleVersion,
-		RewardProfileRevisionID: grant.Vector.RewardProfileRevisionID,
-		RewardProfileVersion:    grant.Vector.RewardProfileVersion,
+		TotalExperience:      -grant.Vector.TotalExperience,
+		Elements:             make([]progressionElementDelta, len(grant.Vector.Elements)),
+		Difficulties:         make([]progressionDifficultyDelta, len(grant.Vector.Difficulties)),
+		Tags:                 make([]progressionTagDelta, len(grant.Vector.Tags)),
+		SourceChecksum:       grant.Vector.SourceChecksum,
+		RewardRuleRevisionID: grant.Vector.RewardRuleRevisionID,
+		RewardRuleVersion:    grant.Vector.RewardRuleVersion,
 	}
 	for index, element := range grant.Vector.Elements {
 		if element.ExpDelta < 0 {
@@ -302,12 +298,9 @@ func buildSolveRewardReversalVector(
 		ID:       grant.Vector.RewardRuleRevisionID,
 		Revision: grant.Vector.RewardRuleVersion,
 	}
-	profile := cultivationentity.UserRewardProfileRevision{
-		ID:       grant.Vector.RewardProfileRevisionID,
-		Revision: grant.Vector.RewardProfileVersion,
-	}
 	provenance, err := solveRewardLedgerProvenance(
-		transition, rule, profile, &grant.ID, grant.Vector.SourceChecksum,
+		transition, rule, cultivationentity.UserRewardProfile{}, &grant.ID,
+		grant.Vector.SourceChecksum,
 	)
 	if err != nil {
 		return progressionRewardVector{}, err
@@ -323,31 +316,27 @@ func solveRewardSourceChecksum(
 	vector progressionRewardVector,
 ) [sha256.Size]byte {
 	document := struct {
-		Schema            string                       `json:"schema"`
-		RewardChecksum    string                       `json:"reward_checksum"`
-		RuleChecksum      string                       `json:"rule_checksum"`
-		RuleRevisionID    uuid.UUID                    `json:"rule_revision_id"`
-		RuleVersion       int64                        `json:"rule_version"`
-		ProfileChecksum   string                       `json:"profile_checksum"`
-		ProfileRevisionID uuid.UUID                    `json:"profile_revision_id"`
-		ProfileVersion    int64                        `json:"profile_version"`
-		TotalExperience   int64                        `json:"total_exp"`
-		Elements          []progressionElementDelta    `json:"elements"`
-		Difficulties      []progressionDifficultyDelta `json:"difficulties"`
-		Tags              []progressionTagDelta        `json:"tags"`
+		Schema          string                       `json:"schema"`
+		RewardChecksum  string                       `json:"reward_checksum"`
+		RuleChecksum    string                       `json:"rule_checksum"`
+		RuleRevisionID  uuid.UUID                    `json:"rule_revision_id"`
+		RuleVersion     int64                        `json:"rule_version"`
+		ProfileChecksum string                       `json:"profile_checksum"`
+		TotalExperience int64                        `json:"total_exp"`
+		Elements        []progressionElementDelta    `json:"elements"`
+		Difficulties    []progressionDifficultyDelta `json:"difficulties"`
+		Tags            []progressionTagDelta        `json:"tags"`
 	}{
-		Schema:            "judgify.cultivation.progression-source.solve.v2",
-		RewardChecksum:    fmt.Sprintf("%x", rewardChecksum),
-		RuleChecksum:      fmt.Sprintf("%x", ruleChecksum),
-		RuleRevisionID:    vector.RewardRuleRevisionID,
-		RuleVersion:       vector.RewardRuleVersion,
-		ProfileChecksum:   fmt.Sprintf("%x", profileChecksum),
-		ProfileRevisionID: vector.RewardProfileRevisionID,
-		ProfileVersion:    vector.RewardProfileVersion,
-		TotalExperience:   vector.TotalExperience,
-		Elements:          vector.Elements,
-		Difficulties:      vector.Difficulties,
-		Tags:              vector.Tags,
+		Schema:          "judgify.cultivation.progression-source.solve.v2",
+		RewardChecksum:  fmt.Sprintf("%x", rewardChecksum),
+		RuleChecksum:    fmt.Sprintf("%x", ruleChecksum),
+		RuleRevisionID:  vector.RewardRuleRevisionID,
+		RuleVersion:     vector.RewardRuleVersion,
+		ProfileChecksum: fmt.Sprintf("%x", profileChecksum),
+		TotalExperience: vector.TotalExperience,
+		Elements:        vector.Elements,
+		Difficulties:    vector.Difficulties,
+		Tags:            vector.Tags,
 	}
 	encoded, err := stdjson.Marshal(document)
 	if err != nil {
@@ -357,9 +346,9 @@ func solveRewardSourceChecksum(
 }
 
 func solveRewardLedgerProvenance(
-	transition cultivationcontract.SolveRewardTransition,
+	transition cultivationcontract.SolveRewardChange,
 	rule cultivationentity.RewardRuleRevision,
-	profile cultivationentity.UserRewardProfileRevision,
+	profile cultivationentity.UserRewardProfile,
 	reversedEntryID *uuid.UUID,
 	reversedSourceChecksum [sha256Size]byte,
 ) (stdjson.RawMessage, error) {
@@ -367,44 +356,39 @@ func solveRewardLedgerProvenance(
 	if transition.Kind == cultivationcontract.SolveRewardReversal {
 		state = transition.From
 	}
-	if state.Reward == nil || state.SubmissionID == nil || state.JudgementID == nil ||
-		state.Generation == nil || state.ProblemRevisionID == nil ||
+	if state.Reward == nil || state.SubmissionID == nil || state.RunID == nil ||
+		state.RunNumber == nil || state.ProblemVersionID == nil ||
 		state.RewardGrantSourceID == nil {
 		return nil, permanentSolveReward(ErrSolveRewardInvariant)
 	}
 	document := struct {
-		Schema                  string                       `json:"schema"`
-		ProblemID               uuid.UUID                    `json:"problem_id"`
-		TransitionID            uuid.UUID                    `json:"transition_id"`
-		EventID                 uuid.UUID                    `json:"event_id"`
-		AggregateVersion        int64                        `json:"aggregate_version"`
-		SubmissionID            uuid.UUID                    `json:"submission_id"`
-		JudgementID             uuid.UUID                    `json:"judgement_id"`
-		Generation              int64                        `json:"generation"`
-		ProblemRevisionID       uuid.UUID                    `json:"problem_revision_id"`
-		RewardGrantSourceID     uuid.UUID                    `json:"reward_grant_source_id"`
-		RewardRuleRevisionID    uuid.UUID                    `json:"reward_rule_revision_id"`
-		RewardRuleVersion       int64                        `json:"reward_rule_version"`
-		RewardRuleChecksum      string                       `json:"reward_rule_checksum,omitempty"`
-		RewardProfileRevisionID uuid.UUID                    `json:"reward_profile_revision_id"`
-		RewardProfileVersion    int64                        `json:"reward_profile_version"`
-		RewardProfileChecksum   string                       `json:"reward_profile_checksum,omitempty"`
-		RewardProfileTraits     []solveRewardProvenanceTrait `json:"reward_profile_traits,omitempty"`
-		Reward                  *solveRewardProvenanceReward `json:"reward,omitempty"`
-		ReversedEntryID         *uuid.UUID                   `json:"reversed_entry_id,omitempty"`
-		ReversedSourceChecksum  string                       `json:"reversed_source_checksum,omitempty"`
+		Schema                 string                       `json:"schema"`
+		ProblemID              uuid.UUID                    `json:"problem_id"`
+		EventID                uuid.UUID                    `json:"event_id"`
+		AggregateVersion       int64                        `json:"aggregate_version"`
+		SubmissionID           uuid.UUID                    `json:"submission_id"`
+		RunID                  uuid.UUID                    `json:"run_id"`
+		RunNumber              int64                        `json:"run_number"`
+		ProblemVersionID       uuid.UUID                    `json:"problem_version_id"`
+		RewardGrantSourceID    uuid.UUID                    `json:"reward_grant_source_id"`
+		RewardRuleRevisionID   uuid.UUID                    `json:"reward_rule_revision_id"`
+		RewardRuleVersion      int64                        `json:"reward_rule_version"`
+		RewardRuleChecksum     string                       `json:"reward_rule_checksum,omitempty"`
+		RewardProfileChecksum  string                       `json:"reward_profile_checksum,omitempty"`
+		RewardProfileTraits    []solveRewardProvenanceTrait `json:"reward_profile_traits,omitempty"`
+		Reward                 *solveRewardProvenanceReward `json:"reward,omitempty"`
+		ReversedEntryID        *uuid.UUID                   `json:"reversed_entry_id,omitempty"`
+		ReversedSourceChecksum string                       `json:"reversed_source_checksum,omitempty"`
 	}{
-		Schema:    "judgify.cultivation.progression-ledger.solve.v2",
-		ProblemID: transition.ProblemID, TransitionID: transition.TransitionID,
-		EventID: transition.EventID, AggregateVersion: transition.To.Version,
-		SubmissionID: *state.SubmissionID, JudgementID: *state.JudgementID,
-		Generation: *state.Generation, ProblemRevisionID: *state.ProblemRevisionID,
-		RewardGrantSourceID:     *state.RewardGrantSourceID,
-		RewardRuleRevisionID:    rule.ID,
-		RewardRuleVersion:       rule.Revision,
-		RewardProfileRevisionID: profile.ID,
-		RewardProfileVersion:    profile.Revision,
-		ReversedEntryID:         reversedEntryID,
+		Schema:    "judgify.cultivation.progression-ledger.solve.v3",
+		ProblemID: transition.ProblemID,
+		EventID:   transition.EventID, AggregateVersion: transition.To.Version,
+		SubmissionID: *state.SubmissionID, RunID: *state.RunID,
+		RunNumber: *state.RunNumber, ProblemVersionID: *state.ProblemVersionID,
+		RewardGrantSourceID:  *state.RewardGrantSourceID,
+		RewardRuleRevisionID: rule.ID,
+		RewardRuleVersion:    rule.Revision,
+		ReversedEntryID:      reversedEntryID,
 	}
 	if reversedEntryID == nil {
 		if !profile.Valid() {
@@ -412,11 +396,14 @@ func solveRewardLedgerProvenance(
 		}
 		reward := state.Reward
 		document.Reward = &solveRewardProvenanceReward{
-			DifficultyID:       reward.DifficultyID,
-			DifficultyRevision: reward.DifficultyRevision,
-			BaseExperience:     reward.BaseExperience,
-			Tags:               reward.Tags,
-			Elements:           reward.Elements,
+			DifficultyID:          reward.DifficultyID,
+			DifficultyVersion:     reward.DifficultyVersion,
+			DifficultyName:        reward.DifficultyName,
+			DifficultyLevel:       reward.DifficultyLevel,
+			DifficultyDescription: reward.DifficultyDescription,
+			BaseExperience:        reward.BaseExperience,
+			Tags:                  reward.Tags,
+			Elements:              reward.Elements,
 		}
 		document.RewardRuleChecksum = fmt.Sprintf("%x", rule.Checksum)
 		document.RewardProfileChecksum = fmt.Sprintf("%x", profile.AssignmentChecksum)
@@ -440,8 +427,7 @@ func solveRewardLedgerProvenance(
 			}
 		}
 	} else {
-		if profile.ID == uuid.Nil || profile.Revision < 1 ||
-			reversedSourceChecksum == ([sha256Size]byte{}) {
+		if reversedSourceChecksum == ([sha256Size]byte{}) {
 			return nil, permanentSolveReward(ErrSolveRewardInvariant)
 		}
 		document.ReversedSourceChecksum = fmt.Sprintf("%x", reversedSourceChecksum)
@@ -456,7 +442,7 @@ func solveRewardLedgerProvenance(
 func (projector *SolveRewardProjector) insertProgressionLedgerEntry(
 	ctx context.Context,
 	tx *stdsql.Tx,
-	transition cultivationcontract.SolveRewardTransition,
+	transition cultivationcontract.SolveRewardChange,
 	kind string,
 	reversedEntryID *uuid.UUID,
 	vector progressionRewardVector,
@@ -468,7 +454,6 @@ func (projector *SolveRewardProjector) insertProgressionLedgerEntry(
 		(kind == "grant") != (reversedEntryID == nil) ||
 		vector.SourceChecksum == ([sha256Size]byte{}) ||
 		vector.RewardRuleRevisionID == uuid.Nil || vector.RewardRuleVersion < 1 ||
-		vector.RewardProfileRevisionID == uuid.Nil || vector.RewardProfileVersion < 1 ||
 		balance.Version < 1 || balance.After-balance.Before != vector.TotalExperience {
 		return uuid.Nil, permanentSolveReward(ErrSolveRewardInvariant)
 	}
@@ -490,16 +475,16 @@ func (projector *SolveRewardProjector) insertProgressionLedgerEntry(
 	_, err = tx.ExecContext(ctx, `
 		INSERT INTO progression_ledger_entries (
 			id, user_id, kind, source_type, source_aggregate_id,
-				source_aggregate_version, source_transition_id, source_event_id,
-				reversed_entry_id, reward_rule_revision_id, reward_profile_revision_id,
+				source_aggregate_version, source_event_id,
+				reversed_entry_id, reward_rule_revision_id,
 				total_exp_delta,
 				balance_before, balance_after, progression_version, element_deltas,
 				difficulty_deltas, tag_deltas, source_checksum,
 				provenance, correlation_id, occurred_at, created_at
-			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`,
+			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
 		id, transition.UserID, kind, progressionSolveSourceType, transition.SolveID,
-		transition.To.Version, transition.TransitionID, transition.EventID,
-		reversedEntryID, vector.RewardRuleRevisionID, vector.RewardProfileRevisionID,
+		transition.To.Version, transition.EventID,
+		reversedEntryID, vector.RewardRuleRevisionID,
 		vector.TotalExperience,
 		balance.Before, balance.After, balance.Version, elements, difficulties, tags,
 		vector.SourceChecksum[:], vector.Provenance, transition.CorrelationID,
@@ -516,38 +501,31 @@ func loadActiveProgressionGrant(
 	tx *stdsql.Tx,
 	ledgerID uuid.UUID,
 	cursor solveRewardCursor,
-	transition cultivationcontract.SolveRewardTransition,
+	transition cultivationcontract.SolveRewardChange,
 ) (storedProgressionGrant, error) {
 	var (
 		grant                                              storedProgressionGrant
 		kind                                               string
 		elements, difficulties, tags, checksum, provenance []byte
 	)
-	// progression_ledger_entries, reward_rule_revisions and
-	// user_reward_profile_revisions are all append-only; none can be updated or
-	// deleted. FOR SHARE OF ledger, rule, profile therefore provides no
-	// protection and requires UPDATE privilege that the runtime roles do not
-	// hold.
+	// progression_ledger_entries and reward_rule_revisions are append-only;
+	// the immutable ledger provenance contains the granted trait-effect snapshot.
 	err := tx.QueryRowContext(ctx, `
 		SELECT ledger.id, ledger.user_id, ledger.kind, ledger.source_type,
 			ledger.source_aggregate_id, ledger.source_aggregate_version,
-				ledger.source_transition_id, ledger.source_event_id,
+				ledger.source_event_id,
 				ledger.reward_rule_revision_id, rule.revision,
-				ledger.reward_profile_revision_id, profile.revision,
 				ledger.total_exp_delta, ledger.element_deltas,
 			ledger.difficulty_deltas, ledger.tag_deltas,
 			ledger.source_checksum, ledger.provenance
 		FROM progression_ledger_entries AS ledger
 			JOIN reward_rule_revisions AS rule
 			  ON rule.id = ledger.reward_rule_revision_id
-			JOIN user_reward_profile_revisions AS profile
-			  ON profile.id = ledger.reward_profile_revision_id
-			WHERE ledger.id = $1`, ledgerID).Scan(
+		WHERE ledger.id = $1`, ledgerID).Scan(
 		&grant.ID, &grant.UserID, &kind, &grant.SourceType,
 		&grant.SourceAggregateID, &grant.SourceVersion,
-		&grant.SourceTransitionID, &grant.SourceEventID,
+		&grant.SourceEventID,
 		&grant.Vector.RewardRuleRevisionID, &grant.Vector.RewardRuleVersion,
-		&grant.Vector.RewardProfileRevisionID, &grant.Vector.RewardProfileVersion,
 		&grant.Vector.TotalExperience,
 		&elements, &difficulties, &tags,
 		&checksum, &provenance,
@@ -562,7 +540,7 @@ func loadActiveProgressionGrant(
 		grant.UserID != transition.UserID || grant.SourceType != progressionSolveSourceType ||
 		grant.SourceAggregateID != cursor.SolveID || grant.SourceAggregateID != transition.SolveID ||
 		transition.From.RewardGrantSourceID == nil ||
-		grant.SourceTransitionID != *transition.From.RewardGrantSourceID ||
+		grant.SourceEventID != *transition.From.RewardGrantSourceID ||
 		grant.SourceEventID == uuid.Nil || grant.SourceVersion < 1 ||
 		grant.SourceVersion > cursor.LastAppliedVersion || grant.Vector.TotalExperience < 0 ||
 		len(checksum) != sha256Size || len(provenance) == 0 {
@@ -596,8 +574,6 @@ func validStoredProgressionGrant(grant storedProgressionGrant) bool {
 	if grant.Vector.SourceChecksum == ([sha256Size]byte{}) ||
 		grant.Vector.RewardRuleRevisionID == uuid.Nil ||
 		grant.Vector.RewardRuleVersion < 1 ||
-		grant.Vector.RewardProfileRevisionID == uuid.Nil ||
-		grant.Vector.RewardProfileVersion < 1 ||
 		len(grant.Vector.Difficulties) != 1 ||
 		grant.Vector.Difficulties[0].DifficultyID == uuid.Nil ||
 		grant.Vector.Difficulties[0].SolvedDelta != 1 {
@@ -703,9 +679,6 @@ func updateProgressionTotalExperience(
 	}
 	if total != balance.After || version != balance.Version {
 		return permanentSolveReward(ErrSolveRewardInvariant)
-	}
-	if err := synchronizeProgressionRanking(ctx, tx, userID, now); err != nil {
-		return permanentSolveReward(err)
 	}
 	return nil
 }

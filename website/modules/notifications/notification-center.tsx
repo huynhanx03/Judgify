@@ -158,7 +158,6 @@ function InboxPanel() {
     loadMore,
     markRead,
     markAllRead,
-    archive,
   } = useNotifications();
 
   return (
@@ -231,7 +230,6 @@ function InboxPanel() {
                 notification={notification}
                 pending={pendingNotificationIDs.has(notification.id)}
                 onMarkRead={markRead}
-                onArchive={archive}
               />
             ))}
           </div>

@@ -338,12 +338,12 @@ func (_q *ContestContentCommandQuery) WithActor(opts ...func(*UserQuery)) *Conte
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		ContestID uuid.UUID `json:"contest_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.ContestContentCommand.Query().
-//		GroupBy(contestcontentcommand.FieldTenantID).
+//		GroupBy(contestcontentcommand.FieldContestID).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *ContestContentCommandQuery) GroupBy(field string, fields ...string) *ContestContentCommandGroupBy {
@@ -361,11 +361,11 @@ func (_q *ContestContentCommandQuery) GroupBy(field string, fields ...string) *C
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		ContestID uuid.UUID `json:"contest_id,omitempty"`
 //	}
 //
 //	client.ContestContentCommand.Query().
-//		Select(contestcontentcommand.FieldTenantID).
+//		Select(contestcontentcommand.FieldContestID).
 //		Scan(ctx, &v)
 func (_q *ContestContentCommandQuery) Select(fields ...string) *ContestContentCommandSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

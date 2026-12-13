@@ -18,14 +18,17 @@ import type {
   ProblemAuthoringCatalog,
   ProblemAuthoringCapabilityOption,
   ProblemAuthoringCheckerOption,
-  ProblemAuthoringDraft,
+  ProblemAuthoringState,
   ProblemAuthoringNumericPolicy,
   ProblemAuthoringPolicy,
   ProblemAuthoringRuntimeOption,
   ProblemAuthoringTestcase,
   ProblemAuthoringTestcaseGroup,
-  ProblemDraftReceipt,
-  ProblemPublicationReceipt,
+  ProblemAuthoringVersion,
+  ProblemSaveReceipt,
+  ProblemRollbackReceipt,
+  ProblemStatusReceipt,
+  ProblemStatus,
 } from "@/types/problem";
 
 const protocolIdentifierSchema = stringSchema({
@@ -53,6 +56,12 @@ const artifactDiagnosticSchema = enumSchema([
 const artifactDiagnosticsSchema = arraySchema(artifactDiagnosticSchema, {
   maximumLength: 8,
 });
+const problemStatusSchema: Schema<ProblemStatus> = {
+  parse(value: unknown, path = "$"): ProblemStatus {
+    return integerSchema({ minimum: 0, maximum: 1, label: "problem status" })
+      .parse(value, path) as ProblemStatus;
+  },
+};
 
 const toleranceSchema: Schema<number> = {
   parse(value: unknown, path = "$"): number {
@@ -112,10 +121,6 @@ const numericPolicySchema: Schema<ProblemAuthoringNumericPolicy> = {
 };
 
 const authoringPolicySchema = strictObjectSchema({
-  slug_maximum_bytes: integerSchema({
-    minimum: 1,
-    label: "slug byte boundary",
-  }),
   title_maximum_bytes: integerSchema({
     minimum: 1,
     label: "title byte boundary",
@@ -148,8 +153,8 @@ const authoringPolicySchema = strictObjectSchema({
     minimum: 1,
     label: "runtime boundary",
   }),
-  cpu_time_ms: numericPolicySchema,
-  wall_time_ms: numericPolicySchema,
+  cpu_time_limit_ms: numericPolicySchema,
+  wall_time_limit_ms: numericPolicySchema,
   memory_limit_kb: numericPolicySchema,
   output_limit_bytes: numericPolicySchema,
   process_limit: numericPolicySchema,
@@ -275,19 +280,24 @@ const authoringTestcaseGroupSchema = strictObjectSchema({
   cases: arraySchema(authoringTestcaseSchema),
 }) as Schema<ProblemAuthoringTestcaseGroup>;
 
-const rawAuthoringDraftSchema = strictObjectSchema({
-  problem_id: entityIDSchema,
-  slug: stringSchema({ minimumLength: 1 }),
-  lifecycle: enumSchema(["draft", "published", "archived"] as const),
+const authoringVersionSchema = strictObjectSchema({
+  problem_version_id: entityIDSchema,
   version: integerSchema({ minimum: 1, label: "problem version" }),
-  revision_id: entityIDSchema,
-  testset_revision_id: entityIDSchema,
+  created_by: entityIDSchema,
+  created_at: isoDateTimeSchema,
+  current: booleanSchema,
+}) as Schema<ProblemAuthoringVersion>;
+
+const rawAuthoringStateSchema = strictObjectSchema({
+  problem_id: entityIDSchema,
+  status: problemStatusSchema,
+  version: integerSchema({ minimum: 1, label: "problem version" }),
   title: stringSchema({ minimumLength: 1 }),
   statement_markdown: stringSchema({ minimumLength: 1 }),
   difficulty_id: entityIDSchema,
   tag_ids: arraySchema(entityIDSchema, { unique: true }),
-  cpu_time_ms: integerSchema({ minimum: 1, label: "CPU limit" }),
-  wall_time_ms: integerSchema({ minimum: 1, label: "wall limit" }),
+  cpu_time_limit_ms: integerSchema({ minimum: 1, label: "CPU limit" }),
+  wall_time_limit_ms: integerSchema({ minimum: 1, label: "wall limit" }),
   memory_limit_kb: integerSchema({ minimum: 1, label: "memory limit" }),
   output_limit_bytes: integerSchema({ minimum: 1, label: "output limit" }),
   process_limit: integerSchema({ minimum: 1, label: "process limit" }),
@@ -300,6 +310,7 @@ const rawAuthoringDraftSchema = strictObjectSchema({
   artifact_status: artifactStatusSchema,
   artifact_diagnostics: artifactDiagnosticsSchema,
   saved_at: isoDateTimeSchema,
+  versions: arraySchema(authoringVersionSchema),
   groups: arraySchema(authoringTestcaseGroupSchema),
 });
 
@@ -316,21 +327,21 @@ function assertArtifactState(
   }
 }
 
-export const problemAuthoringDraftSchema: Schema<ProblemAuthoringDraft> = {
-  parse(value: unknown, path = "$"): ProblemAuthoringDraft {
-    const draft = rawAuthoringDraftSchema.parse(value, path);
+export const problemAuthoringStateSchema: Schema<ProblemAuthoringState> = {
+  parse(value: unknown, path = "$"): ProblemAuthoringState {
+    const state = rawAuthoringStateSchema.parse(value, path);
     if (
-      draft.groups.length === 0 ||
-      draft.groups.some((group) => group.cases.length === 0)
+      state.groups.length === 0 ||
+      state.groups.some((group) => group.cases.length === 0)
     ) {
       throw new TypeError(`${path}.groups: testcase groups must be non-empty`);
     }
-    if (draft.allowed_runtime_keys.length === 0) {
+    if (state.allowed_runtime_keys.length === 0) {
       throw new TypeError(
         `${path}.allowed_runtime_keys: runtime selection must be non-empty`,
       );
     }
-    const testcases = draft.groups.flatMap((group) => group.cases);
+    const testcases = state.groups.flatMap((group) => group.cases);
     if (
       new Set(testcases.map((testcase) => testcase.test_case_id)).size !==
       testcases.length
@@ -338,27 +349,27 @@ export const problemAuthoringDraftSchema: Schema<ProblemAuthoringDraft> = {
       throw new TypeError(`${path}.groups: duplicate testcase identity`);
     }
     assertArtifactState(
-      draft.artifact_status,
-      draft.artifact_diagnostics,
+      state.artifact_status,
+      state.artifact_diagnostics,
       path,
     );
-    return draft;
+    return state;
   },
 };
 
-const rawProblemDraftReceiptSchema = strictObjectSchema({
+const rawProblemSaveReceiptSchema = strictObjectSchema({
   problem_id: entityIDSchema,
-  revision_id: entityIDSchema,
-  testset_revision_id: entityIDSchema,
+  problem_version_id: entityIDSchema,
   version: integerSchema({ minimum: 1, label: "problem version" }),
+  status: problemStatusSchema,
   artifact_status: artifactStatusSchema,
   artifact_diagnostics: artifactDiagnosticsSchema,
   saved_at: isoDateTimeSchema,
 });
 
-export const problemDraftReceiptSchema: Schema<ProblemDraftReceipt> = {
-  parse(value: unknown, path = "$"): ProblemDraftReceipt {
-    const receipt = rawProblemDraftReceiptSchema.parse(value, path);
+export const problemSaveReceiptSchema: Schema<ProblemSaveReceipt> = {
+  parse(value: unknown, path = "$"): ProblemSaveReceipt {
+    const receipt = rawProblemSaveReceiptSchema.parse(value, path);
     assertArtifactState(
       receipt.artifact_status,
       receipt.artifact_diagnostics,
@@ -368,33 +379,33 @@ export const problemDraftReceiptSchema: Schema<ProblemDraftReceipt> = {
   },
 };
 
-const rawProblemPublicationReceiptSchema = strictObjectSchema({
+const rawProblemStatusReceiptSchema = strictObjectSchema({
   problem_id: entityIDSchema,
-  revision_id: optionalSchema(entityIDSchema),
-  testset_revision_id: optionalSchema(entityIDSchema),
+  problem_version_id: entityIDSchema,
   version: integerSchema({ minimum: 1, label: "problem version" }),
-  published_at: optionalSchema(isoDateTimeSchema),
-  lifecycle: enumSchema(["published", "archived"] as const),
+  status: problemStatusSchema,
+  saved_at: isoDateTimeSchema,
 });
 
-export const problemPublicationReceiptSchema: Schema<
-  ProblemPublicationReceipt
+export const problemStatusReceiptSchema: Schema<
+  ProblemStatusReceipt
 > = {
-  parse(value: unknown, path = "$"): ProblemPublicationReceipt {
-    const receipt = rawProblemPublicationReceiptSchema.parse(value, path);
-    const hasPublicationSelection =
-      receipt.revision_id !== undefined &&
-      receipt.testset_revision_id !== undefined &&
-      receipt.published_at !== undefined;
-    if (
-      (receipt.lifecycle === "published" && !hasPublicationSelection) ||
-      (receipt.lifecycle === "archived" &&
-        (receipt.revision_id !== undefined ||
-          receipt.testset_revision_id !== undefined ||
-          receipt.published_at !== undefined))
-    ) {
-      throw new TypeError(`${path}: inconsistent publication receipt`);
-    }
-    return receipt;
+  parse(value: unknown, path = "$"): ProblemStatusReceipt {
+    return rawProblemStatusReceiptSchema.parse(value, path);
+  },
+};
+
+const rawProblemRollbackReceiptSchema = strictObjectSchema({
+  problem_id: entityIDSchema,
+  problem_version_id: entityIDSchema,
+  restored_from_version_id: entityIDSchema,
+  version: integerSchema({ minimum: 1, label: "problem version" }),
+  status: problemStatusSchema,
+  saved_at: isoDateTimeSchema,
+});
+
+export const problemRollbackReceiptSchema: Schema<ProblemRollbackReceipt> = {
+  parse(value: unknown, path = "$"): ProblemRollbackReceipt {
+    return rawProblemRollbackReceiptSchema.parse(value, path);
   },
 };

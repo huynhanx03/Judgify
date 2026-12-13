@@ -40,17 +40,17 @@ func TestAuthoringQueryAuthorizesBeforeLoadingHiddenDraft(t *testing.T) {
 		t.Fatalf("NewAuthoringQuery() error = %v", err)
 	}
 
-	result, err := query.GetDraft(context.Background(), repository.aggregate.ID)
+	result, err := query.GetAuthoringState(context.Background(), repository.aggregate.ID)
 	if err != nil {
-		t.Fatalf("GetDraft() error = %v", err)
+		t.Fatalf("GetAuthoringState() error = %v", err)
 	}
 	if !authorized || repository.loadDraftCalls != 1 {
 		t.Fatalf("authorization/load calls = %t/%d, want true/1", authorized, repository.loadDraftCalls)
 	}
 	if result.ProblemID != repository.aggregate.ID ||
-		result.RevisionID != repository.aggregate.Draft.RevisionID ||
+		result.ProblemVersionID != repository.aggregate.Current.ProblemVersionID ||
 		result.Version != repository.aggregate.Version {
-		t.Fatalf("GetDraft() identity = %#v, want aggregate draft identity", result)
+		t.Fatalf("GetAuthoringState() identity = %#v, want aggregate draft identity", result)
 	}
 
 	// The query boundary owns every mutable collection returned by a driven
@@ -61,7 +61,7 @@ func TestAuthoringQueryAuthorizesBeforeLoadingHiddenDraft(t *testing.T) {
 	if repository.draft.TagIDs[0] == result.TagIDs[0] ||
 		repository.draft.AllowedRuntimeKeys[0] == result.AllowedRuntimeKeys[0] ||
 		repository.draft.Groups[0].Cases[0].Input == result.Groups[0].Cases[0].Input {
-		t.Fatal("GetDraft() returned repository-owned mutable state")
+		t.Fatal("GetAuthoringState() returned repository-owned mutable state")
 	}
 }
 
@@ -85,9 +85,9 @@ func TestAuthoringQueryDenialNeverLoadsHiddenDraft(t *testing.T) {
 		t.Fatalf("NewAuthoringQuery() error = %v", err)
 	}
 
-	_, err = query.GetDraft(context.Background(), repository.aggregate.ID)
+	_, err = query.GetAuthoringState(context.Background(), repository.aggregate.ID)
 	if !errors.Is(err, denied) {
-		t.Fatalf("GetDraft() error = %v, want %v", err, denied)
+		t.Fatalf("GetAuthoringState() error = %v, want %v", err, denied)
 	}
 	if repository.loadDraftCalls != 0 {
 		t.Fatalf("hidden draft load calls = %d, want 0", repository.loadDraftCalls)
@@ -99,35 +99,35 @@ func TestAuthoringQueryRejectsMissingOrCorruptDraftProjection(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		mutate func(*ports.AuthoringDraft)
+		mutate func(*ports.AuthoringState)
 	}{
 		{
 			name: "wrong aggregate",
-			mutate: func(value *ports.AuthoringDraft) {
+			mutate: func(value *ports.AuthoringState) {
 				value.ProblemID = uuid.New()
 			},
 		},
 		{
 			name: "wrong version",
-			mutate: func(value *ports.AuthoringDraft) {
+			mutate: func(value *ports.AuthoringState) {
 				value.Version++
 			},
 		},
 		{
 			name: "missing hidden testcase",
-			mutate: func(value *ports.AuthoringDraft) {
+			mutate: func(value *ports.AuthoringState) {
 				value.Groups[0].Cases[0].Kind = "sample"
 			},
 		},
 		{
 			name: "unsafe testcase content",
-			mutate: func(value *ports.AuthoringDraft) {
+			mutate: func(value *ports.AuthoringState) {
 				value.Groups[0].Cases[0].Input = "unsafe\x00content"
 			},
 		},
 		{
 			name: "invalid artifact status",
-			mutate: func(value *ports.AuthoringDraft) {
+			mutate: func(value *ports.AuthoringState) {
 				value.ArtifactStatus = "unknown"
 			},
 		},
@@ -149,8 +149,8 @@ func TestAuthoringQueryRejectsMissingOrCorruptDraftProjection(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewAuthoringQuery() error = %v", err)
 			}
-			if _, err := query.GetDraft(context.Background(), aggregate.ID); !errors.Is(err, ports.ErrInvalidAuthoringQuery) {
-				t.Fatalf("GetDraft() error = %v, want ErrInvalidAuthoringQuery", err)
+			if _, err := query.GetAuthoringState(context.Background(), aggregate.ID); !errors.Is(err, ports.ErrInvalidAuthoringQuery) {
+				t.Fatalf("GetAuthoringState() error = %v, want ErrInvalidAuthoringQuery", err)
 			}
 		})
 	}
@@ -173,17 +173,17 @@ func TestAuthoringQueryRequiresCompleteDependenciesAndInput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewAuthoringQuery() error = %v", err)
 	}
-	if _, err := query.GetDraft(context.TODO(), uuid.Nil); !errors.Is(err, ports.ErrInvalidAuthoringQuery) {
-		t.Fatalf("GetDraft(nil UUID) error = %v", err)
+	if _, err := query.GetAuthoringState(context.TODO(), uuid.Nil); !errors.Is(err, ports.ErrInvalidAuthoringQuery) {
+		t.Fatalf("GetAuthoringState(nil UUID) error = %v", err)
 	}
-	if _, err := query.GetDraft(context.Background(), uuid.Nil); !errors.Is(err, ports.ErrInvalidAuthoringQuery) {
-		t.Fatalf("GetDraft(nil UUID) error = %v", err)
+	if _, err := query.GetAuthoringState(context.Background(), uuid.Nil); !errors.Is(err, ports.ErrInvalidAuthoringQuery) {
+		t.Fatalf("GetAuthoringState(nil UUID) error = %v", err)
 	}
 }
 
 type authoringQueryRepositoryStub struct {
 	aggregate      entity.ProblemAggregate
-	draft          ports.AuthoringDraft
+	draft          ports.AuthoringState
 	loadDraftCalls int
 	onLoadDraft    func()
 }
@@ -195,10 +195,10 @@ func (stub *authoringQueryRepositoryStub) LoadAuthoringAggregate(
 	return stub.aggregate, nil
 }
 
-func (stub *authoringQueryRepositoryStub) LoadAuthoringDraft(
+func (stub *authoringQueryRepositoryStub) LoadAuthoringState(
 	context.Context,
 	entity.ProblemAggregate,
-) (ports.AuthoringDraft, error) {
+) (ports.AuthoringState, error) {
 	stub.loadDraftCalls++
 	if stub.onLoadDraft != nil {
 		stub.onLoadDraft()
@@ -210,7 +210,7 @@ type authoringQueryAuthorizerStub struct {
 	authorize func(context.Context, entity.ProblemAggregate) error
 }
 
-func (stub authoringQueryAuthorizerStub) AuthorizeReadDraft(
+func (stub authoringQueryAuthorizerStub) AuthorizeReadAuthoring(
 	ctx context.Context,
 	aggregate entity.ProblemAggregate,
 ) error {
@@ -223,33 +223,29 @@ func (stub authoringQueryAuthorizerStub) AuthorizeReadDraft(
 func validAuthoringAggregate() entity.ProblemAggregate {
 	now := time.Date(2026, time.July, 29, 8, 0, 0, 0, time.UTC)
 	return entity.ProblemAggregate{
-		ID:               uuid.MustParse("10000000-0000-4000-8000-000000000001"),
-		Slug:             "two-sum",
-		AuthorID:         uuid.MustParse("10000000-0000-4000-8000-000000000002"),
-		TagMappingID:     uuid.MustParse("10000000-0000-4000-8000-000000000003"),
-		ElementMappingID: uuid.MustParse("10000000-0000-4000-8000-000000000004"),
-		Lifecycle:        entity.LifecycleDraft,
-		Version:          3,
-		Draft: &entity.RenderSelection{
-			RevisionID:     uuid.MustParse("10000000-0000-4000-8000-000000000005"),
-			SourceID:       uuid.MustParse("10000000-0000-4000-8000-000000000006"),
-			SourceKind:     string(contentrender.ProblemStatement),
-			SourceChecksum: [32]byte{1},
-			ArtifactID:     uuid.MustParse("10000000-0000-4000-8000-000000000007"),
+		ID:       uuid.MustParse("10000000-0000-4000-8000-000000000001"),
+		AuthorID: uuid.MustParse("10000000-0000-4000-8000-000000000002"),
+		Status:   2,
+		Version:  3,
+		Current: &entity.RenderSelection{
+			ProblemVersionID: uuid.MustParse("10000000-0000-4000-8000-000000000005"),
+			SourceID:         uuid.MustParse("10000000-0000-4000-8000-000000000006"),
+			SourceKind:       string(contentrender.ProblemStatement),
+			SourceChecksum:   [32]byte{1},
+			ArtifactID:       uuid.MustParse("10000000-0000-4000-8000-000000000007"),
 		},
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
 }
 
-func validAuthoringDraft() ports.AuthoringDraft {
+func validAuthoringDraft() ports.AuthoringState {
 	aggregate := validAuthoringAggregate()
-	return ports.AuthoringDraft{
+	return ports.AuthoringState{
 		ProblemID:         aggregate.ID,
-		Slug:              aggregate.Slug,
-		Lifecycle:         aggregate.Lifecycle,
+		Status:            aggregate.Status,
 		Version:           aggregate.Version,
-		RevisionID:        aggregate.Draft.RevisionID,
+		ProblemVersionID:  aggregate.Current.ProblemVersionID,
 		TestsetRevisionID: uuid.MustParse("10000000-0000-4000-8000-000000000008"),
 		Title:             "Two Sum",
 		StatementMarkdown: "# Two Sum",

@@ -27,6 +27,21 @@ function executeOneTimeTokenModule(code) {
         },
       };
     }
+    if (specifier === "@/lib/api/contracts") {
+      return {
+        entityIDSchema: {
+          parse(value) {
+            if (
+              typeof value !== "string" ||
+              !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+            ) {
+              throw new TypeError("expected an entity ID");
+            }
+            return value;
+          },
+        },
+      };
+    }
     throw new Error(`unexpected import: ${specifier}`);
   };
   new Function("require", "module", "exports", compiled)(
@@ -117,28 +132,38 @@ test("one-time credentials are opaque, bounded, and erased from browser-visible 
     null,
   );
   assert.equal(tooLong.replacements[0].nextURL, "/verify-recovery-contact");
+
+  const challenge = fakeBrowser(
+    "https://judgify.test/reset-password?theme=dark#challenge_id=0192d3e4-1234-7abc-8def-0123456789ab",
+  );
+  assert.deepEqual(
+    oneTimeToken.consumePasswordResetProofFragment({ browser: challenge.browser }),
+    {
+      kind: "email_code",
+      challengeID: "0192d3e4-1234-7abc-8def-0123456789ab",
+    },
+  );
+  assert.equal(challenge.replacements[0].nextURL, "/reset-password?theme=dark");
 });
 
-test("registration collects and sends the bounded recovery email contract", async () => {
-  const [authTypes, registerFlow, personalInfo, identityConstants, text] =
+test("registration asks for credentials and required profile only", async () => {
+  const [authTypes, registerFlow, personalInfo] =
     await Promise.all([
       source("types/auth.ts"),
       source("modules/auth/RegisterFlow.tsx"),
       source("modules/auth/sections/personal-info-section.tsx"),
-      source("constants/identity.ts"),
-      source("i18n/catalog.vi.ts"),
     ]);
 
-  assert.match(authTypes, /recovery_email:\s*string/);
-  assert.match(registerFlow, /recovery_email:\s*""/);
-  assert.match(registerFlow, /recovery_email:\s*normalizeRecoveryEmail/);
-  assert.match(registerFlow, /isRecoveryEmailValid/);
-  assert.match(personalInfo, /type=["{]?["']email["']/);
-  assert.match(personalInfo, /autoComplete=["']email["']/);
-  assert.match(personalInfo, /RECOVERY_EMAIL_MAX_LENGTH/);
-  assert.match(identityConstants, /RECOVERY_EMAIL_MAX_LENGTH:\s*320/);
-  assert.match(text, /RECOVERY_EMAIL:/);
-  assert.match(text, /RECOVERY_EMAIL_DESCRIPTION:/);
+  const registerRequest = authTypes.match(/export interface RegisterRequest[\s\S]*?\n}/)?.[0] ?? "";
+  assert.match(registerRequest, /username:\s*string/);
+  assert.match(registerRequest, /password:\s*string/);
+  assert.match(registerRequest, /extends ProfileSchemaEvidence/);
+  assert.doesNotMatch(registerRequest, /recovery_email|email:/);
+  assert.match(registerFlow, /APP_ROUTES\.ONBOARDING/);
+  assert.match(registerFlow, /profileForm\.buildEvidence\(\)/);
+  assert.match(personalInfo, /registration-username/);
+  assert.match(personalInfo, /registration-password/);
+  assert.doesNotMatch(`${registerFlow}\n${personalInfo}`, /recovery_email|recovery-email/);
 });
 
 test("recovery email input is normalized before validation and transport", async () => {
@@ -170,7 +195,6 @@ test("registration identity controls remain label-associated and keyboard-access
   for (const field of [
     "registration-username",
     "registration-password",
-    "registration-recovery-email",
   ]) {
     assert.match(personalInfo, new RegExp(`htmlFor=["']${field}["']`));
     assert.match(personalInfo, new RegExp(`id=["']${field}["']`));
@@ -199,7 +223,7 @@ test("verification route consumes its credential once and calls only the typed A
   assert.match(api, /VERIFY_RECOVERY_CONTACT:\s*["']\/auth\/recovery-contact\/verify["']/);
   assert.match(service, /verifyRecoveryContact/);
   assert.match(service, /AUTH_API\.VERIFY_RECOVERY_CONTACT/);
-  assert.match(page, /consumeOneTimeTokenFragment/);
+  assert.match(page, /consumeOneTimeProofFragment/);
   assert.match(page, /startedRef\.current/);
   assert.match(page, /authService\.verifyRecoveryContact/);
   assert.match(page, /role=["'](?:alert|status)["']/);

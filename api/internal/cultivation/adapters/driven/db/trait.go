@@ -102,7 +102,8 @@ func (r *TraitRepository) Update(ctx context.Context, e *entity.Trait, expectedV
 	if e == nil || expectedVersion < 1 || e.Version != expectedVersion {
 		return entity.ErrTraitConflict
 	}
-	rec, err := BuildUpdateTrait(r.client.DB(ctx), e, expectedVersion).Save(ctx)
+	rec, err := BuildUpdateTrait(r.client.DB(ctx), e).
+		Save(commonEnt.WithExpectedVersion(ctx, expectedVersion))
 	if err != nil {
 		if generate.IsNotFound(err) {
 			return entity.ErrTraitConflict

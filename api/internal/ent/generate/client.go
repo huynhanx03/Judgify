@@ -18,18 +18,16 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/huynhanx03/judgify/internal/ent/generate/activatedjudgecapability"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinitionrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/auditlog"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationaction"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationresource"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationstate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessioncommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/casbinrule"
 	"github.com/huynhanx03/judgify/internal/ent/generate/checkerprofile"
+	"github.com/huynhanx03/judgify/internal/ent/generate/commandreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contentrenderartifact"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contentrendersource"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
@@ -37,64 +35,46 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestclarification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentcommand"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestdraftproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistrationtransition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/conteststanding"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contesttransition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestuserrating"
 	"github.com/huynhanx03/judgify/internal/ent/generate/credential"
 	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationcatalogrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationrankingprivacychange"
-	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationrankingprojection"
-	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationrankingstate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
-	"github.com/huynhanx03/judgify/internal/ent/generate/difficultyrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
-	"github.com/huynhanx03/judgify/internal/ent/generate/elementrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
 	"github.com/huynhanx03/judgify/internal/ent/generate/i18ntranslation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgeattempt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgejob"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgement"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgespec"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgetestresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeworkercapability"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeworkerinstance"
 	"github.com/huynhanx03/judgify/internal/ent/generate/level"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialcategory"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevisiontag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialslug"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialviewdaily"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaign"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignconfirmation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignexplicituser"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrecipient"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaigninteraction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationinboxstate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationpreference"
-	"github.com/huynhanx03/judgify/internal/ent/generate/oauthcompletionticket"
 	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
 	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffer"
-	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffertalent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operation"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operationbatch"
-	"github.com/huynhanx03/judgify/internal/ent/generate/operationcontrolreceipt"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationinvitation"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationmembership"
 	"github.com/huynhanx03/judgify/internal/ent/generate/outboxevent"
-	"github.com/huynhanx03/judgify/internal/ent/generate/passwordresettoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
-	"github.com/huynhanx03/judgify/internal/ent/generate/problemrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/profileschemastate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/progressionledgerentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rank"
+	"github.com/huynhanx03/judgify/internal/ent/generate/rankingentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rarity"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratinghistory"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingprojectiongeneration"
@@ -102,29 +82,17 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingrunchainentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingsequenceslot"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingstate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/realtimecursorstate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/realtimeevent"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactcommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactverificationtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rewardrulerevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/role"
 	"github.com/huynhanx03/judgify/internal/ent/generate/runtimeprofile"
-	"github.com/huynhanx03/judgify/internal/ent/generate/securityemaildelivery"
 	"github.com/huynhanx03/judgify/internal/ent/generate/solverewardcursor"
-	"github.com/huynhanx03/judgify/internal/ent/generate/solverewardprocessedtransition"
+	"github.com/huynhanx03/judgify/internal/ent/generate/solverewardinbox"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissiontestresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tagrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tagrevisionelement"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantinvitation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantmembership"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantrole"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testasset"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcase"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcasegroup"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcaserevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testsetrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/trait"
 	"github.com/huynhanx03/judgify/internal/ent/generate/traiteffectrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
@@ -132,11 +100,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/userdifficultystats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userelementexp"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userproblemsolve"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userproblemsolvetransition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofiletrait"
-	"github.com/huynhanx03/judgify/internal/ent/generate/usersolvedproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertagstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertrait"
@@ -153,20 +117,14 @@ type Client struct {
 	ActivatedJudgeCapability *ActivatedJudgeCapabilityClient
 	// AttributeDefinition is the client for interacting with the AttributeDefinition builders.
 	AttributeDefinition *AttributeDefinitionClient
-	// AttributeDefinitionRevision is the client for interacting with the AttributeDefinitionRevision builders.
-	AttributeDefinitionRevision *AttributeDefinitionRevisionClient
 	// AuditLog is the client for interacting with the AuditLog builders.
 	AuditLog *AuditLogClient
-	// AuthRefreshReceipt is the client for interacting with the AuthRefreshReceipt builders.
-	AuthRefreshReceipt *AuthRefreshReceiptClient
+	// AuthChallenge is the client for interacting with the AuthChallenge builders.
+	AuthChallenge *AuthChallengeClient
 	// AuthRefreshToken is the client for interacting with the AuthRefreshToken builders.
 	AuthRefreshToken *AuthRefreshTokenClient
 	// AuthSession is the client for interacting with the AuthSession builders.
 	AuthSession *AuthSessionClient
-	// AuthSessionCommandReceipt is the client for interacting with the AuthSessionCommandReceipt builders.
-	AuthSessionCommandReceipt *AuthSessionCommandReceiptClient
-	// AuthSessionIssuanceReceipt is the client for interacting with the AuthSessionIssuanceReceipt builders.
-	AuthSessionIssuanceReceipt *AuthSessionIssuanceReceiptClient
 	// AuthorizationAction is the client for interacting with the AuthorizationAction builders.
 	AuthorizationAction *AuthorizationActionClient
 	// AuthorizationResource is the client for interacting with the AuthorizationResource builders.
@@ -177,6 +135,8 @@ type Client struct {
 	CasbinRule *CasbinRuleClient
 	// CheckerProfile is the client for interacting with the CheckerProfile builders.
 	CheckerProfile *CheckerProfileClient
+	// CommandReceipt is the client for interacting with the CommandReceipt builders.
+	CommandReceipt *CommandReceiptClient
 	// ContentRenderArtifact is the client for interacting with the ContentRenderArtifact builders.
 	ContentRenderArtifact *ContentRenderArtifactClient
 	// ContentRenderSource is the client for interacting with the ContentRenderSource builders.
@@ -191,8 +151,6 @@ type Client struct {
 	ContestContentCommand *ContestContentCommandClient
 	// ContestContentRevision is the client for interacting with the ContestContentRevision builders.
 	ContestContentRevision *ContestContentRevisionClient
-	// ContestDraftProblem is the client for interacting with the ContestDraftProblem builders.
-	ContestDraftProblem *ContestDraftProblemClient
 	// ContestProblem is the client for interacting with the ContestProblem builders.
 	ContestProblem *ContestProblemClient
 	// ContestProblemResult is the client for interacting with the ContestProblemResult builders.
@@ -203,110 +161,76 @@ type Client struct {
 	ContestRatingRun *ContestRatingRunClient
 	// ContestRegistration is the client for interacting with the ContestRegistration builders.
 	ContestRegistration *ContestRegistrationClient
-	// ContestRegistrationTransition is the client for interacting with the ContestRegistrationTransition builders.
-	ContestRegistrationTransition *ContestRegistrationTransitionClient
-	// ContestScoringAttempt is the client for interacting with the ContestScoringAttempt builders.
-	ContestScoringAttempt *ContestScoringAttemptClient
 	// ContestStanding is the client for interacting with the ContestStanding builders.
 	ContestStanding *ContestStandingClient
-	// ContestTransition is the client for interacting with the ContestTransition builders.
-	ContestTransition *ContestTransitionClient
 	// ContestUserRating is the client for interacting with the ContestUserRating builders.
 	ContestUserRating *ContestUserRatingClient
 	// Credential is the client for interacting with the Credential builders.
 	Credential *CredentialClient
 	// CultivationCatalogRevision is the client for interacting with the CultivationCatalogRevision builders.
 	CultivationCatalogRevision *CultivationCatalogRevisionClient
-	// CultivationRankingPrivacyChange is the client for interacting with the CultivationRankingPrivacyChange builders.
-	CultivationRankingPrivacyChange *CultivationRankingPrivacyChangeClient
-	// CultivationRankingProjection is the client for interacting with the CultivationRankingProjection builders.
-	CultivationRankingProjection *CultivationRankingProjectionClient
-	// CultivationRankingState is the client for interacting with the CultivationRankingState builders.
-	CultivationRankingState *CultivationRankingStateClient
 	// Difficulty is the client for interacting with the Difficulty builders.
 	Difficulty *DifficultyClient
-	// DifficultyRevision is the client for interacting with the DifficultyRevision builders.
-	DifficultyRevision *DifficultyRevisionClient
 	// Element is the client for interacting with the Element builders.
 	Element *ElementClient
-	// ElementRevision is the client for interacting with the ElementRevision builders.
-	ElementRevision *ElementRevisionClient
 	// FederatedIdentity is the client for interacting with the FederatedIdentity builders.
 	FederatedIdentity *FederatedIdentityClient
 	// I18nTranslation is the client for interacting with the I18nTranslation builders.
 	I18nTranslation *I18nTranslationClient
-	// JudgeAttempt is the client for interacting with the JudgeAttempt builders.
-	JudgeAttempt *JudgeAttemptClient
-	// JudgeJob is the client for interacting with the JudgeJob builders.
-	JudgeJob *JudgeJobClient
-	// JudgeSpec is the client for interacting with the JudgeSpec builders.
-	JudgeSpec *JudgeSpecClient
-	// JudgeTestResult is the client for interacting with the JudgeTestResult builders.
-	JudgeTestResult *JudgeTestResultClient
 	// JudgeWorkerCapability is the client for interacting with the JudgeWorkerCapability builders.
 	JudgeWorkerCapability *JudgeWorkerCapabilityClient
 	// JudgeWorkerInstance is the client for interacting with the JudgeWorkerInstance builders.
 	JudgeWorkerInstance *JudgeWorkerInstanceClient
-	// Judgement is the client for interacting with the Judgement builders.
-	Judgement *JudgementClient
 	// Level is the client for interacting with the Level builders.
 	Level *LevelClient
 	// Material is the client for interacting with the Material builders.
 	Material *MaterialClient
-	// MaterialCategory is the client for interacting with the MaterialCategory builders.
-	MaterialCategory *MaterialCategoryClient
-	// MaterialRevision is the client for interacting with the MaterialRevision builders.
-	MaterialRevision *MaterialRevisionClient
-	// MaterialRevisionTag is the client for interacting with the MaterialRevisionTag builders.
-	MaterialRevisionTag *MaterialRevisionTagClient
-	// MaterialSlug is the client for interacting with the MaterialSlug builders.
-	MaterialSlug *MaterialSlugClient
-	// MaterialViewDaily is the client for interacting with the MaterialViewDaily builders.
-	MaterialViewDaily *MaterialViewDailyClient
+	// MaterialStats is the client for interacting with the MaterialStats builders.
+	MaterialStats *MaterialStatsClient
+	// MaterialVersion is the client for interacting with the MaterialVersion builders.
+	MaterialVersion *MaterialVersionClient
 	// Notification is the client for interacting with the Notification builders.
 	Notification *NotificationClient
 	// NotificationCampaign is the client for interacting with the NotificationCampaign builders.
 	NotificationCampaign *NotificationCampaignClient
-	// NotificationCampaignConfirmation is the client for interacting with the NotificationCampaignConfirmation builders.
-	NotificationCampaignConfirmation *NotificationCampaignConfirmationClient
-	// NotificationCampaignExplicitUser is the client for interacting with the NotificationCampaignExplicitUser builders.
-	NotificationCampaignExplicitUser *NotificationCampaignExplicitUserClient
-	// NotificationCampaignRecipient is the client for interacting with the NotificationCampaignRecipient builders.
-	NotificationCampaignRecipient *NotificationCampaignRecipientClient
-	// NotificationCampaignRevision is the client for interacting with the NotificationCampaignRevision builders.
-	NotificationCampaignRevision *NotificationCampaignRevisionClient
+	// NotificationCampaignInteraction is the client for interacting with the NotificationCampaignInteraction builders.
+	NotificationCampaignInteraction *NotificationCampaignInteractionClient
+	// NotificationCampaignStats is the client for interacting with the NotificationCampaignStats builders.
+	NotificationCampaignStats *NotificationCampaignStatsClient
+	// NotificationCampaignVersion is the client for interacting with the NotificationCampaignVersion builders.
+	NotificationCampaignVersion *NotificationCampaignVersionClient
 	// NotificationInboxState is the client for interacting with the NotificationInboxState builders.
 	NotificationInboxState *NotificationInboxStateClient
 	// NotificationPreference is the client for interacting with the NotificationPreference builders.
 	NotificationPreference *NotificationPreferenceClient
-	// OAuthCompletionTicket is the client for interacting with the OAuthCompletionTicket builders.
-	OAuthCompletionTicket *OAuthCompletionTicketClient
 	// OAuthFlow is the client for interacting with the OAuthFlow builders.
 	OAuthFlow *OAuthFlowClient
 	// OnboardingTraitOffer is the client for interacting with the OnboardingTraitOffer builders.
 	OnboardingTraitOffer *OnboardingTraitOfferClient
-	// OnboardingTraitOfferTalent is the client for interacting with the OnboardingTraitOfferTalent builders.
-	OnboardingTraitOfferTalent *OnboardingTraitOfferTalentClient
 	// Operation is the client for interacting with the Operation builders.
 	Operation *OperationClient
 	// OperationBatch is the client for interacting with the OperationBatch builders.
 	OperationBatch *OperationBatchClient
-	// OperationControlReceipt is the client for interacting with the OperationControlReceipt builders.
-	OperationControlReceipt *OperationControlReceiptClient
+	// Organization is the client for interacting with the Organization builders.
+	Organization *OrganizationClient
+	// OrganizationInvitation is the client for interacting with the OrganizationInvitation builders.
+	OrganizationInvitation *OrganizationInvitationClient
+	// OrganizationMembership is the client for interacting with the OrganizationMembership builders.
+	OrganizationMembership *OrganizationMembershipClient
 	// OutboxEvent is the client for interacting with the OutboxEvent builders.
 	OutboxEvent *OutboxEventClient
-	// PasswordResetToken is the client for interacting with the PasswordResetToken builders.
-	PasswordResetToken *PasswordResetTokenClient
 	// Problem is the client for interacting with the Problem builders.
 	Problem *ProblemClient
-	// ProblemRevision is the client for interacting with the ProblemRevision builders.
-	ProblemRevision *ProblemRevisionClient
-	// ProfileSchemaState is the client for interacting with the ProfileSchemaState builders.
-	ProfileSchemaState *ProfileSchemaStateClient
+	// ProblemStats is the client for interacting with the ProblemStats builders.
+	ProblemStats *ProblemStatsClient
+	// ProblemVersion is the client for interacting with the ProblemVersion builders.
+	ProblemVersion *ProblemVersionClient
 	// ProgressionLedgerEntry is the client for interacting with the ProgressionLedgerEntry builders.
 	ProgressionLedgerEntry *ProgressionLedgerEntryClient
 	// Rank is the client for interacting with the Rank builders.
 	Rank *RankClient
+	// RankingEntry is the client for interacting with the RankingEntry builders.
+	RankingEntry *RankingEntryClient
 	// Rarity is the client for interacting with the Rarity builders.
 	Rarity *RarityClient
 	// RatingHistory is the client for interacting with the RatingHistory builders.
@@ -321,52 +245,28 @@ type Client struct {
 	RatingSequenceSlot *RatingSequenceSlotClient
 	// RatingState is the client for interacting with the RatingState builders.
 	RatingState *RatingStateClient
-	// RealtimeCursorState is the client for interacting with the RealtimeCursorState builders.
-	RealtimeCursorState *RealtimeCursorStateClient
 	// RealtimeEvent is the client for interacting with the RealtimeEvent builders.
 	RealtimeEvent *RealtimeEventClient
-	// RecoveryContactCommandReceipt is the client for interacting with the RecoveryContactCommandReceipt builders.
-	RecoveryContactCommandReceipt *RecoveryContactCommandReceiptClient
-	// RecoveryContactVerificationToken is the client for interacting with the RecoveryContactVerificationToken builders.
-	RecoveryContactVerificationToken *RecoveryContactVerificationTokenClient
 	// RewardRuleRevision is the client for interacting with the RewardRuleRevision builders.
 	RewardRuleRevision *RewardRuleRevisionClient
 	// Role is the client for interacting with the Role builders.
 	Role *RoleClient
 	// RuntimeProfile is the client for interacting with the RuntimeProfile builders.
 	RuntimeProfile *RuntimeProfileClient
-	// SecurityEmailDelivery is the client for interacting with the SecurityEmailDelivery builders.
-	SecurityEmailDelivery *SecurityEmailDeliveryClient
 	// SolveRewardCursor is the client for interacting with the SolveRewardCursor builders.
 	SolveRewardCursor *SolveRewardCursorClient
-	// SolveRewardProcessedTransition is the client for interacting with the SolveRewardProcessedTransition builders.
-	SolveRewardProcessedTransition *SolveRewardProcessedTransitionClient
+	// SolveRewardInbox is the client for interacting with the SolveRewardInbox builders.
+	SolveRewardInbox *SolveRewardInboxClient
+	// Status is the client for interacting with the Status builders.
+	Status *StatusClient
 	// Submission is the client for interacting with the Submission builders.
 	Submission *SubmissionClient
+	// SubmissionRun is the client for interacting with the SubmissionRun builders.
+	SubmissionRun *SubmissionRunClient
+	// SubmissionTestResult is the client for interacting with the SubmissionTestResult builders.
+	SubmissionTestResult *SubmissionTestResultClient
 	// Tag is the client for interacting with the Tag builders.
 	Tag *TagClient
-	// TagRevision is the client for interacting with the TagRevision builders.
-	TagRevision *TagRevisionClient
-	// TagRevisionElement is the client for interacting with the TagRevisionElement builders.
-	TagRevisionElement *TagRevisionElementClient
-	// Tenant is the client for interacting with the Tenant builders.
-	Tenant *TenantClient
-	// TenantInvitation is the client for interacting with the TenantInvitation builders.
-	TenantInvitation *TenantInvitationClient
-	// TenantMembership is the client for interacting with the TenantMembership builders.
-	TenantMembership *TenantMembershipClient
-	// TenantRole is the client for interacting with the TenantRole builders.
-	TenantRole *TenantRoleClient
-	// TestAsset is the client for interacting with the TestAsset builders.
-	TestAsset *TestAssetClient
-	// TestCase is the client for interacting with the TestCase builders.
-	TestCase *TestCaseClient
-	// TestcaseGroup is the client for interacting with the TestcaseGroup builders.
-	TestcaseGroup *TestcaseGroupClient
-	// TestcaseRevision is the client for interacting with the TestcaseRevision builders.
-	TestcaseRevision *TestcaseRevisionClient
-	// TestsetRevision is the client for interacting with the TestsetRevision builders.
-	TestsetRevision *TestsetRevisionClient
 	// Trait is the client for interacting with the Trait builders.
 	Trait *TraitClient
 	// TraitEffectRevision is the client for interacting with the TraitEffectRevision builders.
@@ -381,16 +281,8 @@ type Client struct {
 	UserElementExp *UserElementExpClient
 	// UserProblemSolve is the client for interacting with the UserProblemSolve builders.
 	UserProblemSolve *UserProblemSolveClient
-	// UserProblemSolveTransition is the client for interacting with the UserProblemSolveTransition builders.
-	UserProblemSolveTransition *UserProblemSolveTransitionClient
 	// UserRecoveryContact is the client for interacting with the UserRecoveryContact builders.
 	UserRecoveryContact *UserRecoveryContactClient
-	// UserRewardProfileRevision is the client for interacting with the UserRewardProfileRevision builders.
-	UserRewardProfileRevision *UserRewardProfileRevisionClient
-	// UserRewardProfileTrait is the client for interacting with the UserRewardProfileTrait builders.
-	UserRewardProfileTrait *UserRewardProfileTraitClient
-	// UserSolvedProblem is the client for interacting with the UserSolvedProblem builders.
-	UserSolvedProblem *UserSolvedProblemClient
 	// UserStats is the client for interacting with the UserStats builders.
 	UserStats *UserStatsClient
 	// UserTagStats is the client for interacting with the UserTagStats builders.
@@ -410,18 +302,16 @@ func (c *Client) init() {
 	c.Schema = migrate.NewSchema(c.driver)
 	c.ActivatedJudgeCapability = NewActivatedJudgeCapabilityClient(c.config)
 	c.AttributeDefinition = NewAttributeDefinitionClient(c.config)
-	c.AttributeDefinitionRevision = NewAttributeDefinitionRevisionClient(c.config)
 	c.AuditLog = NewAuditLogClient(c.config)
-	c.AuthRefreshReceipt = NewAuthRefreshReceiptClient(c.config)
+	c.AuthChallenge = NewAuthChallengeClient(c.config)
 	c.AuthRefreshToken = NewAuthRefreshTokenClient(c.config)
 	c.AuthSession = NewAuthSessionClient(c.config)
-	c.AuthSessionCommandReceipt = NewAuthSessionCommandReceiptClient(c.config)
-	c.AuthSessionIssuanceReceipt = NewAuthSessionIssuanceReceiptClient(c.config)
 	c.AuthorizationAction = NewAuthorizationActionClient(c.config)
 	c.AuthorizationResource = NewAuthorizationResourceClient(c.config)
 	c.AuthorizationState = NewAuthorizationStateClient(c.config)
 	c.CasbinRule = NewCasbinRuleClient(c.config)
 	c.CheckerProfile = NewCheckerProfileClient(c.config)
+	c.CommandReceipt = NewCommandReceiptClient(c.config)
 	c.ContentRenderArtifact = NewContentRenderArtifactClient(c.config)
 	c.ContentRenderSource = NewContentRenderSourceClient(c.config)
 	c.Contest = NewContestClient(c.config)
@@ -429,64 +319,46 @@ func (c *Client) init() {
 	c.ContestClarification = NewContestClarificationClient(c.config)
 	c.ContestContentCommand = NewContestContentCommandClient(c.config)
 	c.ContestContentRevision = NewContestContentRevisionClient(c.config)
-	c.ContestDraftProblem = NewContestDraftProblemClient(c.config)
 	c.ContestProblem = NewContestProblemClient(c.config)
 	c.ContestProblemResult = NewContestProblemResultClient(c.config)
 	c.ContestRatingResult = NewContestRatingResultClient(c.config)
 	c.ContestRatingRun = NewContestRatingRunClient(c.config)
 	c.ContestRegistration = NewContestRegistrationClient(c.config)
-	c.ContestRegistrationTransition = NewContestRegistrationTransitionClient(c.config)
-	c.ContestScoringAttempt = NewContestScoringAttemptClient(c.config)
 	c.ContestStanding = NewContestStandingClient(c.config)
-	c.ContestTransition = NewContestTransitionClient(c.config)
 	c.ContestUserRating = NewContestUserRatingClient(c.config)
 	c.Credential = NewCredentialClient(c.config)
 	c.CultivationCatalogRevision = NewCultivationCatalogRevisionClient(c.config)
-	c.CultivationRankingPrivacyChange = NewCultivationRankingPrivacyChangeClient(c.config)
-	c.CultivationRankingProjection = NewCultivationRankingProjectionClient(c.config)
-	c.CultivationRankingState = NewCultivationRankingStateClient(c.config)
 	c.Difficulty = NewDifficultyClient(c.config)
-	c.DifficultyRevision = NewDifficultyRevisionClient(c.config)
 	c.Element = NewElementClient(c.config)
-	c.ElementRevision = NewElementRevisionClient(c.config)
 	c.FederatedIdentity = NewFederatedIdentityClient(c.config)
 	c.I18nTranslation = NewI18nTranslationClient(c.config)
-	c.JudgeAttempt = NewJudgeAttemptClient(c.config)
-	c.JudgeJob = NewJudgeJobClient(c.config)
-	c.JudgeSpec = NewJudgeSpecClient(c.config)
-	c.JudgeTestResult = NewJudgeTestResultClient(c.config)
 	c.JudgeWorkerCapability = NewJudgeWorkerCapabilityClient(c.config)
 	c.JudgeWorkerInstance = NewJudgeWorkerInstanceClient(c.config)
-	c.Judgement = NewJudgementClient(c.config)
 	c.Level = NewLevelClient(c.config)
 	c.Material = NewMaterialClient(c.config)
-	c.MaterialCategory = NewMaterialCategoryClient(c.config)
-	c.MaterialRevision = NewMaterialRevisionClient(c.config)
-	c.MaterialRevisionTag = NewMaterialRevisionTagClient(c.config)
-	c.MaterialSlug = NewMaterialSlugClient(c.config)
-	c.MaterialViewDaily = NewMaterialViewDailyClient(c.config)
+	c.MaterialStats = NewMaterialStatsClient(c.config)
+	c.MaterialVersion = NewMaterialVersionClient(c.config)
 	c.Notification = NewNotificationClient(c.config)
 	c.NotificationCampaign = NewNotificationCampaignClient(c.config)
-	c.NotificationCampaignConfirmation = NewNotificationCampaignConfirmationClient(c.config)
-	c.NotificationCampaignExplicitUser = NewNotificationCampaignExplicitUserClient(c.config)
-	c.NotificationCampaignRecipient = NewNotificationCampaignRecipientClient(c.config)
-	c.NotificationCampaignRevision = NewNotificationCampaignRevisionClient(c.config)
+	c.NotificationCampaignInteraction = NewNotificationCampaignInteractionClient(c.config)
+	c.NotificationCampaignStats = NewNotificationCampaignStatsClient(c.config)
+	c.NotificationCampaignVersion = NewNotificationCampaignVersionClient(c.config)
 	c.NotificationInboxState = NewNotificationInboxStateClient(c.config)
 	c.NotificationPreference = NewNotificationPreferenceClient(c.config)
-	c.OAuthCompletionTicket = NewOAuthCompletionTicketClient(c.config)
 	c.OAuthFlow = NewOAuthFlowClient(c.config)
 	c.OnboardingTraitOffer = NewOnboardingTraitOfferClient(c.config)
-	c.OnboardingTraitOfferTalent = NewOnboardingTraitOfferTalentClient(c.config)
 	c.Operation = NewOperationClient(c.config)
 	c.OperationBatch = NewOperationBatchClient(c.config)
-	c.OperationControlReceipt = NewOperationControlReceiptClient(c.config)
+	c.Organization = NewOrganizationClient(c.config)
+	c.OrganizationInvitation = NewOrganizationInvitationClient(c.config)
+	c.OrganizationMembership = NewOrganizationMembershipClient(c.config)
 	c.OutboxEvent = NewOutboxEventClient(c.config)
-	c.PasswordResetToken = NewPasswordResetTokenClient(c.config)
 	c.Problem = NewProblemClient(c.config)
-	c.ProblemRevision = NewProblemRevisionClient(c.config)
-	c.ProfileSchemaState = NewProfileSchemaStateClient(c.config)
+	c.ProblemStats = NewProblemStatsClient(c.config)
+	c.ProblemVersion = NewProblemVersionClient(c.config)
 	c.ProgressionLedgerEntry = NewProgressionLedgerEntryClient(c.config)
 	c.Rank = NewRankClient(c.config)
+	c.RankingEntry = NewRankingEntryClient(c.config)
 	c.Rarity = NewRarityClient(c.config)
 	c.RatingHistory = NewRatingHistoryClient(c.config)
 	c.RatingProjectionGeneration = NewRatingProjectionGenerationClient(c.config)
@@ -494,29 +366,17 @@ func (c *Client) init() {
 	c.RatingRunChainEntry = NewRatingRunChainEntryClient(c.config)
 	c.RatingSequenceSlot = NewRatingSequenceSlotClient(c.config)
 	c.RatingState = NewRatingStateClient(c.config)
-	c.RealtimeCursorState = NewRealtimeCursorStateClient(c.config)
 	c.RealtimeEvent = NewRealtimeEventClient(c.config)
-	c.RecoveryContactCommandReceipt = NewRecoveryContactCommandReceiptClient(c.config)
-	c.RecoveryContactVerificationToken = NewRecoveryContactVerificationTokenClient(c.config)
 	c.RewardRuleRevision = NewRewardRuleRevisionClient(c.config)
 	c.Role = NewRoleClient(c.config)
 	c.RuntimeProfile = NewRuntimeProfileClient(c.config)
-	c.SecurityEmailDelivery = NewSecurityEmailDeliveryClient(c.config)
 	c.SolveRewardCursor = NewSolveRewardCursorClient(c.config)
-	c.SolveRewardProcessedTransition = NewSolveRewardProcessedTransitionClient(c.config)
+	c.SolveRewardInbox = NewSolveRewardInboxClient(c.config)
+	c.Status = NewStatusClient(c.config)
 	c.Submission = NewSubmissionClient(c.config)
+	c.SubmissionRun = NewSubmissionRunClient(c.config)
+	c.SubmissionTestResult = NewSubmissionTestResultClient(c.config)
 	c.Tag = NewTagClient(c.config)
-	c.TagRevision = NewTagRevisionClient(c.config)
-	c.TagRevisionElement = NewTagRevisionElementClient(c.config)
-	c.Tenant = NewTenantClient(c.config)
-	c.TenantInvitation = NewTenantInvitationClient(c.config)
-	c.TenantMembership = NewTenantMembershipClient(c.config)
-	c.TenantRole = NewTenantRoleClient(c.config)
-	c.TestAsset = NewTestAssetClient(c.config)
-	c.TestCase = NewTestCaseClient(c.config)
-	c.TestcaseGroup = NewTestcaseGroupClient(c.config)
-	c.TestcaseRevision = NewTestcaseRevisionClient(c.config)
-	c.TestsetRevision = NewTestsetRevisionClient(c.config)
 	c.Trait = NewTraitClient(c.config)
 	c.TraitEffectRevision = NewTraitEffectRevisionClient(c.config)
 	c.User = NewUserClient(c.config)
@@ -524,11 +384,7 @@ func (c *Client) init() {
 	c.UserDifficultyStats = NewUserDifficultyStatsClient(c.config)
 	c.UserElementExp = NewUserElementExpClient(c.config)
 	c.UserProblemSolve = NewUserProblemSolveClient(c.config)
-	c.UserProblemSolveTransition = NewUserProblemSolveTransitionClient(c.config)
 	c.UserRecoveryContact = NewUserRecoveryContactClient(c.config)
-	c.UserRewardProfileRevision = NewUserRewardProfileRevisionClient(c.config)
-	c.UserRewardProfileTrait = NewUserRewardProfileTraitClient(c.config)
-	c.UserSolvedProblem = NewUserSolvedProblemClient(c.config)
 	c.UserStats = NewUserStatsClient(c.config)
 	c.UserTagStats = NewUserTagStatsClient(c.config)
 	c.UserTrait = NewUserTraitClient(c.config)
@@ -622,132 +478,96 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:                              ctx,
-		config:                           cfg,
-		ActivatedJudgeCapability:         NewActivatedJudgeCapabilityClient(cfg),
-		AttributeDefinition:              NewAttributeDefinitionClient(cfg),
-		AttributeDefinitionRevision:      NewAttributeDefinitionRevisionClient(cfg),
-		AuditLog:                         NewAuditLogClient(cfg),
-		AuthRefreshReceipt:               NewAuthRefreshReceiptClient(cfg),
-		AuthRefreshToken:                 NewAuthRefreshTokenClient(cfg),
-		AuthSession:                      NewAuthSessionClient(cfg),
-		AuthSessionCommandReceipt:        NewAuthSessionCommandReceiptClient(cfg),
-		AuthSessionIssuanceReceipt:       NewAuthSessionIssuanceReceiptClient(cfg),
-		AuthorizationAction:              NewAuthorizationActionClient(cfg),
-		AuthorizationResource:            NewAuthorizationResourceClient(cfg),
-		AuthorizationState:               NewAuthorizationStateClient(cfg),
-		CasbinRule:                       NewCasbinRuleClient(cfg),
-		CheckerProfile:                   NewCheckerProfileClient(cfg),
-		ContentRenderArtifact:            NewContentRenderArtifactClient(cfg),
-		ContentRenderSource:              NewContentRenderSourceClient(cfg),
-		Contest:                          NewContestClient(cfg),
-		ContestAnnouncement:              NewContestAnnouncementClient(cfg),
-		ContestClarification:             NewContestClarificationClient(cfg),
-		ContestContentCommand:            NewContestContentCommandClient(cfg),
-		ContestContentRevision:           NewContestContentRevisionClient(cfg),
-		ContestDraftProblem:              NewContestDraftProblemClient(cfg),
-		ContestProblem:                   NewContestProblemClient(cfg),
-		ContestProblemResult:             NewContestProblemResultClient(cfg),
-		ContestRatingResult:              NewContestRatingResultClient(cfg),
-		ContestRatingRun:                 NewContestRatingRunClient(cfg),
-		ContestRegistration:              NewContestRegistrationClient(cfg),
-		ContestRegistrationTransition:    NewContestRegistrationTransitionClient(cfg),
-		ContestScoringAttempt:            NewContestScoringAttemptClient(cfg),
-		ContestStanding:                  NewContestStandingClient(cfg),
-		ContestTransition:                NewContestTransitionClient(cfg),
-		ContestUserRating:                NewContestUserRatingClient(cfg),
-		Credential:                       NewCredentialClient(cfg),
-		CultivationCatalogRevision:       NewCultivationCatalogRevisionClient(cfg),
-		CultivationRankingPrivacyChange:  NewCultivationRankingPrivacyChangeClient(cfg),
-		CultivationRankingProjection:     NewCultivationRankingProjectionClient(cfg),
-		CultivationRankingState:          NewCultivationRankingStateClient(cfg),
-		Difficulty:                       NewDifficultyClient(cfg),
-		DifficultyRevision:               NewDifficultyRevisionClient(cfg),
-		Element:                          NewElementClient(cfg),
-		ElementRevision:                  NewElementRevisionClient(cfg),
-		FederatedIdentity:                NewFederatedIdentityClient(cfg),
-		I18nTranslation:                  NewI18nTranslationClient(cfg),
-		JudgeAttempt:                     NewJudgeAttemptClient(cfg),
-		JudgeJob:                         NewJudgeJobClient(cfg),
-		JudgeSpec:                        NewJudgeSpecClient(cfg),
-		JudgeTestResult:                  NewJudgeTestResultClient(cfg),
-		JudgeWorkerCapability:            NewJudgeWorkerCapabilityClient(cfg),
-		JudgeWorkerInstance:              NewJudgeWorkerInstanceClient(cfg),
-		Judgement:                        NewJudgementClient(cfg),
-		Level:                            NewLevelClient(cfg),
-		Material:                         NewMaterialClient(cfg),
-		MaterialCategory:                 NewMaterialCategoryClient(cfg),
-		MaterialRevision:                 NewMaterialRevisionClient(cfg),
-		MaterialRevisionTag:              NewMaterialRevisionTagClient(cfg),
-		MaterialSlug:                     NewMaterialSlugClient(cfg),
-		MaterialViewDaily:                NewMaterialViewDailyClient(cfg),
-		Notification:                     NewNotificationClient(cfg),
-		NotificationCampaign:             NewNotificationCampaignClient(cfg),
-		NotificationCampaignConfirmation: NewNotificationCampaignConfirmationClient(cfg),
-		NotificationCampaignExplicitUser: NewNotificationCampaignExplicitUserClient(cfg),
-		NotificationCampaignRecipient:    NewNotificationCampaignRecipientClient(cfg),
-		NotificationCampaignRevision:     NewNotificationCampaignRevisionClient(cfg),
-		NotificationInboxState:           NewNotificationInboxStateClient(cfg),
-		NotificationPreference:           NewNotificationPreferenceClient(cfg),
-		OAuthCompletionTicket:            NewOAuthCompletionTicketClient(cfg),
-		OAuthFlow:                        NewOAuthFlowClient(cfg),
-		OnboardingTraitOffer:             NewOnboardingTraitOfferClient(cfg),
-		OnboardingTraitOfferTalent:       NewOnboardingTraitOfferTalentClient(cfg),
-		Operation:                        NewOperationClient(cfg),
-		OperationBatch:                   NewOperationBatchClient(cfg),
-		OperationControlReceipt:          NewOperationControlReceiptClient(cfg),
-		OutboxEvent:                      NewOutboxEventClient(cfg),
-		PasswordResetToken:               NewPasswordResetTokenClient(cfg),
-		Problem:                          NewProblemClient(cfg),
-		ProblemRevision:                  NewProblemRevisionClient(cfg),
-		ProfileSchemaState:               NewProfileSchemaStateClient(cfg),
-		ProgressionLedgerEntry:           NewProgressionLedgerEntryClient(cfg),
-		Rank:                             NewRankClient(cfg),
-		Rarity:                           NewRarityClient(cfg),
-		RatingHistory:                    NewRatingHistoryClient(cfg),
-		RatingProjectionGeneration:       NewRatingProjectionGenerationClient(cfg),
-		RatingRunChain:                   NewRatingRunChainClient(cfg),
-		RatingRunChainEntry:              NewRatingRunChainEntryClient(cfg),
-		RatingSequenceSlot:               NewRatingSequenceSlotClient(cfg),
-		RatingState:                      NewRatingStateClient(cfg),
-		RealtimeCursorState:              NewRealtimeCursorStateClient(cfg),
-		RealtimeEvent:                    NewRealtimeEventClient(cfg),
-		RecoveryContactCommandReceipt:    NewRecoveryContactCommandReceiptClient(cfg),
-		RecoveryContactVerificationToken: NewRecoveryContactVerificationTokenClient(cfg),
-		RewardRuleRevision:               NewRewardRuleRevisionClient(cfg),
-		Role:                             NewRoleClient(cfg),
-		RuntimeProfile:                   NewRuntimeProfileClient(cfg),
-		SecurityEmailDelivery:            NewSecurityEmailDeliveryClient(cfg),
-		SolveRewardCursor:                NewSolveRewardCursorClient(cfg),
-		SolveRewardProcessedTransition:   NewSolveRewardProcessedTransitionClient(cfg),
-		Submission:                       NewSubmissionClient(cfg),
-		Tag:                              NewTagClient(cfg),
-		TagRevision:                      NewTagRevisionClient(cfg),
-		TagRevisionElement:               NewTagRevisionElementClient(cfg),
-		Tenant:                           NewTenantClient(cfg),
-		TenantInvitation:                 NewTenantInvitationClient(cfg),
-		TenantMembership:                 NewTenantMembershipClient(cfg),
-		TenantRole:                       NewTenantRoleClient(cfg),
-		TestAsset:                        NewTestAssetClient(cfg),
-		TestCase:                         NewTestCaseClient(cfg),
-		TestcaseGroup:                    NewTestcaseGroupClient(cfg),
-		TestcaseRevision:                 NewTestcaseRevisionClient(cfg),
-		TestsetRevision:                  NewTestsetRevisionClient(cfg),
-		Trait:                            NewTraitClient(cfg),
-		TraitEffectRevision:              NewTraitEffectRevisionClient(cfg),
-		User:                             NewUserClient(cfg),
-		UserAttributeValue:               NewUserAttributeValueClient(cfg),
-		UserDifficultyStats:              NewUserDifficultyStatsClient(cfg),
-		UserElementExp:                   NewUserElementExpClient(cfg),
-		UserProblemSolve:                 NewUserProblemSolveClient(cfg),
-		UserProblemSolveTransition:       NewUserProblemSolveTransitionClient(cfg),
-		UserRecoveryContact:              NewUserRecoveryContactClient(cfg),
-		UserRewardProfileRevision:        NewUserRewardProfileRevisionClient(cfg),
-		UserRewardProfileTrait:           NewUserRewardProfileTraitClient(cfg),
-		UserSolvedProblem:                NewUserSolvedProblemClient(cfg),
-		UserStats:                        NewUserStatsClient(cfg),
-		UserTagStats:                     NewUserTagStatsClient(cfg),
-		UserTrait:                        NewUserTraitClient(cfg),
+		ctx:                             ctx,
+		config:                          cfg,
+		ActivatedJudgeCapability:        NewActivatedJudgeCapabilityClient(cfg),
+		AttributeDefinition:             NewAttributeDefinitionClient(cfg),
+		AuditLog:                        NewAuditLogClient(cfg),
+		AuthChallenge:                   NewAuthChallengeClient(cfg),
+		AuthRefreshToken:                NewAuthRefreshTokenClient(cfg),
+		AuthSession:                     NewAuthSessionClient(cfg),
+		AuthorizationAction:             NewAuthorizationActionClient(cfg),
+		AuthorizationResource:           NewAuthorizationResourceClient(cfg),
+		AuthorizationState:              NewAuthorizationStateClient(cfg),
+		CasbinRule:                      NewCasbinRuleClient(cfg),
+		CheckerProfile:                  NewCheckerProfileClient(cfg),
+		CommandReceipt:                  NewCommandReceiptClient(cfg),
+		ContentRenderArtifact:           NewContentRenderArtifactClient(cfg),
+		ContentRenderSource:             NewContentRenderSourceClient(cfg),
+		Contest:                         NewContestClient(cfg),
+		ContestAnnouncement:             NewContestAnnouncementClient(cfg),
+		ContestClarification:            NewContestClarificationClient(cfg),
+		ContestContentCommand:           NewContestContentCommandClient(cfg),
+		ContestContentRevision:          NewContestContentRevisionClient(cfg),
+		ContestProblem:                  NewContestProblemClient(cfg),
+		ContestProblemResult:            NewContestProblemResultClient(cfg),
+		ContestRatingResult:             NewContestRatingResultClient(cfg),
+		ContestRatingRun:                NewContestRatingRunClient(cfg),
+		ContestRegistration:             NewContestRegistrationClient(cfg),
+		ContestStanding:                 NewContestStandingClient(cfg),
+		ContestUserRating:               NewContestUserRatingClient(cfg),
+		Credential:                      NewCredentialClient(cfg),
+		CultivationCatalogRevision:      NewCultivationCatalogRevisionClient(cfg),
+		Difficulty:                      NewDifficultyClient(cfg),
+		Element:                         NewElementClient(cfg),
+		FederatedIdentity:               NewFederatedIdentityClient(cfg),
+		I18nTranslation:                 NewI18nTranslationClient(cfg),
+		JudgeWorkerCapability:           NewJudgeWorkerCapabilityClient(cfg),
+		JudgeWorkerInstance:             NewJudgeWorkerInstanceClient(cfg),
+		Level:                           NewLevelClient(cfg),
+		Material:                        NewMaterialClient(cfg),
+		MaterialStats:                   NewMaterialStatsClient(cfg),
+		MaterialVersion:                 NewMaterialVersionClient(cfg),
+		Notification:                    NewNotificationClient(cfg),
+		NotificationCampaign:            NewNotificationCampaignClient(cfg),
+		NotificationCampaignInteraction: NewNotificationCampaignInteractionClient(cfg),
+		NotificationCampaignStats:       NewNotificationCampaignStatsClient(cfg),
+		NotificationCampaignVersion:     NewNotificationCampaignVersionClient(cfg),
+		NotificationInboxState:          NewNotificationInboxStateClient(cfg),
+		NotificationPreference:          NewNotificationPreferenceClient(cfg),
+		OAuthFlow:                       NewOAuthFlowClient(cfg),
+		OnboardingTraitOffer:            NewOnboardingTraitOfferClient(cfg),
+		Operation:                       NewOperationClient(cfg),
+		OperationBatch:                  NewOperationBatchClient(cfg),
+		Organization:                    NewOrganizationClient(cfg),
+		OrganizationInvitation:          NewOrganizationInvitationClient(cfg),
+		OrganizationMembership:          NewOrganizationMembershipClient(cfg),
+		OutboxEvent:                     NewOutboxEventClient(cfg),
+		Problem:                         NewProblemClient(cfg),
+		ProblemStats:                    NewProblemStatsClient(cfg),
+		ProblemVersion:                  NewProblemVersionClient(cfg),
+		ProgressionLedgerEntry:          NewProgressionLedgerEntryClient(cfg),
+		Rank:                            NewRankClient(cfg),
+		RankingEntry:                    NewRankingEntryClient(cfg),
+		Rarity:                          NewRarityClient(cfg),
+		RatingHistory:                   NewRatingHistoryClient(cfg),
+		RatingProjectionGeneration:      NewRatingProjectionGenerationClient(cfg),
+		RatingRunChain:                  NewRatingRunChainClient(cfg),
+		RatingRunChainEntry:             NewRatingRunChainEntryClient(cfg),
+		RatingSequenceSlot:              NewRatingSequenceSlotClient(cfg),
+		RatingState:                     NewRatingStateClient(cfg),
+		RealtimeEvent:                   NewRealtimeEventClient(cfg),
+		RewardRuleRevision:              NewRewardRuleRevisionClient(cfg),
+		Role:                            NewRoleClient(cfg),
+		RuntimeProfile:                  NewRuntimeProfileClient(cfg),
+		SolveRewardCursor:               NewSolveRewardCursorClient(cfg),
+		SolveRewardInbox:                NewSolveRewardInboxClient(cfg),
+		Status:                          NewStatusClient(cfg),
+		Submission:                      NewSubmissionClient(cfg),
+		SubmissionRun:                   NewSubmissionRunClient(cfg),
+		SubmissionTestResult:            NewSubmissionTestResultClient(cfg),
+		Tag:                             NewTagClient(cfg),
+		Trait:                           NewTraitClient(cfg),
+		TraitEffectRevision:             NewTraitEffectRevisionClient(cfg),
+		User:                            NewUserClient(cfg),
+		UserAttributeValue:              NewUserAttributeValueClient(cfg),
+		UserDifficultyStats:             NewUserDifficultyStatsClient(cfg),
+		UserElementExp:                  NewUserElementExpClient(cfg),
+		UserProblemSolve:                NewUserProblemSolveClient(cfg),
+		UserRecoveryContact:             NewUserRecoveryContactClient(cfg),
+		UserStats:                       NewUserStatsClient(cfg),
+		UserTagStats:                    NewUserTagStatsClient(cfg),
+		UserTrait:                       NewUserTraitClient(cfg),
 	}, nil
 }
 
@@ -765,132 +585,96 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:                              ctx,
-		config:                           cfg,
-		ActivatedJudgeCapability:         NewActivatedJudgeCapabilityClient(cfg),
-		AttributeDefinition:              NewAttributeDefinitionClient(cfg),
-		AttributeDefinitionRevision:      NewAttributeDefinitionRevisionClient(cfg),
-		AuditLog:                         NewAuditLogClient(cfg),
-		AuthRefreshReceipt:               NewAuthRefreshReceiptClient(cfg),
-		AuthRefreshToken:                 NewAuthRefreshTokenClient(cfg),
-		AuthSession:                      NewAuthSessionClient(cfg),
-		AuthSessionCommandReceipt:        NewAuthSessionCommandReceiptClient(cfg),
-		AuthSessionIssuanceReceipt:       NewAuthSessionIssuanceReceiptClient(cfg),
-		AuthorizationAction:              NewAuthorizationActionClient(cfg),
-		AuthorizationResource:            NewAuthorizationResourceClient(cfg),
-		AuthorizationState:               NewAuthorizationStateClient(cfg),
-		CasbinRule:                       NewCasbinRuleClient(cfg),
-		CheckerProfile:                   NewCheckerProfileClient(cfg),
-		ContentRenderArtifact:            NewContentRenderArtifactClient(cfg),
-		ContentRenderSource:              NewContentRenderSourceClient(cfg),
-		Contest:                          NewContestClient(cfg),
-		ContestAnnouncement:              NewContestAnnouncementClient(cfg),
-		ContestClarification:             NewContestClarificationClient(cfg),
-		ContestContentCommand:            NewContestContentCommandClient(cfg),
-		ContestContentRevision:           NewContestContentRevisionClient(cfg),
-		ContestDraftProblem:              NewContestDraftProblemClient(cfg),
-		ContestProblem:                   NewContestProblemClient(cfg),
-		ContestProblemResult:             NewContestProblemResultClient(cfg),
-		ContestRatingResult:              NewContestRatingResultClient(cfg),
-		ContestRatingRun:                 NewContestRatingRunClient(cfg),
-		ContestRegistration:              NewContestRegistrationClient(cfg),
-		ContestRegistrationTransition:    NewContestRegistrationTransitionClient(cfg),
-		ContestScoringAttempt:            NewContestScoringAttemptClient(cfg),
-		ContestStanding:                  NewContestStandingClient(cfg),
-		ContestTransition:                NewContestTransitionClient(cfg),
-		ContestUserRating:                NewContestUserRatingClient(cfg),
-		Credential:                       NewCredentialClient(cfg),
-		CultivationCatalogRevision:       NewCultivationCatalogRevisionClient(cfg),
-		CultivationRankingPrivacyChange:  NewCultivationRankingPrivacyChangeClient(cfg),
-		CultivationRankingProjection:     NewCultivationRankingProjectionClient(cfg),
-		CultivationRankingState:          NewCultivationRankingStateClient(cfg),
-		Difficulty:                       NewDifficultyClient(cfg),
-		DifficultyRevision:               NewDifficultyRevisionClient(cfg),
-		Element:                          NewElementClient(cfg),
-		ElementRevision:                  NewElementRevisionClient(cfg),
-		FederatedIdentity:                NewFederatedIdentityClient(cfg),
-		I18nTranslation:                  NewI18nTranslationClient(cfg),
-		JudgeAttempt:                     NewJudgeAttemptClient(cfg),
-		JudgeJob:                         NewJudgeJobClient(cfg),
-		JudgeSpec:                        NewJudgeSpecClient(cfg),
-		JudgeTestResult:                  NewJudgeTestResultClient(cfg),
-		JudgeWorkerCapability:            NewJudgeWorkerCapabilityClient(cfg),
-		JudgeWorkerInstance:              NewJudgeWorkerInstanceClient(cfg),
-		Judgement:                        NewJudgementClient(cfg),
-		Level:                            NewLevelClient(cfg),
-		Material:                         NewMaterialClient(cfg),
-		MaterialCategory:                 NewMaterialCategoryClient(cfg),
-		MaterialRevision:                 NewMaterialRevisionClient(cfg),
-		MaterialRevisionTag:              NewMaterialRevisionTagClient(cfg),
-		MaterialSlug:                     NewMaterialSlugClient(cfg),
-		MaterialViewDaily:                NewMaterialViewDailyClient(cfg),
-		Notification:                     NewNotificationClient(cfg),
-		NotificationCampaign:             NewNotificationCampaignClient(cfg),
-		NotificationCampaignConfirmation: NewNotificationCampaignConfirmationClient(cfg),
-		NotificationCampaignExplicitUser: NewNotificationCampaignExplicitUserClient(cfg),
-		NotificationCampaignRecipient:    NewNotificationCampaignRecipientClient(cfg),
-		NotificationCampaignRevision:     NewNotificationCampaignRevisionClient(cfg),
-		NotificationInboxState:           NewNotificationInboxStateClient(cfg),
-		NotificationPreference:           NewNotificationPreferenceClient(cfg),
-		OAuthCompletionTicket:            NewOAuthCompletionTicketClient(cfg),
-		OAuthFlow:                        NewOAuthFlowClient(cfg),
-		OnboardingTraitOffer:             NewOnboardingTraitOfferClient(cfg),
-		OnboardingTraitOfferTalent:       NewOnboardingTraitOfferTalentClient(cfg),
-		Operation:                        NewOperationClient(cfg),
-		OperationBatch:                   NewOperationBatchClient(cfg),
-		OperationControlReceipt:          NewOperationControlReceiptClient(cfg),
-		OutboxEvent:                      NewOutboxEventClient(cfg),
-		PasswordResetToken:               NewPasswordResetTokenClient(cfg),
-		Problem:                          NewProblemClient(cfg),
-		ProblemRevision:                  NewProblemRevisionClient(cfg),
-		ProfileSchemaState:               NewProfileSchemaStateClient(cfg),
-		ProgressionLedgerEntry:           NewProgressionLedgerEntryClient(cfg),
-		Rank:                             NewRankClient(cfg),
-		Rarity:                           NewRarityClient(cfg),
-		RatingHistory:                    NewRatingHistoryClient(cfg),
-		RatingProjectionGeneration:       NewRatingProjectionGenerationClient(cfg),
-		RatingRunChain:                   NewRatingRunChainClient(cfg),
-		RatingRunChainEntry:              NewRatingRunChainEntryClient(cfg),
-		RatingSequenceSlot:               NewRatingSequenceSlotClient(cfg),
-		RatingState:                      NewRatingStateClient(cfg),
-		RealtimeCursorState:              NewRealtimeCursorStateClient(cfg),
-		RealtimeEvent:                    NewRealtimeEventClient(cfg),
-		RecoveryContactCommandReceipt:    NewRecoveryContactCommandReceiptClient(cfg),
-		RecoveryContactVerificationToken: NewRecoveryContactVerificationTokenClient(cfg),
-		RewardRuleRevision:               NewRewardRuleRevisionClient(cfg),
-		Role:                             NewRoleClient(cfg),
-		RuntimeProfile:                   NewRuntimeProfileClient(cfg),
-		SecurityEmailDelivery:            NewSecurityEmailDeliveryClient(cfg),
-		SolveRewardCursor:                NewSolveRewardCursorClient(cfg),
-		SolveRewardProcessedTransition:   NewSolveRewardProcessedTransitionClient(cfg),
-		Submission:                       NewSubmissionClient(cfg),
-		Tag:                              NewTagClient(cfg),
-		TagRevision:                      NewTagRevisionClient(cfg),
-		TagRevisionElement:               NewTagRevisionElementClient(cfg),
-		Tenant:                           NewTenantClient(cfg),
-		TenantInvitation:                 NewTenantInvitationClient(cfg),
-		TenantMembership:                 NewTenantMembershipClient(cfg),
-		TenantRole:                       NewTenantRoleClient(cfg),
-		TestAsset:                        NewTestAssetClient(cfg),
-		TestCase:                         NewTestCaseClient(cfg),
-		TestcaseGroup:                    NewTestcaseGroupClient(cfg),
-		TestcaseRevision:                 NewTestcaseRevisionClient(cfg),
-		TestsetRevision:                  NewTestsetRevisionClient(cfg),
-		Trait:                            NewTraitClient(cfg),
-		TraitEffectRevision:              NewTraitEffectRevisionClient(cfg),
-		User:                             NewUserClient(cfg),
-		UserAttributeValue:               NewUserAttributeValueClient(cfg),
-		UserDifficultyStats:              NewUserDifficultyStatsClient(cfg),
-		UserElementExp:                   NewUserElementExpClient(cfg),
-		UserProblemSolve:                 NewUserProblemSolveClient(cfg),
-		UserProblemSolveTransition:       NewUserProblemSolveTransitionClient(cfg),
-		UserRecoveryContact:              NewUserRecoveryContactClient(cfg),
-		UserRewardProfileRevision:        NewUserRewardProfileRevisionClient(cfg),
-		UserRewardProfileTrait:           NewUserRewardProfileTraitClient(cfg),
-		UserSolvedProblem:                NewUserSolvedProblemClient(cfg),
-		UserStats:                        NewUserStatsClient(cfg),
-		UserTagStats:                     NewUserTagStatsClient(cfg),
-		UserTrait:                        NewUserTraitClient(cfg),
+		ctx:                             ctx,
+		config:                          cfg,
+		ActivatedJudgeCapability:        NewActivatedJudgeCapabilityClient(cfg),
+		AttributeDefinition:             NewAttributeDefinitionClient(cfg),
+		AuditLog:                        NewAuditLogClient(cfg),
+		AuthChallenge:                   NewAuthChallengeClient(cfg),
+		AuthRefreshToken:                NewAuthRefreshTokenClient(cfg),
+		AuthSession:                     NewAuthSessionClient(cfg),
+		AuthorizationAction:             NewAuthorizationActionClient(cfg),
+		AuthorizationResource:           NewAuthorizationResourceClient(cfg),
+		AuthorizationState:              NewAuthorizationStateClient(cfg),
+		CasbinRule:                      NewCasbinRuleClient(cfg),
+		CheckerProfile:                  NewCheckerProfileClient(cfg),
+		CommandReceipt:                  NewCommandReceiptClient(cfg),
+		ContentRenderArtifact:           NewContentRenderArtifactClient(cfg),
+		ContentRenderSource:             NewContentRenderSourceClient(cfg),
+		Contest:                         NewContestClient(cfg),
+		ContestAnnouncement:             NewContestAnnouncementClient(cfg),
+		ContestClarification:            NewContestClarificationClient(cfg),
+		ContestContentCommand:           NewContestContentCommandClient(cfg),
+		ContestContentRevision:          NewContestContentRevisionClient(cfg),
+		ContestProblem:                  NewContestProblemClient(cfg),
+		ContestProblemResult:            NewContestProblemResultClient(cfg),
+		ContestRatingResult:             NewContestRatingResultClient(cfg),
+		ContestRatingRun:                NewContestRatingRunClient(cfg),
+		ContestRegistration:             NewContestRegistrationClient(cfg),
+		ContestStanding:                 NewContestStandingClient(cfg),
+		ContestUserRating:               NewContestUserRatingClient(cfg),
+		Credential:                      NewCredentialClient(cfg),
+		CultivationCatalogRevision:      NewCultivationCatalogRevisionClient(cfg),
+		Difficulty:                      NewDifficultyClient(cfg),
+		Element:                         NewElementClient(cfg),
+		FederatedIdentity:               NewFederatedIdentityClient(cfg),
+		I18nTranslation:                 NewI18nTranslationClient(cfg),
+		JudgeWorkerCapability:           NewJudgeWorkerCapabilityClient(cfg),
+		JudgeWorkerInstance:             NewJudgeWorkerInstanceClient(cfg),
+		Level:                           NewLevelClient(cfg),
+		Material:                        NewMaterialClient(cfg),
+		MaterialStats:                   NewMaterialStatsClient(cfg),
+		MaterialVersion:                 NewMaterialVersionClient(cfg),
+		Notification:                    NewNotificationClient(cfg),
+		NotificationCampaign:            NewNotificationCampaignClient(cfg),
+		NotificationCampaignInteraction: NewNotificationCampaignInteractionClient(cfg),
+		NotificationCampaignStats:       NewNotificationCampaignStatsClient(cfg),
+		NotificationCampaignVersion:     NewNotificationCampaignVersionClient(cfg),
+		NotificationInboxState:          NewNotificationInboxStateClient(cfg),
+		NotificationPreference:          NewNotificationPreferenceClient(cfg),
+		OAuthFlow:                       NewOAuthFlowClient(cfg),
+		OnboardingTraitOffer:            NewOnboardingTraitOfferClient(cfg),
+		Operation:                       NewOperationClient(cfg),
+		OperationBatch:                  NewOperationBatchClient(cfg),
+		Organization:                    NewOrganizationClient(cfg),
+		OrganizationInvitation:          NewOrganizationInvitationClient(cfg),
+		OrganizationMembership:          NewOrganizationMembershipClient(cfg),
+		OutboxEvent:                     NewOutboxEventClient(cfg),
+		Problem:                         NewProblemClient(cfg),
+		ProblemStats:                    NewProblemStatsClient(cfg),
+		ProblemVersion:                  NewProblemVersionClient(cfg),
+		ProgressionLedgerEntry:          NewProgressionLedgerEntryClient(cfg),
+		Rank:                            NewRankClient(cfg),
+		RankingEntry:                    NewRankingEntryClient(cfg),
+		Rarity:                          NewRarityClient(cfg),
+		RatingHistory:                   NewRatingHistoryClient(cfg),
+		RatingProjectionGeneration:      NewRatingProjectionGenerationClient(cfg),
+		RatingRunChain:                  NewRatingRunChainClient(cfg),
+		RatingRunChainEntry:             NewRatingRunChainEntryClient(cfg),
+		RatingSequenceSlot:              NewRatingSequenceSlotClient(cfg),
+		RatingState:                     NewRatingStateClient(cfg),
+		RealtimeEvent:                   NewRealtimeEventClient(cfg),
+		RewardRuleRevision:              NewRewardRuleRevisionClient(cfg),
+		Role:                            NewRoleClient(cfg),
+		RuntimeProfile:                  NewRuntimeProfileClient(cfg),
+		SolveRewardCursor:               NewSolveRewardCursorClient(cfg),
+		SolveRewardInbox:                NewSolveRewardInboxClient(cfg),
+		Status:                          NewStatusClient(cfg),
+		Submission:                      NewSubmissionClient(cfg),
+		SubmissionRun:                   NewSubmissionRunClient(cfg),
+		SubmissionTestResult:            NewSubmissionTestResultClient(cfg),
+		Tag:                             NewTagClient(cfg),
+		Trait:                           NewTraitClient(cfg),
+		TraitEffectRevision:             NewTraitEffectRevisionClient(cfg),
+		User:                            NewUserClient(cfg),
+		UserAttributeValue:              NewUserAttributeValueClient(cfg),
+		UserDifficultyStats:             NewUserDifficultyStatsClient(cfg),
+		UserElementExp:                  NewUserElementExpClient(cfg),
+		UserProblemSolve:                NewUserProblemSolveClient(cfg),
+		UserRecoveryContact:             NewUserRecoveryContactClient(cfg),
+		UserStats:                       NewUserStatsClient(cfg),
+		UserTagStats:                    NewUserTagStatsClient(cfg),
+		UserTrait:                       NewUserTraitClient(cfg),
 	}, nil
 }
 
@@ -920,43 +704,31 @@ func (c *Client) Close() error {
 // In order to add hooks to a specific client, call: `client.Node.Use(...)`.
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
-		c.ActivatedJudgeCapability, c.AttributeDefinition,
-		c.AttributeDefinitionRevision, c.AuditLog, c.AuthRefreshReceipt,
-		c.AuthRefreshToken, c.AuthSession, c.AuthSessionCommandReceipt,
-		c.AuthSessionIssuanceReceipt, c.AuthorizationAction, c.AuthorizationResource,
-		c.AuthorizationState, c.CasbinRule, c.CheckerProfile, c.ContentRenderArtifact,
-		c.ContentRenderSource, c.Contest, c.ContestAnnouncement,
-		c.ContestClarification, c.ContestContentCommand, c.ContestContentRevision,
-		c.ContestDraftProblem, c.ContestProblem, c.ContestProblemResult,
+		c.ActivatedJudgeCapability, c.AttributeDefinition, c.AuditLog, c.AuthChallenge,
+		c.AuthRefreshToken, c.AuthSession, c.AuthorizationAction,
+		c.AuthorizationResource, c.AuthorizationState, c.CasbinRule, c.CheckerProfile,
+		c.CommandReceipt, c.ContentRenderArtifact, c.ContentRenderSource, c.Contest,
+		c.ContestAnnouncement, c.ContestClarification, c.ContestContentCommand,
+		c.ContestContentRevision, c.ContestProblem, c.ContestProblemResult,
 		c.ContestRatingResult, c.ContestRatingRun, c.ContestRegistration,
-		c.ContestRegistrationTransition, c.ContestScoringAttempt, c.ContestStanding,
-		c.ContestTransition, c.ContestUserRating, c.Credential,
-		c.CultivationCatalogRevision, c.CultivationRankingPrivacyChange,
-		c.CultivationRankingProjection, c.CultivationRankingState, c.Difficulty,
-		c.DifficultyRevision, c.Element, c.ElementRevision, c.FederatedIdentity,
-		c.I18nTranslation, c.JudgeAttempt, c.JudgeJob, c.JudgeSpec, c.JudgeTestResult,
-		c.JudgeWorkerCapability, c.JudgeWorkerInstance, c.Judgement, c.Level,
-		c.Material, c.MaterialCategory, c.MaterialRevision, c.MaterialRevisionTag,
-		c.MaterialSlug, c.MaterialViewDaily, c.Notification, c.NotificationCampaign,
-		c.NotificationCampaignConfirmation, c.NotificationCampaignExplicitUser,
-		c.NotificationCampaignRecipient, c.NotificationCampaignRevision,
-		c.NotificationInboxState, c.NotificationPreference, c.OAuthCompletionTicket,
-		c.OAuthFlow, c.OnboardingTraitOffer, c.OnboardingTraitOfferTalent, c.Operation,
-		c.OperationBatch, c.OperationControlReceipt, c.OutboxEvent,
-		c.PasswordResetToken, c.Problem, c.ProblemRevision, c.ProfileSchemaState,
-		c.ProgressionLedgerEntry, c.Rank, c.Rarity, c.RatingHistory,
-		c.RatingProjectionGeneration, c.RatingRunChain, c.RatingRunChainEntry,
-		c.RatingSequenceSlot, c.RatingState, c.RealtimeCursorState, c.RealtimeEvent,
-		c.RecoveryContactCommandReceipt, c.RecoveryContactVerificationToken,
-		c.RewardRuleRevision, c.Role, c.RuntimeProfile, c.SecurityEmailDelivery,
-		c.SolveRewardCursor, c.SolveRewardProcessedTransition, c.Submission, c.Tag,
-		c.TagRevision, c.TagRevisionElement, c.Tenant, c.TenantInvitation,
-		c.TenantMembership, c.TenantRole, c.TestAsset, c.TestCase, c.TestcaseGroup,
-		c.TestcaseRevision, c.TestsetRevision, c.Trait, c.TraitEffectRevision, c.User,
-		c.UserAttributeValue, c.UserDifficultyStats, c.UserElementExp,
-		c.UserProblemSolve, c.UserProblemSolveTransition, c.UserRecoveryContact,
-		c.UserRewardProfileRevision, c.UserRewardProfileTrait, c.UserSolvedProblem,
-		c.UserStats, c.UserTagStats, c.UserTrait,
+		c.ContestStanding, c.ContestUserRating, c.Credential,
+		c.CultivationCatalogRevision, c.Difficulty, c.Element, c.FederatedIdentity,
+		c.I18nTranslation, c.JudgeWorkerCapability, c.JudgeWorkerInstance, c.Level,
+		c.Material, c.MaterialStats, c.MaterialVersion, c.Notification,
+		c.NotificationCampaign, c.NotificationCampaignInteraction,
+		c.NotificationCampaignStats, c.NotificationCampaignVersion,
+		c.NotificationInboxState, c.NotificationPreference, c.OAuthFlow,
+		c.OnboardingTraitOffer, c.Operation, c.OperationBatch, c.Organization,
+		c.OrganizationInvitation, c.OrganizationMembership, c.OutboxEvent, c.Problem,
+		c.ProblemStats, c.ProblemVersion, c.ProgressionLedgerEntry, c.Rank,
+		c.RankingEntry, c.Rarity, c.RatingHistory, c.RatingProjectionGeneration,
+		c.RatingRunChain, c.RatingRunChainEntry, c.RatingSequenceSlot, c.RatingState,
+		c.RealtimeEvent, c.RewardRuleRevision, c.Role, c.RuntimeProfile,
+		c.SolveRewardCursor, c.SolveRewardInbox, c.Status, c.Submission,
+		c.SubmissionRun, c.SubmissionTestResult, c.Tag, c.Trait, c.TraitEffectRevision,
+		c.User, c.UserAttributeValue, c.UserDifficultyStats, c.UserElementExp,
+		c.UserProblemSolve, c.UserRecoveryContact, c.UserStats, c.UserTagStats,
+		c.UserTrait,
 	} {
 		n.Use(hooks...)
 	}
@@ -966,43 +738,31 @@ func (c *Client) Use(hooks ...Hook) {
 // In order to add interceptors to a specific client, call: `client.Node.Intercept(...)`.
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
-		c.ActivatedJudgeCapability, c.AttributeDefinition,
-		c.AttributeDefinitionRevision, c.AuditLog, c.AuthRefreshReceipt,
-		c.AuthRefreshToken, c.AuthSession, c.AuthSessionCommandReceipt,
-		c.AuthSessionIssuanceReceipt, c.AuthorizationAction, c.AuthorizationResource,
-		c.AuthorizationState, c.CasbinRule, c.CheckerProfile, c.ContentRenderArtifact,
-		c.ContentRenderSource, c.Contest, c.ContestAnnouncement,
-		c.ContestClarification, c.ContestContentCommand, c.ContestContentRevision,
-		c.ContestDraftProblem, c.ContestProblem, c.ContestProblemResult,
+		c.ActivatedJudgeCapability, c.AttributeDefinition, c.AuditLog, c.AuthChallenge,
+		c.AuthRefreshToken, c.AuthSession, c.AuthorizationAction,
+		c.AuthorizationResource, c.AuthorizationState, c.CasbinRule, c.CheckerProfile,
+		c.CommandReceipt, c.ContentRenderArtifact, c.ContentRenderSource, c.Contest,
+		c.ContestAnnouncement, c.ContestClarification, c.ContestContentCommand,
+		c.ContestContentRevision, c.ContestProblem, c.ContestProblemResult,
 		c.ContestRatingResult, c.ContestRatingRun, c.ContestRegistration,
-		c.ContestRegistrationTransition, c.ContestScoringAttempt, c.ContestStanding,
-		c.ContestTransition, c.ContestUserRating, c.Credential,
-		c.CultivationCatalogRevision, c.CultivationRankingPrivacyChange,
-		c.CultivationRankingProjection, c.CultivationRankingState, c.Difficulty,
-		c.DifficultyRevision, c.Element, c.ElementRevision, c.FederatedIdentity,
-		c.I18nTranslation, c.JudgeAttempt, c.JudgeJob, c.JudgeSpec, c.JudgeTestResult,
-		c.JudgeWorkerCapability, c.JudgeWorkerInstance, c.Judgement, c.Level,
-		c.Material, c.MaterialCategory, c.MaterialRevision, c.MaterialRevisionTag,
-		c.MaterialSlug, c.MaterialViewDaily, c.Notification, c.NotificationCampaign,
-		c.NotificationCampaignConfirmation, c.NotificationCampaignExplicitUser,
-		c.NotificationCampaignRecipient, c.NotificationCampaignRevision,
-		c.NotificationInboxState, c.NotificationPreference, c.OAuthCompletionTicket,
-		c.OAuthFlow, c.OnboardingTraitOffer, c.OnboardingTraitOfferTalent, c.Operation,
-		c.OperationBatch, c.OperationControlReceipt, c.OutboxEvent,
-		c.PasswordResetToken, c.Problem, c.ProblemRevision, c.ProfileSchemaState,
-		c.ProgressionLedgerEntry, c.Rank, c.Rarity, c.RatingHistory,
-		c.RatingProjectionGeneration, c.RatingRunChain, c.RatingRunChainEntry,
-		c.RatingSequenceSlot, c.RatingState, c.RealtimeCursorState, c.RealtimeEvent,
-		c.RecoveryContactCommandReceipt, c.RecoveryContactVerificationToken,
-		c.RewardRuleRevision, c.Role, c.RuntimeProfile, c.SecurityEmailDelivery,
-		c.SolveRewardCursor, c.SolveRewardProcessedTransition, c.Submission, c.Tag,
-		c.TagRevision, c.TagRevisionElement, c.Tenant, c.TenantInvitation,
-		c.TenantMembership, c.TenantRole, c.TestAsset, c.TestCase, c.TestcaseGroup,
-		c.TestcaseRevision, c.TestsetRevision, c.Trait, c.TraitEffectRevision, c.User,
-		c.UserAttributeValue, c.UserDifficultyStats, c.UserElementExp,
-		c.UserProblemSolve, c.UserProblemSolveTransition, c.UserRecoveryContact,
-		c.UserRewardProfileRevision, c.UserRewardProfileTrait, c.UserSolvedProblem,
-		c.UserStats, c.UserTagStats, c.UserTrait,
+		c.ContestStanding, c.ContestUserRating, c.Credential,
+		c.CultivationCatalogRevision, c.Difficulty, c.Element, c.FederatedIdentity,
+		c.I18nTranslation, c.JudgeWorkerCapability, c.JudgeWorkerInstance, c.Level,
+		c.Material, c.MaterialStats, c.MaterialVersion, c.Notification,
+		c.NotificationCampaign, c.NotificationCampaignInteraction,
+		c.NotificationCampaignStats, c.NotificationCampaignVersion,
+		c.NotificationInboxState, c.NotificationPreference, c.OAuthFlow,
+		c.OnboardingTraitOffer, c.Operation, c.OperationBatch, c.Organization,
+		c.OrganizationInvitation, c.OrganizationMembership, c.OutboxEvent, c.Problem,
+		c.ProblemStats, c.ProblemVersion, c.ProgressionLedgerEntry, c.Rank,
+		c.RankingEntry, c.Rarity, c.RatingHistory, c.RatingProjectionGeneration,
+		c.RatingRunChain, c.RatingRunChainEntry, c.RatingSequenceSlot, c.RatingState,
+		c.RealtimeEvent, c.RewardRuleRevision, c.Role, c.RuntimeProfile,
+		c.SolveRewardCursor, c.SolveRewardInbox, c.Status, c.Submission,
+		c.SubmissionRun, c.SubmissionTestResult, c.Tag, c.Trait, c.TraitEffectRevision,
+		c.User, c.UserAttributeValue, c.UserDifficultyStats, c.UserElementExp,
+		c.UserProblemSolve, c.UserRecoveryContact, c.UserStats, c.UserTagStats,
+		c.UserTrait,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -1015,20 +775,14 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ActivatedJudgeCapability.mutate(ctx, m)
 	case *AttributeDefinitionMutation:
 		return c.AttributeDefinition.mutate(ctx, m)
-	case *AttributeDefinitionRevisionMutation:
-		return c.AttributeDefinitionRevision.mutate(ctx, m)
 	case *AuditLogMutation:
 		return c.AuditLog.mutate(ctx, m)
-	case *AuthRefreshReceiptMutation:
-		return c.AuthRefreshReceipt.mutate(ctx, m)
+	case *AuthChallengeMutation:
+		return c.AuthChallenge.mutate(ctx, m)
 	case *AuthRefreshTokenMutation:
 		return c.AuthRefreshToken.mutate(ctx, m)
 	case *AuthSessionMutation:
 		return c.AuthSession.mutate(ctx, m)
-	case *AuthSessionCommandReceiptMutation:
-		return c.AuthSessionCommandReceipt.mutate(ctx, m)
-	case *AuthSessionIssuanceReceiptMutation:
-		return c.AuthSessionIssuanceReceipt.mutate(ctx, m)
 	case *AuthorizationActionMutation:
 		return c.AuthorizationAction.mutate(ctx, m)
 	case *AuthorizationResourceMutation:
@@ -1039,6 +793,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CasbinRule.mutate(ctx, m)
 	case *CheckerProfileMutation:
 		return c.CheckerProfile.mutate(ctx, m)
+	case *CommandReceiptMutation:
+		return c.CommandReceipt.mutate(ctx, m)
 	case *ContentRenderArtifactMutation:
 		return c.ContentRenderArtifact.mutate(ctx, m)
 	case *ContentRenderSourceMutation:
@@ -1053,8 +809,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ContestContentCommand.mutate(ctx, m)
 	case *ContestContentRevisionMutation:
 		return c.ContestContentRevision.mutate(ctx, m)
-	case *ContestDraftProblemMutation:
-		return c.ContestDraftProblem.mutate(ctx, m)
 	case *ContestProblemMutation:
 		return c.ContestProblem.mutate(ctx, m)
 	case *ContestProblemResultMutation:
@@ -1065,110 +819,76 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ContestRatingRun.mutate(ctx, m)
 	case *ContestRegistrationMutation:
 		return c.ContestRegistration.mutate(ctx, m)
-	case *ContestRegistrationTransitionMutation:
-		return c.ContestRegistrationTransition.mutate(ctx, m)
-	case *ContestScoringAttemptMutation:
-		return c.ContestScoringAttempt.mutate(ctx, m)
 	case *ContestStandingMutation:
 		return c.ContestStanding.mutate(ctx, m)
-	case *ContestTransitionMutation:
-		return c.ContestTransition.mutate(ctx, m)
 	case *ContestUserRatingMutation:
 		return c.ContestUserRating.mutate(ctx, m)
 	case *CredentialMutation:
 		return c.Credential.mutate(ctx, m)
 	case *CultivationCatalogRevisionMutation:
 		return c.CultivationCatalogRevision.mutate(ctx, m)
-	case *CultivationRankingPrivacyChangeMutation:
-		return c.CultivationRankingPrivacyChange.mutate(ctx, m)
-	case *CultivationRankingProjectionMutation:
-		return c.CultivationRankingProjection.mutate(ctx, m)
-	case *CultivationRankingStateMutation:
-		return c.CultivationRankingState.mutate(ctx, m)
 	case *DifficultyMutation:
 		return c.Difficulty.mutate(ctx, m)
-	case *DifficultyRevisionMutation:
-		return c.DifficultyRevision.mutate(ctx, m)
 	case *ElementMutation:
 		return c.Element.mutate(ctx, m)
-	case *ElementRevisionMutation:
-		return c.ElementRevision.mutate(ctx, m)
 	case *FederatedIdentityMutation:
 		return c.FederatedIdentity.mutate(ctx, m)
 	case *I18nTranslationMutation:
 		return c.I18nTranslation.mutate(ctx, m)
-	case *JudgeAttemptMutation:
-		return c.JudgeAttempt.mutate(ctx, m)
-	case *JudgeJobMutation:
-		return c.JudgeJob.mutate(ctx, m)
-	case *JudgeSpecMutation:
-		return c.JudgeSpec.mutate(ctx, m)
-	case *JudgeTestResultMutation:
-		return c.JudgeTestResult.mutate(ctx, m)
 	case *JudgeWorkerCapabilityMutation:
 		return c.JudgeWorkerCapability.mutate(ctx, m)
 	case *JudgeWorkerInstanceMutation:
 		return c.JudgeWorkerInstance.mutate(ctx, m)
-	case *JudgementMutation:
-		return c.Judgement.mutate(ctx, m)
 	case *LevelMutation:
 		return c.Level.mutate(ctx, m)
 	case *MaterialMutation:
 		return c.Material.mutate(ctx, m)
-	case *MaterialCategoryMutation:
-		return c.MaterialCategory.mutate(ctx, m)
-	case *MaterialRevisionMutation:
-		return c.MaterialRevision.mutate(ctx, m)
-	case *MaterialRevisionTagMutation:
-		return c.MaterialRevisionTag.mutate(ctx, m)
-	case *MaterialSlugMutation:
-		return c.MaterialSlug.mutate(ctx, m)
-	case *MaterialViewDailyMutation:
-		return c.MaterialViewDaily.mutate(ctx, m)
+	case *MaterialStatsMutation:
+		return c.MaterialStats.mutate(ctx, m)
+	case *MaterialVersionMutation:
+		return c.MaterialVersion.mutate(ctx, m)
 	case *NotificationMutation:
 		return c.Notification.mutate(ctx, m)
 	case *NotificationCampaignMutation:
 		return c.NotificationCampaign.mutate(ctx, m)
-	case *NotificationCampaignConfirmationMutation:
-		return c.NotificationCampaignConfirmation.mutate(ctx, m)
-	case *NotificationCampaignExplicitUserMutation:
-		return c.NotificationCampaignExplicitUser.mutate(ctx, m)
-	case *NotificationCampaignRecipientMutation:
-		return c.NotificationCampaignRecipient.mutate(ctx, m)
-	case *NotificationCampaignRevisionMutation:
-		return c.NotificationCampaignRevision.mutate(ctx, m)
+	case *NotificationCampaignInteractionMutation:
+		return c.NotificationCampaignInteraction.mutate(ctx, m)
+	case *NotificationCampaignStatsMutation:
+		return c.NotificationCampaignStats.mutate(ctx, m)
+	case *NotificationCampaignVersionMutation:
+		return c.NotificationCampaignVersion.mutate(ctx, m)
 	case *NotificationInboxStateMutation:
 		return c.NotificationInboxState.mutate(ctx, m)
 	case *NotificationPreferenceMutation:
 		return c.NotificationPreference.mutate(ctx, m)
-	case *OAuthCompletionTicketMutation:
-		return c.OAuthCompletionTicket.mutate(ctx, m)
 	case *OAuthFlowMutation:
 		return c.OAuthFlow.mutate(ctx, m)
 	case *OnboardingTraitOfferMutation:
 		return c.OnboardingTraitOffer.mutate(ctx, m)
-	case *OnboardingTraitOfferTalentMutation:
-		return c.OnboardingTraitOfferTalent.mutate(ctx, m)
 	case *OperationMutation:
 		return c.Operation.mutate(ctx, m)
 	case *OperationBatchMutation:
 		return c.OperationBatch.mutate(ctx, m)
-	case *OperationControlReceiptMutation:
-		return c.OperationControlReceipt.mutate(ctx, m)
+	case *OrganizationMutation:
+		return c.Organization.mutate(ctx, m)
+	case *OrganizationInvitationMutation:
+		return c.OrganizationInvitation.mutate(ctx, m)
+	case *OrganizationMembershipMutation:
+		return c.OrganizationMembership.mutate(ctx, m)
 	case *OutboxEventMutation:
 		return c.OutboxEvent.mutate(ctx, m)
-	case *PasswordResetTokenMutation:
-		return c.PasswordResetToken.mutate(ctx, m)
 	case *ProblemMutation:
 		return c.Problem.mutate(ctx, m)
-	case *ProblemRevisionMutation:
-		return c.ProblemRevision.mutate(ctx, m)
-	case *ProfileSchemaStateMutation:
-		return c.ProfileSchemaState.mutate(ctx, m)
+	case *ProblemStatsMutation:
+		return c.ProblemStats.mutate(ctx, m)
+	case *ProblemVersionMutation:
+		return c.ProblemVersion.mutate(ctx, m)
 	case *ProgressionLedgerEntryMutation:
 		return c.ProgressionLedgerEntry.mutate(ctx, m)
 	case *RankMutation:
 		return c.Rank.mutate(ctx, m)
+	case *RankingEntryMutation:
+		return c.RankingEntry.mutate(ctx, m)
 	case *RarityMutation:
 		return c.Rarity.mutate(ctx, m)
 	case *RatingHistoryMutation:
@@ -1183,52 +903,28 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.RatingSequenceSlot.mutate(ctx, m)
 	case *RatingStateMutation:
 		return c.RatingState.mutate(ctx, m)
-	case *RealtimeCursorStateMutation:
-		return c.RealtimeCursorState.mutate(ctx, m)
 	case *RealtimeEventMutation:
 		return c.RealtimeEvent.mutate(ctx, m)
-	case *RecoveryContactCommandReceiptMutation:
-		return c.RecoveryContactCommandReceipt.mutate(ctx, m)
-	case *RecoveryContactVerificationTokenMutation:
-		return c.RecoveryContactVerificationToken.mutate(ctx, m)
 	case *RewardRuleRevisionMutation:
 		return c.RewardRuleRevision.mutate(ctx, m)
 	case *RoleMutation:
 		return c.Role.mutate(ctx, m)
 	case *RuntimeProfileMutation:
 		return c.RuntimeProfile.mutate(ctx, m)
-	case *SecurityEmailDeliveryMutation:
-		return c.SecurityEmailDelivery.mutate(ctx, m)
 	case *SolveRewardCursorMutation:
 		return c.SolveRewardCursor.mutate(ctx, m)
-	case *SolveRewardProcessedTransitionMutation:
-		return c.SolveRewardProcessedTransition.mutate(ctx, m)
+	case *SolveRewardInboxMutation:
+		return c.SolveRewardInbox.mutate(ctx, m)
+	case *StatusMutation:
+		return c.Status.mutate(ctx, m)
 	case *SubmissionMutation:
 		return c.Submission.mutate(ctx, m)
+	case *SubmissionRunMutation:
+		return c.SubmissionRun.mutate(ctx, m)
+	case *SubmissionTestResultMutation:
+		return c.SubmissionTestResult.mutate(ctx, m)
 	case *TagMutation:
 		return c.Tag.mutate(ctx, m)
-	case *TagRevisionMutation:
-		return c.TagRevision.mutate(ctx, m)
-	case *TagRevisionElementMutation:
-		return c.TagRevisionElement.mutate(ctx, m)
-	case *TenantMutation:
-		return c.Tenant.mutate(ctx, m)
-	case *TenantInvitationMutation:
-		return c.TenantInvitation.mutate(ctx, m)
-	case *TenantMembershipMutation:
-		return c.TenantMembership.mutate(ctx, m)
-	case *TenantRoleMutation:
-		return c.TenantRole.mutate(ctx, m)
-	case *TestAssetMutation:
-		return c.TestAsset.mutate(ctx, m)
-	case *TestCaseMutation:
-		return c.TestCase.mutate(ctx, m)
-	case *TestcaseGroupMutation:
-		return c.TestcaseGroup.mutate(ctx, m)
-	case *TestcaseRevisionMutation:
-		return c.TestcaseRevision.mutate(ctx, m)
-	case *TestsetRevisionMutation:
-		return c.TestsetRevision.mutate(ctx, m)
 	case *TraitMutation:
 		return c.Trait.mutate(ctx, m)
 	case *TraitEffectRevisionMutation:
@@ -1243,16 +939,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.UserElementExp.mutate(ctx, m)
 	case *UserProblemSolveMutation:
 		return c.UserProblemSolve.mutate(ctx, m)
-	case *UserProblemSolveTransitionMutation:
-		return c.UserProblemSolveTransition.mutate(ctx, m)
 	case *UserRecoveryContactMutation:
 		return c.UserRecoveryContact.mutate(ctx, m)
-	case *UserRewardProfileRevisionMutation:
-		return c.UserRewardProfileRevision.mutate(ctx, m)
-	case *UserRewardProfileTraitMutation:
-		return c.UserRewardProfileTrait.mutate(ctx, m)
-	case *UserSolvedProblemMutation:
-		return c.UserSolvedProblem.mutate(ctx, m)
 	case *UserStatsMutation:
 		return c.UserStats.mutate(ctx, m)
 	case *UserTagStatsMutation:
@@ -1381,6 +1069,22 @@ func (c *ActivatedJudgeCapabilityClient) QueryProofEvidence(_m *ActivatedJudgeCa
 			sqlgraph.From(activatedjudgecapability.Table, activatedjudgecapability.FieldID, id),
 			sqlgraph.To(judgeworkercapability.Table, judgeworkercapability.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, activatedjudgecapability.ProofEvidenceTable, activatedjudgecapability.ProofEvidenceColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubmissionRuns queries the submission_runs edge of a ActivatedJudgeCapability.
+func (c *ActivatedJudgeCapabilityClient) QuerySubmissionRuns(_m *ActivatedJudgeCapability) *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(activatedjudgecapability.Table, activatedjudgecapability.FieldID, id),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, activatedjudgecapability.SubmissionRunsTable, activatedjudgecapability.SubmissionRunsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -1521,6 +1225,22 @@ func (c *AttributeDefinitionClient) GetX(ctx context.Context, id uuid.UUID) *Att
 	return obj
 }
 
+// QueryStatus queries the status edge of a AttributeDefinition.
+func (c *AttributeDefinitionClient) QueryStatus(_m *AttributeDefinition) *StatusQuery {
+	query := (&StatusClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(attributedefinition.Table, attributedefinition.FieldID, id),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, attributedefinition.StatusTable, attributedefinition.StatusColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryValues queries the values edge of a AttributeDefinition.
 func (c *AttributeDefinitionClient) QueryValues(_m *AttributeDefinition) *UserAttributeValueQuery {
 	query := (&UserAttributeValueClient{config: c.config}).Query()
@@ -1530,54 +1250,6 @@ func (c *AttributeDefinitionClient) QueryValues(_m *AttributeDefinition) *UserAt
 			sqlgraph.From(attributedefinition.Table, attributedefinition.FieldID, id),
 			sqlgraph.To(userattributevalue.Table, userattributevalue.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, attributedefinition.ValuesTable, attributedefinition.ValuesColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRevisions queries the revisions edge of a AttributeDefinition.
-func (c *AttributeDefinitionClient) QueryRevisions(_m *AttributeDefinition) *AttributeDefinitionRevisionQuery {
-	query := (&AttributeDefinitionRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(attributedefinition.Table, attributedefinition.FieldID, id),
-			sqlgraph.To(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, attributedefinition.RevisionsTable, attributedefinition.RevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryDraftRevision queries the draft_revision edge of a AttributeDefinition.
-func (c *AttributeDefinitionClient) QueryDraftRevision(_m *AttributeDefinition) *AttributeDefinitionRevisionQuery {
-	query := (&AttributeDefinitionRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(attributedefinition.Table, attributedefinition.FieldID, id),
-			sqlgraph.To(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, attributedefinition.DraftRevisionTable, attributedefinition.DraftRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryActiveRevision queries the active_revision edge of a AttributeDefinition.
-func (c *AttributeDefinitionClient) QueryActiveRevision(_m *AttributeDefinition) *AttributeDefinitionRevisionQuery {
-	query := (&AttributeDefinitionRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(attributedefinition.Table, attributedefinition.FieldID, id),
-			sqlgraph.To(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, false, attributedefinition.ActiveRevisionTable, attributedefinition.ActiveRevisionColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -1609,188 +1281,6 @@ func (c *AttributeDefinitionClient) mutate(ctx context.Context, m *AttributeDefi
 		return (&AttributeDefinitionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown AttributeDefinition mutation op: %q", m.Op())
-	}
-}
-
-// AttributeDefinitionRevisionClient is a client for the AttributeDefinitionRevision schema.
-type AttributeDefinitionRevisionClient struct {
-	config
-}
-
-// NewAttributeDefinitionRevisionClient returns a client for the AttributeDefinitionRevision from the given config.
-func NewAttributeDefinitionRevisionClient(c config) *AttributeDefinitionRevisionClient {
-	return &AttributeDefinitionRevisionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `attributedefinitionrevision.Hooks(f(g(h())))`.
-func (c *AttributeDefinitionRevisionClient) Use(hooks ...Hook) {
-	c.hooks.AttributeDefinitionRevision = append(c.hooks.AttributeDefinitionRevision, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `attributedefinitionrevision.Intercept(f(g(h())))`.
-func (c *AttributeDefinitionRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.AttributeDefinitionRevision = append(c.inters.AttributeDefinitionRevision, interceptors...)
-}
-
-// Create returns a builder for creating a AttributeDefinitionRevision entity.
-func (c *AttributeDefinitionRevisionClient) Create() *AttributeDefinitionRevisionCreate {
-	mutation := newAttributeDefinitionRevisionMutation(c.config, OpCreate)
-	return &AttributeDefinitionRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of AttributeDefinitionRevision entities.
-func (c *AttributeDefinitionRevisionClient) CreateBulk(builders ...*AttributeDefinitionRevisionCreate) *AttributeDefinitionRevisionCreateBulk {
-	return &AttributeDefinitionRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *AttributeDefinitionRevisionClient) MapCreateBulk(slice any, setFunc func(*AttributeDefinitionRevisionCreate, int)) *AttributeDefinitionRevisionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &AttributeDefinitionRevisionCreateBulk{err: fmt.Errorf("calling to AttributeDefinitionRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*AttributeDefinitionRevisionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &AttributeDefinitionRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for AttributeDefinitionRevision.
-func (c *AttributeDefinitionRevisionClient) Update() *AttributeDefinitionRevisionUpdate {
-	mutation := newAttributeDefinitionRevisionMutation(c.config, OpUpdate)
-	return &AttributeDefinitionRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *AttributeDefinitionRevisionClient) UpdateOne(_m *AttributeDefinitionRevision) *AttributeDefinitionRevisionUpdateOne {
-	mutation := newAttributeDefinitionRevisionMutation(c.config, OpUpdateOne, withAttributeDefinitionRevision(_m))
-	return &AttributeDefinitionRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *AttributeDefinitionRevisionClient) UpdateOneID(id uuid.UUID) *AttributeDefinitionRevisionUpdateOne {
-	mutation := newAttributeDefinitionRevisionMutation(c.config, OpUpdateOne, withAttributeDefinitionRevisionID(id))
-	return &AttributeDefinitionRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for AttributeDefinitionRevision.
-func (c *AttributeDefinitionRevisionClient) Delete() *AttributeDefinitionRevisionDelete {
-	mutation := newAttributeDefinitionRevisionMutation(c.config, OpDelete)
-	return &AttributeDefinitionRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *AttributeDefinitionRevisionClient) DeleteOne(_m *AttributeDefinitionRevision) *AttributeDefinitionRevisionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *AttributeDefinitionRevisionClient) DeleteOneID(id uuid.UUID) *AttributeDefinitionRevisionDeleteOne {
-	builder := c.Delete().Where(attributedefinitionrevision.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &AttributeDefinitionRevisionDeleteOne{builder}
-}
-
-// Query returns a query builder for AttributeDefinitionRevision.
-func (c *AttributeDefinitionRevisionClient) Query() *AttributeDefinitionRevisionQuery {
-	return &AttributeDefinitionRevisionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeAttributeDefinitionRevision},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a AttributeDefinitionRevision entity by its id.
-func (c *AttributeDefinitionRevisionClient) Get(ctx context.Context, id uuid.UUID) (*AttributeDefinitionRevision, error) {
-	return c.Query().Where(attributedefinitionrevision.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *AttributeDefinitionRevisionClient) GetX(ctx context.Context, id uuid.UUID) *AttributeDefinitionRevision {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryDefinition queries the definition edge of a AttributeDefinitionRevision.
-func (c *AttributeDefinitionRevisionClient) QueryDefinition(_m *AttributeDefinitionRevision) *AttributeDefinitionQuery {
-	query := (&AttributeDefinitionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID, id),
-			sqlgraph.To(attributedefinition.Table, attributedefinition.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, attributedefinitionrevision.DefinitionTable, attributedefinitionrevision.DefinitionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryValues queries the values edge of a AttributeDefinitionRevision.
-func (c *AttributeDefinitionRevisionClient) QueryValues(_m *AttributeDefinitionRevision) *UserAttributeValueQuery {
-	query := (&UserAttributeValueClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID, id),
-			sqlgraph.To(userattributevalue.Table, userattributevalue.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, attributedefinitionrevision.ValuesTable, attributedefinitionrevision.ValuesColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryDerivedValues queries the derived_values edge of a AttributeDefinitionRevision.
-func (c *AttributeDefinitionRevisionClient) QueryDerivedValues(_m *AttributeDefinitionRevision) *UserAttributeValueQuery {
-	query := (&UserAttributeValueClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID, id),
-			sqlgraph.To(userattributevalue.Table, userattributevalue.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, attributedefinitionrevision.DerivedValuesTable, attributedefinitionrevision.DerivedValuesColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *AttributeDefinitionRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.AttributeDefinitionRevision
-	return append(hooks[:len(hooks):len(hooks)], attributedefinitionrevision.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *AttributeDefinitionRevisionClient) Interceptors() []Interceptor {
-	return c.inters.AttributeDefinitionRevision
-}
-
-func (c *AttributeDefinitionRevisionClient) mutate(ctx context.Context, m *AttributeDefinitionRevisionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&AttributeDefinitionRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&AttributeDefinitionRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&AttributeDefinitionRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&AttributeDefinitionRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown AttributeDefinitionRevision mutation op: %q", m.Op())
 	}
 }
 
@@ -1903,13 +1393,13 @@ func (c *AuditLogClient) GetX(ctx context.Context, id uuid.UUID) *AuditLog {
 }
 
 // QueryTenant queries the tenant edge of a AuditLog.
-func (c *AuditLogClient) QueryTenant(_m *AuditLog) *TenantQuery {
-	query := (&TenantClient{config: c.config}).Query()
+func (c *AuditLogClient) QueryTenant(_m *AuditLog) *OrganizationQuery {
+	query := (&OrganizationClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(auditlog.Table, auditlog.FieldID, id),
-			sqlgraph.To(tenant.Table, tenant.FieldID),
+			sqlgraph.To(organization.Table, organization.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, auditlog.TenantTable, auditlog.TenantColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
@@ -1944,107 +1434,107 @@ func (c *AuditLogClient) mutate(ctx context.Context, m *AuditLogMutation) (Value
 	}
 }
 
-// AuthRefreshReceiptClient is a client for the AuthRefreshReceipt schema.
-type AuthRefreshReceiptClient struct {
+// AuthChallengeClient is a client for the AuthChallenge schema.
+type AuthChallengeClient struct {
 	config
 }
 
-// NewAuthRefreshReceiptClient returns a client for the AuthRefreshReceipt from the given config.
-func NewAuthRefreshReceiptClient(c config) *AuthRefreshReceiptClient {
-	return &AuthRefreshReceiptClient{config: c}
+// NewAuthChallengeClient returns a client for the AuthChallenge from the given config.
+func NewAuthChallengeClient(c config) *AuthChallengeClient {
+	return &AuthChallengeClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `authrefreshreceipt.Hooks(f(g(h())))`.
-func (c *AuthRefreshReceiptClient) Use(hooks ...Hook) {
-	c.hooks.AuthRefreshReceipt = append(c.hooks.AuthRefreshReceipt, hooks...)
+// A call to `Use(f, g, h)` equals to `authchallenge.Hooks(f(g(h())))`.
+func (c *AuthChallengeClient) Use(hooks ...Hook) {
+	c.hooks.AuthChallenge = append(c.hooks.AuthChallenge, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `authrefreshreceipt.Intercept(f(g(h())))`.
-func (c *AuthRefreshReceiptClient) Intercept(interceptors ...Interceptor) {
-	c.inters.AuthRefreshReceipt = append(c.inters.AuthRefreshReceipt, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `authchallenge.Intercept(f(g(h())))`.
+func (c *AuthChallengeClient) Intercept(interceptors ...Interceptor) {
+	c.inters.AuthChallenge = append(c.inters.AuthChallenge, interceptors...)
 }
 
-// Create returns a builder for creating a AuthRefreshReceipt entity.
-func (c *AuthRefreshReceiptClient) Create() *AuthRefreshReceiptCreate {
-	mutation := newAuthRefreshReceiptMutation(c.config, OpCreate)
-	return &AuthRefreshReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a AuthChallenge entity.
+func (c *AuthChallengeClient) Create() *AuthChallengeCreate {
+	mutation := newAuthChallengeMutation(c.config, OpCreate)
+	return &AuthChallengeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of AuthRefreshReceipt entities.
-func (c *AuthRefreshReceiptClient) CreateBulk(builders ...*AuthRefreshReceiptCreate) *AuthRefreshReceiptCreateBulk {
-	return &AuthRefreshReceiptCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of AuthChallenge entities.
+func (c *AuthChallengeClient) CreateBulk(builders ...*AuthChallengeCreate) *AuthChallengeCreateBulk {
+	return &AuthChallengeCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *AuthRefreshReceiptClient) MapCreateBulk(slice any, setFunc func(*AuthRefreshReceiptCreate, int)) *AuthRefreshReceiptCreateBulk {
+func (c *AuthChallengeClient) MapCreateBulk(slice any, setFunc func(*AuthChallengeCreate, int)) *AuthChallengeCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &AuthRefreshReceiptCreateBulk{err: fmt.Errorf("calling to AuthRefreshReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &AuthChallengeCreateBulk{err: fmt.Errorf("calling to AuthChallengeClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*AuthRefreshReceiptCreate, rv.Len())
+	builders := make([]*AuthChallengeCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &AuthRefreshReceiptCreateBulk{config: c.config, builders: builders}
+	return &AuthChallengeCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for AuthRefreshReceipt.
-func (c *AuthRefreshReceiptClient) Update() *AuthRefreshReceiptUpdate {
-	mutation := newAuthRefreshReceiptMutation(c.config, OpUpdate)
-	return &AuthRefreshReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for AuthChallenge.
+func (c *AuthChallengeClient) Update() *AuthChallengeUpdate {
+	mutation := newAuthChallengeMutation(c.config, OpUpdate)
+	return &AuthChallengeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *AuthRefreshReceiptClient) UpdateOne(_m *AuthRefreshReceipt) *AuthRefreshReceiptUpdateOne {
-	mutation := newAuthRefreshReceiptMutation(c.config, OpUpdateOne, withAuthRefreshReceipt(_m))
-	return &AuthRefreshReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *AuthChallengeClient) UpdateOne(_m *AuthChallenge) *AuthChallengeUpdateOne {
+	mutation := newAuthChallengeMutation(c.config, OpUpdateOne, withAuthChallenge(_m))
+	return &AuthChallengeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *AuthRefreshReceiptClient) UpdateOneID(id uuid.UUID) *AuthRefreshReceiptUpdateOne {
-	mutation := newAuthRefreshReceiptMutation(c.config, OpUpdateOne, withAuthRefreshReceiptID(id))
-	return &AuthRefreshReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *AuthChallengeClient) UpdateOneID(id uuid.UUID) *AuthChallengeUpdateOne {
+	mutation := newAuthChallengeMutation(c.config, OpUpdateOne, withAuthChallengeID(id))
+	return &AuthChallengeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for AuthRefreshReceipt.
-func (c *AuthRefreshReceiptClient) Delete() *AuthRefreshReceiptDelete {
-	mutation := newAuthRefreshReceiptMutation(c.config, OpDelete)
-	return &AuthRefreshReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for AuthChallenge.
+func (c *AuthChallengeClient) Delete() *AuthChallengeDelete {
+	mutation := newAuthChallengeMutation(c.config, OpDelete)
+	return &AuthChallengeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *AuthRefreshReceiptClient) DeleteOne(_m *AuthRefreshReceipt) *AuthRefreshReceiptDeleteOne {
+func (c *AuthChallengeClient) DeleteOne(_m *AuthChallenge) *AuthChallengeDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *AuthRefreshReceiptClient) DeleteOneID(id uuid.UUID) *AuthRefreshReceiptDeleteOne {
-	builder := c.Delete().Where(authrefreshreceipt.ID(id))
+func (c *AuthChallengeClient) DeleteOneID(id uuid.UUID) *AuthChallengeDeleteOne {
+	builder := c.Delete().Where(authchallenge.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &AuthRefreshReceiptDeleteOne{builder}
+	return &AuthChallengeDeleteOne{builder}
 }
 
-// Query returns a query builder for AuthRefreshReceipt.
-func (c *AuthRefreshReceiptClient) Query() *AuthRefreshReceiptQuery {
-	return &AuthRefreshReceiptQuery{
+// Query returns a query builder for AuthChallenge.
+func (c *AuthChallengeClient) Query() *AuthChallengeQuery {
+	return &AuthChallengeQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeAuthRefreshReceipt},
+		ctx:    &QueryContext{Type: TypeAuthChallenge},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a AuthRefreshReceipt entity by its id.
-func (c *AuthRefreshReceiptClient) Get(ctx context.Context, id uuid.UUID) (*AuthRefreshReceipt, error) {
-	return c.Query().Where(authrefreshreceipt.ID(id)).Only(ctx)
+// Get returns a AuthChallenge entity by its id.
+func (c *AuthChallengeClient) Get(ctx context.Context, id uuid.UUID) (*AuthChallenge, error) {
+	return c.Query().Where(authchallenge.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *AuthRefreshReceiptClient) GetX(ctx context.Context, id uuid.UUID) *AuthRefreshReceipt {
+func (c *AuthChallengeClient) GetX(ctx context.Context, id uuid.UUID) *AuthChallenge {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -2052,15 +1542,15 @@ func (c *AuthRefreshReceiptClient) GetX(ctx context.Context, id uuid.UUID) *Auth
 	return obj
 }
 
-// QuerySession queries the session edge of a AuthRefreshReceipt.
-func (c *AuthRefreshReceiptClient) QuerySession(_m *AuthRefreshReceipt) *AuthSessionQuery {
-	query := (&AuthSessionClient{config: c.config}).Query()
+// QueryUser queries the user edge of a AuthChallenge.
+func (c *AuthChallengeClient) QueryUser(_m *AuthChallenge) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(authrefreshreceipt.Table, authrefreshreceipt.FieldID, id),
-			sqlgraph.To(authsession.Table, authsession.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authrefreshreceipt.SessionTable, authrefreshreceipt.SessionColumn),
+			sqlgraph.From(authchallenge.Table, authchallenge.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, authchallenge.UserTable, authchallenge.UserColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2068,15 +1558,15 @@ func (c *AuthRefreshReceiptClient) QuerySession(_m *AuthRefreshReceipt) *AuthSes
 	return query
 }
 
-// QueryPresentedToken queries the presented_token edge of a AuthRefreshReceipt.
-func (c *AuthRefreshReceiptClient) QueryPresentedToken(_m *AuthRefreshReceipt) *AuthRefreshTokenQuery {
-	query := (&AuthRefreshTokenClient{config: c.config}).Query()
+// QueryCredential queries the credential edge of a AuthChallenge.
+func (c *AuthChallengeClient) QueryCredential(_m *AuthChallenge) *CredentialQuery {
+	query := (&CredentialClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(authrefreshreceipt.Table, authrefreshreceipt.FieldID, id),
-			sqlgraph.To(authrefreshtoken.Table, authrefreshtoken.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authrefreshreceipt.PresentedTokenTable, authrefreshreceipt.PresentedTokenColumn),
+			sqlgraph.From(authchallenge.Table, authchallenge.FieldID, id),
+			sqlgraph.To(credential.Table, credential.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, authchallenge.CredentialTable, authchallenge.CredentialColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2084,15 +1574,15 @@ func (c *AuthRefreshReceiptClient) QueryPresentedToken(_m *AuthRefreshReceipt) *
 	return query
 }
 
-// QueryReplacementToken queries the replacement_token edge of a AuthRefreshReceipt.
-func (c *AuthRefreshReceiptClient) QueryReplacementToken(_m *AuthRefreshReceipt) *AuthRefreshTokenQuery {
-	query := (&AuthRefreshTokenClient{config: c.config}).Query()
+// QueryContact queries the contact edge of a AuthChallenge.
+func (c *AuthChallengeClient) QueryContact(_m *AuthChallenge) *UserRecoveryContactQuery {
+	query := (&UserRecoveryContactClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(authrefreshreceipt.Table, authrefreshreceipt.FieldID, id),
-			sqlgraph.To(authrefreshtoken.Table, authrefreshtoken.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authrefreshreceipt.ReplacementTokenTable, authrefreshreceipt.ReplacementTokenColumn),
+			sqlgraph.From(authchallenge.Table, authchallenge.FieldID, id),
+			sqlgraph.To(userrecoverycontact.Table, userrecoverycontact.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, authchallenge.ContactTable, authchallenge.ContactColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2101,27 +1591,27 @@ func (c *AuthRefreshReceiptClient) QueryReplacementToken(_m *AuthRefreshReceipt)
 }
 
 // Hooks returns the client hooks.
-func (c *AuthRefreshReceiptClient) Hooks() []Hook {
-	return c.hooks.AuthRefreshReceipt
+func (c *AuthChallengeClient) Hooks() []Hook {
+	return c.hooks.AuthChallenge
 }
 
 // Interceptors returns the client interceptors.
-func (c *AuthRefreshReceiptClient) Interceptors() []Interceptor {
-	return c.inters.AuthRefreshReceipt
+func (c *AuthChallengeClient) Interceptors() []Interceptor {
+	return c.inters.AuthChallenge
 }
 
-func (c *AuthRefreshReceiptClient) mutate(ctx context.Context, m *AuthRefreshReceiptMutation) (Value, error) {
+func (c *AuthChallengeClient) mutate(ctx context.Context, m *AuthChallengeMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&AuthRefreshReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AuthChallengeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&AuthRefreshReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AuthChallengeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&AuthRefreshReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&AuthChallengeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&AuthRefreshReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&AuthChallengeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("generate: unknown AuthRefreshReceipt mutation op: %q", m.Op())
+		return nil, fmt.Errorf("generate: unknown AuthChallenge mutation op: %q", m.Op())
 	}
 }
 
@@ -2313,54 +1803,6 @@ func (c *AuthRefreshTokenClient) QueryReplacement(_m *AuthRefreshToken) *AuthRef
 	return query
 }
 
-// QueryPresentedReceipts queries the presented_receipts edge of a AuthRefreshToken.
-func (c *AuthRefreshTokenClient) QueryPresentedReceipts(_m *AuthRefreshToken) *AuthRefreshReceiptQuery {
-	query := (&AuthRefreshReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authrefreshtoken.Table, authrefreshtoken.FieldID, id),
-			sqlgraph.To(authrefreshreceipt.Table, authrefreshreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authrefreshtoken.PresentedReceiptsTable, authrefreshtoken.PresentedReceiptsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryReplacementReceipts queries the replacement_receipts edge of a AuthRefreshToken.
-func (c *AuthRefreshTokenClient) QueryReplacementReceipts(_m *AuthRefreshToken) *AuthRefreshReceiptQuery {
-	query := (&AuthRefreshReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authrefreshtoken.Table, authrefreshtoken.FieldID, id),
-			sqlgraph.To(authrefreshreceipt.Table, authrefreshreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authrefreshtoken.ReplacementReceiptsTable, authrefreshtoken.ReplacementReceiptsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryIssuanceReceipts queries the issuance_receipts edge of a AuthRefreshToken.
-func (c *AuthRefreshTokenClient) QueryIssuanceReceipts(_m *AuthRefreshToken) *AuthSessionIssuanceReceiptQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authrefreshtoken.Table, authrefreshtoken.FieldID, id),
-			sqlgraph.To(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authrefreshtoken.IssuanceReceiptsTable, authrefreshtoken.IssuanceReceiptsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // Hooks returns the client hooks.
 func (c *AuthRefreshTokenClient) Hooks() []Hook {
 	return c.hooks.AuthRefreshToken
@@ -2526,38 +1968,6 @@ func (c *AuthSessionClient) QueryRefreshTokens(_m *AuthSession) *AuthRefreshToke
 	return query
 }
 
-// QueryRefreshReceipts queries the refresh_receipts edge of a AuthSession.
-func (c *AuthSessionClient) QueryRefreshReceipts(_m *AuthSession) *AuthRefreshReceiptQuery {
-	query := (&AuthRefreshReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, id),
-			sqlgraph.To(authrefreshreceipt.Table, authrefreshreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.RefreshReceiptsTable, authsession.RefreshReceiptsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryIssuanceReceipts queries the issuance_receipts edge of a AuthSession.
-func (c *AuthSessionClient) QueryIssuanceReceipts(_m *AuthSession) *AuthSessionIssuanceReceiptQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, id),
-			sqlgraph.To(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.IssuanceReceiptsTable, authsession.IssuanceReceiptsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryOauthFlows queries the oauth_flows edge of a AuthSession.
 func (c *AuthSessionClient) QueryOauthFlows(_m *AuthSession) *OAuthFlowQuery {
 	query := (&OAuthFlowClient{config: c.config}).Query()
@@ -2567,70 +1977,6 @@ func (c *AuthSessionClient) QueryOauthFlows(_m *AuthSession) *OAuthFlowQuery {
 			sqlgraph.From(authsession.Table, authsession.FieldID, id),
 			sqlgraph.To(oauthflow.Table, oauthflow.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, authsession.OauthFlowsTable, authsession.OauthFlowsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryOauthCompletionTickets queries the oauth_completion_tickets edge of a AuthSession.
-func (c *AuthSessionClient) QueryOauthCompletionTickets(_m *AuthSession) *OAuthCompletionTicketQuery {
-	query := (&OAuthCompletionTicketClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, id),
-			sqlgraph.To(oauthcompletionticket.Table, oauthcompletionticket.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.OauthCompletionTicketsTable, authsession.OauthCompletionTicketsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRecoveryContactCommands queries the recovery_contact_commands edge of a AuthSession.
-func (c *AuthSessionClient) QueryRecoveryContactCommands(_m *AuthSession) *RecoveryContactCommandReceiptQuery {
-	query := (&RecoveryContactCommandReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, id),
-			sqlgraph.To(recoverycontactcommandreceipt.Table, recoverycontactcommandreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.RecoveryContactCommandsTable, authsession.RecoveryContactCommandsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryActorCommands queries the actor_commands edge of a AuthSession.
-func (c *AuthSessionClient) QueryActorCommands(_m *AuthSession) *AuthSessionCommandReceiptQuery {
-	query := (&AuthSessionCommandReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, id),
-			sqlgraph.To(authsessioncommandreceipt.Table, authsessioncommandreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.ActorCommandsTable, authsession.ActorCommandsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTargetedCommands queries the targeted_commands edge of a AuthSession.
-func (c *AuthSessionClient) QueryTargetedCommands(_m *AuthSession) *AuthSessionCommandReceiptQuery {
-	query := (&AuthSessionCommandReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, id),
-			sqlgraph.To(authsessioncommandreceipt.Table, authsessioncommandreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.TargetedCommandsTable, authsession.TargetedCommandsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -2660,384 +2006,6 @@ func (c *AuthSessionClient) mutate(ctx context.Context, m *AuthSessionMutation) 
 		return (&AuthSessionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown AuthSession mutation op: %q", m.Op())
-	}
-}
-
-// AuthSessionCommandReceiptClient is a client for the AuthSessionCommandReceipt schema.
-type AuthSessionCommandReceiptClient struct {
-	config
-}
-
-// NewAuthSessionCommandReceiptClient returns a client for the AuthSessionCommandReceipt from the given config.
-func NewAuthSessionCommandReceiptClient(c config) *AuthSessionCommandReceiptClient {
-	return &AuthSessionCommandReceiptClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `authsessioncommandreceipt.Hooks(f(g(h())))`.
-func (c *AuthSessionCommandReceiptClient) Use(hooks ...Hook) {
-	c.hooks.AuthSessionCommandReceipt = append(c.hooks.AuthSessionCommandReceipt, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `authsessioncommandreceipt.Intercept(f(g(h())))`.
-func (c *AuthSessionCommandReceiptClient) Intercept(interceptors ...Interceptor) {
-	c.inters.AuthSessionCommandReceipt = append(c.inters.AuthSessionCommandReceipt, interceptors...)
-}
-
-// Create returns a builder for creating a AuthSessionCommandReceipt entity.
-func (c *AuthSessionCommandReceiptClient) Create() *AuthSessionCommandReceiptCreate {
-	mutation := newAuthSessionCommandReceiptMutation(c.config, OpCreate)
-	return &AuthSessionCommandReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of AuthSessionCommandReceipt entities.
-func (c *AuthSessionCommandReceiptClient) CreateBulk(builders ...*AuthSessionCommandReceiptCreate) *AuthSessionCommandReceiptCreateBulk {
-	return &AuthSessionCommandReceiptCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *AuthSessionCommandReceiptClient) MapCreateBulk(slice any, setFunc func(*AuthSessionCommandReceiptCreate, int)) *AuthSessionCommandReceiptCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &AuthSessionCommandReceiptCreateBulk{err: fmt.Errorf("calling to AuthSessionCommandReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*AuthSessionCommandReceiptCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &AuthSessionCommandReceiptCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for AuthSessionCommandReceipt.
-func (c *AuthSessionCommandReceiptClient) Update() *AuthSessionCommandReceiptUpdate {
-	mutation := newAuthSessionCommandReceiptMutation(c.config, OpUpdate)
-	return &AuthSessionCommandReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *AuthSessionCommandReceiptClient) UpdateOne(_m *AuthSessionCommandReceipt) *AuthSessionCommandReceiptUpdateOne {
-	mutation := newAuthSessionCommandReceiptMutation(c.config, OpUpdateOne, withAuthSessionCommandReceipt(_m))
-	return &AuthSessionCommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *AuthSessionCommandReceiptClient) UpdateOneID(id uuid.UUID) *AuthSessionCommandReceiptUpdateOne {
-	mutation := newAuthSessionCommandReceiptMutation(c.config, OpUpdateOne, withAuthSessionCommandReceiptID(id))
-	return &AuthSessionCommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for AuthSessionCommandReceipt.
-func (c *AuthSessionCommandReceiptClient) Delete() *AuthSessionCommandReceiptDelete {
-	mutation := newAuthSessionCommandReceiptMutation(c.config, OpDelete)
-	return &AuthSessionCommandReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *AuthSessionCommandReceiptClient) DeleteOne(_m *AuthSessionCommandReceipt) *AuthSessionCommandReceiptDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *AuthSessionCommandReceiptClient) DeleteOneID(id uuid.UUID) *AuthSessionCommandReceiptDeleteOne {
-	builder := c.Delete().Where(authsessioncommandreceipt.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &AuthSessionCommandReceiptDeleteOne{builder}
-}
-
-// Query returns a query builder for AuthSessionCommandReceipt.
-func (c *AuthSessionCommandReceiptClient) Query() *AuthSessionCommandReceiptQuery {
-	return &AuthSessionCommandReceiptQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeAuthSessionCommandReceipt},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a AuthSessionCommandReceipt entity by its id.
-func (c *AuthSessionCommandReceiptClient) Get(ctx context.Context, id uuid.UUID) (*AuthSessionCommandReceipt, error) {
-	return c.Query().Where(authsessioncommandreceipt.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *AuthSessionCommandReceiptClient) GetX(ctx context.Context, id uuid.UUID) *AuthSessionCommandReceipt {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryUser queries the user edge of a AuthSessionCommandReceipt.
-func (c *AuthSessionCommandReceiptClient) QueryUser(_m *AuthSessionCommandReceipt) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsessioncommandreceipt.Table, authsessioncommandreceipt.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authsessioncommandreceipt.UserTable, authsessioncommandreceipt.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryActorSession queries the actor_session edge of a AuthSessionCommandReceipt.
-func (c *AuthSessionCommandReceiptClient) QueryActorSession(_m *AuthSessionCommandReceipt) *AuthSessionQuery {
-	query := (&AuthSessionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsessioncommandreceipt.Table, authsessioncommandreceipt.FieldID, id),
-			sqlgraph.To(authsession.Table, authsession.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authsessioncommandreceipt.ActorSessionTable, authsessioncommandreceipt.ActorSessionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTargetSession queries the target_session edge of a AuthSessionCommandReceipt.
-func (c *AuthSessionCommandReceiptClient) QueryTargetSession(_m *AuthSessionCommandReceipt) *AuthSessionQuery {
-	query := (&AuthSessionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsessioncommandreceipt.Table, authsessioncommandreceipt.FieldID, id),
-			sqlgraph.To(authsession.Table, authsession.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authsessioncommandreceipt.TargetSessionTable, authsessioncommandreceipt.TargetSessionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *AuthSessionCommandReceiptClient) Hooks() []Hook {
-	return c.hooks.AuthSessionCommandReceipt
-}
-
-// Interceptors returns the client interceptors.
-func (c *AuthSessionCommandReceiptClient) Interceptors() []Interceptor {
-	return c.inters.AuthSessionCommandReceipt
-}
-
-func (c *AuthSessionCommandReceiptClient) mutate(ctx context.Context, m *AuthSessionCommandReceiptMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&AuthSessionCommandReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&AuthSessionCommandReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&AuthSessionCommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&AuthSessionCommandReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown AuthSessionCommandReceipt mutation op: %q", m.Op())
-	}
-}
-
-// AuthSessionIssuanceReceiptClient is a client for the AuthSessionIssuanceReceipt schema.
-type AuthSessionIssuanceReceiptClient struct {
-	config
-}
-
-// NewAuthSessionIssuanceReceiptClient returns a client for the AuthSessionIssuanceReceipt from the given config.
-func NewAuthSessionIssuanceReceiptClient(c config) *AuthSessionIssuanceReceiptClient {
-	return &AuthSessionIssuanceReceiptClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `authsessionissuancereceipt.Hooks(f(g(h())))`.
-func (c *AuthSessionIssuanceReceiptClient) Use(hooks ...Hook) {
-	c.hooks.AuthSessionIssuanceReceipt = append(c.hooks.AuthSessionIssuanceReceipt, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `authsessionissuancereceipt.Intercept(f(g(h())))`.
-func (c *AuthSessionIssuanceReceiptClient) Intercept(interceptors ...Interceptor) {
-	c.inters.AuthSessionIssuanceReceipt = append(c.inters.AuthSessionIssuanceReceipt, interceptors...)
-}
-
-// Create returns a builder for creating a AuthSessionIssuanceReceipt entity.
-func (c *AuthSessionIssuanceReceiptClient) Create() *AuthSessionIssuanceReceiptCreate {
-	mutation := newAuthSessionIssuanceReceiptMutation(c.config, OpCreate)
-	return &AuthSessionIssuanceReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of AuthSessionIssuanceReceipt entities.
-func (c *AuthSessionIssuanceReceiptClient) CreateBulk(builders ...*AuthSessionIssuanceReceiptCreate) *AuthSessionIssuanceReceiptCreateBulk {
-	return &AuthSessionIssuanceReceiptCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *AuthSessionIssuanceReceiptClient) MapCreateBulk(slice any, setFunc func(*AuthSessionIssuanceReceiptCreate, int)) *AuthSessionIssuanceReceiptCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &AuthSessionIssuanceReceiptCreateBulk{err: fmt.Errorf("calling to AuthSessionIssuanceReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*AuthSessionIssuanceReceiptCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &AuthSessionIssuanceReceiptCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for AuthSessionIssuanceReceipt.
-func (c *AuthSessionIssuanceReceiptClient) Update() *AuthSessionIssuanceReceiptUpdate {
-	mutation := newAuthSessionIssuanceReceiptMutation(c.config, OpUpdate)
-	return &AuthSessionIssuanceReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *AuthSessionIssuanceReceiptClient) UpdateOne(_m *AuthSessionIssuanceReceipt) *AuthSessionIssuanceReceiptUpdateOne {
-	mutation := newAuthSessionIssuanceReceiptMutation(c.config, OpUpdateOne, withAuthSessionIssuanceReceipt(_m))
-	return &AuthSessionIssuanceReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *AuthSessionIssuanceReceiptClient) UpdateOneID(id uuid.UUID) *AuthSessionIssuanceReceiptUpdateOne {
-	mutation := newAuthSessionIssuanceReceiptMutation(c.config, OpUpdateOne, withAuthSessionIssuanceReceiptID(id))
-	return &AuthSessionIssuanceReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for AuthSessionIssuanceReceipt.
-func (c *AuthSessionIssuanceReceiptClient) Delete() *AuthSessionIssuanceReceiptDelete {
-	mutation := newAuthSessionIssuanceReceiptMutation(c.config, OpDelete)
-	return &AuthSessionIssuanceReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *AuthSessionIssuanceReceiptClient) DeleteOne(_m *AuthSessionIssuanceReceipt) *AuthSessionIssuanceReceiptDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *AuthSessionIssuanceReceiptClient) DeleteOneID(id uuid.UUID) *AuthSessionIssuanceReceiptDeleteOne {
-	builder := c.Delete().Where(authsessionissuancereceipt.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &AuthSessionIssuanceReceiptDeleteOne{builder}
-}
-
-// Query returns a query builder for AuthSessionIssuanceReceipt.
-func (c *AuthSessionIssuanceReceiptClient) Query() *AuthSessionIssuanceReceiptQuery {
-	return &AuthSessionIssuanceReceiptQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeAuthSessionIssuanceReceipt},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a AuthSessionIssuanceReceipt entity by its id.
-func (c *AuthSessionIssuanceReceiptClient) Get(ctx context.Context, id uuid.UUID) (*AuthSessionIssuanceReceipt, error) {
-	return c.Query().Where(authsessionissuancereceipt.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *AuthSessionIssuanceReceiptClient) GetX(ctx context.Context, id uuid.UUID) *AuthSessionIssuanceReceipt {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryUser queries the user edge of a AuthSessionIssuanceReceipt.
-func (c *AuthSessionIssuanceReceiptClient) QueryUser(_m *AuthSessionIssuanceReceipt) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authsessionissuancereceipt.UserTable, authsessionissuancereceipt.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QuerySession queries the session edge of a AuthSessionIssuanceReceipt.
-func (c *AuthSessionIssuanceReceiptClient) QuerySession(_m *AuthSessionIssuanceReceipt) *AuthSessionQuery {
-	query := (&AuthSessionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID, id),
-			sqlgraph.To(authsession.Table, authsession.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authsessionissuancereceipt.SessionTable, authsessionissuancereceipt.SessionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRefreshToken queries the refresh_token edge of a AuthSessionIssuanceReceipt.
-func (c *AuthSessionIssuanceReceiptClient) QueryRefreshToken(_m *AuthSessionIssuanceReceipt) *AuthRefreshTokenQuery {
-	query := (&AuthRefreshTokenClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID, id),
-			sqlgraph.To(authrefreshtoken.Table, authrefreshtoken.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authsessionissuancereceipt.RefreshTokenTable, authsessionissuancereceipt.RefreshTokenColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTraitOffer queries the trait_offer edge of a AuthSessionIssuanceReceipt.
-func (c *AuthSessionIssuanceReceiptClient) QueryTraitOffer(_m *AuthSessionIssuanceReceipt) *OnboardingTraitOfferQuery {
-	query := (&OnboardingTraitOfferClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID, id),
-			sqlgraph.To(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, authsessionissuancereceipt.TraitOfferTable, authsessionissuancereceipt.TraitOfferColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *AuthSessionIssuanceReceiptClient) Hooks() []Hook {
-	return c.hooks.AuthSessionIssuanceReceipt
-}
-
-// Interceptors returns the client interceptors.
-func (c *AuthSessionIssuanceReceiptClient) Interceptors() []Interceptor {
-	return c.inters.AuthSessionIssuanceReceipt
-}
-
-func (c *AuthSessionIssuanceReceiptClient) mutate(ctx context.Context, m *AuthSessionIssuanceReceiptMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&AuthSessionIssuanceReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&AuthSessionIssuanceReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&AuthSessionIssuanceReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&AuthSessionIssuanceReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown AuthSessionIssuanceReceipt mutation op: %q", m.Op())
 	}
 }
 
@@ -3754,6 +2722,139 @@ func (c *CheckerProfileClient) mutate(ctx context.Context, m *CheckerProfileMuta
 	}
 }
 
+// CommandReceiptClient is a client for the CommandReceipt schema.
+type CommandReceiptClient struct {
+	config
+}
+
+// NewCommandReceiptClient returns a client for the CommandReceipt from the given config.
+func NewCommandReceiptClient(c config) *CommandReceiptClient {
+	return &CommandReceiptClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `commandreceipt.Hooks(f(g(h())))`.
+func (c *CommandReceiptClient) Use(hooks ...Hook) {
+	c.hooks.CommandReceipt = append(c.hooks.CommandReceipt, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `commandreceipt.Intercept(f(g(h())))`.
+func (c *CommandReceiptClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CommandReceipt = append(c.inters.CommandReceipt, interceptors...)
+}
+
+// Create returns a builder for creating a CommandReceipt entity.
+func (c *CommandReceiptClient) Create() *CommandReceiptCreate {
+	mutation := newCommandReceiptMutation(c.config, OpCreate)
+	return &CommandReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CommandReceipt entities.
+func (c *CommandReceiptClient) CreateBulk(builders ...*CommandReceiptCreate) *CommandReceiptCreateBulk {
+	return &CommandReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CommandReceiptClient) MapCreateBulk(slice any, setFunc func(*CommandReceiptCreate, int)) *CommandReceiptCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CommandReceiptCreateBulk{err: fmt.Errorf("calling to CommandReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CommandReceiptCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CommandReceiptCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CommandReceipt.
+func (c *CommandReceiptClient) Update() *CommandReceiptUpdate {
+	mutation := newCommandReceiptMutation(c.config, OpUpdate)
+	return &CommandReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CommandReceiptClient) UpdateOne(_m *CommandReceipt) *CommandReceiptUpdateOne {
+	mutation := newCommandReceiptMutation(c.config, OpUpdateOne, withCommandReceipt(_m))
+	return &CommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CommandReceiptClient) UpdateOneID(id uuid.UUID) *CommandReceiptUpdateOne {
+	mutation := newCommandReceiptMutation(c.config, OpUpdateOne, withCommandReceiptID(id))
+	return &CommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CommandReceipt.
+func (c *CommandReceiptClient) Delete() *CommandReceiptDelete {
+	mutation := newCommandReceiptMutation(c.config, OpDelete)
+	return &CommandReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CommandReceiptClient) DeleteOne(_m *CommandReceipt) *CommandReceiptDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CommandReceiptClient) DeleteOneID(id uuid.UUID) *CommandReceiptDeleteOne {
+	builder := c.Delete().Where(commandreceipt.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CommandReceiptDeleteOne{builder}
+}
+
+// Query returns a query builder for CommandReceipt.
+func (c *CommandReceiptClient) Query() *CommandReceiptQuery {
+	return &CommandReceiptQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCommandReceipt},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CommandReceipt entity by its id.
+func (c *CommandReceiptClient) Get(ctx context.Context, id uuid.UUID) (*CommandReceipt, error) {
+	return c.Query().Where(commandreceipt.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CommandReceiptClient) GetX(ctx context.Context, id uuid.UUID) *CommandReceipt {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *CommandReceiptClient) Hooks() []Hook {
+	return c.hooks.CommandReceipt
+}
+
+// Interceptors returns the client interceptors.
+func (c *CommandReceiptClient) Interceptors() []Interceptor {
+	return c.inters.CommandReceipt
+}
+
+func (c *CommandReceiptClient) mutate(ctx context.Context, m *CommandReceiptMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CommandReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CommandReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CommandReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generate: unknown CommandReceipt mutation op: %q", m.Op())
+	}
+}
+
 // ContentRenderArtifactClient is a client for the ContentRenderArtifact schema.
 type ContentRenderArtifactClient struct {
 	config
@@ -4162,6 +3263,22 @@ func (c *ContestClient) GetX(ctx context.Context, id uuid.UUID) *Contest {
 	return obj
 }
 
+// QueryStatusEntry queries the status_entry edge of a Contest.
+func (c *ContestClient) QueryStatusEntry(_m *Contest) *StatusQuery {
+	query := (&StatusClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contest.Table, contest.FieldID, id),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, contest.StatusEntryTable, contest.StatusEntryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryAuthor queries the author edge of a Contest.
 func (c *ContestClient) QueryAuthor(_m *Contest) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
@@ -4178,22 +3295,6 @@ func (c *ContestClient) QueryAuthor(_m *Contest) *UserQuery {
 	return query
 }
 
-// QueryDraftProblems queries the draft_problems edge of a Contest.
-func (c *ContestClient) QueryDraftProblems(_m *Contest) *ContestDraftProblemQuery {
-	query := (&ContestDraftProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contest.Table, contest.FieldID, id),
-			sqlgraph.To(contestdraftproblem.Table, contestdraftproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, contest.DraftProblemsTable, contest.DraftProblemsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryContestProblems queries the contest_problems edge of a Contest.
 func (c *ContestClient) QueryContestProblems(_m *Contest) *ContestProblemQuery {
 	query := (&ContestProblemClient{config: c.config}).Query()
@@ -4203,22 +3304,6 @@ func (c *ContestClient) QueryContestProblems(_m *Contest) *ContestProblemQuery {
 			sqlgraph.From(contest.Table, contest.FieldID, id),
 			sqlgraph.To(contestproblem.Table, contestproblem.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, contest.ContestProblemsTable, contest.ContestProblemsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTransitions queries the transitions edge of a Contest.
-func (c *ContestClient) QueryTransitions(_m *Contest) *ContestTransitionQuery {
-	query := (&ContestTransitionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contest.Table, contest.FieldID, id),
-			sqlgraph.To(contesttransition.Table, contesttransition.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, contest.TransitionsTable, contest.TransitionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4354,6 +3439,22 @@ func (c *ContestClient) QueryClarifications(_m *Contest) *ContestClarificationQu
 	return query
 }
 
+// QueryContentRevisions queries the content_revisions edge of a Contest.
+func (c *ContestClient) QueryContentRevisions(_m *Contest) *ContestContentRevisionQuery {
+	query := (&ContestContentRevisionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contest.Table, contest.FieldID, id),
+			sqlgraph.To(contestcontentrevision.Table, contestcontentrevision.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, contest.ContentRevisionsTable, contest.ContentRevisionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryContentCommands queries the content_commands edge of a Contest.
 func (c *ContestClient) QueryContentCommands(_m *Contest) *ContestContentCommandQuery {
 	query := (&ContestContentCommandClient{config: c.config}).Query()
@@ -4363,22 +3464,6 @@ func (c *ContestClient) QueryContentCommands(_m *Contest) *ContestContentCommand
 			sqlgraph.From(contest.Table, contest.FieldID, id),
 			sqlgraph.To(contestcontentcommand.Table, contestcontentcommand.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, contest.ContentCommandsTable, contest.ContentCommandsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryScoringAttempts queries the scoring_attempts edge of a Contest.
-func (c *ContestClient) QueryScoringAttempts(_m *Contest) *ContestScoringAttemptQuery {
-	query := (&ContestScoringAttemptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contest.Table, contest.FieldID, id),
-			sqlgraph.To(contestscoringattempt.Table, contestscoringattempt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, contest.ScoringAttemptsTable, contest.ScoringAttemptsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -4555,7 +3640,8 @@ func (c *ContestAnnouncementClient) QueryContest(_m *ContestAnnouncement) *Conte
 
 // Hooks returns the client hooks.
 func (c *ContestAnnouncementClient) Hooks() []Hook {
-	return c.hooks.ContestAnnouncement
+	hooks := c.hooks.ContestAnnouncement
+	return append(hooks[:len(hooks):len(hooks)], contestannouncement.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -4736,7 +3822,8 @@ func (c *ContestClarificationClient) QueryContestProblem(_m *ContestClarificatio
 
 // Hooks returns the client hooks.
 func (c *ContestClarificationClient) Hooks() []Hook {
-	return c.hooks.ContestClarification
+	hooks := c.hooks.ContestClarification
+	return append(hooks[:len(hooks):len(hooks)], contestclarification.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -5032,6 +4119,22 @@ func (c *ContestContentRevisionClient) GetX(ctx context.Context, id uuid.UUID) *
 	return obj
 }
 
+// QueryContest queries the contest edge of a ContestContentRevision.
+func (c *ContestContentRevisionClient) QueryContest(_m *ContestContentRevision) *ContestQuery {
+	query := (&ContestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contestcontentrevision.Table, contestcontentrevision.FieldID, id),
+			sqlgraph.To(contest.Table, contest.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, contestcontentrevision.ContestTable, contestcontentrevision.ContestColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryAuthor queries the author edge of a ContestContentRevision.
 func (c *ContestContentRevisionClient) QueryAuthor(_m *ContestContentRevision) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
@@ -5071,171 +4174,6 @@ func (c *ContestContentRevisionClient) mutate(ctx context.Context, m *ContestCon
 		return (&ContestContentRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown ContestContentRevision mutation op: %q", m.Op())
-	}
-}
-
-// ContestDraftProblemClient is a client for the ContestDraftProblem schema.
-type ContestDraftProblemClient struct {
-	config
-}
-
-// NewContestDraftProblemClient returns a client for the ContestDraftProblem from the given config.
-func NewContestDraftProblemClient(c config) *ContestDraftProblemClient {
-	return &ContestDraftProblemClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `contestdraftproblem.Hooks(f(g(h())))`.
-func (c *ContestDraftProblemClient) Use(hooks ...Hook) {
-	c.hooks.ContestDraftProblem = append(c.hooks.ContestDraftProblem, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `contestdraftproblem.Intercept(f(g(h())))`.
-func (c *ContestDraftProblemClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ContestDraftProblem = append(c.inters.ContestDraftProblem, interceptors...)
-}
-
-// Create returns a builder for creating a ContestDraftProblem entity.
-func (c *ContestDraftProblemClient) Create() *ContestDraftProblemCreate {
-	mutation := newContestDraftProblemMutation(c.config, OpCreate)
-	return &ContestDraftProblemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of ContestDraftProblem entities.
-func (c *ContestDraftProblemClient) CreateBulk(builders ...*ContestDraftProblemCreate) *ContestDraftProblemCreateBulk {
-	return &ContestDraftProblemCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *ContestDraftProblemClient) MapCreateBulk(slice any, setFunc func(*ContestDraftProblemCreate, int)) *ContestDraftProblemCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &ContestDraftProblemCreateBulk{err: fmt.Errorf("calling to ContestDraftProblemClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*ContestDraftProblemCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &ContestDraftProblemCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for ContestDraftProblem.
-func (c *ContestDraftProblemClient) Update() *ContestDraftProblemUpdate {
-	mutation := newContestDraftProblemMutation(c.config, OpUpdate)
-	return &ContestDraftProblemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *ContestDraftProblemClient) UpdateOne(_m *ContestDraftProblem) *ContestDraftProblemUpdateOne {
-	mutation := newContestDraftProblemMutation(c.config, OpUpdateOne, withContestDraftProblem(_m))
-	return &ContestDraftProblemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *ContestDraftProblemClient) UpdateOneID(id uuid.UUID) *ContestDraftProblemUpdateOne {
-	mutation := newContestDraftProblemMutation(c.config, OpUpdateOne, withContestDraftProblemID(id))
-	return &ContestDraftProblemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for ContestDraftProblem.
-func (c *ContestDraftProblemClient) Delete() *ContestDraftProblemDelete {
-	mutation := newContestDraftProblemMutation(c.config, OpDelete)
-	return &ContestDraftProblemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *ContestDraftProblemClient) DeleteOne(_m *ContestDraftProblem) *ContestDraftProblemDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ContestDraftProblemClient) DeleteOneID(id uuid.UUID) *ContestDraftProblemDeleteOne {
-	builder := c.Delete().Where(contestdraftproblem.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &ContestDraftProblemDeleteOne{builder}
-}
-
-// Query returns a query builder for ContestDraftProblem.
-func (c *ContestDraftProblemClient) Query() *ContestDraftProblemQuery {
-	return &ContestDraftProblemQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeContestDraftProblem},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a ContestDraftProblem entity by its id.
-func (c *ContestDraftProblemClient) Get(ctx context.Context, id uuid.UUID) (*ContestDraftProblem, error) {
-	return c.Query().Where(contestdraftproblem.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *ContestDraftProblemClient) GetX(ctx context.Context, id uuid.UUID) *ContestDraftProblem {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryContest queries the contest edge of a ContestDraftProblem.
-func (c *ContestDraftProblemClient) QueryContest(_m *ContestDraftProblem) *ContestQuery {
-	query := (&ContestClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestdraftproblem.Table, contestdraftproblem.FieldID, id),
-			sqlgraph.To(contest.Table, contest.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestdraftproblem.ContestTable, contestdraftproblem.ContestColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryProblem queries the problem edge of a ContestDraftProblem.
-func (c *ContestDraftProblemClient) QueryProblem(_m *ContestDraftProblem) *ProblemQuery {
-	query := (&ProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestdraftproblem.Table, contestdraftproblem.FieldID, id),
-			sqlgraph.To(problem.Table, problem.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestdraftproblem.ProblemTable, contestdraftproblem.ProblemColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *ContestDraftProblemClient) Hooks() []Hook {
-	return c.hooks.ContestDraftProblem
-}
-
-// Interceptors returns the client interceptors.
-func (c *ContestDraftProblemClient) Interceptors() []Interceptor {
-	return c.inters.ContestDraftProblem
-}
-
-func (c *ContestDraftProblemClient) mutate(ctx context.Context, m *ContestDraftProblemMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&ContestDraftProblemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&ContestDraftProblemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&ContestDraftProblemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&ContestDraftProblemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown ContestDraftProblem mutation op: %q", m.Op())
 	}
 }
 
@@ -5379,38 +4317,6 @@ func (c *ContestProblemClient) QueryProblem(_m *ContestProblem) *ProblemQuery {
 	return query
 }
 
-// QueryProblemRevision queries the problem_revision edge of a ContestProblem.
-func (c *ContestProblemClient) QueryProblemRevision(_m *ContestProblem) *ProblemRevisionQuery {
-	query := (&ProblemRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestproblem.Table, contestproblem.FieldID, id),
-			sqlgraph.To(problemrevision.Table, problemrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestproblem.ProblemRevisionTable, contestproblem.ProblemRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTestsetRevision queries the testset_revision edge of a ContestProblem.
-func (c *ContestProblemClient) QueryTestsetRevision(_m *ContestProblem) *TestsetRevisionQuery {
-	query := (&TestsetRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestproblem.Table, contestproblem.FieldID, id),
-			sqlgraph.To(testsetrevision.Table, testsetrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestproblem.TestsetRevisionTable, contestproblem.TestsetRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryClarifications queries the clarifications edge of a ContestProblem.
 func (c *ContestProblemClient) QueryClarifications(_m *ContestProblem) *ContestClarificationQuery {
 	query := (&ContestClarificationClient{config: c.config}).Query()
@@ -5420,22 +4326,6 @@ func (c *ContestProblemClient) QueryClarifications(_m *ContestProblem) *ContestC
 			sqlgraph.From(contestproblem.Table, contestproblem.FieldID, id),
 			sqlgraph.To(contestclarification.Table, contestclarification.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, contestproblem.ClarificationsTable, contestproblem.ClarificationsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryScoringAttempts queries the scoring_attempts edge of a ContestProblem.
-func (c *ContestProblemClient) QueryScoringAttempts(_m *ContestProblem) *ContestScoringAttemptQuery {
-	query := (&ContestScoringAttemptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestproblem.Table, contestproblem.FieldID, id),
-			sqlgraph.To(contestscoringattempt.Table, contestscoringattempt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, contestproblem.ScoringAttemptsTable, contestproblem.ScoringAttemptsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -5461,8 +4351,7 @@ func (c *ContestProblemClient) QueryScoringResults(_m *ContestProblem) *ContestP
 
 // Hooks returns the client hooks.
 func (c *ContestProblemClient) Hooks() []Hook {
-	hooks := c.hooks.ContestProblem
-	return append(hooks[:len(hooks):len(hooks)], contestproblem.Hooks[:]...)
+	return c.hooks.ContestProblem
 }
 
 // Interceptors returns the client interceptors.
@@ -5625,22 +4514,6 @@ func (c *ContestProblemResultClient) QueryUser(_m *ContestProblemResult) *UserQu
 	return query
 }
 
-// QueryProblem queries the problem edge of a ContestProblemResult.
-func (c *ContestProblemResultClient) QueryProblem(_m *ContestProblemResult) *ProblemQuery {
-	query := (&ProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestproblemresult.Table, contestproblemresult.FieldID, id),
-			sqlgraph.To(problem.Table, problem.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestproblemresult.ProblemTable, contestproblemresult.ProblemColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryContestProblem queries the contest_problem edge of a ContestProblemResult.
 func (c *ContestProblemResultClient) QueryContestProblem(_m *ContestProblemResult) *ContestProblemQuery {
 	query := (&ContestProblemClient{config: c.config}).Query()
@@ -5657,25 +4530,10 @@ func (c *ContestProblemResultClient) QueryContestProblem(_m *ContestProblemResul
 	return query
 }
 
-// QueryLastScoringSubmission queries the last_scoring_submission edge of a ContestProblemResult.
-func (c *ContestProblemResultClient) QueryLastScoringSubmission(_m *ContestProblemResult) *SubmissionQuery {
-	query := (&SubmissionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestproblemresult.Table, contestproblemresult.FieldID, id),
-			sqlgraph.To(submission.Table, submission.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestproblemresult.LastScoringSubmissionTable, contestproblemresult.LastScoringSubmissionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // Hooks returns the client hooks.
 func (c *ContestProblemResultClient) Hooks() []Hook {
-	return c.hooks.ContestProblemResult
+	hooks := c.hooks.ContestProblemResult
+	return append(hooks[:len(hooks):len(hooks)], contestproblemresult.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -6184,6 +5042,22 @@ func (c *ContestRegistrationClient) GetX(ctx context.Context, id uuid.UUID) *Con
 	return obj
 }
 
+// QueryStatusEntry queries the status_entry edge of a ContestRegistration.
+func (c *ContestRegistrationClient) QueryStatusEntry(_m *ContestRegistration) *StatusQuery {
+	query := (&StatusClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contestregistration.Table, contestregistration.FieldID, id),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, contestregistration.StatusEntryTable, contestregistration.StatusEntryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryContest queries the contest edge of a ContestRegistration.
 func (c *ContestRegistrationClient) QueryContest(_m *ContestRegistration) *ContestQuery {
 	query := (&ContestClient{config: c.config}).Query()
@@ -6216,25 +5090,10 @@ func (c *ContestRegistrationClient) QueryUser(_m *ContestRegistration) *UserQuer
 	return query
 }
 
-// QueryTransitions queries the transitions edge of a ContestRegistration.
-func (c *ContestRegistrationClient) QueryTransitions(_m *ContestRegistration) *ContestRegistrationTransitionQuery {
-	query := (&ContestRegistrationTransitionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestregistration.Table, contestregistration.FieldID, id),
-			sqlgraph.To(contestregistrationtransition.Table, contestregistrationtransition.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, contestregistration.TransitionsTable, contestregistration.TransitionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // Hooks returns the client hooks.
 func (c *ContestRegistrationClient) Hooks() []Hook {
-	return c.hooks.ContestRegistration
+	hooks := c.hooks.ContestRegistration
+	return append(hooks[:len(hooks):len(hooks)], contestregistration.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -6254,369 +5113,6 @@ func (c *ContestRegistrationClient) mutate(ctx context.Context, m *ContestRegist
 		return (&ContestRegistrationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown ContestRegistration mutation op: %q", m.Op())
-	}
-}
-
-// ContestRegistrationTransitionClient is a client for the ContestRegistrationTransition schema.
-type ContestRegistrationTransitionClient struct {
-	config
-}
-
-// NewContestRegistrationTransitionClient returns a client for the ContestRegistrationTransition from the given config.
-func NewContestRegistrationTransitionClient(c config) *ContestRegistrationTransitionClient {
-	return &ContestRegistrationTransitionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `contestregistrationtransition.Hooks(f(g(h())))`.
-func (c *ContestRegistrationTransitionClient) Use(hooks ...Hook) {
-	c.hooks.ContestRegistrationTransition = append(c.hooks.ContestRegistrationTransition, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `contestregistrationtransition.Intercept(f(g(h())))`.
-func (c *ContestRegistrationTransitionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ContestRegistrationTransition = append(c.inters.ContestRegistrationTransition, interceptors...)
-}
-
-// Create returns a builder for creating a ContestRegistrationTransition entity.
-func (c *ContestRegistrationTransitionClient) Create() *ContestRegistrationTransitionCreate {
-	mutation := newContestRegistrationTransitionMutation(c.config, OpCreate)
-	return &ContestRegistrationTransitionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of ContestRegistrationTransition entities.
-func (c *ContestRegistrationTransitionClient) CreateBulk(builders ...*ContestRegistrationTransitionCreate) *ContestRegistrationTransitionCreateBulk {
-	return &ContestRegistrationTransitionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *ContestRegistrationTransitionClient) MapCreateBulk(slice any, setFunc func(*ContestRegistrationTransitionCreate, int)) *ContestRegistrationTransitionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &ContestRegistrationTransitionCreateBulk{err: fmt.Errorf("calling to ContestRegistrationTransitionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*ContestRegistrationTransitionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &ContestRegistrationTransitionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for ContestRegistrationTransition.
-func (c *ContestRegistrationTransitionClient) Update() *ContestRegistrationTransitionUpdate {
-	mutation := newContestRegistrationTransitionMutation(c.config, OpUpdate)
-	return &ContestRegistrationTransitionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *ContestRegistrationTransitionClient) UpdateOne(_m *ContestRegistrationTransition) *ContestRegistrationTransitionUpdateOne {
-	mutation := newContestRegistrationTransitionMutation(c.config, OpUpdateOne, withContestRegistrationTransition(_m))
-	return &ContestRegistrationTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *ContestRegistrationTransitionClient) UpdateOneID(id uuid.UUID) *ContestRegistrationTransitionUpdateOne {
-	mutation := newContestRegistrationTransitionMutation(c.config, OpUpdateOne, withContestRegistrationTransitionID(id))
-	return &ContestRegistrationTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for ContestRegistrationTransition.
-func (c *ContestRegistrationTransitionClient) Delete() *ContestRegistrationTransitionDelete {
-	mutation := newContestRegistrationTransitionMutation(c.config, OpDelete)
-	return &ContestRegistrationTransitionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *ContestRegistrationTransitionClient) DeleteOne(_m *ContestRegistrationTransition) *ContestRegistrationTransitionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ContestRegistrationTransitionClient) DeleteOneID(id uuid.UUID) *ContestRegistrationTransitionDeleteOne {
-	builder := c.Delete().Where(contestregistrationtransition.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &ContestRegistrationTransitionDeleteOne{builder}
-}
-
-// Query returns a query builder for ContestRegistrationTransition.
-func (c *ContestRegistrationTransitionClient) Query() *ContestRegistrationTransitionQuery {
-	return &ContestRegistrationTransitionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeContestRegistrationTransition},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a ContestRegistrationTransition entity by its id.
-func (c *ContestRegistrationTransitionClient) Get(ctx context.Context, id uuid.UUID) (*ContestRegistrationTransition, error) {
-	return c.Query().Where(contestregistrationtransition.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *ContestRegistrationTransitionClient) GetX(ctx context.Context, id uuid.UUID) *ContestRegistrationTransition {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryRegistration queries the registration edge of a ContestRegistrationTransition.
-func (c *ContestRegistrationTransitionClient) QueryRegistration(_m *ContestRegistrationTransition) *ContestRegistrationQuery {
-	query := (&ContestRegistrationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestregistrationtransition.Table, contestregistrationtransition.FieldID, id),
-			sqlgraph.To(contestregistration.Table, contestregistration.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestregistrationtransition.RegistrationTable, contestregistrationtransition.RegistrationColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *ContestRegistrationTransitionClient) Hooks() []Hook {
-	hooks := c.hooks.ContestRegistrationTransition
-	return append(hooks[:len(hooks):len(hooks)], contestregistrationtransition.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *ContestRegistrationTransitionClient) Interceptors() []Interceptor {
-	return c.inters.ContestRegistrationTransition
-}
-
-func (c *ContestRegistrationTransitionClient) mutate(ctx context.Context, m *ContestRegistrationTransitionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&ContestRegistrationTransitionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&ContestRegistrationTransitionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&ContestRegistrationTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&ContestRegistrationTransitionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown ContestRegistrationTransition mutation op: %q", m.Op())
-	}
-}
-
-// ContestScoringAttemptClient is a client for the ContestScoringAttempt schema.
-type ContestScoringAttemptClient struct {
-	config
-}
-
-// NewContestScoringAttemptClient returns a client for the ContestScoringAttempt from the given config.
-func NewContestScoringAttemptClient(c config) *ContestScoringAttemptClient {
-	return &ContestScoringAttemptClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `contestscoringattempt.Hooks(f(g(h())))`.
-func (c *ContestScoringAttemptClient) Use(hooks ...Hook) {
-	c.hooks.ContestScoringAttempt = append(c.hooks.ContestScoringAttempt, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `contestscoringattempt.Intercept(f(g(h())))`.
-func (c *ContestScoringAttemptClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ContestScoringAttempt = append(c.inters.ContestScoringAttempt, interceptors...)
-}
-
-// Create returns a builder for creating a ContestScoringAttempt entity.
-func (c *ContestScoringAttemptClient) Create() *ContestScoringAttemptCreate {
-	mutation := newContestScoringAttemptMutation(c.config, OpCreate)
-	return &ContestScoringAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of ContestScoringAttempt entities.
-func (c *ContestScoringAttemptClient) CreateBulk(builders ...*ContestScoringAttemptCreate) *ContestScoringAttemptCreateBulk {
-	return &ContestScoringAttemptCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *ContestScoringAttemptClient) MapCreateBulk(slice any, setFunc func(*ContestScoringAttemptCreate, int)) *ContestScoringAttemptCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &ContestScoringAttemptCreateBulk{err: fmt.Errorf("calling to ContestScoringAttemptClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*ContestScoringAttemptCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &ContestScoringAttemptCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for ContestScoringAttempt.
-func (c *ContestScoringAttemptClient) Update() *ContestScoringAttemptUpdate {
-	mutation := newContestScoringAttemptMutation(c.config, OpUpdate)
-	return &ContestScoringAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *ContestScoringAttemptClient) UpdateOne(_m *ContestScoringAttempt) *ContestScoringAttemptUpdateOne {
-	mutation := newContestScoringAttemptMutation(c.config, OpUpdateOne, withContestScoringAttempt(_m))
-	return &ContestScoringAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *ContestScoringAttemptClient) UpdateOneID(id uuid.UUID) *ContestScoringAttemptUpdateOne {
-	mutation := newContestScoringAttemptMutation(c.config, OpUpdateOne, withContestScoringAttemptID(id))
-	return &ContestScoringAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for ContestScoringAttempt.
-func (c *ContestScoringAttemptClient) Delete() *ContestScoringAttemptDelete {
-	mutation := newContestScoringAttemptMutation(c.config, OpDelete)
-	return &ContestScoringAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *ContestScoringAttemptClient) DeleteOne(_m *ContestScoringAttempt) *ContestScoringAttemptDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ContestScoringAttemptClient) DeleteOneID(id uuid.UUID) *ContestScoringAttemptDeleteOne {
-	builder := c.Delete().Where(contestscoringattempt.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &ContestScoringAttemptDeleteOne{builder}
-}
-
-// Query returns a query builder for ContestScoringAttempt.
-func (c *ContestScoringAttemptClient) Query() *ContestScoringAttemptQuery {
-	return &ContestScoringAttemptQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeContestScoringAttempt},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a ContestScoringAttempt entity by its id.
-func (c *ContestScoringAttemptClient) Get(ctx context.Context, id uuid.UUID) (*ContestScoringAttempt, error) {
-	return c.Query().Where(contestscoringattempt.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *ContestScoringAttemptClient) GetX(ctx context.Context, id uuid.UUID) *ContestScoringAttempt {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryContest queries the contest edge of a ContestScoringAttempt.
-func (c *ContestScoringAttemptClient) QueryContest(_m *ContestScoringAttempt) *ContestQuery {
-	query := (&ContestClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestscoringattempt.Table, contestscoringattempt.FieldID, id),
-			sqlgraph.To(contest.Table, contest.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestscoringattempt.ContestTable, contestscoringattempt.ContestColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryUser queries the user edge of a ContestScoringAttempt.
-func (c *ContestScoringAttemptClient) QueryUser(_m *ContestScoringAttempt) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestscoringattempt.Table, contestscoringattempt.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestscoringattempt.UserTable, contestscoringattempt.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryProblem queries the problem edge of a ContestScoringAttempt.
-func (c *ContestScoringAttemptClient) QueryProblem(_m *ContestScoringAttempt) *ProblemQuery {
-	query := (&ProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestscoringattempt.Table, contestscoringattempt.FieldID, id),
-			sqlgraph.To(problem.Table, problem.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestscoringattempt.ProblemTable, contestscoringattempt.ProblemColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryContestProblem queries the contest_problem edge of a ContestScoringAttempt.
-func (c *ContestScoringAttemptClient) QueryContestProblem(_m *ContestScoringAttempt) *ContestProblemQuery {
-	query := (&ContestProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestscoringattempt.Table, contestscoringattempt.FieldID, id),
-			sqlgraph.To(contestproblem.Table, contestproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contestscoringattempt.ContestProblemTable, contestscoringattempt.ContestProblemColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QuerySubmission queries the submission edge of a ContestScoringAttempt.
-func (c *ContestScoringAttemptClient) QuerySubmission(_m *ContestScoringAttempt) *SubmissionQuery {
-	query := (&SubmissionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestscoringattempt.Table, contestscoringattempt.FieldID, id),
-			sqlgraph.To(submission.Table, submission.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, contestscoringattempt.SubmissionTable, contestscoringattempt.SubmissionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *ContestScoringAttemptClient) Hooks() []Hook {
-	return c.hooks.ContestScoringAttempt
-}
-
-// Interceptors returns the client interceptors.
-func (c *ContestScoringAttemptClient) Interceptors() []Interceptor {
-	return c.inters.ContestScoringAttempt
-}
-
-func (c *ContestScoringAttemptClient) mutate(ctx context.Context, m *ContestScoringAttemptMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&ContestScoringAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&ContestScoringAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&ContestScoringAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&ContestScoringAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown ContestScoringAttempt mutation op: %q", m.Op())
 	}
 }
 
@@ -6762,7 +5258,8 @@ func (c *ContestStandingClient) QueryUser(_m *ContestStanding) *UserQuery {
 
 // Hooks returns the client hooks.
 func (c *ContestStandingClient) Hooks() []Hook {
-	return c.hooks.ContestStanding
+	hooks := c.hooks.ContestStanding
+	return append(hooks[:len(hooks):len(hooks)], conteststanding.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -6782,156 +5279,6 @@ func (c *ContestStandingClient) mutate(ctx context.Context, m *ContestStandingMu
 		return (&ContestStandingDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown ContestStanding mutation op: %q", m.Op())
-	}
-}
-
-// ContestTransitionClient is a client for the ContestTransition schema.
-type ContestTransitionClient struct {
-	config
-}
-
-// NewContestTransitionClient returns a client for the ContestTransition from the given config.
-func NewContestTransitionClient(c config) *ContestTransitionClient {
-	return &ContestTransitionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `contesttransition.Hooks(f(g(h())))`.
-func (c *ContestTransitionClient) Use(hooks ...Hook) {
-	c.hooks.ContestTransition = append(c.hooks.ContestTransition, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `contesttransition.Intercept(f(g(h())))`.
-func (c *ContestTransitionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ContestTransition = append(c.inters.ContestTransition, interceptors...)
-}
-
-// Create returns a builder for creating a ContestTransition entity.
-func (c *ContestTransitionClient) Create() *ContestTransitionCreate {
-	mutation := newContestTransitionMutation(c.config, OpCreate)
-	return &ContestTransitionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of ContestTransition entities.
-func (c *ContestTransitionClient) CreateBulk(builders ...*ContestTransitionCreate) *ContestTransitionCreateBulk {
-	return &ContestTransitionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *ContestTransitionClient) MapCreateBulk(slice any, setFunc func(*ContestTransitionCreate, int)) *ContestTransitionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &ContestTransitionCreateBulk{err: fmt.Errorf("calling to ContestTransitionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*ContestTransitionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &ContestTransitionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for ContestTransition.
-func (c *ContestTransitionClient) Update() *ContestTransitionUpdate {
-	mutation := newContestTransitionMutation(c.config, OpUpdate)
-	return &ContestTransitionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *ContestTransitionClient) UpdateOne(_m *ContestTransition) *ContestTransitionUpdateOne {
-	mutation := newContestTransitionMutation(c.config, OpUpdateOne, withContestTransition(_m))
-	return &ContestTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *ContestTransitionClient) UpdateOneID(id uuid.UUID) *ContestTransitionUpdateOne {
-	mutation := newContestTransitionMutation(c.config, OpUpdateOne, withContestTransitionID(id))
-	return &ContestTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for ContestTransition.
-func (c *ContestTransitionClient) Delete() *ContestTransitionDelete {
-	mutation := newContestTransitionMutation(c.config, OpDelete)
-	return &ContestTransitionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *ContestTransitionClient) DeleteOne(_m *ContestTransition) *ContestTransitionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ContestTransitionClient) DeleteOneID(id uuid.UUID) *ContestTransitionDeleteOne {
-	builder := c.Delete().Where(contesttransition.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &ContestTransitionDeleteOne{builder}
-}
-
-// Query returns a query builder for ContestTransition.
-func (c *ContestTransitionClient) Query() *ContestTransitionQuery {
-	return &ContestTransitionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeContestTransition},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a ContestTransition entity by its id.
-func (c *ContestTransitionClient) Get(ctx context.Context, id uuid.UUID) (*ContestTransition, error) {
-	return c.Query().Where(contesttransition.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *ContestTransitionClient) GetX(ctx context.Context, id uuid.UUID) *ContestTransition {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryContest queries the contest edge of a ContestTransition.
-func (c *ContestTransitionClient) QueryContest(_m *ContestTransition) *ContestQuery {
-	query := (&ContestClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contesttransition.Table, contesttransition.FieldID, id),
-			sqlgraph.To(contest.Table, contest.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, contesttransition.ContestTable, contesttransition.ContestColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *ContestTransitionClient) Hooks() []Hook {
-	hooks := c.hooks.ContestTransition
-	return append(hooks[:len(hooks):len(hooks)], contesttransition.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *ContestTransitionClient) Interceptors() []Interceptor {
-	return c.inters.ContestTransition
-}
-
-func (c *ContestTransitionClient) mutate(ctx context.Context, m *ContestTransitionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&ContestTransitionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&ContestTransitionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&ContestTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&ContestTransitionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown ContestTransition mutation op: %q", m.Op())
 	}
 }
 
@@ -7224,6 +5571,22 @@ func (c *CredentialClient) QueryUser(_m *Credential) *UserQuery {
 	return query
 }
 
+// QueryAuthChallenges queries the auth_challenges edge of a Credential.
+func (c *CredentialClient) QueryAuthChallenges(_m *Credential) *AuthChallengeQuery {
+	query := (&AuthChallengeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(credential.Table, credential.FieldID, id),
+			sqlgraph.To(authchallenge.Table, authchallenge.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, credential.AuthChallengesTable, credential.AuthChallengesColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *CredentialClient) Hooks() []Hook {
 	hooks := c.hooks.Credential
@@ -7401,422 +5764,6 @@ func (c *CultivationCatalogRevisionClient) mutate(ctx context.Context, m *Cultiv
 	}
 }
 
-// CultivationRankingPrivacyChangeClient is a client for the CultivationRankingPrivacyChange schema.
-type CultivationRankingPrivacyChangeClient struct {
-	config
-}
-
-// NewCultivationRankingPrivacyChangeClient returns a client for the CultivationRankingPrivacyChange from the given config.
-func NewCultivationRankingPrivacyChangeClient(c config) *CultivationRankingPrivacyChangeClient {
-	return &CultivationRankingPrivacyChangeClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `cultivationrankingprivacychange.Hooks(f(g(h())))`.
-func (c *CultivationRankingPrivacyChangeClient) Use(hooks ...Hook) {
-	c.hooks.CultivationRankingPrivacyChange = append(c.hooks.CultivationRankingPrivacyChange, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `cultivationrankingprivacychange.Intercept(f(g(h())))`.
-func (c *CultivationRankingPrivacyChangeClient) Intercept(interceptors ...Interceptor) {
-	c.inters.CultivationRankingPrivacyChange = append(c.inters.CultivationRankingPrivacyChange, interceptors...)
-}
-
-// Create returns a builder for creating a CultivationRankingPrivacyChange entity.
-func (c *CultivationRankingPrivacyChangeClient) Create() *CultivationRankingPrivacyChangeCreate {
-	mutation := newCultivationRankingPrivacyChangeMutation(c.config, OpCreate)
-	return &CultivationRankingPrivacyChangeCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of CultivationRankingPrivacyChange entities.
-func (c *CultivationRankingPrivacyChangeClient) CreateBulk(builders ...*CultivationRankingPrivacyChangeCreate) *CultivationRankingPrivacyChangeCreateBulk {
-	return &CultivationRankingPrivacyChangeCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *CultivationRankingPrivacyChangeClient) MapCreateBulk(slice any, setFunc func(*CultivationRankingPrivacyChangeCreate, int)) *CultivationRankingPrivacyChangeCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &CultivationRankingPrivacyChangeCreateBulk{err: fmt.Errorf("calling to CultivationRankingPrivacyChangeClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*CultivationRankingPrivacyChangeCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &CultivationRankingPrivacyChangeCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for CultivationRankingPrivacyChange.
-func (c *CultivationRankingPrivacyChangeClient) Update() *CultivationRankingPrivacyChangeUpdate {
-	mutation := newCultivationRankingPrivacyChangeMutation(c.config, OpUpdate)
-	return &CultivationRankingPrivacyChangeUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *CultivationRankingPrivacyChangeClient) UpdateOne(_m *CultivationRankingPrivacyChange) *CultivationRankingPrivacyChangeUpdateOne {
-	mutation := newCultivationRankingPrivacyChangeMutation(c.config, OpUpdateOne, withCultivationRankingPrivacyChange(_m))
-	return &CultivationRankingPrivacyChangeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *CultivationRankingPrivacyChangeClient) UpdateOneID(id uuid.UUID) *CultivationRankingPrivacyChangeUpdateOne {
-	mutation := newCultivationRankingPrivacyChangeMutation(c.config, OpUpdateOne, withCultivationRankingPrivacyChangeID(id))
-	return &CultivationRankingPrivacyChangeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for CultivationRankingPrivacyChange.
-func (c *CultivationRankingPrivacyChangeClient) Delete() *CultivationRankingPrivacyChangeDelete {
-	mutation := newCultivationRankingPrivacyChangeMutation(c.config, OpDelete)
-	return &CultivationRankingPrivacyChangeDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *CultivationRankingPrivacyChangeClient) DeleteOne(_m *CultivationRankingPrivacyChange) *CultivationRankingPrivacyChangeDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *CultivationRankingPrivacyChangeClient) DeleteOneID(id uuid.UUID) *CultivationRankingPrivacyChangeDeleteOne {
-	builder := c.Delete().Where(cultivationrankingprivacychange.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &CultivationRankingPrivacyChangeDeleteOne{builder}
-}
-
-// Query returns a query builder for CultivationRankingPrivacyChange.
-func (c *CultivationRankingPrivacyChangeClient) Query() *CultivationRankingPrivacyChangeQuery {
-	return &CultivationRankingPrivacyChangeQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeCultivationRankingPrivacyChange},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a CultivationRankingPrivacyChange entity by its id.
-func (c *CultivationRankingPrivacyChangeClient) Get(ctx context.Context, id uuid.UUID) (*CultivationRankingPrivacyChange, error) {
-	return c.Query().Where(cultivationrankingprivacychange.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *CultivationRankingPrivacyChangeClient) GetX(ctx context.Context, id uuid.UUID) *CultivationRankingPrivacyChange {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *CultivationRankingPrivacyChangeClient) Hooks() []Hook {
-	hooks := c.hooks.CultivationRankingPrivacyChange
-	return append(hooks[:len(hooks):len(hooks)], cultivationrankingprivacychange.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *CultivationRankingPrivacyChangeClient) Interceptors() []Interceptor {
-	return c.inters.CultivationRankingPrivacyChange
-}
-
-func (c *CultivationRankingPrivacyChangeClient) mutate(ctx context.Context, m *CultivationRankingPrivacyChangeMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&CultivationRankingPrivacyChangeCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&CultivationRankingPrivacyChangeUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&CultivationRankingPrivacyChangeUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&CultivationRankingPrivacyChangeDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown CultivationRankingPrivacyChange mutation op: %q", m.Op())
-	}
-}
-
-// CultivationRankingProjectionClient is a client for the CultivationRankingProjection schema.
-type CultivationRankingProjectionClient struct {
-	config
-}
-
-// NewCultivationRankingProjectionClient returns a client for the CultivationRankingProjection from the given config.
-func NewCultivationRankingProjectionClient(c config) *CultivationRankingProjectionClient {
-	return &CultivationRankingProjectionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `cultivationrankingprojection.Hooks(f(g(h())))`.
-func (c *CultivationRankingProjectionClient) Use(hooks ...Hook) {
-	c.hooks.CultivationRankingProjection = append(c.hooks.CultivationRankingProjection, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `cultivationrankingprojection.Intercept(f(g(h())))`.
-func (c *CultivationRankingProjectionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.CultivationRankingProjection = append(c.inters.CultivationRankingProjection, interceptors...)
-}
-
-// Create returns a builder for creating a CultivationRankingProjection entity.
-func (c *CultivationRankingProjectionClient) Create() *CultivationRankingProjectionCreate {
-	mutation := newCultivationRankingProjectionMutation(c.config, OpCreate)
-	return &CultivationRankingProjectionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of CultivationRankingProjection entities.
-func (c *CultivationRankingProjectionClient) CreateBulk(builders ...*CultivationRankingProjectionCreate) *CultivationRankingProjectionCreateBulk {
-	return &CultivationRankingProjectionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *CultivationRankingProjectionClient) MapCreateBulk(slice any, setFunc func(*CultivationRankingProjectionCreate, int)) *CultivationRankingProjectionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &CultivationRankingProjectionCreateBulk{err: fmt.Errorf("calling to CultivationRankingProjectionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*CultivationRankingProjectionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &CultivationRankingProjectionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for CultivationRankingProjection.
-func (c *CultivationRankingProjectionClient) Update() *CultivationRankingProjectionUpdate {
-	mutation := newCultivationRankingProjectionMutation(c.config, OpUpdate)
-	return &CultivationRankingProjectionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *CultivationRankingProjectionClient) UpdateOne(_m *CultivationRankingProjection) *CultivationRankingProjectionUpdateOne {
-	mutation := newCultivationRankingProjectionMutation(c.config, OpUpdateOne, withCultivationRankingProjection(_m))
-	return &CultivationRankingProjectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *CultivationRankingProjectionClient) UpdateOneID(id uuid.UUID) *CultivationRankingProjectionUpdateOne {
-	mutation := newCultivationRankingProjectionMutation(c.config, OpUpdateOne, withCultivationRankingProjectionID(id))
-	return &CultivationRankingProjectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for CultivationRankingProjection.
-func (c *CultivationRankingProjectionClient) Delete() *CultivationRankingProjectionDelete {
-	mutation := newCultivationRankingProjectionMutation(c.config, OpDelete)
-	return &CultivationRankingProjectionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *CultivationRankingProjectionClient) DeleteOne(_m *CultivationRankingProjection) *CultivationRankingProjectionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *CultivationRankingProjectionClient) DeleteOneID(id uuid.UUID) *CultivationRankingProjectionDeleteOne {
-	builder := c.Delete().Where(cultivationrankingprojection.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &CultivationRankingProjectionDeleteOne{builder}
-}
-
-// Query returns a query builder for CultivationRankingProjection.
-func (c *CultivationRankingProjectionClient) Query() *CultivationRankingProjectionQuery {
-	return &CultivationRankingProjectionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeCultivationRankingProjection},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a CultivationRankingProjection entity by its id.
-func (c *CultivationRankingProjectionClient) Get(ctx context.Context, id uuid.UUID) (*CultivationRankingProjection, error) {
-	return c.Query().Where(cultivationrankingprojection.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *CultivationRankingProjectionClient) GetX(ctx context.Context, id uuid.UUID) *CultivationRankingProjection {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryUser queries the user edge of a CultivationRankingProjection.
-func (c *CultivationRankingProjectionClient) QueryUser(_m *CultivationRankingProjection) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(cultivationrankingprojection.Table, cultivationrankingprojection.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, cultivationrankingprojection.UserTable, cultivationrankingprojection.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *CultivationRankingProjectionClient) Hooks() []Hook {
-	return c.hooks.CultivationRankingProjection
-}
-
-// Interceptors returns the client interceptors.
-func (c *CultivationRankingProjectionClient) Interceptors() []Interceptor {
-	return c.inters.CultivationRankingProjection
-}
-
-func (c *CultivationRankingProjectionClient) mutate(ctx context.Context, m *CultivationRankingProjectionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&CultivationRankingProjectionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&CultivationRankingProjectionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&CultivationRankingProjectionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&CultivationRankingProjectionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown CultivationRankingProjection mutation op: %q", m.Op())
-	}
-}
-
-// CultivationRankingStateClient is a client for the CultivationRankingState schema.
-type CultivationRankingStateClient struct {
-	config
-}
-
-// NewCultivationRankingStateClient returns a client for the CultivationRankingState from the given config.
-func NewCultivationRankingStateClient(c config) *CultivationRankingStateClient {
-	return &CultivationRankingStateClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `cultivationrankingstate.Hooks(f(g(h())))`.
-func (c *CultivationRankingStateClient) Use(hooks ...Hook) {
-	c.hooks.CultivationRankingState = append(c.hooks.CultivationRankingState, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `cultivationrankingstate.Intercept(f(g(h())))`.
-func (c *CultivationRankingStateClient) Intercept(interceptors ...Interceptor) {
-	c.inters.CultivationRankingState = append(c.inters.CultivationRankingState, interceptors...)
-}
-
-// Create returns a builder for creating a CultivationRankingState entity.
-func (c *CultivationRankingStateClient) Create() *CultivationRankingStateCreate {
-	mutation := newCultivationRankingStateMutation(c.config, OpCreate)
-	return &CultivationRankingStateCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of CultivationRankingState entities.
-func (c *CultivationRankingStateClient) CreateBulk(builders ...*CultivationRankingStateCreate) *CultivationRankingStateCreateBulk {
-	return &CultivationRankingStateCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *CultivationRankingStateClient) MapCreateBulk(slice any, setFunc func(*CultivationRankingStateCreate, int)) *CultivationRankingStateCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &CultivationRankingStateCreateBulk{err: fmt.Errorf("calling to CultivationRankingStateClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*CultivationRankingStateCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &CultivationRankingStateCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for CultivationRankingState.
-func (c *CultivationRankingStateClient) Update() *CultivationRankingStateUpdate {
-	mutation := newCultivationRankingStateMutation(c.config, OpUpdate)
-	return &CultivationRankingStateUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *CultivationRankingStateClient) UpdateOne(_m *CultivationRankingState) *CultivationRankingStateUpdateOne {
-	mutation := newCultivationRankingStateMutation(c.config, OpUpdateOne, withCultivationRankingState(_m))
-	return &CultivationRankingStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *CultivationRankingStateClient) UpdateOneID(id uuid.UUID) *CultivationRankingStateUpdateOne {
-	mutation := newCultivationRankingStateMutation(c.config, OpUpdateOne, withCultivationRankingStateID(id))
-	return &CultivationRankingStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for CultivationRankingState.
-func (c *CultivationRankingStateClient) Delete() *CultivationRankingStateDelete {
-	mutation := newCultivationRankingStateMutation(c.config, OpDelete)
-	return &CultivationRankingStateDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *CultivationRankingStateClient) DeleteOne(_m *CultivationRankingState) *CultivationRankingStateDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *CultivationRankingStateClient) DeleteOneID(id uuid.UUID) *CultivationRankingStateDeleteOne {
-	builder := c.Delete().Where(cultivationrankingstate.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &CultivationRankingStateDeleteOne{builder}
-}
-
-// Query returns a query builder for CultivationRankingState.
-func (c *CultivationRankingStateClient) Query() *CultivationRankingStateQuery {
-	return &CultivationRankingStateQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeCultivationRankingState},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a CultivationRankingState entity by its id.
-func (c *CultivationRankingStateClient) Get(ctx context.Context, id uuid.UUID) (*CultivationRankingState, error) {
-	return c.Query().Where(cultivationrankingstate.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *CultivationRankingStateClient) GetX(ctx context.Context, id uuid.UUID) *CultivationRankingState {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *CultivationRankingStateClient) Hooks() []Hook {
-	return c.hooks.CultivationRankingState
-}
-
-// Interceptors returns the client interceptors.
-func (c *CultivationRankingStateClient) Interceptors() []Interceptor {
-	return c.inters.CultivationRankingState
-}
-
-func (c *CultivationRankingStateClient) mutate(ctx context.Context, m *CultivationRankingStateMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&CultivationRankingStateCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&CultivationRankingStateUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&CultivationRankingStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&CultivationRankingStateDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown CultivationRankingState mutation op: %q", m.Op())
-	}
-}
-
 // DifficultyClient is a client for the Difficulty schema.
 type DifficultyClient struct {
 	config
@@ -7925,22 +5872,6 @@ func (c *DifficultyClient) GetX(ctx context.Context, id uuid.UUID) *Difficulty {
 	return obj
 }
 
-// QueryRevisions queries the revisions edge of a Difficulty.
-func (c *DifficultyClient) QueryRevisions(_m *Difficulty) *DifficultyRevisionQuery {
-	query := (&DifficultyRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(difficulty.Table, difficulty.FieldID, id),
-			sqlgraph.To(difficultyrevision.Table, difficultyrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, difficulty.RevisionsTable, difficulty.RevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryProblems queries the problems edge of a Difficulty.
 func (c *DifficultyClient) QueryProblems(_m *Difficulty) *ProblemQuery {
 	query := (&ProblemClient{config: c.config}).Query()
@@ -7989,22 +5920,6 @@ func (c *DifficultyClient) QueryMaterials(_m *Difficulty) *MaterialQuery {
 	return query
 }
 
-// QueryMaterialRevisions queries the material_revisions edge of a Difficulty.
-func (c *DifficultyClient) QueryMaterialRevisions(_m *Difficulty) *MaterialRevisionQuery {
-	query := (&MaterialRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(difficulty.Table, difficulty.FieldID, id),
-			sqlgraph.To(materialrevision.Table, materialrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, difficulty.MaterialRevisionsTable, difficulty.MaterialRevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // Hooks returns the client hooks.
 func (c *DifficultyClient) Hooks() []Hook {
 	hooks := c.hooks.Difficulty
@@ -8029,156 +5944,6 @@ func (c *DifficultyClient) mutate(ctx context.Context, m *DifficultyMutation) (V
 		return (&DifficultyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown Difficulty mutation op: %q", m.Op())
-	}
-}
-
-// DifficultyRevisionClient is a client for the DifficultyRevision schema.
-type DifficultyRevisionClient struct {
-	config
-}
-
-// NewDifficultyRevisionClient returns a client for the DifficultyRevision from the given config.
-func NewDifficultyRevisionClient(c config) *DifficultyRevisionClient {
-	return &DifficultyRevisionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `difficultyrevision.Hooks(f(g(h())))`.
-func (c *DifficultyRevisionClient) Use(hooks ...Hook) {
-	c.hooks.DifficultyRevision = append(c.hooks.DifficultyRevision, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `difficultyrevision.Intercept(f(g(h())))`.
-func (c *DifficultyRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.DifficultyRevision = append(c.inters.DifficultyRevision, interceptors...)
-}
-
-// Create returns a builder for creating a DifficultyRevision entity.
-func (c *DifficultyRevisionClient) Create() *DifficultyRevisionCreate {
-	mutation := newDifficultyRevisionMutation(c.config, OpCreate)
-	return &DifficultyRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of DifficultyRevision entities.
-func (c *DifficultyRevisionClient) CreateBulk(builders ...*DifficultyRevisionCreate) *DifficultyRevisionCreateBulk {
-	return &DifficultyRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *DifficultyRevisionClient) MapCreateBulk(slice any, setFunc func(*DifficultyRevisionCreate, int)) *DifficultyRevisionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &DifficultyRevisionCreateBulk{err: fmt.Errorf("calling to DifficultyRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*DifficultyRevisionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &DifficultyRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for DifficultyRevision.
-func (c *DifficultyRevisionClient) Update() *DifficultyRevisionUpdate {
-	mutation := newDifficultyRevisionMutation(c.config, OpUpdate)
-	return &DifficultyRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *DifficultyRevisionClient) UpdateOne(_m *DifficultyRevision) *DifficultyRevisionUpdateOne {
-	mutation := newDifficultyRevisionMutation(c.config, OpUpdateOne, withDifficultyRevision(_m))
-	return &DifficultyRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *DifficultyRevisionClient) UpdateOneID(id uuid.UUID) *DifficultyRevisionUpdateOne {
-	mutation := newDifficultyRevisionMutation(c.config, OpUpdateOne, withDifficultyRevisionID(id))
-	return &DifficultyRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for DifficultyRevision.
-func (c *DifficultyRevisionClient) Delete() *DifficultyRevisionDelete {
-	mutation := newDifficultyRevisionMutation(c.config, OpDelete)
-	return &DifficultyRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *DifficultyRevisionClient) DeleteOne(_m *DifficultyRevision) *DifficultyRevisionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *DifficultyRevisionClient) DeleteOneID(id uuid.UUID) *DifficultyRevisionDeleteOne {
-	builder := c.Delete().Where(difficultyrevision.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &DifficultyRevisionDeleteOne{builder}
-}
-
-// Query returns a query builder for DifficultyRevision.
-func (c *DifficultyRevisionClient) Query() *DifficultyRevisionQuery {
-	return &DifficultyRevisionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeDifficultyRevision},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a DifficultyRevision entity by its id.
-func (c *DifficultyRevisionClient) Get(ctx context.Context, id uuid.UUID) (*DifficultyRevision, error) {
-	return c.Query().Where(difficultyrevision.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *DifficultyRevisionClient) GetX(ctx context.Context, id uuid.UUID) *DifficultyRevision {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryDifficulty queries the difficulty edge of a DifficultyRevision.
-func (c *DifficultyRevisionClient) QueryDifficulty(_m *DifficultyRevision) *DifficultyQuery {
-	query := (&DifficultyClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(difficultyrevision.Table, difficultyrevision.FieldID, id),
-			sqlgraph.To(difficulty.Table, difficulty.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, difficultyrevision.DifficultyTable, difficultyrevision.DifficultyColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *DifficultyRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.DifficultyRevision
-	return append(hooks[:len(hooks):len(hooks)], difficultyrevision.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *DifficultyRevisionClient) Interceptors() []Interceptor {
-	return c.inters.DifficultyRevision
-}
-
-func (c *DifficultyRevisionClient) mutate(ctx context.Context, m *DifficultyRevisionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&DifficultyRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&DifficultyRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&DifficultyRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&DifficultyRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown DifficultyRevision mutation op: %q", m.Op())
 	}
 }
 
@@ -8290,38 +6055,6 @@ func (c *ElementClient) GetX(ctx context.Context, id uuid.UUID) *Element {
 	return obj
 }
 
-// QueryRevisions queries the revisions edge of a Element.
-func (c *ElementClient) QueryRevisions(_m *Element) *ElementRevisionQuery {
-	query := (&ElementRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(element.Table, element.FieldID, id),
-			sqlgraph.To(elementrevision.Table, elementrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, element.RevisionsTable, element.RevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTagRevisionElements queries the tag_revision_elements edge of a Element.
-func (c *ElementClient) QueryTagRevisionElements(_m *Element) *TagRevisionElementQuery {
-	query := (&TagRevisionElementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(element.Table, element.FieldID, id),
-			sqlgraph.To(tagrevisionelement.Table, tagrevisionelement.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, element.TagRevisionElementsTable, element.TagRevisionElementsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryTags queries the tags edge of a Element.
 func (c *ElementClient) QueryTags(_m *Element) *TagQuery {
 	query := (&TagClient{config: c.config}).Query()
@@ -8378,156 +6111,6 @@ func (c *ElementClient) mutate(ctx context.Context, m *ElementMutation) (Value, 
 		return (&ElementDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown Element mutation op: %q", m.Op())
-	}
-}
-
-// ElementRevisionClient is a client for the ElementRevision schema.
-type ElementRevisionClient struct {
-	config
-}
-
-// NewElementRevisionClient returns a client for the ElementRevision from the given config.
-func NewElementRevisionClient(c config) *ElementRevisionClient {
-	return &ElementRevisionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `elementrevision.Hooks(f(g(h())))`.
-func (c *ElementRevisionClient) Use(hooks ...Hook) {
-	c.hooks.ElementRevision = append(c.hooks.ElementRevision, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `elementrevision.Intercept(f(g(h())))`.
-func (c *ElementRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ElementRevision = append(c.inters.ElementRevision, interceptors...)
-}
-
-// Create returns a builder for creating a ElementRevision entity.
-func (c *ElementRevisionClient) Create() *ElementRevisionCreate {
-	mutation := newElementRevisionMutation(c.config, OpCreate)
-	return &ElementRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of ElementRevision entities.
-func (c *ElementRevisionClient) CreateBulk(builders ...*ElementRevisionCreate) *ElementRevisionCreateBulk {
-	return &ElementRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *ElementRevisionClient) MapCreateBulk(slice any, setFunc func(*ElementRevisionCreate, int)) *ElementRevisionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &ElementRevisionCreateBulk{err: fmt.Errorf("calling to ElementRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*ElementRevisionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &ElementRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for ElementRevision.
-func (c *ElementRevisionClient) Update() *ElementRevisionUpdate {
-	mutation := newElementRevisionMutation(c.config, OpUpdate)
-	return &ElementRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *ElementRevisionClient) UpdateOne(_m *ElementRevision) *ElementRevisionUpdateOne {
-	mutation := newElementRevisionMutation(c.config, OpUpdateOne, withElementRevision(_m))
-	return &ElementRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *ElementRevisionClient) UpdateOneID(id uuid.UUID) *ElementRevisionUpdateOne {
-	mutation := newElementRevisionMutation(c.config, OpUpdateOne, withElementRevisionID(id))
-	return &ElementRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for ElementRevision.
-func (c *ElementRevisionClient) Delete() *ElementRevisionDelete {
-	mutation := newElementRevisionMutation(c.config, OpDelete)
-	return &ElementRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *ElementRevisionClient) DeleteOne(_m *ElementRevision) *ElementRevisionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ElementRevisionClient) DeleteOneID(id uuid.UUID) *ElementRevisionDeleteOne {
-	builder := c.Delete().Where(elementrevision.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &ElementRevisionDeleteOne{builder}
-}
-
-// Query returns a query builder for ElementRevision.
-func (c *ElementRevisionClient) Query() *ElementRevisionQuery {
-	return &ElementRevisionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeElementRevision},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a ElementRevision entity by its id.
-func (c *ElementRevisionClient) Get(ctx context.Context, id uuid.UUID) (*ElementRevision, error) {
-	return c.Query().Where(elementrevision.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *ElementRevisionClient) GetX(ctx context.Context, id uuid.UUID) *ElementRevision {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryElement queries the element edge of a ElementRevision.
-func (c *ElementRevisionClient) QueryElement(_m *ElementRevision) *ElementQuery {
-	query := (&ElementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(elementrevision.Table, elementrevision.FieldID, id),
-			sqlgraph.To(element.Table, element.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, elementrevision.ElementTable, elementrevision.ElementColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *ElementRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.ElementRevision
-	return append(hooks[:len(hooks):len(hooks)], elementrevision.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *ElementRevisionClient) Interceptors() []Interceptor {
-	return c.inters.ElementRevision
-}
-
-func (c *ElementRevisionClient) mutate(ctx context.Context, m *ElementRevisionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&ElementRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&ElementRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&ElementRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&ElementRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown ElementRevision mutation op: %q", m.Op())
 	}
 }
 
@@ -8828,540 +6411,6 @@ func (c *I18nTranslationClient) mutate(ctx context.Context, m *I18nTranslationMu
 		return (&I18nTranslationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown I18nTranslation mutation op: %q", m.Op())
-	}
-}
-
-// JudgeAttemptClient is a client for the JudgeAttempt schema.
-type JudgeAttemptClient struct {
-	config
-}
-
-// NewJudgeAttemptClient returns a client for the JudgeAttempt from the given config.
-func NewJudgeAttemptClient(c config) *JudgeAttemptClient {
-	return &JudgeAttemptClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `judgeattempt.Hooks(f(g(h())))`.
-func (c *JudgeAttemptClient) Use(hooks ...Hook) {
-	c.hooks.JudgeAttempt = append(c.hooks.JudgeAttempt, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `judgeattempt.Intercept(f(g(h())))`.
-func (c *JudgeAttemptClient) Intercept(interceptors ...Interceptor) {
-	c.inters.JudgeAttempt = append(c.inters.JudgeAttempt, interceptors...)
-}
-
-// Create returns a builder for creating a JudgeAttempt entity.
-func (c *JudgeAttemptClient) Create() *JudgeAttemptCreate {
-	mutation := newJudgeAttemptMutation(c.config, OpCreate)
-	return &JudgeAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of JudgeAttempt entities.
-func (c *JudgeAttemptClient) CreateBulk(builders ...*JudgeAttemptCreate) *JudgeAttemptCreateBulk {
-	return &JudgeAttemptCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *JudgeAttemptClient) MapCreateBulk(slice any, setFunc func(*JudgeAttemptCreate, int)) *JudgeAttemptCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &JudgeAttemptCreateBulk{err: fmt.Errorf("calling to JudgeAttemptClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*JudgeAttemptCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &JudgeAttemptCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for JudgeAttempt.
-func (c *JudgeAttemptClient) Update() *JudgeAttemptUpdate {
-	mutation := newJudgeAttemptMutation(c.config, OpUpdate)
-	return &JudgeAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *JudgeAttemptClient) UpdateOne(_m *JudgeAttempt) *JudgeAttemptUpdateOne {
-	mutation := newJudgeAttemptMutation(c.config, OpUpdateOne, withJudgeAttempt(_m))
-	return &JudgeAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *JudgeAttemptClient) UpdateOneID(id uuid.UUID) *JudgeAttemptUpdateOne {
-	mutation := newJudgeAttemptMutation(c.config, OpUpdateOne, withJudgeAttemptID(id))
-	return &JudgeAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for JudgeAttempt.
-func (c *JudgeAttemptClient) Delete() *JudgeAttemptDelete {
-	mutation := newJudgeAttemptMutation(c.config, OpDelete)
-	return &JudgeAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *JudgeAttemptClient) DeleteOne(_m *JudgeAttempt) *JudgeAttemptDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *JudgeAttemptClient) DeleteOneID(id uuid.UUID) *JudgeAttemptDeleteOne {
-	builder := c.Delete().Where(judgeattempt.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &JudgeAttemptDeleteOne{builder}
-}
-
-// Query returns a query builder for JudgeAttempt.
-func (c *JudgeAttemptClient) Query() *JudgeAttemptQuery {
-	return &JudgeAttemptQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeJudgeAttempt},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a JudgeAttempt entity by its id.
-func (c *JudgeAttemptClient) Get(ctx context.Context, id uuid.UUID) (*JudgeAttempt, error) {
-	return c.Query().Where(judgeattempt.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *JudgeAttemptClient) GetX(ctx context.Context, id uuid.UUID) *JudgeAttempt {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *JudgeAttemptClient) Hooks() []Hook {
-	return c.hooks.JudgeAttempt
-}
-
-// Interceptors returns the client interceptors.
-func (c *JudgeAttemptClient) Interceptors() []Interceptor {
-	return c.inters.JudgeAttempt
-}
-
-func (c *JudgeAttemptClient) mutate(ctx context.Context, m *JudgeAttemptMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&JudgeAttemptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&JudgeAttemptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&JudgeAttemptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&JudgeAttemptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown JudgeAttempt mutation op: %q", m.Op())
-	}
-}
-
-// JudgeJobClient is a client for the JudgeJob schema.
-type JudgeJobClient struct {
-	config
-}
-
-// NewJudgeJobClient returns a client for the JudgeJob from the given config.
-func NewJudgeJobClient(c config) *JudgeJobClient {
-	return &JudgeJobClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `judgejob.Hooks(f(g(h())))`.
-func (c *JudgeJobClient) Use(hooks ...Hook) {
-	c.hooks.JudgeJob = append(c.hooks.JudgeJob, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `judgejob.Intercept(f(g(h())))`.
-func (c *JudgeJobClient) Intercept(interceptors ...Interceptor) {
-	c.inters.JudgeJob = append(c.inters.JudgeJob, interceptors...)
-}
-
-// Create returns a builder for creating a JudgeJob entity.
-func (c *JudgeJobClient) Create() *JudgeJobCreate {
-	mutation := newJudgeJobMutation(c.config, OpCreate)
-	return &JudgeJobCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of JudgeJob entities.
-func (c *JudgeJobClient) CreateBulk(builders ...*JudgeJobCreate) *JudgeJobCreateBulk {
-	return &JudgeJobCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *JudgeJobClient) MapCreateBulk(slice any, setFunc func(*JudgeJobCreate, int)) *JudgeJobCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &JudgeJobCreateBulk{err: fmt.Errorf("calling to JudgeJobClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*JudgeJobCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &JudgeJobCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for JudgeJob.
-func (c *JudgeJobClient) Update() *JudgeJobUpdate {
-	mutation := newJudgeJobMutation(c.config, OpUpdate)
-	return &JudgeJobUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *JudgeJobClient) UpdateOne(_m *JudgeJob) *JudgeJobUpdateOne {
-	mutation := newJudgeJobMutation(c.config, OpUpdateOne, withJudgeJob(_m))
-	return &JudgeJobUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *JudgeJobClient) UpdateOneID(id uuid.UUID) *JudgeJobUpdateOne {
-	mutation := newJudgeJobMutation(c.config, OpUpdateOne, withJudgeJobID(id))
-	return &JudgeJobUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for JudgeJob.
-func (c *JudgeJobClient) Delete() *JudgeJobDelete {
-	mutation := newJudgeJobMutation(c.config, OpDelete)
-	return &JudgeJobDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *JudgeJobClient) DeleteOne(_m *JudgeJob) *JudgeJobDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *JudgeJobClient) DeleteOneID(id uuid.UUID) *JudgeJobDeleteOne {
-	builder := c.Delete().Where(judgejob.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &JudgeJobDeleteOne{builder}
-}
-
-// Query returns a query builder for JudgeJob.
-func (c *JudgeJobClient) Query() *JudgeJobQuery {
-	return &JudgeJobQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeJudgeJob},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a JudgeJob entity by its id.
-func (c *JudgeJobClient) Get(ctx context.Context, id uuid.UUID) (*JudgeJob, error) {
-	return c.Query().Where(judgejob.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *JudgeJobClient) GetX(ctx context.Context, id uuid.UUID) *JudgeJob {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *JudgeJobClient) Hooks() []Hook {
-	return c.hooks.JudgeJob
-}
-
-// Interceptors returns the client interceptors.
-func (c *JudgeJobClient) Interceptors() []Interceptor {
-	return c.inters.JudgeJob
-}
-
-func (c *JudgeJobClient) mutate(ctx context.Context, m *JudgeJobMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&JudgeJobCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&JudgeJobUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&JudgeJobUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&JudgeJobDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown JudgeJob mutation op: %q", m.Op())
-	}
-}
-
-// JudgeSpecClient is a client for the JudgeSpec schema.
-type JudgeSpecClient struct {
-	config
-}
-
-// NewJudgeSpecClient returns a client for the JudgeSpec from the given config.
-func NewJudgeSpecClient(c config) *JudgeSpecClient {
-	return &JudgeSpecClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `judgespec.Hooks(f(g(h())))`.
-func (c *JudgeSpecClient) Use(hooks ...Hook) {
-	c.hooks.JudgeSpec = append(c.hooks.JudgeSpec, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `judgespec.Intercept(f(g(h())))`.
-func (c *JudgeSpecClient) Intercept(interceptors ...Interceptor) {
-	c.inters.JudgeSpec = append(c.inters.JudgeSpec, interceptors...)
-}
-
-// Create returns a builder for creating a JudgeSpec entity.
-func (c *JudgeSpecClient) Create() *JudgeSpecCreate {
-	mutation := newJudgeSpecMutation(c.config, OpCreate)
-	return &JudgeSpecCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of JudgeSpec entities.
-func (c *JudgeSpecClient) CreateBulk(builders ...*JudgeSpecCreate) *JudgeSpecCreateBulk {
-	return &JudgeSpecCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *JudgeSpecClient) MapCreateBulk(slice any, setFunc func(*JudgeSpecCreate, int)) *JudgeSpecCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &JudgeSpecCreateBulk{err: fmt.Errorf("calling to JudgeSpecClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*JudgeSpecCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &JudgeSpecCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for JudgeSpec.
-func (c *JudgeSpecClient) Update() *JudgeSpecUpdate {
-	mutation := newJudgeSpecMutation(c.config, OpUpdate)
-	return &JudgeSpecUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *JudgeSpecClient) UpdateOne(_m *JudgeSpec) *JudgeSpecUpdateOne {
-	mutation := newJudgeSpecMutation(c.config, OpUpdateOne, withJudgeSpec(_m))
-	return &JudgeSpecUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *JudgeSpecClient) UpdateOneID(id uuid.UUID) *JudgeSpecUpdateOne {
-	mutation := newJudgeSpecMutation(c.config, OpUpdateOne, withJudgeSpecID(id))
-	return &JudgeSpecUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for JudgeSpec.
-func (c *JudgeSpecClient) Delete() *JudgeSpecDelete {
-	mutation := newJudgeSpecMutation(c.config, OpDelete)
-	return &JudgeSpecDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *JudgeSpecClient) DeleteOne(_m *JudgeSpec) *JudgeSpecDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *JudgeSpecClient) DeleteOneID(id uuid.UUID) *JudgeSpecDeleteOne {
-	builder := c.Delete().Where(judgespec.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &JudgeSpecDeleteOne{builder}
-}
-
-// Query returns a query builder for JudgeSpec.
-func (c *JudgeSpecClient) Query() *JudgeSpecQuery {
-	return &JudgeSpecQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeJudgeSpec},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a JudgeSpec entity by its id.
-func (c *JudgeSpecClient) Get(ctx context.Context, id uuid.UUID) (*JudgeSpec, error) {
-	return c.Query().Where(judgespec.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *JudgeSpecClient) GetX(ctx context.Context, id uuid.UUID) *JudgeSpec {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *JudgeSpecClient) Hooks() []Hook {
-	hooks := c.hooks.JudgeSpec
-	return append(hooks[:len(hooks):len(hooks)], judgespec.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *JudgeSpecClient) Interceptors() []Interceptor {
-	return c.inters.JudgeSpec
-}
-
-func (c *JudgeSpecClient) mutate(ctx context.Context, m *JudgeSpecMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&JudgeSpecCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&JudgeSpecUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&JudgeSpecUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&JudgeSpecDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown JudgeSpec mutation op: %q", m.Op())
-	}
-}
-
-// JudgeTestResultClient is a client for the JudgeTestResult schema.
-type JudgeTestResultClient struct {
-	config
-}
-
-// NewJudgeTestResultClient returns a client for the JudgeTestResult from the given config.
-func NewJudgeTestResultClient(c config) *JudgeTestResultClient {
-	return &JudgeTestResultClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `judgetestresult.Hooks(f(g(h())))`.
-func (c *JudgeTestResultClient) Use(hooks ...Hook) {
-	c.hooks.JudgeTestResult = append(c.hooks.JudgeTestResult, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `judgetestresult.Intercept(f(g(h())))`.
-func (c *JudgeTestResultClient) Intercept(interceptors ...Interceptor) {
-	c.inters.JudgeTestResult = append(c.inters.JudgeTestResult, interceptors...)
-}
-
-// Create returns a builder for creating a JudgeTestResult entity.
-func (c *JudgeTestResultClient) Create() *JudgeTestResultCreate {
-	mutation := newJudgeTestResultMutation(c.config, OpCreate)
-	return &JudgeTestResultCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of JudgeTestResult entities.
-func (c *JudgeTestResultClient) CreateBulk(builders ...*JudgeTestResultCreate) *JudgeTestResultCreateBulk {
-	return &JudgeTestResultCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *JudgeTestResultClient) MapCreateBulk(slice any, setFunc func(*JudgeTestResultCreate, int)) *JudgeTestResultCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &JudgeTestResultCreateBulk{err: fmt.Errorf("calling to JudgeTestResultClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*JudgeTestResultCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &JudgeTestResultCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for JudgeTestResult.
-func (c *JudgeTestResultClient) Update() *JudgeTestResultUpdate {
-	mutation := newJudgeTestResultMutation(c.config, OpUpdate)
-	return &JudgeTestResultUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *JudgeTestResultClient) UpdateOne(_m *JudgeTestResult) *JudgeTestResultUpdateOne {
-	mutation := newJudgeTestResultMutation(c.config, OpUpdateOne, withJudgeTestResult(_m))
-	return &JudgeTestResultUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *JudgeTestResultClient) UpdateOneID(id uuid.UUID) *JudgeTestResultUpdateOne {
-	mutation := newJudgeTestResultMutation(c.config, OpUpdateOne, withJudgeTestResultID(id))
-	return &JudgeTestResultUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for JudgeTestResult.
-func (c *JudgeTestResultClient) Delete() *JudgeTestResultDelete {
-	mutation := newJudgeTestResultMutation(c.config, OpDelete)
-	return &JudgeTestResultDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *JudgeTestResultClient) DeleteOne(_m *JudgeTestResult) *JudgeTestResultDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *JudgeTestResultClient) DeleteOneID(id uuid.UUID) *JudgeTestResultDeleteOne {
-	builder := c.Delete().Where(judgetestresult.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &JudgeTestResultDeleteOne{builder}
-}
-
-// Query returns a query builder for JudgeTestResult.
-func (c *JudgeTestResultClient) Query() *JudgeTestResultQuery {
-	return &JudgeTestResultQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeJudgeTestResult},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a JudgeTestResult entity by its id.
-func (c *JudgeTestResultClient) Get(ctx context.Context, id uuid.UUID) (*JudgeTestResult, error) {
-	return c.Query().Where(judgetestresult.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *JudgeTestResultClient) GetX(ctx context.Context, id uuid.UUID) *JudgeTestResult {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *JudgeTestResultClient) Hooks() []Hook {
-	hooks := c.hooks.JudgeTestResult
-	return append(hooks[:len(hooks):len(hooks)], judgetestresult.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *JudgeTestResultClient) Interceptors() []Interceptor {
-	return c.inters.JudgeTestResult
-}
-
-func (c *JudgeTestResultClient) mutate(ctx context.Context, m *JudgeTestResultMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&JudgeTestResultCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&JudgeTestResultUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&JudgeTestResultUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&JudgeTestResultDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown JudgeTestResult mutation op: %q", m.Op())
 	}
 }
 
@@ -9680,140 +6729,6 @@ func (c *JudgeWorkerInstanceClient) mutate(ctx context.Context, m *JudgeWorkerIn
 	}
 }
 
-// JudgementClient is a client for the Judgement schema.
-type JudgementClient struct {
-	config
-}
-
-// NewJudgementClient returns a client for the Judgement from the given config.
-func NewJudgementClient(c config) *JudgementClient {
-	return &JudgementClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `judgement.Hooks(f(g(h())))`.
-func (c *JudgementClient) Use(hooks ...Hook) {
-	c.hooks.Judgement = append(c.hooks.Judgement, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `judgement.Intercept(f(g(h())))`.
-func (c *JudgementClient) Intercept(interceptors ...Interceptor) {
-	c.inters.Judgement = append(c.inters.Judgement, interceptors...)
-}
-
-// Create returns a builder for creating a Judgement entity.
-func (c *JudgementClient) Create() *JudgementCreate {
-	mutation := newJudgementMutation(c.config, OpCreate)
-	return &JudgementCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of Judgement entities.
-func (c *JudgementClient) CreateBulk(builders ...*JudgementCreate) *JudgementCreateBulk {
-	return &JudgementCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *JudgementClient) MapCreateBulk(slice any, setFunc func(*JudgementCreate, int)) *JudgementCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &JudgementCreateBulk{err: fmt.Errorf("calling to JudgementClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*JudgementCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &JudgementCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for Judgement.
-func (c *JudgementClient) Update() *JudgementUpdate {
-	mutation := newJudgementMutation(c.config, OpUpdate)
-	return &JudgementUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *JudgementClient) UpdateOne(_m *Judgement) *JudgementUpdateOne {
-	mutation := newJudgementMutation(c.config, OpUpdateOne, withJudgement(_m))
-	return &JudgementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *JudgementClient) UpdateOneID(id uuid.UUID) *JudgementUpdateOne {
-	mutation := newJudgementMutation(c.config, OpUpdateOne, withJudgementID(id))
-	return &JudgementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for Judgement.
-func (c *JudgementClient) Delete() *JudgementDelete {
-	mutation := newJudgementMutation(c.config, OpDelete)
-	return &JudgementDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *JudgementClient) DeleteOne(_m *Judgement) *JudgementDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *JudgementClient) DeleteOneID(id uuid.UUID) *JudgementDeleteOne {
-	builder := c.Delete().Where(judgement.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &JudgementDeleteOne{builder}
-}
-
-// Query returns a query builder for Judgement.
-func (c *JudgementClient) Query() *JudgementQuery {
-	return &JudgementQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeJudgement},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a Judgement entity by its id.
-func (c *JudgementClient) Get(ctx context.Context, id uuid.UUID) (*Judgement, error) {
-	return c.Query().Where(judgement.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *JudgementClient) GetX(ctx context.Context, id uuid.UUID) *Judgement {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *JudgementClient) Hooks() []Hook {
-	hooks := c.hooks.Judgement
-	return append(hooks[:len(hooks):len(hooks)], judgement.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *JudgementClient) Interceptors() []Interceptor {
-	return c.inters.Judgement
-}
-
-func (c *JudgementClient) mutate(ctx context.Context, m *JudgementMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&JudgementCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&JudgementUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&JudgementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&JudgementDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown Judgement mutation op: %q", m.Op())
-	}
-}
-
 // LevelClient is a client for the Level schema.
 type LevelClient struct {
 	config
@@ -10057,6 +6972,22 @@ func (c *MaterialClient) GetX(ctx context.Context, id uuid.UUID) *Material {
 	return obj
 }
 
+// QueryStatusEntry queries the status_entry edge of a Material.
+func (c *MaterialClient) QueryStatusEntry(_m *Material) *StatusQuery {
+	query := (&StatusClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(material.Table, material.FieldID, id),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, material.StatusEntryTable, material.StatusEntryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryAuthor queries the author edge of a Material.
 func (c *MaterialClient) QueryAuthor(_m *Material) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
@@ -10066,22 +6997,6 @@ func (c *MaterialClient) QueryAuthor(_m *Material) *UserQuery {
 			sqlgraph.From(material.Table, material.FieldID, id),
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, material.AuthorTable, material.AuthorColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryCategory queries the category edge of a Material.
-func (c *MaterialClient) QueryCategory(_m *Material) *MaterialCategoryQuery {
-	query := (&MaterialCategoryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(material.Table, material.FieldID, id),
-			sqlgraph.To(materialcategory.Table, materialcategory.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, material.CategoryTable, material.CategoryColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -10121,15 +7036,15 @@ func (c *MaterialClient) QueryTags(_m *Material) *TagQuery {
 	return query
 }
 
-// QueryRevisions queries the revisions edge of a Material.
-func (c *MaterialClient) QueryRevisions(_m *Material) *MaterialRevisionQuery {
-	query := (&MaterialRevisionClient{config: c.config}).Query()
+// QueryVersions queries the versions edge of a Material.
+func (c *MaterialClient) QueryVersions(_m *Material) *MaterialVersionQuery {
+	query := (&MaterialVersionClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(material.Table, material.FieldID, id),
-			sqlgraph.To(materialrevision.Table, materialrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, material.RevisionsTable, material.RevisionsColumn),
+			sqlgraph.To(materialversion.Table, materialversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, material.VersionsTable, material.VersionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -10137,31 +7052,15 @@ func (c *MaterialClient) QueryRevisions(_m *Material) *MaterialRevisionQuery {
 	return query
 }
 
-// QuerySlugs queries the slugs edge of a Material.
-func (c *MaterialClient) QuerySlugs(_m *Material) *MaterialSlugQuery {
-	query := (&MaterialSlugClient{config: c.config}).Query()
+// QueryStats queries the stats edge of a Material.
+func (c *MaterialClient) QueryStats(_m *Material) *MaterialStatsQuery {
+	query := (&MaterialStatsClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(material.Table, material.FieldID, id),
-			sqlgraph.To(materialslug.Table, materialslug.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, material.SlugsTable, material.SlugsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryDailyViews queries the daily_views edge of a Material.
-func (c *MaterialClient) QueryDailyViews(_m *Material) *MaterialViewDailyQuery {
-	query := (&MaterialViewDailyClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(material.Table, material.FieldID, id),
-			sqlgraph.To(materialviewdaily.Table, materialviewdaily.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, material.DailyViewsTable, material.DailyViewsColumn),
+			sqlgraph.To(materialstats.Table, materialstats.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, material.StatsTable, material.StatsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -10177,8 +7076,7 @@ func (c *MaterialClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *MaterialClient) Interceptors() []Interceptor {
-	inters := c.inters.Material
-	return append(inters[:len(inters):len(inters)], material.Interceptors[:]...)
+	return c.inters.Material
 }
 
 func (c *MaterialClient) mutate(ctx context.Context, m *MaterialMutation) (Value, error) {
@@ -10196,107 +7094,107 @@ func (c *MaterialClient) mutate(ctx context.Context, m *MaterialMutation) (Value
 	}
 }
 
-// MaterialCategoryClient is a client for the MaterialCategory schema.
-type MaterialCategoryClient struct {
+// MaterialStatsClient is a client for the MaterialStats schema.
+type MaterialStatsClient struct {
 	config
 }
 
-// NewMaterialCategoryClient returns a client for the MaterialCategory from the given config.
-func NewMaterialCategoryClient(c config) *MaterialCategoryClient {
-	return &MaterialCategoryClient{config: c}
+// NewMaterialStatsClient returns a client for the MaterialStats from the given config.
+func NewMaterialStatsClient(c config) *MaterialStatsClient {
+	return &MaterialStatsClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `materialcategory.Hooks(f(g(h())))`.
-func (c *MaterialCategoryClient) Use(hooks ...Hook) {
-	c.hooks.MaterialCategory = append(c.hooks.MaterialCategory, hooks...)
+// A call to `Use(f, g, h)` equals to `materialstats.Hooks(f(g(h())))`.
+func (c *MaterialStatsClient) Use(hooks ...Hook) {
+	c.hooks.MaterialStats = append(c.hooks.MaterialStats, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `materialcategory.Intercept(f(g(h())))`.
-func (c *MaterialCategoryClient) Intercept(interceptors ...Interceptor) {
-	c.inters.MaterialCategory = append(c.inters.MaterialCategory, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `materialstats.Intercept(f(g(h())))`.
+func (c *MaterialStatsClient) Intercept(interceptors ...Interceptor) {
+	c.inters.MaterialStats = append(c.inters.MaterialStats, interceptors...)
 }
 
-// Create returns a builder for creating a MaterialCategory entity.
-func (c *MaterialCategoryClient) Create() *MaterialCategoryCreate {
-	mutation := newMaterialCategoryMutation(c.config, OpCreate)
-	return &MaterialCategoryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a MaterialStats entity.
+func (c *MaterialStatsClient) Create() *MaterialStatsCreate {
+	mutation := newMaterialStatsMutation(c.config, OpCreate)
+	return &MaterialStatsCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of MaterialCategory entities.
-func (c *MaterialCategoryClient) CreateBulk(builders ...*MaterialCategoryCreate) *MaterialCategoryCreateBulk {
-	return &MaterialCategoryCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of MaterialStats entities.
+func (c *MaterialStatsClient) CreateBulk(builders ...*MaterialStatsCreate) *MaterialStatsCreateBulk {
+	return &MaterialStatsCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *MaterialCategoryClient) MapCreateBulk(slice any, setFunc func(*MaterialCategoryCreate, int)) *MaterialCategoryCreateBulk {
+func (c *MaterialStatsClient) MapCreateBulk(slice any, setFunc func(*MaterialStatsCreate, int)) *MaterialStatsCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &MaterialCategoryCreateBulk{err: fmt.Errorf("calling to MaterialCategoryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &MaterialStatsCreateBulk{err: fmt.Errorf("calling to MaterialStatsClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*MaterialCategoryCreate, rv.Len())
+	builders := make([]*MaterialStatsCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &MaterialCategoryCreateBulk{config: c.config, builders: builders}
+	return &MaterialStatsCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for MaterialCategory.
-func (c *MaterialCategoryClient) Update() *MaterialCategoryUpdate {
-	mutation := newMaterialCategoryMutation(c.config, OpUpdate)
-	return &MaterialCategoryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for MaterialStats.
+func (c *MaterialStatsClient) Update() *MaterialStatsUpdate {
+	mutation := newMaterialStatsMutation(c.config, OpUpdate)
+	return &MaterialStatsUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *MaterialCategoryClient) UpdateOne(_m *MaterialCategory) *MaterialCategoryUpdateOne {
-	mutation := newMaterialCategoryMutation(c.config, OpUpdateOne, withMaterialCategory(_m))
-	return &MaterialCategoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *MaterialStatsClient) UpdateOne(_m *MaterialStats) *MaterialStatsUpdateOne {
+	mutation := newMaterialStatsMutation(c.config, OpUpdateOne, withMaterialStats(_m))
+	return &MaterialStatsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *MaterialCategoryClient) UpdateOneID(id uuid.UUID) *MaterialCategoryUpdateOne {
-	mutation := newMaterialCategoryMutation(c.config, OpUpdateOne, withMaterialCategoryID(id))
-	return &MaterialCategoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *MaterialStatsClient) UpdateOneID(id uuid.UUID) *MaterialStatsUpdateOne {
+	mutation := newMaterialStatsMutation(c.config, OpUpdateOne, withMaterialStatsID(id))
+	return &MaterialStatsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for MaterialCategory.
-func (c *MaterialCategoryClient) Delete() *MaterialCategoryDelete {
-	mutation := newMaterialCategoryMutation(c.config, OpDelete)
-	return &MaterialCategoryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for MaterialStats.
+func (c *MaterialStatsClient) Delete() *MaterialStatsDelete {
+	mutation := newMaterialStatsMutation(c.config, OpDelete)
+	return &MaterialStatsDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *MaterialCategoryClient) DeleteOne(_m *MaterialCategory) *MaterialCategoryDeleteOne {
+func (c *MaterialStatsClient) DeleteOne(_m *MaterialStats) *MaterialStatsDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *MaterialCategoryClient) DeleteOneID(id uuid.UUID) *MaterialCategoryDeleteOne {
-	builder := c.Delete().Where(materialcategory.ID(id))
+func (c *MaterialStatsClient) DeleteOneID(id uuid.UUID) *MaterialStatsDeleteOne {
+	builder := c.Delete().Where(materialstats.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &MaterialCategoryDeleteOne{builder}
+	return &MaterialStatsDeleteOne{builder}
 }
 
-// Query returns a query builder for MaterialCategory.
-func (c *MaterialCategoryClient) Query() *MaterialCategoryQuery {
-	return &MaterialCategoryQuery{
+// Query returns a query builder for MaterialStats.
+func (c *MaterialStatsClient) Query() *MaterialStatsQuery {
+	return &MaterialStatsQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeMaterialCategory},
+		ctx:    &QueryContext{Type: TypeMaterialStats},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a MaterialCategory entity by its id.
-func (c *MaterialCategoryClient) Get(ctx context.Context, id uuid.UUID) (*MaterialCategory, error) {
-	return c.Query().Where(materialcategory.ID(id)).Only(ctx)
+// Get returns a MaterialStats entity by its id.
+func (c *MaterialStatsClient) Get(ctx context.Context, id uuid.UUID) (*MaterialStats, error) {
+	return c.Query().Where(materialstats.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *MaterialCategoryClient) GetX(ctx context.Context, id uuid.UUID) *MaterialCategory {
+func (c *MaterialStatsClient) GetX(ctx context.Context, id uuid.UUID) *MaterialStats {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -10304,31 +7202,15 @@ func (c *MaterialCategoryClient) GetX(ctx context.Context, id uuid.UUID) *Materi
 	return obj
 }
 
-// QueryRevisions queries the revisions edge of a MaterialCategory.
-func (c *MaterialCategoryClient) QueryRevisions(_m *MaterialCategory) *MaterialRevisionQuery {
-	query := (&MaterialRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(materialcategory.Table, materialcategory.FieldID, id),
-			sqlgraph.To(materialrevision.Table, materialrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, materialcategory.RevisionsTable, materialcategory.RevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryLegacyMaterials queries the legacy_materials edge of a MaterialCategory.
-func (c *MaterialCategoryClient) QueryLegacyMaterials(_m *MaterialCategory) *MaterialQuery {
+// QueryMaterial queries the material edge of a MaterialStats.
+func (c *MaterialStatsClient) QueryMaterial(_m *MaterialStats) *MaterialQuery {
 	query := (&MaterialClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(materialcategory.Table, materialcategory.FieldID, id),
+			sqlgraph.From(materialstats.Table, materialstats.FieldID, id),
 			sqlgraph.To(material.Table, material.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, materialcategory.LegacyMaterialsTable, materialcategory.LegacyMaterialsColumn),
+			sqlgraph.Edge(sqlgraph.O2O, true, materialstats.MaterialTable, materialstats.MaterialColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -10337,133 +7219,131 @@ func (c *MaterialCategoryClient) QueryLegacyMaterials(_m *MaterialCategory) *Mat
 }
 
 // Hooks returns the client hooks.
-func (c *MaterialCategoryClient) Hooks() []Hook {
-	hooks := c.hooks.MaterialCategory
-	return append(hooks[:len(hooks):len(hooks)], materialcategory.Hooks[:]...)
+func (c *MaterialStatsClient) Hooks() []Hook {
+	return c.hooks.MaterialStats
 }
 
 // Interceptors returns the client interceptors.
-func (c *MaterialCategoryClient) Interceptors() []Interceptor {
-	inters := c.inters.MaterialCategory
-	return append(inters[:len(inters):len(inters)], materialcategory.Interceptors[:]...)
+func (c *MaterialStatsClient) Interceptors() []Interceptor {
+	return c.inters.MaterialStats
 }
 
-func (c *MaterialCategoryClient) mutate(ctx context.Context, m *MaterialCategoryMutation) (Value, error) {
+func (c *MaterialStatsClient) mutate(ctx context.Context, m *MaterialStatsMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&MaterialCategoryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&MaterialStatsCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&MaterialCategoryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&MaterialStatsUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&MaterialCategoryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&MaterialStatsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&MaterialCategoryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&MaterialStatsDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("generate: unknown MaterialCategory mutation op: %q", m.Op())
+		return nil, fmt.Errorf("generate: unknown MaterialStats mutation op: %q", m.Op())
 	}
 }
 
-// MaterialRevisionClient is a client for the MaterialRevision schema.
-type MaterialRevisionClient struct {
+// MaterialVersionClient is a client for the MaterialVersion schema.
+type MaterialVersionClient struct {
 	config
 }
 
-// NewMaterialRevisionClient returns a client for the MaterialRevision from the given config.
-func NewMaterialRevisionClient(c config) *MaterialRevisionClient {
-	return &MaterialRevisionClient{config: c}
+// NewMaterialVersionClient returns a client for the MaterialVersion from the given config.
+func NewMaterialVersionClient(c config) *MaterialVersionClient {
+	return &MaterialVersionClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `materialrevision.Hooks(f(g(h())))`.
-func (c *MaterialRevisionClient) Use(hooks ...Hook) {
-	c.hooks.MaterialRevision = append(c.hooks.MaterialRevision, hooks...)
+// A call to `Use(f, g, h)` equals to `materialversion.Hooks(f(g(h())))`.
+func (c *MaterialVersionClient) Use(hooks ...Hook) {
+	c.hooks.MaterialVersion = append(c.hooks.MaterialVersion, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `materialrevision.Intercept(f(g(h())))`.
-func (c *MaterialRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.MaterialRevision = append(c.inters.MaterialRevision, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `materialversion.Intercept(f(g(h())))`.
+func (c *MaterialVersionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.MaterialVersion = append(c.inters.MaterialVersion, interceptors...)
 }
 
-// Create returns a builder for creating a MaterialRevision entity.
-func (c *MaterialRevisionClient) Create() *MaterialRevisionCreate {
-	mutation := newMaterialRevisionMutation(c.config, OpCreate)
-	return &MaterialRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a MaterialVersion entity.
+func (c *MaterialVersionClient) Create() *MaterialVersionCreate {
+	mutation := newMaterialVersionMutation(c.config, OpCreate)
+	return &MaterialVersionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of MaterialRevision entities.
-func (c *MaterialRevisionClient) CreateBulk(builders ...*MaterialRevisionCreate) *MaterialRevisionCreateBulk {
-	return &MaterialRevisionCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of MaterialVersion entities.
+func (c *MaterialVersionClient) CreateBulk(builders ...*MaterialVersionCreate) *MaterialVersionCreateBulk {
+	return &MaterialVersionCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *MaterialRevisionClient) MapCreateBulk(slice any, setFunc func(*MaterialRevisionCreate, int)) *MaterialRevisionCreateBulk {
+func (c *MaterialVersionClient) MapCreateBulk(slice any, setFunc func(*MaterialVersionCreate, int)) *MaterialVersionCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &MaterialRevisionCreateBulk{err: fmt.Errorf("calling to MaterialRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &MaterialVersionCreateBulk{err: fmt.Errorf("calling to MaterialVersionClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*MaterialRevisionCreate, rv.Len())
+	builders := make([]*MaterialVersionCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &MaterialRevisionCreateBulk{config: c.config, builders: builders}
+	return &MaterialVersionCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for MaterialRevision.
-func (c *MaterialRevisionClient) Update() *MaterialRevisionUpdate {
-	mutation := newMaterialRevisionMutation(c.config, OpUpdate)
-	return &MaterialRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for MaterialVersion.
+func (c *MaterialVersionClient) Update() *MaterialVersionUpdate {
+	mutation := newMaterialVersionMutation(c.config, OpUpdate)
+	return &MaterialVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *MaterialRevisionClient) UpdateOne(_m *MaterialRevision) *MaterialRevisionUpdateOne {
-	mutation := newMaterialRevisionMutation(c.config, OpUpdateOne, withMaterialRevision(_m))
-	return &MaterialRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *MaterialVersionClient) UpdateOne(_m *MaterialVersion) *MaterialVersionUpdateOne {
+	mutation := newMaterialVersionMutation(c.config, OpUpdateOne, withMaterialVersion(_m))
+	return &MaterialVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *MaterialRevisionClient) UpdateOneID(id uuid.UUID) *MaterialRevisionUpdateOne {
-	mutation := newMaterialRevisionMutation(c.config, OpUpdateOne, withMaterialRevisionID(id))
-	return &MaterialRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *MaterialVersionClient) UpdateOneID(id uuid.UUID) *MaterialVersionUpdateOne {
+	mutation := newMaterialVersionMutation(c.config, OpUpdateOne, withMaterialVersionID(id))
+	return &MaterialVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for MaterialRevision.
-func (c *MaterialRevisionClient) Delete() *MaterialRevisionDelete {
-	mutation := newMaterialRevisionMutation(c.config, OpDelete)
-	return &MaterialRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for MaterialVersion.
+func (c *MaterialVersionClient) Delete() *MaterialVersionDelete {
+	mutation := newMaterialVersionMutation(c.config, OpDelete)
+	return &MaterialVersionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *MaterialRevisionClient) DeleteOne(_m *MaterialRevision) *MaterialRevisionDeleteOne {
+func (c *MaterialVersionClient) DeleteOne(_m *MaterialVersion) *MaterialVersionDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *MaterialRevisionClient) DeleteOneID(id uuid.UUID) *MaterialRevisionDeleteOne {
-	builder := c.Delete().Where(materialrevision.ID(id))
+func (c *MaterialVersionClient) DeleteOneID(id uuid.UUID) *MaterialVersionDeleteOne {
+	builder := c.Delete().Where(materialversion.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &MaterialRevisionDeleteOne{builder}
+	return &MaterialVersionDeleteOne{builder}
 }
 
-// Query returns a query builder for MaterialRevision.
-func (c *MaterialRevisionClient) Query() *MaterialRevisionQuery {
-	return &MaterialRevisionQuery{
+// Query returns a query builder for MaterialVersion.
+func (c *MaterialVersionClient) Query() *MaterialVersionQuery {
+	return &MaterialVersionQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeMaterialRevision},
+		ctx:    &QueryContext{Type: TypeMaterialVersion},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a MaterialRevision entity by its id.
-func (c *MaterialRevisionClient) Get(ctx context.Context, id uuid.UUID) (*MaterialRevision, error) {
-	return c.Query().Where(materialrevision.ID(id)).Only(ctx)
+// Get returns a MaterialVersion entity by its id.
+func (c *MaterialVersionClient) Get(ctx context.Context, id uuid.UUID) (*MaterialVersion, error) {
+	return c.Query().Where(materialversion.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *MaterialRevisionClient) GetX(ctx context.Context, id uuid.UUID) *MaterialRevision {
+func (c *MaterialVersionClient) GetX(ctx context.Context, id uuid.UUID) *MaterialVersion {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -10471,15 +7351,15 @@ func (c *MaterialRevisionClient) GetX(ctx context.Context, id uuid.UUID) *Materi
 	return obj
 }
 
-// QueryMaterial queries the material edge of a MaterialRevision.
-func (c *MaterialRevisionClient) QueryMaterial(_m *MaterialRevision) *MaterialQuery {
+// QueryMaterial queries the material edge of a MaterialVersion.
+func (c *MaterialVersionClient) QueryMaterial(_m *MaterialVersion) *MaterialQuery {
 	query := (&MaterialClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(materialrevision.Table, materialrevision.FieldID, id),
+			sqlgraph.From(materialversion.Table, materialversion.FieldID, id),
 			sqlgraph.To(material.Table, material.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, materialrevision.MaterialTable, materialrevision.MaterialColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, materialversion.MaterialTable, materialversion.MaterialColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -10487,63 +7367,15 @@ func (c *MaterialRevisionClient) QueryMaterial(_m *MaterialRevision) *MaterialQu
 	return query
 }
 
-// QueryCategory queries the category edge of a MaterialRevision.
-func (c *MaterialRevisionClient) QueryCategory(_m *MaterialRevision) *MaterialCategoryQuery {
-	query := (&MaterialCategoryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(materialrevision.Table, materialrevision.FieldID, id),
-			sqlgraph.To(materialcategory.Table, materialcategory.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, materialrevision.CategoryTable, materialrevision.CategoryColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryDifficulty queries the difficulty edge of a MaterialRevision.
-func (c *MaterialRevisionClient) QueryDifficulty(_m *MaterialRevision) *DifficultyQuery {
-	query := (&DifficultyClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(materialrevision.Table, materialrevision.FieldID, id),
-			sqlgraph.To(difficulty.Table, difficulty.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, materialrevision.DifficultyTable, materialrevision.DifficultyColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryAuthor queries the author edge of a MaterialRevision.
-func (c *MaterialRevisionClient) QueryAuthor(_m *MaterialRevision) *UserQuery {
+// QueryCreator queries the creator edge of a MaterialVersion.
+func (c *MaterialVersionClient) QueryCreator(_m *MaterialVersion) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(materialrevision.Table, materialrevision.FieldID, id),
+			sqlgraph.From(materialversion.Table, materialversion.FieldID, id),
 			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, materialrevision.AuthorTable, materialrevision.AuthorColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTags queries the tags edge of a MaterialRevision.
-func (c *MaterialRevisionClient) QueryTags(_m *MaterialRevision) *MaterialRevisionTagQuery {
-	query := (&MaterialRevisionTagClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(materialrevision.Table, materialrevision.FieldID, id),
-			sqlgraph.To(materialrevisiontag.Table, materialrevisiontag.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, materialrevision.TagsTable, materialrevision.TagsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, materialversion.CreatorTable, materialversion.CreatorColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -10552,492 +7384,28 @@ func (c *MaterialRevisionClient) QueryTags(_m *MaterialRevision) *MaterialRevisi
 }
 
 // Hooks returns the client hooks.
-func (c *MaterialRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.MaterialRevision
-	return append(hooks[:len(hooks):len(hooks)], materialrevision.Hooks[:]...)
+func (c *MaterialVersionClient) Hooks() []Hook {
+	hooks := c.hooks.MaterialVersion
+	return append(hooks[:len(hooks):len(hooks)], materialversion.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
-func (c *MaterialRevisionClient) Interceptors() []Interceptor {
-	return c.inters.MaterialRevision
+func (c *MaterialVersionClient) Interceptors() []Interceptor {
+	return c.inters.MaterialVersion
 }
 
-func (c *MaterialRevisionClient) mutate(ctx context.Context, m *MaterialRevisionMutation) (Value, error) {
+func (c *MaterialVersionClient) mutate(ctx context.Context, m *MaterialVersionMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&MaterialRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&MaterialVersionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&MaterialRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&MaterialVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&MaterialRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&MaterialVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&MaterialRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&MaterialVersionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("generate: unknown MaterialRevision mutation op: %q", m.Op())
-	}
-}
-
-// MaterialRevisionTagClient is a client for the MaterialRevisionTag schema.
-type MaterialRevisionTagClient struct {
-	config
-}
-
-// NewMaterialRevisionTagClient returns a client for the MaterialRevisionTag from the given config.
-func NewMaterialRevisionTagClient(c config) *MaterialRevisionTagClient {
-	return &MaterialRevisionTagClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `materialrevisiontag.Hooks(f(g(h())))`.
-func (c *MaterialRevisionTagClient) Use(hooks ...Hook) {
-	c.hooks.MaterialRevisionTag = append(c.hooks.MaterialRevisionTag, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `materialrevisiontag.Intercept(f(g(h())))`.
-func (c *MaterialRevisionTagClient) Intercept(interceptors ...Interceptor) {
-	c.inters.MaterialRevisionTag = append(c.inters.MaterialRevisionTag, interceptors...)
-}
-
-// Create returns a builder for creating a MaterialRevisionTag entity.
-func (c *MaterialRevisionTagClient) Create() *MaterialRevisionTagCreate {
-	mutation := newMaterialRevisionTagMutation(c.config, OpCreate)
-	return &MaterialRevisionTagCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of MaterialRevisionTag entities.
-func (c *MaterialRevisionTagClient) CreateBulk(builders ...*MaterialRevisionTagCreate) *MaterialRevisionTagCreateBulk {
-	return &MaterialRevisionTagCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *MaterialRevisionTagClient) MapCreateBulk(slice any, setFunc func(*MaterialRevisionTagCreate, int)) *MaterialRevisionTagCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &MaterialRevisionTagCreateBulk{err: fmt.Errorf("calling to MaterialRevisionTagClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*MaterialRevisionTagCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &MaterialRevisionTagCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for MaterialRevisionTag.
-func (c *MaterialRevisionTagClient) Update() *MaterialRevisionTagUpdate {
-	mutation := newMaterialRevisionTagMutation(c.config, OpUpdate)
-	return &MaterialRevisionTagUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *MaterialRevisionTagClient) UpdateOne(_m *MaterialRevisionTag) *MaterialRevisionTagUpdateOne {
-	mutation := newMaterialRevisionTagMutation(c.config, OpUpdateOne, withMaterialRevisionTag(_m))
-	return &MaterialRevisionTagUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *MaterialRevisionTagClient) UpdateOneID(id int) *MaterialRevisionTagUpdateOne {
-	mutation := newMaterialRevisionTagMutation(c.config, OpUpdateOne, withMaterialRevisionTagID(id))
-	return &MaterialRevisionTagUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for MaterialRevisionTag.
-func (c *MaterialRevisionTagClient) Delete() *MaterialRevisionTagDelete {
-	mutation := newMaterialRevisionTagMutation(c.config, OpDelete)
-	return &MaterialRevisionTagDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *MaterialRevisionTagClient) DeleteOne(_m *MaterialRevisionTag) *MaterialRevisionTagDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *MaterialRevisionTagClient) DeleteOneID(id int) *MaterialRevisionTagDeleteOne {
-	builder := c.Delete().Where(materialrevisiontag.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &MaterialRevisionTagDeleteOne{builder}
-}
-
-// Query returns a query builder for MaterialRevisionTag.
-func (c *MaterialRevisionTagClient) Query() *MaterialRevisionTagQuery {
-	return &MaterialRevisionTagQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeMaterialRevisionTag},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a MaterialRevisionTag entity by its id.
-func (c *MaterialRevisionTagClient) Get(ctx context.Context, id int) (*MaterialRevisionTag, error) {
-	return c.Query().Where(materialrevisiontag.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *MaterialRevisionTagClient) GetX(ctx context.Context, id int) *MaterialRevisionTag {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryRevision queries the revision edge of a MaterialRevisionTag.
-func (c *MaterialRevisionTagClient) QueryRevision(_m *MaterialRevisionTag) *MaterialRevisionQuery {
-	query := (&MaterialRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(materialrevisiontag.Table, materialrevisiontag.FieldID, id),
-			sqlgraph.To(materialrevision.Table, materialrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, materialrevisiontag.RevisionTable, materialrevisiontag.RevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTag queries the tag edge of a MaterialRevisionTag.
-func (c *MaterialRevisionTagClient) QueryTag(_m *MaterialRevisionTag) *TagQuery {
-	query := (&TagClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(materialrevisiontag.Table, materialrevisiontag.FieldID, id),
-			sqlgraph.To(tag.Table, tag.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, materialrevisiontag.TagTable, materialrevisiontag.TagColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *MaterialRevisionTagClient) Hooks() []Hook {
-	hooks := c.hooks.MaterialRevisionTag
-	return append(hooks[:len(hooks):len(hooks)], materialrevisiontag.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *MaterialRevisionTagClient) Interceptors() []Interceptor {
-	return c.inters.MaterialRevisionTag
-}
-
-func (c *MaterialRevisionTagClient) mutate(ctx context.Context, m *MaterialRevisionTagMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&MaterialRevisionTagCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&MaterialRevisionTagUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&MaterialRevisionTagUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&MaterialRevisionTagDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown MaterialRevisionTag mutation op: %q", m.Op())
-	}
-}
-
-// MaterialSlugClient is a client for the MaterialSlug schema.
-type MaterialSlugClient struct {
-	config
-}
-
-// NewMaterialSlugClient returns a client for the MaterialSlug from the given config.
-func NewMaterialSlugClient(c config) *MaterialSlugClient {
-	return &MaterialSlugClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `materialslug.Hooks(f(g(h())))`.
-func (c *MaterialSlugClient) Use(hooks ...Hook) {
-	c.hooks.MaterialSlug = append(c.hooks.MaterialSlug, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `materialslug.Intercept(f(g(h())))`.
-func (c *MaterialSlugClient) Intercept(interceptors ...Interceptor) {
-	c.inters.MaterialSlug = append(c.inters.MaterialSlug, interceptors...)
-}
-
-// Create returns a builder for creating a MaterialSlug entity.
-func (c *MaterialSlugClient) Create() *MaterialSlugCreate {
-	mutation := newMaterialSlugMutation(c.config, OpCreate)
-	return &MaterialSlugCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of MaterialSlug entities.
-func (c *MaterialSlugClient) CreateBulk(builders ...*MaterialSlugCreate) *MaterialSlugCreateBulk {
-	return &MaterialSlugCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *MaterialSlugClient) MapCreateBulk(slice any, setFunc func(*MaterialSlugCreate, int)) *MaterialSlugCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &MaterialSlugCreateBulk{err: fmt.Errorf("calling to MaterialSlugClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*MaterialSlugCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &MaterialSlugCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for MaterialSlug.
-func (c *MaterialSlugClient) Update() *MaterialSlugUpdate {
-	mutation := newMaterialSlugMutation(c.config, OpUpdate)
-	return &MaterialSlugUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *MaterialSlugClient) UpdateOne(_m *MaterialSlug) *MaterialSlugUpdateOne {
-	mutation := newMaterialSlugMutation(c.config, OpUpdateOne, withMaterialSlug(_m))
-	return &MaterialSlugUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *MaterialSlugClient) UpdateOneID(id uuid.UUID) *MaterialSlugUpdateOne {
-	mutation := newMaterialSlugMutation(c.config, OpUpdateOne, withMaterialSlugID(id))
-	return &MaterialSlugUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for MaterialSlug.
-func (c *MaterialSlugClient) Delete() *MaterialSlugDelete {
-	mutation := newMaterialSlugMutation(c.config, OpDelete)
-	return &MaterialSlugDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *MaterialSlugClient) DeleteOne(_m *MaterialSlug) *MaterialSlugDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *MaterialSlugClient) DeleteOneID(id uuid.UUID) *MaterialSlugDeleteOne {
-	builder := c.Delete().Where(materialslug.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &MaterialSlugDeleteOne{builder}
-}
-
-// Query returns a query builder for MaterialSlug.
-func (c *MaterialSlugClient) Query() *MaterialSlugQuery {
-	return &MaterialSlugQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeMaterialSlug},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a MaterialSlug entity by its id.
-func (c *MaterialSlugClient) Get(ctx context.Context, id uuid.UUID) (*MaterialSlug, error) {
-	return c.Query().Where(materialslug.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *MaterialSlugClient) GetX(ctx context.Context, id uuid.UUID) *MaterialSlug {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryMaterial queries the material edge of a MaterialSlug.
-func (c *MaterialSlugClient) QueryMaterial(_m *MaterialSlug) *MaterialQuery {
-	query := (&MaterialClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(materialslug.Table, materialslug.FieldID, id),
-			sqlgraph.To(material.Table, material.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, materialslug.MaterialTable, materialslug.MaterialColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *MaterialSlugClient) Hooks() []Hook {
-	return c.hooks.MaterialSlug
-}
-
-// Interceptors returns the client interceptors.
-func (c *MaterialSlugClient) Interceptors() []Interceptor {
-	return c.inters.MaterialSlug
-}
-
-func (c *MaterialSlugClient) mutate(ctx context.Context, m *MaterialSlugMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&MaterialSlugCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&MaterialSlugUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&MaterialSlugUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&MaterialSlugDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown MaterialSlug mutation op: %q", m.Op())
-	}
-}
-
-// MaterialViewDailyClient is a client for the MaterialViewDaily schema.
-type MaterialViewDailyClient struct {
-	config
-}
-
-// NewMaterialViewDailyClient returns a client for the MaterialViewDaily from the given config.
-func NewMaterialViewDailyClient(c config) *MaterialViewDailyClient {
-	return &MaterialViewDailyClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `materialviewdaily.Hooks(f(g(h())))`.
-func (c *MaterialViewDailyClient) Use(hooks ...Hook) {
-	c.hooks.MaterialViewDaily = append(c.hooks.MaterialViewDaily, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `materialviewdaily.Intercept(f(g(h())))`.
-func (c *MaterialViewDailyClient) Intercept(interceptors ...Interceptor) {
-	c.inters.MaterialViewDaily = append(c.inters.MaterialViewDaily, interceptors...)
-}
-
-// Create returns a builder for creating a MaterialViewDaily entity.
-func (c *MaterialViewDailyClient) Create() *MaterialViewDailyCreate {
-	mutation := newMaterialViewDailyMutation(c.config, OpCreate)
-	return &MaterialViewDailyCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of MaterialViewDaily entities.
-func (c *MaterialViewDailyClient) CreateBulk(builders ...*MaterialViewDailyCreate) *MaterialViewDailyCreateBulk {
-	return &MaterialViewDailyCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *MaterialViewDailyClient) MapCreateBulk(slice any, setFunc func(*MaterialViewDailyCreate, int)) *MaterialViewDailyCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &MaterialViewDailyCreateBulk{err: fmt.Errorf("calling to MaterialViewDailyClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*MaterialViewDailyCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &MaterialViewDailyCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for MaterialViewDaily.
-func (c *MaterialViewDailyClient) Update() *MaterialViewDailyUpdate {
-	mutation := newMaterialViewDailyMutation(c.config, OpUpdate)
-	return &MaterialViewDailyUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *MaterialViewDailyClient) UpdateOne(_m *MaterialViewDaily) *MaterialViewDailyUpdateOne {
-	mutation := newMaterialViewDailyMutation(c.config, OpUpdateOne, withMaterialViewDaily(_m))
-	return &MaterialViewDailyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *MaterialViewDailyClient) UpdateOneID(id uuid.UUID) *MaterialViewDailyUpdateOne {
-	mutation := newMaterialViewDailyMutation(c.config, OpUpdateOne, withMaterialViewDailyID(id))
-	return &MaterialViewDailyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for MaterialViewDaily.
-func (c *MaterialViewDailyClient) Delete() *MaterialViewDailyDelete {
-	mutation := newMaterialViewDailyMutation(c.config, OpDelete)
-	return &MaterialViewDailyDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *MaterialViewDailyClient) DeleteOne(_m *MaterialViewDaily) *MaterialViewDailyDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *MaterialViewDailyClient) DeleteOneID(id uuid.UUID) *MaterialViewDailyDeleteOne {
-	builder := c.Delete().Where(materialviewdaily.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &MaterialViewDailyDeleteOne{builder}
-}
-
-// Query returns a query builder for MaterialViewDaily.
-func (c *MaterialViewDailyClient) Query() *MaterialViewDailyQuery {
-	return &MaterialViewDailyQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeMaterialViewDaily},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a MaterialViewDaily entity by its id.
-func (c *MaterialViewDailyClient) Get(ctx context.Context, id uuid.UUID) (*MaterialViewDaily, error) {
-	return c.Query().Where(materialviewdaily.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *MaterialViewDailyClient) GetX(ctx context.Context, id uuid.UUID) *MaterialViewDaily {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryMaterial queries the material edge of a MaterialViewDaily.
-func (c *MaterialViewDailyClient) QueryMaterial(_m *MaterialViewDaily) *MaterialQuery {
-	query := (&MaterialClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(materialviewdaily.Table, materialviewdaily.FieldID, id),
-			sqlgraph.To(material.Table, material.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, materialviewdaily.MaterialTable, materialviewdaily.MaterialColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *MaterialViewDailyClient) Hooks() []Hook {
-	return c.hooks.MaterialViewDaily
-}
-
-// Interceptors returns the client interceptors.
-func (c *MaterialViewDailyClient) Interceptors() []Interceptor {
-	return c.inters.MaterialViewDaily
-}
-
-func (c *MaterialViewDailyClient) mutate(ctx context.Context, m *MaterialViewDailyMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&MaterialViewDailyCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&MaterialViewDailyUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&MaterialViewDailyUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&MaterialViewDailyDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown MaterialViewDaily mutation op: %q", m.Op())
+		return nil, fmt.Errorf("generate: unknown MaterialVersion mutation op: %q", m.Op())
 	}
 }
 
@@ -11165,41 +7533,10 @@ func (c *NotificationClient) QueryUser(_m *Notification) *UserQuery {
 	return query
 }
 
-// QueryCampaignRevision queries the campaign_revision edge of a Notification.
-func (c *NotificationClient) QueryCampaignRevision(_m *Notification) *NotificationCampaignRevisionQuery {
-	query := (&NotificationCampaignRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notification.Table, notification.FieldID, id),
-			sqlgraph.To(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notification.CampaignRevisionTable, notification.CampaignRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryCampaignDelivery queries the campaign_delivery edge of a Notification.
-func (c *NotificationClient) QueryCampaignDelivery(_m *Notification) *NotificationCampaignRecipientQuery {
-	query := (&NotificationCampaignRecipientClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notification.Table, notification.FieldID, id),
-			sqlgraph.To(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, notification.CampaignDeliveryTable, notification.CampaignDeliveryColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // Hooks returns the client hooks.
 func (c *NotificationClient) Hooks() []Hook {
-	return c.hooks.Notification
+	hooks := c.hooks.Notification
+	return append(hooks[:len(hooks):len(hooks)], notification.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -11346,15 +7683,15 @@ func (c *NotificationCampaignClient) QueryCreator(_m *NotificationCampaign) *Use
 	return query
 }
 
-// QueryRevisions queries the revisions edge of a NotificationCampaign.
-func (c *NotificationCampaignClient) QueryRevisions(_m *NotificationCampaign) *NotificationCampaignRevisionQuery {
-	query := (&NotificationCampaignRevisionClient{config: c.config}).Query()
+// QueryVersions queries the versions edge of a NotificationCampaign.
+func (c *NotificationCampaignClient) QueryVersions(_m *NotificationCampaign) *NotificationCampaignVersionQuery {
+	query := (&NotificationCampaignVersionClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(notificationcampaign.Table, notificationcampaign.FieldID, id),
-			sqlgraph.To(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.RevisionsTable, notificationcampaign.RevisionsColumn),
+			sqlgraph.To(notificationcampaignversion.Table, notificationcampaignversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.VersionsTable, notificationcampaign.VersionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -11362,31 +7699,15 @@ func (c *NotificationCampaignClient) QueryRevisions(_m *NotificationCampaign) *N
 	return query
 }
 
-// QueryConfirmations queries the confirmations edge of a NotificationCampaign.
-func (c *NotificationCampaignClient) QueryConfirmations(_m *NotificationCampaign) *NotificationCampaignConfirmationQuery {
-	query := (&NotificationCampaignConfirmationClient{config: c.config}).Query()
+// QueryInteractions queries the interactions edge of a NotificationCampaign.
+func (c *NotificationCampaignClient) QueryInteractions(_m *NotificationCampaign) *NotificationCampaignInteractionQuery {
+	query := (&NotificationCampaignInteractionClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(notificationcampaign.Table, notificationcampaign.FieldID, id),
-			sqlgraph.To(notificationcampaignconfirmation.Table, notificationcampaignconfirmation.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.ConfirmationsTable, notificationcampaign.ConfirmationsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRecipients queries the recipients edge of a NotificationCampaign.
-func (c *NotificationCampaignClient) QueryRecipients(_m *NotificationCampaign) *NotificationCampaignRecipientQuery {
-	query := (&NotificationCampaignRecipientClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaign.Table, notificationcampaign.FieldID, id),
-			sqlgraph.To(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.RecipientsTable, notificationcampaign.RecipientsColumn),
+			sqlgraph.To(notificationcampaigninteraction.Table, notificationcampaigninteraction.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.InteractionsTable, notificationcampaign.InteractionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -11396,7 +7717,8 @@ func (c *NotificationCampaignClient) QueryRecipients(_m *NotificationCampaign) *
 
 // Hooks returns the client hooks.
 func (c *NotificationCampaignClient) Hooks() []Hook {
-	return c.hooks.NotificationCampaign
+	hooks := c.hooks.NotificationCampaign
+	return append(hooks[:len(hooks):len(hooks)], notificationcampaign.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -11419,107 +7741,107 @@ func (c *NotificationCampaignClient) mutate(ctx context.Context, m *Notification
 	}
 }
 
-// NotificationCampaignConfirmationClient is a client for the NotificationCampaignConfirmation schema.
-type NotificationCampaignConfirmationClient struct {
+// NotificationCampaignInteractionClient is a client for the NotificationCampaignInteraction schema.
+type NotificationCampaignInteractionClient struct {
 	config
 }
 
-// NewNotificationCampaignConfirmationClient returns a client for the NotificationCampaignConfirmation from the given config.
-func NewNotificationCampaignConfirmationClient(c config) *NotificationCampaignConfirmationClient {
-	return &NotificationCampaignConfirmationClient{config: c}
+// NewNotificationCampaignInteractionClient returns a client for the NotificationCampaignInteraction from the given config.
+func NewNotificationCampaignInteractionClient(c config) *NotificationCampaignInteractionClient {
+	return &NotificationCampaignInteractionClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `notificationcampaignconfirmation.Hooks(f(g(h())))`.
-func (c *NotificationCampaignConfirmationClient) Use(hooks ...Hook) {
-	c.hooks.NotificationCampaignConfirmation = append(c.hooks.NotificationCampaignConfirmation, hooks...)
+// A call to `Use(f, g, h)` equals to `notificationcampaigninteraction.Hooks(f(g(h())))`.
+func (c *NotificationCampaignInteractionClient) Use(hooks ...Hook) {
+	c.hooks.NotificationCampaignInteraction = append(c.hooks.NotificationCampaignInteraction, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `notificationcampaignconfirmation.Intercept(f(g(h())))`.
-func (c *NotificationCampaignConfirmationClient) Intercept(interceptors ...Interceptor) {
-	c.inters.NotificationCampaignConfirmation = append(c.inters.NotificationCampaignConfirmation, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `notificationcampaigninteraction.Intercept(f(g(h())))`.
+func (c *NotificationCampaignInteractionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.NotificationCampaignInteraction = append(c.inters.NotificationCampaignInteraction, interceptors...)
 }
 
-// Create returns a builder for creating a NotificationCampaignConfirmation entity.
-func (c *NotificationCampaignConfirmationClient) Create() *NotificationCampaignConfirmationCreate {
-	mutation := newNotificationCampaignConfirmationMutation(c.config, OpCreate)
-	return &NotificationCampaignConfirmationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a NotificationCampaignInteraction entity.
+func (c *NotificationCampaignInteractionClient) Create() *NotificationCampaignInteractionCreate {
+	mutation := newNotificationCampaignInteractionMutation(c.config, OpCreate)
+	return &NotificationCampaignInteractionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of NotificationCampaignConfirmation entities.
-func (c *NotificationCampaignConfirmationClient) CreateBulk(builders ...*NotificationCampaignConfirmationCreate) *NotificationCampaignConfirmationCreateBulk {
-	return &NotificationCampaignConfirmationCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of NotificationCampaignInteraction entities.
+func (c *NotificationCampaignInteractionClient) CreateBulk(builders ...*NotificationCampaignInteractionCreate) *NotificationCampaignInteractionCreateBulk {
+	return &NotificationCampaignInteractionCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *NotificationCampaignConfirmationClient) MapCreateBulk(slice any, setFunc func(*NotificationCampaignConfirmationCreate, int)) *NotificationCampaignConfirmationCreateBulk {
+func (c *NotificationCampaignInteractionClient) MapCreateBulk(slice any, setFunc func(*NotificationCampaignInteractionCreate, int)) *NotificationCampaignInteractionCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &NotificationCampaignConfirmationCreateBulk{err: fmt.Errorf("calling to NotificationCampaignConfirmationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &NotificationCampaignInteractionCreateBulk{err: fmt.Errorf("calling to NotificationCampaignInteractionClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*NotificationCampaignConfirmationCreate, rv.Len())
+	builders := make([]*NotificationCampaignInteractionCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &NotificationCampaignConfirmationCreateBulk{config: c.config, builders: builders}
+	return &NotificationCampaignInteractionCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for NotificationCampaignConfirmation.
-func (c *NotificationCampaignConfirmationClient) Update() *NotificationCampaignConfirmationUpdate {
-	mutation := newNotificationCampaignConfirmationMutation(c.config, OpUpdate)
-	return &NotificationCampaignConfirmationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for NotificationCampaignInteraction.
+func (c *NotificationCampaignInteractionClient) Update() *NotificationCampaignInteractionUpdate {
+	mutation := newNotificationCampaignInteractionMutation(c.config, OpUpdate)
+	return &NotificationCampaignInteractionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *NotificationCampaignConfirmationClient) UpdateOne(_m *NotificationCampaignConfirmation) *NotificationCampaignConfirmationUpdateOne {
-	mutation := newNotificationCampaignConfirmationMutation(c.config, OpUpdateOne, withNotificationCampaignConfirmation(_m))
-	return &NotificationCampaignConfirmationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *NotificationCampaignInteractionClient) UpdateOne(_m *NotificationCampaignInteraction) *NotificationCampaignInteractionUpdateOne {
+	mutation := newNotificationCampaignInteractionMutation(c.config, OpUpdateOne, withNotificationCampaignInteraction(_m))
+	return &NotificationCampaignInteractionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *NotificationCampaignConfirmationClient) UpdateOneID(id uuid.UUID) *NotificationCampaignConfirmationUpdateOne {
-	mutation := newNotificationCampaignConfirmationMutation(c.config, OpUpdateOne, withNotificationCampaignConfirmationID(id))
-	return &NotificationCampaignConfirmationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *NotificationCampaignInteractionClient) UpdateOneID(id uuid.UUID) *NotificationCampaignInteractionUpdateOne {
+	mutation := newNotificationCampaignInteractionMutation(c.config, OpUpdateOne, withNotificationCampaignInteractionID(id))
+	return &NotificationCampaignInteractionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for NotificationCampaignConfirmation.
-func (c *NotificationCampaignConfirmationClient) Delete() *NotificationCampaignConfirmationDelete {
-	mutation := newNotificationCampaignConfirmationMutation(c.config, OpDelete)
-	return &NotificationCampaignConfirmationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for NotificationCampaignInteraction.
+func (c *NotificationCampaignInteractionClient) Delete() *NotificationCampaignInteractionDelete {
+	mutation := newNotificationCampaignInteractionMutation(c.config, OpDelete)
+	return &NotificationCampaignInteractionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *NotificationCampaignConfirmationClient) DeleteOne(_m *NotificationCampaignConfirmation) *NotificationCampaignConfirmationDeleteOne {
+func (c *NotificationCampaignInteractionClient) DeleteOne(_m *NotificationCampaignInteraction) *NotificationCampaignInteractionDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *NotificationCampaignConfirmationClient) DeleteOneID(id uuid.UUID) *NotificationCampaignConfirmationDeleteOne {
-	builder := c.Delete().Where(notificationcampaignconfirmation.ID(id))
+func (c *NotificationCampaignInteractionClient) DeleteOneID(id uuid.UUID) *NotificationCampaignInteractionDeleteOne {
+	builder := c.Delete().Where(notificationcampaigninteraction.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &NotificationCampaignConfirmationDeleteOne{builder}
+	return &NotificationCampaignInteractionDeleteOne{builder}
 }
 
-// Query returns a query builder for NotificationCampaignConfirmation.
-func (c *NotificationCampaignConfirmationClient) Query() *NotificationCampaignConfirmationQuery {
-	return &NotificationCampaignConfirmationQuery{
+// Query returns a query builder for NotificationCampaignInteraction.
+func (c *NotificationCampaignInteractionClient) Query() *NotificationCampaignInteractionQuery {
+	return &NotificationCampaignInteractionQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeNotificationCampaignConfirmation},
+		ctx:    &QueryContext{Type: TypeNotificationCampaignInteraction},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a NotificationCampaignConfirmation entity by its id.
-func (c *NotificationCampaignConfirmationClient) Get(ctx context.Context, id uuid.UUID) (*NotificationCampaignConfirmation, error) {
-	return c.Query().Where(notificationcampaignconfirmation.ID(id)).Only(ctx)
+// Get returns a NotificationCampaignInteraction entity by its id.
+func (c *NotificationCampaignInteractionClient) Get(ctx context.Context, id uuid.UUID) (*NotificationCampaignInteraction, error) {
+	return c.Query().Where(notificationcampaigninteraction.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *NotificationCampaignConfirmationClient) GetX(ctx context.Context, id uuid.UUID) *NotificationCampaignConfirmation {
+func (c *NotificationCampaignInteractionClient) GetX(ctx context.Context, id uuid.UUID) *NotificationCampaignInteraction {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -11527,15 +7849,15 @@ func (c *NotificationCampaignConfirmationClient) GetX(ctx context.Context, id uu
 	return obj
 }
 
-// QueryCampaign queries the campaign edge of a NotificationCampaignConfirmation.
-func (c *NotificationCampaignConfirmationClient) QueryCampaign(_m *NotificationCampaignConfirmation) *NotificationCampaignQuery {
+// QueryCampaign queries the campaign edge of a NotificationCampaignInteraction.
+func (c *NotificationCampaignInteractionClient) QueryCampaign(_m *NotificationCampaignInteraction) *NotificationCampaignQuery {
 	query := (&NotificationCampaignClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignconfirmation.Table, notificationcampaignconfirmation.FieldID, id),
+			sqlgraph.From(notificationcampaigninteraction.Table, notificationcampaigninteraction.FieldID, id),
 			sqlgraph.To(notificationcampaign.Table, notificationcampaign.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignconfirmation.CampaignTable, notificationcampaignconfirmation.CampaignColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaigninteraction.CampaignTable, notificationcampaigninteraction.CampaignColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -11543,164 +7865,15 @@ func (c *NotificationCampaignConfirmationClient) QueryCampaign(_m *NotificationC
 	return query
 }
 
-// Hooks returns the client hooks.
-func (c *NotificationCampaignConfirmationClient) Hooks() []Hook {
-	return c.hooks.NotificationCampaignConfirmation
-}
-
-// Interceptors returns the client interceptors.
-func (c *NotificationCampaignConfirmationClient) Interceptors() []Interceptor {
-	return c.inters.NotificationCampaignConfirmation
-}
-
-func (c *NotificationCampaignConfirmationClient) mutate(ctx context.Context, m *NotificationCampaignConfirmationMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&NotificationCampaignConfirmationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&NotificationCampaignConfirmationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&NotificationCampaignConfirmationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&NotificationCampaignConfirmationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown NotificationCampaignConfirmation mutation op: %q", m.Op())
-	}
-}
-
-// NotificationCampaignExplicitUserClient is a client for the NotificationCampaignExplicitUser schema.
-type NotificationCampaignExplicitUserClient struct {
-	config
-}
-
-// NewNotificationCampaignExplicitUserClient returns a client for the NotificationCampaignExplicitUser from the given config.
-func NewNotificationCampaignExplicitUserClient(c config) *NotificationCampaignExplicitUserClient {
-	return &NotificationCampaignExplicitUserClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `notificationcampaignexplicituser.Hooks(f(g(h())))`.
-func (c *NotificationCampaignExplicitUserClient) Use(hooks ...Hook) {
-	c.hooks.NotificationCampaignExplicitUser = append(c.hooks.NotificationCampaignExplicitUser, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `notificationcampaignexplicituser.Intercept(f(g(h())))`.
-func (c *NotificationCampaignExplicitUserClient) Intercept(interceptors ...Interceptor) {
-	c.inters.NotificationCampaignExplicitUser = append(c.inters.NotificationCampaignExplicitUser, interceptors...)
-}
-
-// Create returns a builder for creating a NotificationCampaignExplicitUser entity.
-func (c *NotificationCampaignExplicitUserClient) Create() *NotificationCampaignExplicitUserCreate {
-	mutation := newNotificationCampaignExplicitUserMutation(c.config, OpCreate)
-	return &NotificationCampaignExplicitUserCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of NotificationCampaignExplicitUser entities.
-func (c *NotificationCampaignExplicitUserClient) CreateBulk(builders ...*NotificationCampaignExplicitUserCreate) *NotificationCampaignExplicitUserCreateBulk {
-	return &NotificationCampaignExplicitUserCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *NotificationCampaignExplicitUserClient) MapCreateBulk(slice any, setFunc func(*NotificationCampaignExplicitUserCreate, int)) *NotificationCampaignExplicitUserCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &NotificationCampaignExplicitUserCreateBulk{err: fmt.Errorf("calling to NotificationCampaignExplicitUserClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*NotificationCampaignExplicitUserCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &NotificationCampaignExplicitUserCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for NotificationCampaignExplicitUser.
-func (c *NotificationCampaignExplicitUserClient) Update() *NotificationCampaignExplicitUserUpdate {
-	mutation := newNotificationCampaignExplicitUserMutation(c.config, OpUpdate)
-	return &NotificationCampaignExplicitUserUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *NotificationCampaignExplicitUserClient) UpdateOne(_m *NotificationCampaignExplicitUser) *NotificationCampaignExplicitUserUpdateOne {
-	mutation := newNotificationCampaignExplicitUserMutation(c.config, OpUpdateOne, withNotificationCampaignExplicitUser(_m))
-	return &NotificationCampaignExplicitUserUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *NotificationCampaignExplicitUserClient) UpdateOneID(id uuid.UUID) *NotificationCampaignExplicitUserUpdateOne {
-	mutation := newNotificationCampaignExplicitUserMutation(c.config, OpUpdateOne, withNotificationCampaignExplicitUserID(id))
-	return &NotificationCampaignExplicitUserUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for NotificationCampaignExplicitUser.
-func (c *NotificationCampaignExplicitUserClient) Delete() *NotificationCampaignExplicitUserDelete {
-	mutation := newNotificationCampaignExplicitUserMutation(c.config, OpDelete)
-	return &NotificationCampaignExplicitUserDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *NotificationCampaignExplicitUserClient) DeleteOne(_m *NotificationCampaignExplicitUser) *NotificationCampaignExplicitUserDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *NotificationCampaignExplicitUserClient) DeleteOneID(id uuid.UUID) *NotificationCampaignExplicitUserDeleteOne {
-	builder := c.Delete().Where(notificationcampaignexplicituser.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &NotificationCampaignExplicitUserDeleteOne{builder}
-}
-
-// Query returns a query builder for NotificationCampaignExplicitUser.
-func (c *NotificationCampaignExplicitUserClient) Query() *NotificationCampaignExplicitUserQuery {
-	return &NotificationCampaignExplicitUserQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeNotificationCampaignExplicitUser},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a NotificationCampaignExplicitUser entity by its id.
-func (c *NotificationCampaignExplicitUserClient) Get(ctx context.Context, id uuid.UUID) (*NotificationCampaignExplicitUser, error) {
-	return c.Query().Where(notificationcampaignexplicituser.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *NotificationCampaignExplicitUserClient) GetX(ctx context.Context, id uuid.UUID) *NotificationCampaignExplicitUser {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryRevision queries the revision edge of a NotificationCampaignExplicitUser.
-func (c *NotificationCampaignExplicitUserClient) QueryRevision(_m *NotificationCampaignExplicitUser) *NotificationCampaignRevisionQuery {
-	query := (&NotificationCampaignRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignexplicituser.Table, notificationcampaignexplicituser.FieldID, id),
-			sqlgraph.To(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignexplicituser.RevisionTable, notificationcampaignexplicituser.RevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryUser queries the user edge of a NotificationCampaignExplicitUser.
-func (c *NotificationCampaignExplicitUserClient) QueryUser(_m *NotificationCampaignExplicitUser) *UserQuery {
+// QueryUser queries the user edge of a NotificationCampaignInteraction.
+func (c *NotificationCampaignInteractionClient) QueryUser(_m *NotificationCampaignInteraction) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignexplicituser.Table, notificationcampaignexplicituser.FieldID, id),
+			sqlgraph.From(notificationcampaigninteraction.Table, notificationcampaigninteraction.FieldID, id),
 			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignexplicituser.UserTable, notificationcampaignexplicituser.UserColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaigninteraction.UserTable, notificationcampaigninteraction.UserColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -11709,132 +7882,132 @@ func (c *NotificationCampaignExplicitUserClient) QueryUser(_m *NotificationCampa
 }
 
 // Hooks returns the client hooks.
-func (c *NotificationCampaignExplicitUserClient) Hooks() []Hook {
-	hooks := c.hooks.NotificationCampaignExplicitUser
-	return append(hooks[:len(hooks):len(hooks)], notificationcampaignexplicituser.Hooks[:]...)
+func (c *NotificationCampaignInteractionClient) Hooks() []Hook {
+	hooks := c.hooks.NotificationCampaignInteraction
+	return append(hooks[:len(hooks):len(hooks)], notificationcampaigninteraction.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
-func (c *NotificationCampaignExplicitUserClient) Interceptors() []Interceptor {
-	return c.inters.NotificationCampaignExplicitUser
+func (c *NotificationCampaignInteractionClient) Interceptors() []Interceptor {
+	return c.inters.NotificationCampaignInteraction
 }
 
-func (c *NotificationCampaignExplicitUserClient) mutate(ctx context.Context, m *NotificationCampaignExplicitUserMutation) (Value, error) {
+func (c *NotificationCampaignInteractionClient) mutate(ctx context.Context, m *NotificationCampaignInteractionMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&NotificationCampaignExplicitUserCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&NotificationCampaignInteractionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&NotificationCampaignExplicitUserUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&NotificationCampaignInteractionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&NotificationCampaignExplicitUserUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&NotificationCampaignInteractionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&NotificationCampaignExplicitUserDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&NotificationCampaignInteractionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("generate: unknown NotificationCampaignExplicitUser mutation op: %q", m.Op())
+		return nil, fmt.Errorf("generate: unknown NotificationCampaignInteraction mutation op: %q", m.Op())
 	}
 }
 
-// NotificationCampaignRecipientClient is a client for the NotificationCampaignRecipient schema.
-type NotificationCampaignRecipientClient struct {
+// NotificationCampaignStatsClient is a client for the NotificationCampaignStats schema.
+type NotificationCampaignStatsClient struct {
 	config
 }
 
-// NewNotificationCampaignRecipientClient returns a client for the NotificationCampaignRecipient from the given config.
-func NewNotificationCampaignRecipientClient(c config) *NotificationCampaignRecipientClient {
-	return &NotificationCampaignRecipientClient{config: c}
+// NewNotificationCampaignStatsClient returns a client for the NotificationCampaignStats from the given config.
+func NewNotificationCampaignStatsClient(c config) *NotificationCampaignStatsClient {
+	return &NotificationCampaignStatsClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `notificationcampaignrecipient.Hooks(f(g(h())))`.
-func (c *NotificationCampaignRecipientClient) Use(hooks ...Hook) {
-	c.hooks.NotificationCampaignRecipient = append(c.hooks.NotificationCampaignRecipient, hooks...)
+// A call to `Use(f, g, h)` equals to `notificationcampaignstats.Hooks(f(g(h())))`.
+func (c *NotificationCampaignStatsClient) Use(hooks ...Hook) {
+	c.hooks.NotificationCampaignStats = append(c.hooks.NotificationCampaignStats, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `notificationcampaignrecipient.Intercept(f(g(h())))`.
-func (c *NotificationCampaignRecipientClient) Intercept(interceptors ...Interceptor) {
-	c.inters.NotificationCampaignRecipient = append(c.inters.NotificationCampaignRecipient, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `notificationcampaignstats.Intercept(f(g(h())))`.
+func (c *NotificationCampaignStatsClient) Intercept(interceptors ...Interceptor) {
+	c.inters.NotificationCampaignStats = append(c.inters.NotificationCampaignStats, interceptors...)
 }
 
-// Create returns a builder for creating a NotificationCampaignRecipient entity.
-func (c *NotificationCampaignRecipientClient) Create() *NotificationCampaignRecipientCreate {
-	mutation := newNotificationCampaignRecipientMutation(c.config, OpCreate)
-	return &NotificationCampaignRecipientCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a NotificationCampaignStats entity.
+func (c *NotificationCampaignStatsClient) Create() *NotificationCampaignStatsCreate {
+	mutation := newNotificationCampaignStatsMutation(c.config, OpCreate)
+	return &NotificationCampaignStatsCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of NotificationCampaignRecipient entities.
-func (c *NotificationCampaignRecipientClient) CreateBulk(builders ...*NotificationCampaignRecipientCreate) *NotificationCampaignRecipientCreateBulk {
-	return &NotificationCampaignRecipientCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of NotificationCampaignStats entities.
+func (c *NotificationCampaignStatsClient) CreateBulk(builders ...*NotificationCampaignStatsCreate) *NotificationCampaignStatsCreateBulk {
+	return &NotificationCampaignStatsCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *NotificationCampaignRecipientClient) MapCreateBulk(slice any, setFunc func(*NotificationCampaignRecipientCreate, int)) *NotificationCampaignRecipientCreateBulk {
+func (c *NotificationCampaignStatsClient) MapCreateBulk(slice any, setFunc func(*NotificationCampaignStatsCreate, int)) *NotificationCampaignStatsCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &NotificationCampaignRecipientCreateBulk{err: fmt.Errorf("calling to NotificationCampaignRecipientClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &NotificationCampaignStatsCreateBulk{err: fmt.Errorf("calling to NotificationCampaignStatsClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*NotificationCampaignRecipientCreate, rv.Len())
+	builders := make([]*NotificationCampaignStatsCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &NotificationCampaignRecipientCreateBulk{config: c.config, builders: builders}
+	return &NotificationCampaignStatsCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for NotificationCampaignRecipient.
-func (c *NotificationCampaignRecipientClient) Update() *NotificationCampaignRecipientUpdate {
-	mutation := newNotificationCampaignRecipientMutation(c.config, OpUpdate)
-	return &NotificationCampaignRecipientUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for NotificationCampaignStats.
+func (c *NotificationCampaignStatsClient) Update() *NotificationCampaignStatsUpdate {
+	mutation := newNotificationCampaignStatsMutation(c.config, OpUpdate)
+	return &NotificationCampaignStatsUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *NotificationCampaignRecipientClient) UpdateOne(_m *NotificationCampaignRecipient) *NotificationCampaignRecipientUpdateOne {
-	mutation := newNotificationCampaignRecipientMutation(c.config, OpUpdateOne, withNotificationCampaignRecipient(_m))
-	return &NotificationCampaignRecipientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *NotificationCampaignStatsClient) UpdateOne(_m *NotificationCampaignStats) *NotificationCampaignStatsUpdateOne {
+	mutation := newNotificationCampaignStatsMutation(c.config, OpUpdateOne, withNotificationCampaignStats(_m))
+	return &NotificationCampaignStatsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *NotificationCampaignRecipientClient) UpdateOneID(id uuid.UUID) *NotificationCampaignRecipientUpdateOne {
-	mutation := newNotificationCampaignRecipientMutation(c.config, OpUpdateOne, withNotificationCampaignRecipientID(id))
-	return &NotificationCampaignRecipientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *NotificationCampaignStatsClient) UpdateOneID(id uuid.UUID) *NotificationCampaignStatsUpdateOne {
+	mutation := newNotificationCampaignStatsMutation(c.config, OpUpdateOne, withNotificationCampaignStatsID(id))
+	return &NotificationCampaignStatsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for NotificationCampaignRecipient.
-func (c *NotificationCampaignRecipientClient) Delete() *NotificationCampaignRecipientDelete {
-	mutation := newNotificationCampaignRecipientMutation(c.config, OpDelete)
-	return &NotificationCampaignRecipientDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for NotificationCampaignStats.
+func (c *NotificationCampaignStatsClient) Delete() *NotificationCampaignStatsDelete {
+	mutation := newNotificationCampaignStatsMutation(c.config, OpDelete)
+	return &NotificationCampaignStatsDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *NotificationCampaignRecipientClient) DeleteOne(_m *NotificationCampaignRecipient) *NotificationCampaignRecipientDeleteOne {
+func (c *NotificationCampaignStatsClient) DeleteOne(_m *NotificationCampaignStats) *NotificationCampaignStatsDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *NotificationCampaignRecipientClient) DeleteOneID(id uuid.UUID) *NotificationCampaignRecipientDeleteOne {
-	builder := c.Delete().Where(notificationcampaignrecipient.ID(id))
+func (c *NotificationCampaignStatsClient) DeleteOneID(id uuid.UUID) *NotificationCampaignStatsDeleteOne {
+	builder := c.Delete().Where(notificationcampaignstats.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &NotificationCampaignRecipientDeleteOne{builder}
+	return &NotificationCampaignStatsDeleteOne{builder}
 }
 
-// Query returns a query builder for NotificationCampaignRecipient.
-func (c *NotificationCampaignRecipientClient) Query() *NotificationCampaignRecipientQuery {
-	return &NotificationCampaignRecipientQuery{
+// Query returns a query builder for NotificationCampaignStats.
+func (c *NotificationCampaignStatsClient) Query() *NotificationCampaignStatsQuery {
+	return &NotificationCampaignStatsQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeNotificationCampaignRecipient},
+		ctx:    &QueryContext{Type: TypeNotificationCampaignStats},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a NotificationCampaignRecipient entity by its id.
-func (c *NotificationCampaignRecipientClient) Get(ctx context.Context, id uuid.UUID) (*NotificationCampaignRecipient, error) {
-	return c.Query().Where(notificationcampaignrecipient.ID(id)).Only(ctx)
+// Get returns a NotificationCampaignStats entity by its id.
+func (c *NotificationCampaignStatsClient) Get(ctx context.Context, id uuid.UUID) (*NotificationCampaignStats, error) {
+	return c.Query().Where(notificationcampaignstats.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *NotificationCampaignRecipientClient) GetX(ctx context.Context, id uuid.UUID) *NotificationCampaignRecipient {
+func (c *NotificationCampaignStatsClient) GetX(ctx context.Context, id uuid.UUID) *NotificationCampaignStats {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -11842,15 +8015,148 @@ func (c *NotificationCampaignRecipientClient) GetX(ctx context.Context, id uuid.
 	return obj
 }
 
-// QueryCampaign queries the campaign edge of a NotificationCampaignRecipient.
-func (c *NotificationCampaignRecipientClient) QueryCampaign(_m *NotificationCampaignRecipient) *NotificationCampaignQuery {
+// Hooks returns the client hooks.
+func (c *NotificationCampaignStatsClient) Hooks() []Hook {
+	return c.hooks.NotificationCampaignStats
+}
+
+// Interceptors returns the client interceptors.
+func (c *NotificationCampaignStatsClient) Interceptors() []Interceptor {
+	return c.inters.NotificationCampaignStats
+}
+
+func (c *NotificationCampaignStatsClient) mutate(ctx context.Context, m *NotificationCampaignStatsMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&NotificationCampaignStatsCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&NotificationCampaignStatsUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&NotificationCampaignStatsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&NotificationCampaignStatsDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generate: unknown NotificationCampaignStats mutation op: %q", m.Op())
+	}
+}
+
+// NotificationCampaignVersionClient is a client for the NotificationCampaignVersion schema.
+type NotificationCampaignVersionClient struct {
+	config
+}
+
+// NewNotificationCampaignVersionClient returns a client for the NotificationCampaignVersion from the given config.
+func NewNotificationCampaignVersionClient(c config) *NotificationCampaignVersionClient {
+	return &NotificationCampaignVersionClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `notificationcampaignversion.Hooks(f(g(h())))`.
+func (c *NotificationCampaignVersionClient) Use(hooks ...Hook) {
+	c.hooks.NotificationCampaignVersion = append(c.hooks.NotificationCampaignVersion, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `notificationcampaignversion.Intercept(f(g(h())))`.
+func (c *NotificationCampaignVersionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.NotificationCampaignVersion = append(c.inters.NotificationCampaignVersion, interceptors...)
+}
+
+// Create returns a builder for creating a NotificationCampaignVersion entity.
+func (c *NotificationCampaignVersionClient) Create() *NotificationCampaignVersionCreate {
+	mutation := newNotificationCampaignVersionMutation(c.config, OpCreate)
+	return &NotificationCampaignVersionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of NotificationCampaignVersion entities.
+func (c *NotificationCampaignVersionClient) CreateBulk(builders ...*NotificationCampaignVersionCreate) *NotificationCampaignVersionCreateBulk {
+	return &NotificationCampaignVersionCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *NotificationCampaignVersionClient) MapCreateBulk(slice any, setFunc func(*NotificationCampaignVersionCreate, int)) *NotificationCampaignVersionCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &NotificationCampaignVersionCreateBulk{err: fmt.Errorf("calling to NotificationCampaignVersionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*NotificationCampaignVersionCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &NotificationCampaignVersionCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for NotificationCampaignVersion.
+func (c *NotificationCampaignVersionClient) Update() *NotificationCampaignVersionUpdate {
+	mutation := newNotificationCampaignVersionMutation(c.config, OpUpdate)
+	return &NotificationCampaignVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *NotificationCampaignVersionClient) UpdateOne(_m *NotificationCampaignVersion) *NotificationCampaignVersionUpdateOne {
+	mutation := newNotificationCampaignVersionMutation(c.config, OpUpdateOne, withNotificationCampaignVersion(_m))
+	return &NotificationCampaignVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *NotificationCampaignVersionClient) UpdateOneID(id uuid.UUID) *NotificationCampaignVersionUpdateOne {
+	mutation := newNotificationCampaignVersionMutation(c.config, OpUpdateOne, withNotificationCampaignVersionID(id))
+	return &NotificationCampaignVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for NotificationCampaignVersion.
+func (c *NotificationCampaignVersionClient) Delete() *NotificationCampaignVersionDelete {
+	mutation := newNotificationCampaignVersionMutation(c.config, OpDelete)
+	return &NotificationCampaignVersionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *NotificationCampaignVersionClient) DeleteOne(_m *NotificationCampaignVersion) *NotificationCampaignVersionDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *NotificationCampaignVersionClient) DeleteOneID(id uuid.UUID) *NotificationCampaignVersionDeleteOne {
+	builder := c.Delete().Where(notificationcampaignversion.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &NotificationCampaignVersionDeleteOne{builder}
+}
+
+// Query returns a query builder for NotificationCampaignVersion.
+func (c *NotificationCampaignVersionClient) Query() *NotificationCampaignVersionQuery {
+	return &NotificationCampaignVersionQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeNotificationCampaignVersion},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a NotificationCampaignVersion entity by its id.
+func (c *NotificationCampaignVersionClient) Get(ctx context.Context, id uuid.UUID) (*NotificationCampaignVersion, error) {
+	return c.Query().Where(notificationcampaignversion.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *NotificationCampaignVersionClient) GetX(ctx context.Context, id uuid.UUID) *NotificationCampaignVersion {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryCampaign queries the campaign edge of a NotificationCampaignVersion.
+func (c *NotificationCampaignVersionClient) QueryCampaign(_m *NotificationCampaignVersion) *NotificationCampaignQuery {
 	query := (&NotificationCampaignClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID, id),
+			sqlgraph.From(notificationcampaignversion.Table, notificationcampaignversion.FieldID, id),
 			sqlgraph.To(notificationcampaign.Table, notificationcampaign.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignrecipient.CampaignTable, notificationcampaignrecipient.CampaignColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignversion.CampaignTable, notificationcampaignversion.CampaignColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -11858,47 +8164,15 @@ func (c *NotificationCampaignRecipientClient) QueryCampaign(_m *NotificationCamp
 	return query
 }
 
-// QueryUser queries the user edge of a NotificationCampaignRecipient.
-func (c *NotificationCampaignRecipientClient) QueryUser(_m *NotificationCampaignRecipient) *UserQuery {
+// QueryAuthor queries the author edge of a NotificationCampaignVersion.
+func (c *NotificationCampaignVersionClient) QueryAuthor(_m *NotificationCampaignVersion) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID, id),
+			sqlgraph.From(notificationcampaignversion.Table, notificationcampaignversion.FieldID, id),
 			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignrecipient.UserTable, notificationcampaignrecipient.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRevision queries the revision edge of a NotificationCampaignRecipient.
-func (c *NotificationCampaignRecipientClient) QueryRevision(_m *NotificationCampaignRecipient) *NotificationCampaignRevisionQuery {
-	query := (&NotificationCampaignRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID, id),
-			sqlgraph.To(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignrecipient.RevisionTable, notificationcampaignrecipient.RevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryNotification queries the notification edge of a NotificationCampaignRecipient.
-func (c *NotificationCampaignRecipientClient) QueryNotification(_m *NotificationCampaignRecipient) *NotificationQuery {
-	query := (&NotificationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID, id),
-			sqlgraph.To(notification.Table, notification.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, notificationcampaignrecipient.NotificationTable, notificationcampaignrecipient.NotificationColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignversion.AuthorTable, notificationcampaignversion.AuthorColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -11907,241 +8181,28 @@ func (c *NotificationCampaignRecipientClient) QueryNotification(_m *Notification
 }
 
 // Hooks returns the client hooks.
-func (c *NotificationCampaignRecipientClient) Hooks() []Hook {
-	return c.hooks.NotificationCampaignRecipient
+func (c *NotificationCampaignVersionClient) Hooks() []Hook {
+	hooks := c.hooks.NotificationCampaignVersion
+	return append(hooks[:len(hooks):len(hooks)], notificationcampaignversion.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
-func (c *NotificationCampaignRecipientClient) Interceptors() []Interceptor {
-	return c.inters.NotificationCampaignRecipient
+func (c *NotificationCampaignVersionClient) Interceptors() []Interceptor {
+	return c.inters.NotificationCampaignVersion
 }
 
-func (c *NotificationCampaignRecipientClient) mutate(ctx context.Context, m *NotificationCampaignRecipientMutation) (Value, error) {
+func (c *NotificationCampaignVersionClient) mutate(ctx context.Context, m *NotificationCampaignVersionMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&NotificationCampaignRecipientCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&NotificationCampaignVersionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&NotificationCampaignRecipientUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&NotificationCampaignVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&NotificationCampaignRecipientUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&NotificationCampaignVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&NotificationCampaignRecipientDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&NotificationCampaignVersionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("generate: unknown NotificationCampaignRecipient mutation op: %q", m.Op())
-	}
-}
-
-// NotificationCampaignRevisionClient is a client for the NotificationCampaignRevision schema.
-type NotificationCampaignRevisionClient struct {
-	config
-}
-
-// NewNotificationCampaignRevisionClient returns a client for the NotificationCampaignRevision from the given config.
-func NewNotificationCampaignRevisionClient(c config) *NotificationCampaignRevisionClient {
-	return &NotificationCampaignRevisionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `notificationcampaignrevision.Hooks(f(g(h())))`.
-func (c *NotificationCampaignRevisionClient) Use(hooks ...Hook) {
-	c.hooks.NotificationCampaignRevision = append(c.hooks.NotificationCampaignRevision, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `notificationcampaignrevision.Intercept(f(g(h())))`.
-func (c *NotificationCampaignRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.NotificationCampaignRevision = append(c.inters.NotificationCampaignRevision, interceptors...)
-}
-
-// Create returns a builder for creating a NotificationCampaignRevision entity.
-func (c *NotificationCampaignRevisionClient) Create() *NotificationCampaignRevisionCreate {
-	mutation := newNotificationCampaignRevisionMutation(c.config, OpCreate)
-	return &NotificationCampaignRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of NotificationCampaignRevision entities.
-func (c *NotificationCampaignRevisionClient) CreateBulk(builders ...*NotificationCampaignRevisionCreate) *NotificationCampaignRevisionCreateBulk {
-	return &NotificationCampaignRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *NotificationCampaignRevisionClient) MapCreateBulk(slice any, setFunc func(*NotificationCampaignRevisionCreate, int)) *NotificationCampaignRevisionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &NotificationCampaignRevisionCreateBulk{err: fmt.Errorf("calling to NotificationCampaignRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*NotificationCampaignRevisionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &NotificationCampaignRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for NotificationCampaignRevision.
-func (c *NotificationCampaignRevisionClient) Update() *NotificationCampaignRevisionUpdate {
-	mutation := newNotificationCampaignRevisionMutation(c.config, OpUpdate)
-	return &NotificationCampaignRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *NotificationCampaignRevisionClient) UpdateOne(_m *NotificationCampaignRevision) *NotificationCampaignRevisionUpdateOne {
-	mutation := newNotificationCampaignRevisionMutation(c.config, OpUpdateOne, withNotificationCampaignRevision(_m))
-	return &NotificationCampaignRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *NotificationCampaignRevisionClient) UpdateOneID(id uuid.UUID) *NotificationCampaignRevisionUpdateOne {
-	mutation := newNotificationCampaignRevisionMutation(c.config, OpUpdateOne, withNotificationCampaignRevisionID(id))
-	return &NotificationCampaignRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for NotificationCampaignRevision.
-func (c *NotificationCampaignRevisionClient) Delete() *NotificationCampaignRevisionDelete {
-	mutation := newNotificationCampaignRevisionMutation(c.config, OpDelete)
-	return &NotificationCampaignRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *NotificationCampaignRevisionClient) DeleteOne(_m *NotificationCampaignRevision) *NotificationCampaignRevisionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *NotificationCampaignRevisionClient) DeleteOneID(id uuid.UUID) *NotificationCampaignRevisionDeleteOne {
-	builder := c.Delete().Where(notificationcampaignrevision.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &NotificationCampaignRevisionDeleteOne{builder}
-}
-
-// Query returns a query builder for NotificationCampaignRevision.
-func (c *NotificationCampaignRevisionClient) Query() *NotificationCampaignRevisionQuery {
-	return &NotificationCampaignRevisionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeNotificationCampaignRevision},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a NotificationCampaignRevision entity by its id.
-func (c *NotificationCampaignRevisionClient) Get(ctx context.Context, id uuid.UUID) (*NotificationCampaignRevision, error) {
-	return c.Query().Where(notificationcampaignrevision.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *NotificationCampaignRevisionClient) GetX(ctx context.Context, id uuid.UUID) *NotificationCampaignRevision {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryCampaign queries the campaign edge of a NotificationCampaignRevision.
-func (c *NotificationCampaignRevisionClient) QueryCampaign(_m *NotificationCampaignRevision) *NotificationCampaignQuery {
-	query := (&NotificationCampaignClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID, id),
-			sqlgraph.To(notificationcampaign.Table, notificationcampaign.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignrevision.CampaignTable, notificationcampaignrevision.CampaignColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryAuthor queries the author edge of a NotificationCampaignRevision.
-func (c *NotificationCampaignRevisionClient) QueryAuthor(_m *NotificationCampaignRevision) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notificationcampaignrevision.AuthorTable, notificationcampaignrevision.AuthorColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryExplicitUsers queries the explicit_users edge of a NotificationCampaignRevision.
-func (c *NotificationCampaignRevisionClient) QueryExplicitUsers(_m *NotificationCampaignRevision) *NotificationCampaignExplicitUserQuery {
-	query := (&NotificationCampaignExplicitUserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID, id),
-			sqlgraph.To(notificationcampaignexplicituser.Table, notificationcampaignexplicituser.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaignrevision.ExplicitUsersTable, notificationcampaignrevision.ExplicitUsersColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryNotifications queries the notifications edge of a NotificationCampaignRevision.
-func (c *NotificationCampaignRevisionClient) QueryNotifications(_m *NotificationCampaignRevision) *NotificationQuery {
-	query := (&NotificationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID, id),
-			sqlgraph.To(notification.Table, notification.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaignrevision.NotificationsTable, notificationcampaignrevision.NotificationsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRecipients queries the recipients edge of a NotificationCampaignRevision.
-func (c *NotificationCampaignRevisionClient) QueryRecipients(_m *NotificationCampaignRevision) *NotificationCampaignRecipientQuery {
-	query := (&NotificationCampaignRecipientClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID, id),
-			sqlgraph.To(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaignrevision.RecipientsTable, notificationcampaignrevision.RecipientsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *NotificationCampaignRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.NotificationCampaignRevision
-	return append(hooks[:len(hooks):len(hooks)], notificationcampaignrevision.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *NotificationCampaignRevisionClient) Interceptors() []Interceptor {
-	return c.inters.NotificationCampaignRevision
-}
-
-func (c *NotificationCampaignRevisionClient) mutate(ctx context.Context, m *NotificationCampaignRevisionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&NotificationCampaignRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&NotificationCampaignRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&NotificationCampaignRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&NotificationCampaignRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown NotificationCampaignRevision mutation op: %q", m.Op())
+		return nil, fmt.Errorf("generate: unknown NotificationCampaignVersion mutation op: %q", m.Op())
 	}
 }
 
@@ -12404,7 +8465,8 @@ func (c *NotificationPreferenceClient) QueryUser(_m *NotificationPreference) *Us
 
 // Hooks returns the client hooks.
 func (c *NotificationPreferenceClient) Hooks() []Hook {
-	return c.hooks.NotificationPreference
+	hooks := c.hooks.NotificationPreference
+	return append(hooks[:len(hooks):len(hooks)], notificationpreference.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -12424,187 +8486,6 @@ func (c *NotificationPreferenceClient) mutate(ctx context.Context, m *Notificati
 		return (&NotificationPreferenceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown NotificationPreference mutation op: %q", m.Op())
-	}
-}
-
-// OAuthCompletionTicketClient is a client for the OAuthCompletionTicket schema.
-type OAuthCompletionTicketClient struct {
-	config
-}
-
-// NewOAuthCompletionTicketClient returns a client for the OAuthCompletionTicket from the given config.
-func NewOAuthCompletionTicketClient(c config) *OAuthCompletionTicketClient {
-	return &OAuthCompletionTicketClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `oauthcompletionticket.Hooks(f(g(h())))`.
-func (c *OAuthCompletionTicketClient) Use(hooks ...Hook) {
-	c.hooks.OAuthCompletionTicket = append(c.hooks.OAuthCompletionTicket, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `oauthcompletionticket.Intercept(f(g(h())))`.
-func (c *OAuthCompletionTicketClient) Intercept(interceptors ...Interceptor) {
-	c.inters.OAuthCompletionTicket = append(c.inters.OAuthCompletionTicket, interceptors...)
-}
-
-// Create returns a builder for creating a OAuthCompletionTicket entity.
-func (c *OAuthCompletionTicketClient) Create() *OAuthCompletionTicketCreate {
-	mutation := newOAuthCompletionTicketMutation(c.config, OpCreate)
-	return &OAuthCompletionTicketCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of OAuthCompletionTicket entities.
-func (c *OAuthCompletionTicketClient) CreateBulk(builders ...*OAuthCompletionTicketCreate) *OAuthCompletionTicketCreateBulk {
-	return &OAuthCompletionTicketCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *OAuthCompletionTicketClient) MapCreateBulk(slice any, setFunc func(*OAuthCompletionTicketCreate, int)) *OAuthCompletionTicketCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &OAuthCompletionTicketCreateBulk{err: fmt.Errorf("calling to OAuthCompletionTicketClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*OAuthCompletionTicketCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &OAuthCompletionTicketCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for OAuthCompletionTicket.
-func (c *OAuthCompletionTicketClient) Update() *OAuthCompletionTicketUpdate {
-	mutation := newOAuthCompletionTicketMutation(c.config, OpUpdate)
-	return &OAuthCompletionTicketUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *OAuthCompletionTicketClient) UpdateOne(_m *OAuthCompletionTicket) *OAuthCompletionTicketUpdateOne {
-	mutation := newOAuthCompletionTicketMutation(c.config, OpUpdateOne, withOAuthCompletionTicket(_m))
-	return &OAuthCompletionTicketUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *OAuthCompletionTicketClient) UpdateOneID(id uuid.UUID) *OAuthCompletionTicketUpdateOne {
-	mutation := newOAuthCompletionTicketMutation(c.config, OpUpdateOne, withOAuthCompletionTicketID(id))
-	return &OAuthCompletionTicketUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for OAuthCompletionTicket.
-func (c *OAuthCompletionTicketClient) Delete() *OAuthCompletionTicketDelete {
-	mutation := newOAuthCompletionTicketMutation(c.config, OpDelete)
-	return &OAuthCompletionTicketDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *OAuthCompletionTicketClient) DeleteOne(_m *OAuthCompletionTicket) *OAuthCompletionTicketDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *OAuthCompletionTicketClient) DeleteOneID(id uuid.UUID) *OAuthCompletionTicketDeleteOne {
-	builder := c.Delete().Where(oauthcompletionticket.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &OAuthCompletionTicketDeleteOne{builder}
-}
-
-// Query returns a query builder for OAuthCompletionTicket.
-func (c *OAuthCompletionTicketClient) Query() *OAuthCompletionTicketQuery {
-	return &OAuthCompletionTicketQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeOAuthCompletionTicket},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a OAuthCompletionTicket entity by its id.
-func (c *OAuthCompletionTicketClient) Get(ctx context.Context, id uuid.UUID) (*OAuthCompletionTicket, error) {
-	return c.Query().Where(oauthcompletionticket.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *OAuthCompletionTicketClient) GetX(ctx context.Context, id uuid.UUID) *OAuthCompletionTicket {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryFlow queries the flow edge of a OAuthCompletionTicket.
-func (c *OAuthCompletionTicketClient) QueryFlow(_m *OAuthCompletionTicket) *OAuthFlowQuery {
-	query := (&OAuthFlowClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(oauthcompletionticket.Table, oauthcompletionticket.FieldID, id),
-			sqlgraph.To(oauthflow.Table, oauthflow.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, oauthcompletionticket.FlowTable, oauthcompletionticket.FlowColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryBoundUser queries the bound_user edge of a OAuthCompletionTicket.
-func (c *OAuthCompletionTicketClient) QueryBoundUser(_m *OAuthCompletionTicket) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(oauthcompletionticket.Table, oauthcompletionticket.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, oauthcompletionticket.BoundUserTable, oauthcompletionticket.BoundUserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryBoundSession queries the bound_session edge of a OAuthCompletionTicket.
-func (c *OAuthCompletionTicketClient) QueryBoundSession(_m *OAuthCompletionTicket) *AuthSessionQuery {
-	query := (&AuthSessionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(oauthcompletionticket.Table, oauthcompletionticket.FieldID, id),
-			sqlgraph.To(authsession.Table, authsession.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, oauthcompletionticket.BoundSessionTable, oauthcompletionticket.BoundSessionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *OAuthCompletionTicketClient) Hooks() []Hook {
-	return c.hooks.OAuthCompletionTicket
-}
-
-// Interceptors returns the client interceptors.
-func (c *OAuthCompletionTicketClient) Interceptors() []Interceptor {
-	return c.inters.OAuthCompletionTicket
-}
-
-func (c *OAuthCompletionTicketClient) mutate(ctx context.Context, m *OAuthCompletionTicketMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&OAuthCompletionTicketCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&OAuthCompletionTicketUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&OAuthCompletionTicketUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&OAuthCompletionTicketDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown OAuthCompletionTicket mutation op: %q", m.Op())
 	}
 }
 
@@ -12732,15 +8613,15 @@ func (c *OAuthFlowClient) QuerySession(_m *OAuthFlow) *AuthSessionQuery {
 	return query
 }
 
-// QueryCompletionTickets queries the completion_tickets edge of a OAuthFlow.
-func (c *OAuthFlowClient) QueryCompletionTickets(_m *OAuthFlow) *OAuthCompletionTicketQuery {
-	query := (&OAuthCompletionTicketClient{config: c.config}).Query()
+// QueryBoundUser queries the bound_user edge of a OAuthFlow.
+func (c *OAuthFlowClient) QueryBoundUser(_m *OAuthFlow) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(oauthflow.Table, oauthflow.FieldID, id),
-			sqlgraph.To(oauthcompletionticket.Table, oauthcompletionticket.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, oauthflow.CompletionTicketsTable, oauthflow.CompletionTicketsColumn),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, oauthflow.BoundUserTable, oauthflow.BoundUserColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -12897,63 +8778,15 @@ func (c *OnboardingTraitOfferClient) QueryCatalogRevision(_m *OnboardingTraitOff
 	return query
 }
 
-// QueryConsumedByUser queries the consumed_by_user edge of a OnboardingTraitOffer.
-func (c *OnboardingTraitOfferClient) QueryConsumedByUser(_m *OnboardingTraitOffer) *UserQuery {
+// QueryUser queries the user edge of a OnboardingTraitOffer.
+func (c *OnboardingTraitOfferClient) QueryUser(_m *OnboardingTraitOffer) *UserQuery {
 	query := (&UserClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID, id),
 			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, onboardingtraitoffer.ConsumedByUserTable, onboardingtraitoffer.ConsumedByUserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTalents queries the talents edge of a OnboardingTraitOffer.
-func (c *OnboardingTraitOfferClient) QueryTalents(_m *OnboardingTraitOffer) *OnboardingTraitOfferTalentQuery {
-	query := (&OnboardingTraitOfferTalentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID, id),
-			sqlgraph.To(onboardingtraitoffertalent.Table, onboardingtraitoffertalent.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, onboardingtraitoffer.TalentsTable, onboardingtraitoffer.TalentsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRewardProfileRevision queries the reward_profile_revision edge of a OnboardingTraitOffer.
-func (c *OnboardingTraitOfferClient) QueryRewardProfileRevision(_m *OnboardingTraitOffer) *UserRewardProfileRevisionQuery {
-	query := (&UserRewardProfileRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID, id),
-			sqlgraph.To(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, onboardingtraitoffer.RewardProfileRevisionTable, onboardingtraitoffer.RewardProfileRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryIssuanceReceipts queries the issuance_receipts edge of a OnboardingTraitOffer.
-func (c *OnboardingTraitOfferClient) QueryIssuanceReceipts(_m *OnboardingTraitOffer) *AuthSessionIssuanceReceiptQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID, id),
-			sqlgraph.To(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, onboardingtraitoffer.IssuanceReceiptsTable, onboardingtraitoffer.IssuanceReceiptsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, onboardingtraitoffer.UserTable, onboardingtraitoffer.UserColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -12983,172 +8816,6 @@ func (c *OnboardingTraitOfferClient) mutate(ctx context.Context, m *OnboardingTr
 		return (&OnboardingTraitOfferDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown OnboardingTraitOffer mutation op: %q", m.Op())
-	}
-}
-
-// OnboardingTraitOfferTalentClient is a client for the OnboardingTraitOfferTalent schema.
-type OnboardingTraitOfferTalentClient struct {
-	config
-}
-
-// NewOnboardingTraitOfferTalentClient returns a client for the OnboardingTraitOfferTalent from the given config.
-func NewOnboardingTraitOfferTalentClient(c config) *OnboardingTraitOfferTalentClient {
-	return &OnboardingTraitOfferTalentClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `onboardingtraitoffertalent.Hooks(f(g(h())))`.
-func (c *OnboardingTraitOfferTalentClient) Use(hooks ...Hook) {
-	c.hooks.OnboardingTraitOfferTalent = append(c.hooks.OnboardingTraitOfferTalent, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `onboardingtraitoffertalent.Intercept(f(g(h())))`.
-func (c *OnboardingTraitOfferTalentClient) Intercept(interceptors ...Interceptor) {
-	c.inters.OnboardingTraitOfferTalent = append(c.inters.OnboardingTraitOfferTalent, interceptors...)
-}
-
-// Create returns a builder for creating a OnboardingTraitOfferTalent entity.
-func (c *OnboardingTraitOfferTalentClient) Create() *OnboardingTraitOfferTalentCreate {
-	mutation := newOnboardingTraitOfferTalentMutation(c.config, OpCreate)
-	return &OnboardingTraitOfferTalentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of OnboardingTraitOfferTalent entities.
-func (c *OnboardingTraitOfferTalentClient) CreateBulk(builders ...*OnboardingTraitOfferTalentCreate) *OnboardingTraitOfferTalentCreateBulk {
-	return &OnboardingTraitOfferTalentCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *OnboardingTraitOfferTalentClient) MapCreateBulk(slice any, setFunc func(*OnboardingTraitOfferTalentCreate, int)) *OnboardingTraitOfferTalentCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &OnboardingTraitOfferTalentCreateBulk{err: fmt.Errorf("calling to OnboardingTraitOfferTalentClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*OnboardingTraitOfferTalentCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &OnboardingTraitOfferTalentCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for OnboardingTraitOfferTalent.
-func (c *OnboardingTraitOfferTalentClient) Update() *OnboardingTraitOfferTalentUpdate {
-	mutation := newOnboardingTraitOfferTalentMutation(c.config, OpUpdate)
-	return &OnboardingTraitOfferTalentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *OnboardingTraitOfferTalentClient) UpdateOne(_m *OnboardingTraitOfferTalent) *OnboardingTraitOfferTalentUpdateOne {
-	mutation := newOnboardingTraitOfferTalentMutation(c.config, OpUpdateOne, withOnboardingTraitOfferTalent(_m))
-	return &OnboardingTraitOfferTalentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *OnboardingTraitOfferTalentClient) UpdateOneID(id int) *OnboardingTraitOfferTalentUpdateOne {
-	mutation := newOnboardingTraitOfferTalentMutation(c.config, OpUpdateOne, withOnboardingTraitOfferTalentID(id))
-	return &OnboardingTraitOfferTalentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for OnboardingTraitOfferTalent.
-func (c *OnboardingTraitOfferTalentClient) Delete() *OnboardingTraitOfferTalentDelete {
-	mutation := newOnboardingTraitOfferTalentMutation(c.config, OpDelete)
-	return &OnboardingTraitOfferTalentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *OnboardingTraitOfferTalentClient) DeleteOne(_m *OnboardingTraitOfferTalent) *OnboardingTraitOfferTalentDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *OnboardingTraitOfferTalentClient) DeleteOneID(id int) *OnboardingTraitOfferTalentDeleteOne {
-	builder := c.Delete().Where(onboardingtraitoffertalent.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &OnboardingTraitOfferTalentDeleteOne{builder}
-}
-
-// Query returns a query builder for OnboardingTraitOfferTalent.
-func (c *OnboardingTraitOfferTalentClient) Query() *OnboardingTraitOfferTalentQuery {
-	return &OnboardingTraitOfferTalentQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeOnboardingTraitOfferTalent},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a OnboardingTraitOfferTalent entity by its id.
-func (c *OnboardingTraitOfferTalentClient) Get(ctx context.Context, id int) (*OnboardingTraitOfferTalent, error) {
-	return c.Query().Where(onboardingtraitoffertalent.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *OnboardingTraitOfferTalentClient) GetX(ctx context.Context, id int) *OnboardingTraitOfferTalent {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryOffer queries the offer edge of a OnboardingTraitOfferTalent.
-func (c *OnboardingTraitOfferTalentClient) QueryOffer(_m *OnboardingTraitOfferTalent) *OnboardingTraitOfferQuery {
-	query := (&OnboardingTraitOfferClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(onboardingtraitoffertalent.Table, onboardingtraitoffertalent.FieldID, id),
-			sqlgraph.To(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, onboardingtraitoffertalent.OfferTable, onboardingtraitoffertalent.OfferColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTrait queries the trait edge of a OnboardingTraitOfferTalent.
-func (c *OnboardingTraitOfferTalentClient) QueryTrait(_m *OnboardingTraitOfferTalent) *TraitQuery {
-	query := (&TraitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(onboardingtraitoffertalent.Table, onboardingtraitoffertalent.FieldID, id),
-			sqlgraph.To(trait.Table, trait.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, onboardingtraitoffertalent.TraitTable, onboardingtraitoffertalent.TraitColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *OnboardingTraitOfferTalentClient) Hooks() []Hook {
-	hooks := c.hooks.OnboardingTraitOfferTalent
-	return append(hooks[:len(hooks):len(hooks)], onboardingtraitoffertalent.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *OnboardingTraitOfferTalentClient) Interceptors() []Interceptor {
-	return c.inters.OnboardingTraitOfferTalent
-}
-
-func (c *OnboardingTraitOfferTalentClient) mutate(ctx context.Context, m *OnboardingTraitOfferTalentMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&OnboardingTraitOfferTalentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&OnboardingTraitOfferTalentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&OnboardingTraitOfferTalentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&OnboardingTraitOfferTalentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown OnboardingTraitOfferTalent mutation op: %q", m.Op())
 	}
 }
 
@@ -13276,25 +8943,10 @@ func (c *OperationClient) QueryBatches(_m *Operation) *OperationBatchQuery {
 	return query
 }
 
-// QueryControlReceipts queries the control_receipts edge of a Operation.
-func (c *OperationClient) QueryControlReceipts(_m *Operation) *OperationControlReceiptQuery {
-	query := (&OperationControlReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(operation.Table, operation.FieldID, id),
-			sqlgraph.To(operationcontrolreceipt.Table, operationcontrolreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, operation.ControlReceiptsTable, operation.ControlReceiptsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // Hooks returns the client hooks.
 func (c *OperationClient) Hooks() []Hook {
-	return c.hooks.Operation
+	hooks := c.hooks.Operation
+	return append(hooks[:len(hooks):len(hooks)], operation.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -13467,107 +9119,107 @@ func (c *OperationBatchClient) mutate(ctx context.Context, m *OperationBatchMuta
 	}
 }
 
-// OperationControlReceiptClient is a client for the OperationControlReceipt schema.
-type OperationControlReceiptClient struct {
+// OrganizationClient is a client for the Organization schema.
+type OrganizationClient struct {
 	config
 }
 
-// NewOperationControlReceiptClient returns a client for the OperationControlReceipt from the given config.
-func NewOperationControlReceiptClient(c config) *OperationControlReceiptClient {
-	return &OperationControlReceiptClient{config: c}
+// NewOrganizationClient returns a client for the Organization from the given config.
+func NewOrganizationClient(c config) *OrganizationClient {
+	return &OrganizationClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `operationcontrolreceipt.Hooks(f(g(h())))`.
-func (c *OperationControlReceiptClient) Use(hooks ...Hook) {
-	c.hooks.OperationControlReceipt = append(c.hooks.OperationControlReceipt, hooks...)
+// A call to `Use(f, g, h)` equals to `organization.Hooks(f(g(h())))`.
+func (c *OrganizationClient) Use(hooks ...Hook) {
+	c.hooks.Organization = append(c.hooks.Organization, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `operationcontrolreceipt.Intercept(f(g(h())))`.
-func (c *OperationControlReceiptClient) Intercept(interceptors ...Interceptor) {
-	c.inters.OperationControlReceipt = append(c.inters.OperationControlReceipt, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `organization.Intercept(f(g(h())))`.
+func (c *OrganizationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Organization = append(c.inters.Organization, interceptors...)
 }
 
-// Create returns a builder for creating a OperationControlReceipt entity.
-func (c *OperationControlReceiptClient) Create() *OperationControlReceiptCreate {
-	mutation := newOperationControlReceiptMutation(c.config, OpCreate)
-	return &OperationControlReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a Organization entity.
+func (c *OrganizationClient) Create() *OrganizationCreate {
+	mutation := newOrganizationMutation(c.config, OpCreate)
+	return &OrganizationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of OperationControlReceipt entities.
-func (c *OperationControlReceiptClient) CreateBulk(builders ...*OperationControlReceiptCreate) *OperationControlReceiptCreateBulk {
-	return &OperationControlReceiptCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of Organization entities.
+func (c *OrganizationClient) CreateBulk(builders ...*OrganizationCreate) *OrganizationCreateBulk {
+	return &OrganizationCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *OperationControlReceiptClient) MapCreateBulk(slice any, setFunc func(*OperationControlReceiptCreate, int)) *OperationControlReceiptCreateBulk {
+func (c *OrganizationClient) MapCreateBulk(slice any, setFunc func(*OrganizationCreate, int)) *OrganizationCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &OperationControlReceiptCreateBulk{err: fmt.Errorf("calling to OperationControlReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &OrganizationCreateBulk{err: fmt.Errorf("calling to OrganizationClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*OperationControlReceiptCreate, rv.Len())
+	builders := make([]*OrganizationCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &OperationControlReceiptCreateBulk{config: c.config, builders: builders}
+	return &OrganizationCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for OperationControlReceipt.
-func (c *OperationControlReceiptClient) Update() *OperationControlReceiptUpdate {
-	mutation := newOperationControlReceiptMutation(c.config, OpUpdate)
-	return &OperationControlReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for Organization.
+func (c *OrganizationClient) Update() *OrganizationUpdate {
+	mutation := newOrganizationMutation(c.config, OpUpdate)
+	return &OrganizationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *OperationControlReceiptClient) UpdateOne(_m *OperationControlReceipt) *OperationControlReceiptUpdateOne {
-	mutation := newOperationControlReceiptMutation(c.config, OpUpdateOne, withOperationControlReceipt(_m))
-	return &OperationControlReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *OrganizationClient) UpdateOne(_m *Organization) *OrganizationUpdateOne {
+	mutation := newOrganizationMutation(c.config, OpUpdateOne, withOrganization(_m))
+	return &OrganizationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *OperationControlReceiptClient) UpdateOneID(id uuid.UUID) *OperationControlReceiptUpdateOne {
-	mutation := newOperationControlReceiptMutation(c.config, OpUpdateOne, withOperationControlReceiptID(id))
-	return &OperationControlReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *OrganizationClient) UpdateOneID(id uuid.UUID) *OrganizationUpdateOne {
+	mutation := newOrganizationMutation(c.config, OpUpdateOne, withOrganizationID(id))
+	return &OrganizationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for OperationControlReceipt.
-func (c *OperationControlReceiptClient) Delete() *OperationControlReceiptDelete {
-	mutation := newOperationControlReceiptMutation(c.config, OpDelete)
-	return &OperationControlReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for Organization.
+func (c *OrganizationClient) Delete() *OrganizationDelete {
+	mutation := newOrganizationMutation(c.config, OpDelete)
+	return &OrganizationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *OperationControlReceiptClient) DeleteOne(_m *OperationControlReceipt) *OperationControlReceiptDeleteOne {
+func (c *OrganizationClient) DeleteOne(_m *Organization) *OrganizationDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *OperationControlReceiptClient) DeleteOneID(id uuid.UUID) *OperationControlReceiptDeleteOne {
-	builder := c.Delete().Where(operationcontrolreceipt.ID(id))
+func (c *OrganizationClient) DeleteOneID(id uuid.UUID) *OrganizationDeleteOne {
+	builder := c.Delete().Where(organization.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &OperationControlReceiptDeleteOne{builder}
+	return &OrganizationDeleteOne{builder}
 }
 
-// Query returns a query builder for OperationControlReceipt.
-func (c *OperationControlReceiptClient) Query() *OperationControlReceiptQuery {
-	return &OperationControlReceiptQuery{
+// Query returns a query builder for Organization.
+func (c *OrganizationClient) Query() *OrganizationQuery {
+	return &OrganizationQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeOperationControlReceipt},
+		ctx:    &QueryContext{Type: TypeOrganization},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a OperationControlReceipt entity by its id.
-func (c *OperationControlReceiptClient) Get(ctx context.Context, id uuid.UUID) (*OperationControlReceipt, error) {
-	return c.Query().Where(operationcontrolreceipt.ID(id)).Only(ctx)
+// Get returns a Organization entity by its id.
+func (c *OrganizationClient) Get(ctx context.Context, id uuid.UUID) (*Organization, error) {
+	return c.Query().Where(organization.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *OperationControlReceiptClient) GetX(ctx context.Context, id uuid.UUID) *OperationControlReceipt {
+func (c *OrganizationClient) GetX(ctx context.Context, id uuid.UUID) *Organization {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -13575,15 +9227,111 @@ func (c *OperationControlReceiptClient) GetX(ctx context.Context, id uuid.UUID) 
 	return obj
 }
 
-// QueryOperation queries the operation edge of a OperationControlReceipt.
-func (c *OperationControlReceiptClient) QueryOperation(_m *OperationControlReceipt) *OperationQuery {
-	query := (&OperationClient{config: c.config}).Query()
+// QueryTeams queries the teams edge of a Organization.
+func (c *OrganizationClient) QueryTeams(_m *Organization) *OrganizationQuery {
+	query := (&OrganizationClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(operationcontrolreceipt.Table, operationcontrolreceipt.FieldID, id),
-			sqlgraph.To(operation.Table, operation.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, operationcontrolreceipt.OperationTable, operationcontrolreceipt.OperationColumn),
+			sqlgraph.From(organization.Table, organization.FieldID, id),
+			sqlgraph.To(organization.Table, organization.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.TeamsTable, organization.TeamsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryParentTenant queries the parent_tenant edge of a Organization.
+func (c *OrganizationClient) QueryParentTenant(_m *Organization) *OrganizationQuery {
+	query := (&OrganizationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organization.Table, organization.FieldID, id),
+			sqlgraph.To(organization.Table, organization.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, organization.ParentTenantTable, organization.ParentTenantColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMemberships queries the memberships edge of a Organization.
+func (c *OrganizationClient) QueryMemberships(_m *Organization) *OrganizationMembershipQuery {
+	query := (&OrganizationMembershipClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organization.Table, organization.FieldID, id),
+			sqlgraph.To(organizationmembership.Table, organizationmembership.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.MembershipsTable, organization.MembershipsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInvitations queries the invitations edge of a Organization.
+func (c *OrganizationClient) QueryInvitations(_m *Organization) *OrganizationInvitationQuery {
+	query := (&OrganizationInvitationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organization.Table, organization.FieldID, id),
+			sqlgraph.To(organizationinvitation.Table, organizationinvitation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.InvitationsTable, organization.InvitationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRatingSequenceSlots queries the rating_sequence_slots edge of a Organization.
+func (c *OrganizationClient) QueryRatingSequenceSlots(_m *Organization) *RatingSequenceSlotQuery {
+	query := (&RatingSequenceSlotClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organization.Table, organization.FieldID, id),
+			sqlgraph.To(ratingsequenceslot.Table, ratingsequenceslot.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.RatingSequenceSlotsTable, organization.RatingSequenceSlotsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryOutboxEvents queries the outbox_events edge of a Organization.
+func (c *OrganizationClient) QueryOutboxEvents(_m *Organization) *OutboxEventQuery {
+	query := (&OutboxEventClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organization.Table, organization.FieldID, id),
+			sqlgraph.To(outboxevent.Table, outboxevent.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.OutboxEventsTable, organization.OutboxEventsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAuditLogs queries the audit_logs edge of a Organization.
+func (c *OrganizationClient) QueryAuditLogs(_m *Organization) *AuditLogQuery {
+	query := (&AuditLogClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organization.Table, organization.FieldID, id),
+			sqlgraph.To(auditlog.Table, auditlog.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, organization.AuditLogsTable, organization.AuditLogsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -13592,28 +9340,373 @@ func (c *OperationControlReceiptClient) QueryOperation(_m *OperationControlRecei
 }
 
 // Hooks returns the client hooks.
-func (c *OperationControlReceiptClient) Hooks() []Hook {
-	hooks := c.hooks.OperationControlReceipt
-	return append(hooks[:len(hooks):len(hooks)], operationcontrolreceipt.Hooks[:]...)
+func (c *OrganizationClient) Hooks() []Hook {
+	return c.hooks.Organization
 }
 
 // Interceptors returns the client interceptors.
-func (c *OperationControlReceiptClient) Interceptors() []Interceptor {
-	return c.inters.OperationControlReceipt
+func (c *OrganizationClient) Interceptors() []Interceptor {
+	return c.inters.Organization
 }
 
-func (c *OperationControlReceiptClient) mutate(ctx context.Context, m *OperationControlReceiptMutation) (Value, error) {
+func (c *OrganizationClient) mutate(ctx context.Context, m *OrganizationMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&OperationControlReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&OrganizationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&OperationControlReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&OrganizationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&OperationControlReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&OrganizationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&OperationControlReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&OrganizationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("generate: unknown OperationControlReceipt mutation op: %q", m.Op())
+		return nil, fmt.Errorf("generate: unknown Organization mutation op: %q", m.Op())
+	}
+}
+
+// OrganizationInvitationClient is a client for the OrganizationInvitation schema.
+type OrganizationInvitationClient struct {
+	config
+}
+
+// NewOrganizationInvitationClient returns a client for the OrganizationInvitation from the given config.
+func NewOrganizationInvitationClient(c config) *OrganizationInvitationClient {
+	return &OrganizationInvitationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `organizationinvitation.Hooks(f(g(h())))`.
+func (c *OrganizationInvitationClient) Use(hooks ...Hook) {
+	c.hooks.OrganizationInvitation = append(c.hooks.OrganizationInvitation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `organizationinvitation.Intercept(f(g(h())))`.
+func (c *OrganizationInvitationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OrganizationInvitation = append(c.inters.OrganizationInvitation, interceptors...)
+}
+
+// Create returns a builder for creating a OrganizationInvitation entity.
+func (c *OrganizationInvitationClient) Create() *OrganizationInvitationCreate {
+	mutation := newOrganizationInvitationMutation(c.config, OpCreate)
+	return &OrganizationInvitationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OrganizationInvitation entities.
+func (c *OrganizationInvitationClient) CreateBulk(builders ...*OrganizationInvitationCreate) *OrganizationInvitationCreateBulk {
+	return &OrganizationInvitationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OrganizationInvitationClient) MapCreateBulk(slice any, setFunc func(*OrganizationInvitationCreate, int)) *OrganizationInvitationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OrganizationInvitationCreateBulk{err: fmt.Errorf("calling to OrganizationInvitationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OrganizationInvitationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OrganizationInvitationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OrganizationInvitation.
+func (c *OrganizationInvitationClient) Update() *OrganizationInvitationUpdate {
+	mutation := newOrganizationInvitationMutation(c.config, OpUpdate)
+	return &OrganizationInvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OrganizationInvitationClient) UpdateOne(_m *OrganizationInvitation) *OrganizationInvitationUpdateOne {
+	mutation := newOrganizationInvitationMutation(c.config, OpUpdateOne, withOrganizationInvitation(_m))
+	return &OrganizationInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OrganizationInvitationClient) UpdateOneID(id uuid.UUID) *OrganizationInvitationUpdateOne {
+	mutation := newOrganizationInvitationMutation(c.config, OpUpdateOne, withOrganizationInvitationID(id))
+	return &OrganizationInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OrganizationInvitation.
+func (c *OrganizationInvitationClient) Delete() *OrganizationInvitationDelete {
+	mutation := newOrganizationInvitationMutation(c.config, OpDelete)
+	return &OrganizationInvitationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OrganizationInvitationClient) DeleteOne(_m *OrganizationInvitation) *OrganizationInvitationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OrganizationInvitationClient) DeleteOneID(id uuid.UUID) *OrganizationInvitationDeleteOne {
+	builder := c.Delete().Where(organizationinvitation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OrganizationInvitationDeleteOne{builder}
+}
+
+// Query returns a query builder for OrganizationInvitation.
+func (c *OrganizationInvitationClient) Query() *OrganizationInvitationQuery {
+	return &OrganizationInvitationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOrganizationInvitation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OrganizationInvitation entity by its id.
+func (c *OrganizationInvitationClient) Get(ctx context.Context, id uuid.UUID) (*OrganizationInvitation, error) {
+	return c.Query().Where(organizationinvitation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OrganizationInvitationClient) GetX(ctx context.Context, id uuid.UUID) *OrganizationInvitation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryOrganization queries the organization edge of a OrganizationInvitation.
+func (c *OrganizationInvitationClient) QueryOrganization(_m *OrganizationInvitation) *OrganizationQuery {
+	query := (&OrganizationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organizationinvitation.Table, organizationinvitation.FieldID, id),
+			sqlgraph.To(organization.Table, organization.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, organizationinvitation.OrganizationTable, organizationinvitation.OrganizationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInvitee queries the invitee edge of a OrganizationInvitation.
+func (c *OrganizationInvitationClient) QueryInvitee(_m *OrganizationInvitation) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organizationinvitation.Table, organizationinvitation.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, organizationinvitation.InviteeTable, organizationinvitation.InviteeColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryInviter queries the inviter edge of a OrganizationInvitation.
+func (c *OrganizationInvitationClient) QueryInviter(_m *OrganizationInvitation) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organizationinvitation.Table, organizationinvitation.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, organizationinvitation.InviterTable, organizationinvitation.InviterColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *OrganizationInvitationClient) Hooks() []Hook {
+	return c.hooks.OrganizationInvitation
+}
+
+// Interceptors returns the client interceptors.
+func (c *OrganizationInvitationClient) Interceptors() []Interceptor {
+	return c.inters.OrganizationInvitation
+}
+
+func (c *OrganizationInvitationClient) mutate(ctx context.Context, m *OrganizationInvitationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OrganizationInvitationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OrganizationInvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OrganizationInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OrganizationInvitationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generate: unknown OrganizationInvitation mutation op: %q", m.Op())
+	}
+}
+
+// OrganizationMembershipClient is a client for the OrganizationMembership schema.
+type OrganizationMembershipClient struct {
+	config
+}
+
+// NewOrganizationMembershipClient returns a client for the OrganizationMembership from the given config.
+func NewOrganizationMembershipClient(c config) *OrganizationMembershipClient {
+	return &OrganizationMembershipClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `organizationmembership.Hooks(f(g(h())))`.
+func (c *OrganizationMembershipClient) Use(hooks ...Hook) {
+	c.hooks.OrganizationMembership = append(c.hooks.OrganizationMembership, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `organizationmembership.Intercept(f(g(h())))`.
+func (c *OrganizationMembershipClient) Intercept(interceptors ...Interceptor) {
+	c.inters.OrganizationMembership = append(c.inters.OrganizationMembership, interceptors...)
+}
+
+// Create returns a builder for creating a OrganizationMembership entity.
+func (c *OrganizationMembershipClient) Create() *OrganizationMembershipCreate {
+	mutation := newOrganizationMembershipMutation(c.config, OpCreate)
+	return &OrganizationMembershipCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of OrganizationMembership entities.
+func (c *OrganizationMembershipClient) CreateBulk(builders ...*OrganizationMembershipCreate) *OrganizationMembershipCreateBulk {
+	return &OrganizationMembershipCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *OrganizationMembershipClient) MapCreateBulk(slice any, setFunc func(*OrganizationMembershipCreate, int)) *OrganizationMembershipCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &OrganizationMembershipCreateBulk{err: fmt.Errorf("calling to OrganizationMembershipClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*OrganizationMembershipCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &OrganizationMembershipCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for OrganizationMembership.
+func (c *OrganizationMembershipClient) Update() *OrganizationMembershipUpdate {
+	mutation := newOrganizationMembershipMutation(c.config, OpUpdate)
+	return &OrganizationMembershipUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *OrganizationMembershipClient) UpdateOne(_m *OrganizationMembership) *OrganizationMembershipUpdateOne {
+	mutation := newOrganizationMembershipMutation(c.config, OpUpdateOne, withOrganizationMembership(_m))
+	return &OrganizationMembershipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *OrganizationMembershipClient) UpdateOneID(id uuid.UUID) *OrganizationMembershipUpdateOne {
+	mutation := newOrganizationMembershipMutation(c.config, OpUpdateOne, withOrganizationMembershipID(id))
+	return &OrganizationMembershipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for OrganizationMembership.
+func (c *OrganizationMembershipClient) Delete() *OrganizationMembershipDelete {
+	mutation := newOrganizationMembershipMutation(c.config, OpDelete)
+	return &OrganizationMembershipDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *OrganizationMembershipClient) DeleteOne(_m *OrganizationMembership) *OrganizationMembershipDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *OrganizationMembershipClient) DeleteOneID(id uuid.UUID) *OrganizationMembershipDeleteOne {
+	builder := c.Delete().Where(organizationmembership.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &OrganizationMembershipDeleteOne{builder}
+}
+
+// Query returns a query builder for OrganizationMembership.
+func (c *OrganizationMembershipClient) Query() *OrganizationMembershipQuery {
+	return &OrganizationMembershipQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeOrganizationMembership},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a OrganizationMembership entity by its id.
+func (c *OrganizationMembershipClient) Get(ctx context.Context, id uuid.UUID) (*OrganizationMembership, error) {
+	return c.Query().Where(organizationmembership.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *OrganizationMembershipClient) GetX(ctx context.Context, id uuid.UUID) *OrganizationMembership {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryOrganization queries the organization edge of a OrganizationMembership.
+func (c *OrganizationMembershipClient) QueryOrganization(_m *OrganizationMembership) *OrganizationQuery {
+	query := (&OrganizationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organizationmembership.Table, organizationmembership.FieldID, id),
+			sqlgraph.To(organization.Table, organization.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, organizationmembership.OrganizationTable, organizationmembership.OrganizationColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryUser queries the user edge of a OrganizationMembership.
+func (c *OrganizationMembershipClient) QueryUser(_m *OrganizationMembership) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(organizationmembership.Table, organizationmembership.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, organizationmembership.UserTable, organizationmembership.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *OrganizationMembershipClient) Hooks() []Hook {
+	return c.hooks.OrganizationMembership
+}
+
+// Interceptors returns the client interceptors.
+func (c *OrganizationMembershipClient) Interceptors() []Interceptor {
+	return c.inters.OrganizationMembership
+}
+
+func (c *OrganizationMembershipClient) mutate(ctx context.Context, m *OrganizationMembershipMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&OrganizationMembershipCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&OrganizationMembershipUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&OrganizationMembershipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&OrganizationMembershipDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generate: unknown OrganizationMembership mutation op: %q", m.Op())
 	}
 }
 
@@ -13726,13 +9819,13 @@ func (c *OutboxEventClient) GetX(ctx context.Context, id uuid.UUID) *OutboxEvent
 }
 
 // QueryTenant queries the tenant edge of a OutboxEvent.
-func (c *OutboxEventClient) QueryTenant(_m *OutboxEvent) *TenantQuery {
-	query := (&TenantClient{config: c.config}).Query()
+func (c *OutboxEventClient) QueryTenant(_m *OutboxEvent) *OrganizationQuery {
+	query := (&OrganizationClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(outboxevent.Table, outboxevent.FieldID, id),
-			sqlgraph.To(tenant.Table, tenant.FieldID),
+			sqlgraph.To(organization.Table, organization.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, outboxevent.TenantTable, outboxevent.TenantColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
@@ -13763,187 +9856,6 @@ func (c *OutboxEventClient) mutate(ctx context.Context, m *OutboxEventMutation) 
 		return (&OutboxEventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown OutboxEvent mutation op: %q", m.Op())
-	}
-}
-
-// PasswordResetTokenClient is a client for the PasswordResetToken schema.
-type PasswordResetTokenClient struct {
-	config
-}
-
-// NewPasswordResetTokenClient returns a client for the PasswordResetToken from the given config.
-func NewPasswordResetTokenClient(c config) *PasswordResetTokenClient {
-	return &PasswordResetTokenClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `passwordresettoken.Hooks(f(g(h())))`.
-func (c *PasswordResetTokenClient) Use(hooks ...Hook) {
-	c.hooks.PasswordResetToken = append(c.hooks.PasswordResetToken, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `passwordresettoken.Intercept(f(g(h())))`.
-func (c *PasswordResetTokenClient) Intercept(interceptors ...Interceptor) {
-	c.inters.PasswordResetToken = append(c.inters.PasswordResetToken, interceptors...)
-}
-
-// Create returns a builder for creating a PasswordResetToken entity.
-func (c *PasswordResetTokenClient) Create() *PasswordResetTokenCreate {
-	mutation := newPasswordResetTokenMutation(c.config, OpCreate)
-	return &PasswordResetTokenCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of PasswordResetToken entities.
-func (c *PasswordResetTokenClient) CreateBulk(builders ...*PasswordResetTokenCreate) *PasswordResetTokenCreateBulk {
-	return &PasswordResetTokenCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *PasswordResetTokenClient) MapCreateBulk(slice any, setFunc func(*PasswordResetTokenCreate, int)) *PasswordResetTokenCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &PasswordResetTokenCreateBulk{err: fmt.Errorf("calling to PasswordResetTokenClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*PasswordResetTokenCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &PasswordResetTokenCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for PasswordResetToken.
-func (c *PasswordResetTokenClient) Update() *PasswordResetTokenUpdate {
-	mutation := newPasswordResetTokenMutation(c.config, OpUpdate)
-	return &PasswordResetTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *PasswordResetTokenClient) UpdateOne(_m *PasswordResetToken) *PasswordResetTokenUpdateOne {
-	mutation := newPasswordResetTokenMutation(c.config, OpUpdateOne, withPasswordResetToken(_m))
-	return &PasswordResetTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *PasswordResetTokenClient) UpdateOneID(id uuid.UUID) *PasswordResetTokenUpdateOne {
-	mutation := newPasswordResetTokenMutation(c.config, OpUpdateOne, withPasswordResetTokenID(id))
-	return &PasswordResetTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for PasswordResetToken.
-func (c *PasswordResetTokenClient) Delete() *PasswordResetTokenDelete {
-	mutation := newPasswordResetTokenMutation(c.config, OpDelete)
-	return &PasswordResetTokenDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *PasswordResetTokenClient) DeleteOne(_m *PasswordResetToken) *PasswordResetTokenDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *PasswordResetTokenClient) DeleteOneID(id uuid.UUID) *PasswordResetTokenDeleteOne {
-	builder := c.Delete().Where(passwordresettoken.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &PasswordResetTokenDeleteOne{builder}
-}
-
-// Query returns a query builder for PasswordResetToken.
-func (c *PasswordResetTokenClient) Query() *PasswordResetTokenQuery {
-	return &PasswordResetTokenQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypePasswordResetToken},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a PasswordResetToken entity by its id.
-func (c *PasswordResetTokenClient) Get(ctx context.Context, id uuid.UUID) (*PasswordResetToken, error) {
-	return c.Query().Where(passwordresettoken.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *PasswordResetTokenClient) GetX(ctx context.Context, id uuid.UUID) *PasswordResetToken {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryUser queries the user edge of a PasswordResetToken.
-func (c *PasswordResetTokenClient) QueryUser(_m *PasswordResetToken) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(passwordresettoken.Table, passwordresettoken.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, passwordresettoken.UserTable, passwordresettoken.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryContact queries the contact edge of a PasswordResetToken.
-func (c *PasswordResetTokenClient) QueryContact(_m *PasswordResetToken) *UserRecoveryContactQuery {
-	query := (&UserRecoveryContactClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(passwordresettoken.Table, passwordresettoken.FieldID, id),
-			sqlgraph.To(userrecoverycontact.Table, userrecoverycontact.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, passwordresettoken.ContactTable, passwordresettoken.ContactColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryEmailDeliveries queries the email_deliveries edge of a PasswordResetToken.
-func (c *PasswordResetTokenClient) QueryEmailDeliveries(_m *PasswordResetToken) *SecurityEmailDeliveryQuery {
-	query := (&SecurityEmailDeliveryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(passwordresettoken.Table, passwordresettoken.FieldID, id),
-			sqlgraph.To(securityemaildelivery.Table, securityemaildelivery.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, passwordresettoken.EmailDeliveriesTable, passwordresettoken.EmailDeliveriesColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *PasswordResetTokenClient) Hooks() []Hook {
-	return c.hooks.PasswordResetToken
-}
-
-// Interceptors returns the client interceptors.
-func (c *PasswordResetTokenClient) Interceptors() []Interceptor {
-	return c.inters.PasswordResetToken
-}
-
-func (c *PasswordResetTokenClient) mutate(ctx context.Context, m *PasswordResetTokenMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&PasswordResetTokenCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&PasswordResetTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&PasswordResetTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&PasswordResetTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown PasswordResetToken mutation op: %q", m.Op())
 	}
 }
 
@@ -14087,15 +9999,15 @@ func (c *ProblemClient) QueryDifficulty(_m *Problem) *DifficultyQuery {
 	return query
 }
 
-// QueryTestCases queries the test_cases edge of a Problem.
-func (c *ProblemClient) QueryTestCases(_m *Problem) *TestCaseQuery {
-	query := (&TestCaseClient{config: c.config}).Query()
+// QueryVersions queries the versions edge of a Problem.
+func (c *ProblemClient) QueryVersions(_m *Problem) *ProblemVersionQuery {
+	query := (&ProblemVersionClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(problem.Table, problem.FieldID, id),
-			sqlgraph.To(testcase.Table, testcase.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.TestCasesTable, problem.TestCasesColumn),
+			sqlgraph.To(problemversion.Table, problemversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, problem.VersionsTable, problem.VersionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -14103,15 +10015,15 @@ func (c *ProblemClient) QueryTestCases(_m *Problem) *TestCaseQuery {
 	return query
 }
 
-// QueryRevisions queries the revisions edge of a Problem.
-func (c *ProblemClient) QueryRevisions(_m *Problem) *ProblemRevisionQuery {
-	query := (&ProblemRevisionClient{config: c.config}).Query()
+// QueryStatusEntry queries the status_entry edge of a Problem.
+func (c *ProblemClient) QueryStatusEntry(_m *Problem) *StatusQuery {
+	query := (&StatusClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(problem.Table, problem.FieldID, id),
-			sqlgraph.To(problemrevision.Table, problemrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.RevisionsTable, problem.RevisionsColumn),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, problem.StatusEntryTable, problem.StatusEntryColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -14119,15 +10031,15 @@ func (c *ProblemClient) QueryRevisions(_m *Problem) *ProblemRevisionQuery {
 	return query
 }
 
-// QueryTestsetRevisions queries the testset_revisions edge of a Problem.
-func (c *ProblemClient) QueryTestsetRevisions(_m *Problem) *TestsetRevisionQuery {
-	query := (&TestsetRevisionClient{config: c.config}).Query()
+// QueryStats queries the stats edge of a Problem.
+func (c *ProblemClient) QueryStats(_m *Problem) *ProblemStatsQuery {
+	query := (&ProblemStatsClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(problem.Table, problem.FieldID, id),
-			sqlgraph.To(testsetrevision.Table, testsetrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.TestsetRevisionsTable, problem.TestsetRevisionsColumn),
+			sqlgraph.To(problemstats.Table, problemstats.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, problem.StatsTable, problem.StatsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -14135,31 +10047,15 @@ func (c *ProblemClient) QueryTestsetRevisions(_m *Problem) *TestsetRevisionQuery
 	return query
 }
 
-// QueryContestDraftMemberships queries the contest_draft_memberships edge of a Problem.
-func (c *ProblemClient) QueryContestDraftMemberships(_m *Problem) *ContestDraftProblemQuery {
-	query := (&ContestDraftProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(problem.Table, problem.FieldID, id),
-			sqlgraph.To(contestdraftproblem.Table, contestdraftproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.ContestDraftMembershipsTable, problem.ContestDraftMembershipsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryContestProblemSnapshots queries the contest_problem_snapshots edge of a Problem.
-func (c *ProblemClient) QueryContestProblemSnapshots(_m *Problem) *ContestProblemQuery {
+// QueryContestMemberships queries the contest_memberships edge of a Problem.
+func (c *ProblemClient) QueryContestMemberships(_m *Problem) *ContestProblemQuery {
 	query := (&ContestProblemClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(problem.Table, problem.FieldID, id),
 			sqlgraph.To(contestproblem.Table, contestproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.ContestProblemSnapshotsTable, problem.ContestProblemSnapshotsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, problem.ContestMembershipsTable, problem.ContestMembershipsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -14183,38 +10079,6 @@ func (c *ProblemClient) QuerySubmissions(_m *Problem) *SubmissionQuery {
 	return query
 }
 
-// QueryContestScoringAttempts queries the contest_scoring_attempts edge of a Problem.
-func (c *ProblemClient) QueryContestScoringAttempts(_m *Problem) *ContestScoringAttemptQuery {
-	query := (&ContestScoringAttemptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(problem.Table, problem.FieldID, id),
-			sqlgraph.To(contestscoringattempt.Table, contestscoringattempt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.ContestScoringAttemptsTable, problem.ContestScoringAttemptsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryContestProblemResults queries the contest_problem_results edge of a Problem.
-func (c *ProblemClient) QueryContestProblemResults(_m *Problem) *ContestProblemResultQuery {
-	query := (&ContestProblemResultClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(problem.Table, problem.FieldID, id),
-			sqlgraph.To(contestproblemresult.Table, contestproblemresult.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.ContestProblemResultsTable, problem.ContestProblemResultsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryTags queries the tags edge of a Problem.
 func (c *ProblemClient) QueryTags(_m *Problem) *TagQuery {
 	query := (&TagClient{config: c.config}).Query()
@@ -14231,22 +10095,6 @@ func (c *ProblemClient) QueryTags(_m *Problem) *TagQuery {
 	return query
 }
 
-// QuerySolvers queries the solvers edge of a Problem.
-func (c *ProblemClient) QuerySolvers(_m *Problem) *UserSolvedProblemQuery {
-	query := (&UserSolvedProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(problem.Table, problem.FieldID, id),
-			sqlgraph.To(usersolvedproblem.Table, usersolvedproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problem.SolversTable, problem.SolversColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // Hooks returns the client hooks.
 func (c *ProblemClient) Hooks() []Hook {
 	hooks := c.hooks.Problem
@@ -14255,8 +10103,7 @@ func (c *ProblemClient) Hooks() []Hook {
 
 // Interceptors returns the client interceptors.
 func (c *ProblemClient) Interceptors() []Interceptor {
-	inters := c.inters.Problem
-	return append(inters[:len(inters):len(inters)], problem.Interceptors[:]...)
+	return c.inters.Problem
 }
 
 func (c *ProblemClient) mutate(ctx context.Context, m *ProblemMutation) (Value, error) {
@@ -14274,107 +10121,107 @@ func (c *ProblemClient) mutate(ctx context.Context, m *ProblemMutation) (Value, 
 	}
 }
 
-// ProblemRevisionClient is a client for the ProblemRevision schema.
-type ProblemRevisionClient struct {
+// ProblemStatsClient is a client for the ProblemStats schema.
+type ProblemStatsClient struct {
 	config
 }
 
-// NewProblemRevisionClient returns a client for the ProblemRevision from the given config.
-func NewProblemRevisionClient(c config) *ProblemRevisionClient {
-	return &ProblemRevisionClient{config: c}
+// NewProblemStatsClient returns a client for the ProblemStats from the given config.
+func NewProblemStatsClient(c config) *ProblemStatsClient {
+	return &ProblemStatsClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `problemrevision.Hooks(f(g(h())))`.
-func (c *ProblemRevisionClient) Use(hooks ...Hook) {
-	c.hooks.ProblemRevision = append(c.hooks.ProblemRevision, hooks...)
+// A call to `Use(f, g, h)` equals to `problemstats.Hooks(f(g(h())))`.
+func (c *ProblemStatsClient) Use(hooks ...Hook) {
+	c.hooks.ProblemStats = append(c.hooks.ProblemStats, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `problemrevision.Intercept(f(g(h())))`.
-func (c *ProblemRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ProblemRevision = append(c.inters.ProblemRevision, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `problemstats.Intercept(f(g(h())))`.
+func (c *ProblemStatsClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ProblemStats = append(c.inters.ProblemStats, interceptors...)
 }
 
-// Create returns a builder for creating a ProblemRevision entity.
-func (c *ProblemRevisionClient) Create() *ProblemRevisionCreate {
-	mutation := newProblemRevisionMutation(c.config, OpCreate)
-	return &ProblemRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a ProblemStats entity.
+func (c *ProblemStatsClient) Create() *ProblemStatsCreate {
+	mutation := newProblemStatsMutation(c.config, OpCreate)
+	return &ProblemStatsCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of ProblemRevision entities.
-func (c *ProblemRevisionClient) CreateBulk(builders ...*ProblemRevisionCreate) *ProblemRevisionCreateBulk {
-	return &ProblemRevisionCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of ProblemStats entities.
+func (c *ProblemStatsClient) CreateBulk(builders ...*ProblemStatsCreate) *ProblemStatsCreateBulk {
+	return &ProblemStatsCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *ProblemRevisionClient) MapCreateBulk(slice any, setFunc func(*ProblemRevisionCreate, int)) *ProblemRevisionCreateBulk {
+func (c *ProblemStatsClient) MapCreateBulk(slice any, setFunc func(*ProblemStatsCreate, int)) *ProblemStatsCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &ProblemRevisionCreateBulk{err: fmt.Errorf("calling to ProblemRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &ProblemStatsCreateBulk{err: fmt.Errorf("calling to ProblemStatsClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*ProblemRevisionCreate, rv.Len())
+	builders := make([]*ProblemStatsCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &ProblemRevisionCreateBulk{config: c.config, builders: builders}
+	return &ProblemStatsCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for ProblemRevision.
-func (c *ProblemRevisionClient) Update() *ProblemRevisionUpdate {
-	mutation := newProblemRevisionMutation(c.config, OpUpdate)
-	return &ProblemRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for ProblemStats.
+func (c *ProblemStatsClient) Update() *ProblemStatsUpdate {
+	mutation := newProblemStatsMutation(c.config, OpUpdate)
+	return &ProblemStatsUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *ProblemRevisionClient) UpdateOne(_m *ProblemRevision) *ProblemRevisionUpdateOne {
-	mutation := newProblemRevisionMutation(c.config, OpUpdateOne, withProblemRevision(_m))
-	return &ProblemRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *ProblemStatsClient) UpdateOne(_m *ProblemStats) *ProblemStatsUpdateOne {
+	mutation := newProblemStatsMutation(c.config, OpUpdateOne, withProblemStats(_m))
+	return &ProblemStatsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *ProblemRevisionClient) UpdateOneID(id uuid.UUID) *ProblemRevisionUpdateOne {
-	mutation := newProblemRevisionMutation(c.config, OpUpdateOne, withProblemRevisionID(id))
-	return &ProblemRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *ProblemStatsClient) UpdateOneID(id uuid.UUID) *ProblemStatsUpdateOne {
+	mutation := newProblemStatsMutation(c.config, OpUpdateOne, withProblemStatsID(id))
+	return &ProblemStatsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for ProblemRevision.
-func (c *ProblemRevisionClient) Delete() *ProblemRevisionDelete {
-	mutation := newProblemRevisionMutation(c.config, OpDelete)
-	return &ProblemRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for ProblemStats.
+func (c *ProblemStatsClient) Delete() *ProblemStatsDelete {
+	mutation := newProblemStatsMutation(c.config, OpDelete)
+	return &ProblemStatsDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *ProblemRevisionClient) DeleteOne(_m *ProblemRevision) *ProblemRevisionDeleteOne {
+func (c *ProblemStatsClient) DeleteOne(_m *ProblemStats) *ProblemStatsDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ProblemRevisionClient) DeleteOneID(id uuid.UUID) *ProblemRevisionDeleteOne {
-	builder := c.Delete().Where(problemrevision.ID(id))
+func (c *ProblemStatsClient) DeleteOneID(id uuid.UUID) *ProblemStatsDeleteOne {
+	builder := c.Delete().Where(problemstats.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &ProblemRevisionDeleteOne{builder}
+	return &ProblemStatsDeleteOne{builder}
 }
 
-// Query returns a query builder for ProblemRevision.
-func (c *ProblemRevisionClient) Query() *ProblemRevisionQuery {
-	return &ProblemRevisionQuery{
+// Query returns a query builder for ProblemStats.
+func (c *ProblemStatsClient) Query() *ProblemStatsQuery {
+	return &ProblemStatsQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeProblemRevision},
+		ctx:    &QueryContext{Type: TypeProblemStats},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a ProblemRevision entity by its id.
-func (c *ProblemRevisionClient) Get(ctx context.Context, id uuid.UUID) (*ProblemRevision, error) {
-	return c.Query().Where(problemrevision.ID(id)).Only(ctx)
+// Get returns a ProblemStats entity by its id.
+func (c *ProblemStatsClient) Get(ctx context.Context, id uuid.UUID) (*ProblemStats, error) {
+	return c.Query().Where(problemstats.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *ProblemRevisionClient) GetX(ctx context.Context, id uuid.UUID) *ProblemRevision {
+func (c *ProblemStatsClient) GetX(ctx context.Context, id uuid.UUID) *ProblemStats {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -14382,47 +10229,15 @@ func (c *ProblemRevisionClient) GetX(ctx context.Context, id uuid.UUID) *Problem
 	return obj
 }
 
-// QueryProblem queries the problem edge of a ProblemRevision.
-func (c *ProblemRevisionClient) QueryProblem(_m *ProblemRevision) *ProblemQuery {
+// QueryProblem queries the problem edge of a ProblemStats.
+func (c *ProblemStatsClient) QueryProblem(_m *ProblemStats) *ProblemQuery {
 	query := (&ProblemClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
-			sqlgraph.From(problemrevision.Table, problemrevision.FieldID, id),
+			sqlgraph.From(problemstats.Table, problemstats.FieldID, id),
 			sqlgraph.To(problem.Table, problem.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, problemrevision.ProblemTable, problemrevision.ProblemColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTestsetRevision queries the testset_revision edge of a ProblemRevision.
-func (c *ProblemRevisionClient) QueryTestsetRevision(_m *ProblemRevision) *TestsetRevisionQuery {
-	query := (&TestsetRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(problemrevision.Table, problemrevision.FieldID, id),
-			sqlgraph.To(testsetrevision.Table, testsetrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, problemrevision.TestsetRevisionTable, problemrevision.TestsetRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryContestProblemSnapshots queries the contest_problem_snapshots edge of a ProblemRevision.
-func (c *ProblemRevisionClient) QueryContestProblemSnapshots(_m *ProblemRevision) *ContestProblemQuery {
-	query := (&ContestProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(problemrevision.Table, problemrevision.FieldID, id),
-			sqlgraph.To(contestproblem.Table, contestproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, problemrevision.ContestProblemSnapshotsTable, problemrevision.ContestProblemSnapshotsColumn),
+			sqlgraph.Edge(sqlgraph.O2O, true, problemstats.ProblemTable, problemstats.ProblemColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -14431,132 +10246,131 @@ func (c *ProblemRevisionClient) QueryContestProblemSnapshots(_m *ProblemRevision
 }
 
 // Hooks returns the client hooks.
-func (c *ProblemRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.ProblemRevision
-	return append(hooks[:len(hooks):len(hooks)], problemrevision.Hooks[:]...)
+func (c *ProblemStatsClient) Hooks() []Hook {
+	return c.hooks.ProblemStats
 }
 
 // Interceptors returns the client interceptors.
-func (c *ProblemRevisionClient) Interceptors() []Interceptor {
-	return c.inters.ProblemRevision
+func (c *ProblemStatsClient) Interceptors() []Interceptor {
+	return c.inters.ProblemStats
 }
 
-func (c *ProblemRevisionClient) mutate(ctx context.Context, m *ProblemRevisionMutation) (Value, error) {
+func (c *ProblemStatsClient) mutate(ctx context.Context, m *ProblemStatsMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&ProblemRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&ProblemStatsCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&ProblemRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&ProblemStatsUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&ProblemRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&ProblemStatsUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&ProblemRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&ProblemStatsDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("generate: unknown ProblemRevision mutation op: %q", m.Op())
+		return nil, fmt.Errorf("generate: unknown ProblemStats mutation op: %q", m.Op())
 	}
 }
 
-// ProfileSchemaStateClient is a client for the ProfileSchemaState schema.
-type ProfileSchemaStateClient struct {
+// ProblemVersionClient is a client for the ProblemVersion schema.
+type ProblemVersionClient struct {
 	config
 }
 
-// NewProfileSchemaStateClient returns a client for the ProfileSchemaState from the given config.
-func NewProfileSchemaStateClient(c config) *ProfileSchemaStateClient {
-	return &ProfileSchemaStateClient{config: c}
+// NewProblemVersionClient returns a client for the ProblemVersion from the given config.
+func NewProblemVersionClient(c config) *ProblemVersionClient {
+	return &ProblemVersionClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `profileschemastate.Hooks(f(g(h())))`.
-func (c *ProfileSchemaStateClient) Use(hooks ...Hook) {
-	c.hooks.ProfileSchemaState = append(c.hooks.ProfileSchemaState, hooks...)
+// A call to `Use(f, g, h)` equals to `problemversion.Hooks(f(g(h())))`.
+func (c *ProblemVersionClient) Use(hooks ...Hook) {
+	c.hooks.ProblemVersion = append(c.hooks.ProblemVersion, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `profileschemastate.Intercept(f(g(h())))`.
-func (c *ProfileSchemaStateClient) Intercept(interceptors ...Interceptor) {
-	c.inters.ProfileSchemaState = append(c.inters.ProfileSchemaState, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `problemversion.Intercept(f(g(h())))`.
+func (c *ProblemVersionClient) Intercept(interceptors ...Interceptor) {
+	c.inters.ProblemVersion = append(c.inters.ProblemVersion, interceptors...)
 }
 
-// Create returns a builder for creating a ProfileSchemaState entity.
-func (c *ProfileSchemaStateClient) Create() *ProfileSchemaStateCreate {
-	mutation := newProfileSchemaStateMutation(c.config, OpCreate)
-	return &ProfileSchemaStateCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a ProblemVersion entity.
+func (c *ProblemVersionClient) Create() *ProblemVersionCreate {
+	mutation := newProblemVersionMutation(c.config, OpCreate)
+	return &ProblemVersionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of ProfileSchemaState entities.
-func (c *ProfileSchemaStateClient) CreateBulk(builders ...*ProfileSchemaStateCreate) *ProfileSchemaStateCreateBulk {
-	return &ProfileSchemaStateCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of ProblemVersion entities.
+func (c *ProblemVersionClient) CreateBulk(builders ...*ProblemVersionCreate) *ProblemVersionCreateBulk {
+	return &ProblemVersionCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *ProfileSchemaStateClient) MapCreateBulk(slice any, setFunc func(*ProfileSchemaStateCreate, int)) *ProfileSchemaStateCreateBulk {
+func (c *ProblemVersionClient) MapCreateBulk(slice any, setFunc func(*ProblemVersionCreate, int)) *ProblemVersionCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &ProfileSchemaStateCreateBulk{err: fmt.Errorf("calling to ProfileSchemaStateClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &ProblemVersionCreateBulk{err: fmt.Errorf("calling to ProblemVersionClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*ProfileSchemaStateCreate, rv.Len())
+	builders := make([]*ProblemVersionCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &ProfileSchemaStateCreateBulk{config: c.config, builders: builders}
+	return &ProblemVersionCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for ProfileSchemaState.
-func (c *ProfileSchemaStateClient) Update() *ProfileSchemaStateUpdate {
-	mutation := newProfileSchemaStateMutation(c.config, OpUpdate)
-	return &ProfileSchemaStateUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for ProblemVersion.
+func (c *ProblemVersionClient) Update() *ProblemVersionUpdate {
+	mutation := newProblemVersionMutation(c.config, OpUpdate)
+	return &ProblemVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *ProfileSchemaStateClient) UpdateOne(_m *ProfileSchemaState) *ProfileSchemaStateUpdateOne {
-	mutation := newProfileSchemaStateMutation(c.config, OpUpdateOne, withProfileSchemaState(_m))
-	return &ProfileSchemaStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *ProblemVersionClient) UpdateOne(_m *ProblemVersion) *ProblemVersionUpdateOne {
+	mutation := newProblemVersionMutation(c.config, OpUpdateOne, withProblemVersion(_m))
+	return &ProblemVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *ProfileSchemaStateClient) UpdateOneID(id uuid.UUID) *ProfileSchemaStateUpdateOne {
-	mutation := newProfileSchemaStateMutation(c.config, OpUpdateOne, withProfileSchemaStateID(id))
-	return &ProfileSchemaStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *ProblemVersionClient) UpdateOneID(id uuid.UUID) *ProblemVersionUpdateOne {
+	mutation := newProblemVersionMutation(c.config, OpUpdateOne, withProblemVersionID(id))
+	return &ProblemVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for ProfileSchemaState.
-func (c *ProfileSchemaStateClient) Delete() *ProfileSchemaStateDelete {
-	mutation := newProfileSchemaStateMutation(c.config, OpDelete)
-	return &ProfileSchemaStateDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for ProblemVersion.
+func (c *ProblemVersionClient) Delete() *ProblemVersionDelete {
+	mutation := newProblemVersionMutation(c.config, OpDelete)
+	return &ProblemVersionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *ProfileSchemaStateClient) DeleteOne(_m *ProfileSchemaState) *ProfileSchemaStateDeleteOne {
+func (c *ProblemVersionClient) DeleteOne(_m *ProblemVersion) *ProblemVersionDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *ProfileSchemaStateClient) DeleteOneID(id uuid.UUID) *ProfileSchemaStateDeleteOne {
-	builder := c.Delete().Where(profileschemastate.ID(id))
+func (c *ProblemVersionClient) DeleteOneID(id uuid.UUID) *ProblemVersionDeleteOne {
+	builder := c.Delete().Where(problemversion.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &ProfileSchemaStateDeleteOne{builder}
+	return &ProblemVersionDeleteOne{builder}
 }
 
-// Query returns a query builder for ProfileSchemaState.
-func (c *ProfileSchemaStateClient) Query() *ProfileSchemaStateQuery {
-	return &ProfileSchemaStateQuery{
+// Query returns a query builder for ProblemVersion.
+func (c *ProblemVersionClient) Query() *ProblemVersionQuery {
+	return &ProblemVersionQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeProfileSchemaState},
+		ctx:    &QueryContext{Type: TypeProblemVersion},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a ProfileSchemaState entity by its id.
-func (c *ProfileSchemaStateClient) Get(ctx context.Context, id uuid.UUID) (*ProfileSchemaState, error) {
-	return c.Query().Where(profileschemastate.ID(id)).Only(ctx)
+// Get returns a ProblemVersion entity by its id.
+func (c *ProblemVersionClient) Get(ctx context.Context, id uuid.UUID) (*ProblemVersion, error) {
+	return c.Query().Where(problemversion.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *ProfileSchemaStateClient) GetX(ctx context.Context, id uuid.UUID) *ProfileSchemaState {
+func (c *ProblemVersionClient) GetX(ctx context.Context, id uuid.UUID) *ProblemVersion {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -14564,28 +10378,61 @@ func (c *ProfileSchemaStateClient) GetX(ctx context.Context, id uuid.UUID) *Prof
 	return obj
 }
 
+// QueryProblem queries the problem edge of a ProblemVersion.
+func (c *ProblemVersionClient) QueryProblem(_m *ProblemVersion) *ProblemQuery {
+	query := (&ProblemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(problemversion.Table, problemversion.FieldID, id),
+			sqlgraph.To(problem.Table, problem.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, problemversion.ProblemTable, problemversion.ProblemColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubmissionRuns queries the submission_runs edge of a ProblemVersion.
+func (c *ProblemVersionClient) QuerySubmissionRuns(_m *ProblemVersion) *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(problemversion.Table, problemversion.FieldID, id),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, problemversion.SubmissionRunsTable, problemversion.SubmissionRunsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
-func (c *ProfileSchemaStateClient) Hooks() []Hook {
-	return c.hooks.ProfileSchemaState
+func (c *ProblemVersionClient) Hooks() []Hook {
+	hooks := c.hooks.ProblemVersion
+	return append(hooks[:len(hooks):len(hooks)], problemversion.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
-func (c *ProfileSchemaStateClient) Interceptors() []Interceptor {
-	return c.inters.ProfileSchemaState
+func (c *ProblemVersionClient) Interceptors() []Interceptor {
+	return c.inters.ProblemVersion
 }
 
-func (c *ProfileSchemaStateClient) mutate(ctx context.Context, m *ProfileSchemaStateMutation) (Value, error) {
+func (c *ProblemVersionClient) mutate(ctx context.Context, m *ProblemVersionMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&ProfileSchemaStateCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&ProblemVersionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&ProfileSchemaStateUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&ProblemVersionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&ProfileSchemaStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&ProblemVersionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&ProfileSchemaStateDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&ProblemVersionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("generate: unknown ProfileSchemaState mutation op: %q", m.Op())
+		return nil, fmt.Errorf("generate: unknown ProblemVersion mutation op: %q", m.Op())
 	}
 }
 
@@ -14738,22 +10585,6 @@ func (c *ProgressionLedgerEntryClient) QueryRewardRuleRevision(_m *ProgressionLe
 			sqlgraph.From(progressionledgerentry.Table, progressionledgerentry.FieldID, id),
 			sqlgraph.To(rewardrulerevision.Table, rewardrulerevision.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, progressionledgerentry.RewardRuleRevisionTable, progressionledgerentry.RewardRuleRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRewardProfileRevision queries the reward_profile_revision edge of a ProgressionLedgerEntry.
-func (c *ProgressionLedgerEntryClient) QueryRewardProfileRevision(_m *ProgressionLedgerEntry) *UserRewardProfileRevisionQuery {
-	query := (&UserRewardProfileRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(progressionledgerentry.Table, progressionledgerentry.FieldID, id),
-			sqlgraph.To(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, progressionledgerentry.RewardProfileRevisionTable, progressionledgerentry.RewardProfileRevisionColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -14919,6 +10750,155 @@ func (c *RankClient) mutate(ctx context.Context, m *RankMutation) (Value, error)
 		return (&RankDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown Rank mutation op: %q", m.Op())
+	}
+}
+
+// RankingEntryClient is a client for the RankingEntry schema.
+type RankingEntryClient struct {
+	config
+}
+
+// NewRankingEntryClient returns a client for the RankingEntry from the given config.
+func NewRankingEntryClient(c config) *RankingEntryClient {
+	return &RankingEntryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `rankingentry.Hooks(f(g(h())))`.
+func (c *RankingEntryClient) Use(hooks ...Hook) {
+	c.hooks.RankingEntry = append(c.hooks.RankingEntry, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `rankingentry.Intercept(f(g(h())))`.
+func (c *RankingEntryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.RankingEntry = append(c.inters.RankingEntry, interceptors...)
+}
+
+// Create returns a builder for creating a RankingEntry entity.
+func (c *RankingEntryClient) Create() *RankingEntryCreate {
+	mutation := newRankingEntryMutation(c.config, OpCreate)
+	return &RankingEntryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of RankingEntry entities.
+func (c *RankingEntryClient) CreateBulk(builders ...*RankingEntryCreate) *RankingEntryCreateBulk {
+	return &RankingEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *RankingEntryClient) MapCreateBulk(slice any, setFunc func(*RankingEntryCreate, int)) *RankingEntryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &RankingEntryCreateBulk{err: fmt.Errorf("calling to RankingEntryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*RankingEntryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &RankingEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for RankingEntry.
+func (c *RankingEntryClient) Update() *RankingEntryUpdate {
+	mutation := newRankingEntryMutation(c.config, OpUpdate)
+	return &RankingEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *RankingEntryClient) UpdateOne(_m *RankingEntry) *RankingEntryUpdateOne {
+	mutation := newRankingEntryMutation(c.config, OpUpdateOne, withRankingEntry(_m))
+	return &RankingEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *RankingEntryClient) UpdateOneID(id uuid.UUID) *RankingEntryUpdateOne {
+	mutation := newRankingEntryMutation(c.config, OpUpdateOne, withRankingEntryID(id))
+	return &RankingEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for RankingEntry.
+func (c *RankingEntryClient) Delete() *RankingEntryDelete {
+	mutation := newRankingEntryMutation(c.config, OpDelete)
+	return &RankingEntryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *RankingEntryClient) DeleteOne(_m *RankingEntry) *RankingEntryDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *RankingEntryClient) DeleteOneID(id uuid.UUID) *RankingEntryDeleteOne {
+	builder := c.Delete().Where(rankingentry.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &RankingEntryDeleteOne{builder}
+}
+
+// Query returns a query builder for RankingEntry.
+func (c *RankingEntryClient) Query() *RankingEntryQuery {
+	return &RankingEntryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeRankingEntry},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a RankingEntry entity by its id.
+func (c *RankingEntryClient) Get(ctx context.Context, id uuid.UUID) (*RankingEntry, error) {
+	return c.Query().Where(rankingentry.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *RankingEntryClient) GetX(ctx context.Context, id uuid.UUID) *RankingEntry {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a RankingEntry.
+func (c *RankingEntryClient) QueryUser(_m *RankingEntry) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(rankingentry.Table, rankingentry.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, rankingentry.UserTable, rankingentry.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *RankingEntryClient) Hooks() []Hook {
+	return c.hooks.RankingEntry
+}
+
+// Interceptors returns the client interceptors.
+func (c *RankingEntryClient) Interceptors() []Interceptor {
+	return c.inters.RankingEntry
+}
+
+func (c *RankingEntryClient) mutate(ctx context.Context, m *RankingEntryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&RankingEntryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&RankingEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&RankingEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&RankingEntryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generate: unknown RankingEntry mutation op: %q", m.Op())
 	}
 }
 
@@ -16079,139 +12059,6 @@ func (c *RatingStateClient) mutate(ctx context.Context, m *RatingStateMutation) 
 	}
 }
 
-// RealtimeCursorStateClient is a client for the RealtimeCursorState schema.
-type RealtimeCursorStateClient struct {
-	config
-}
-
-// NewRealtimeCursorStateClient returns a client for the RealtimeCursorState from the given config.
-func NewRealtimeCursorStateClient(c config) *RealtimeCursorStateClient {
-	return &RealtimeCursorStateClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `realtimecursorstate.Hooks(f(g(h())))`.
-func (c *RealtimeCursorStateClient) Use(hooks ...Hook) {
-	c.hooks.RealtimeCursorState = append(c.hooks.RealtimeCursorState, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `realtimecursorstate.Intercept(f(g(h())))`.
-func (c *RealtimeCursorStateClient) Intercept(interceptors ...Interceptor) {
-	c.inters.RealtimeCursorState = append(c.inters.RealtimeCursorState, interceptors...)
-}
-
-// Create returns a builder for creating a RealtimeCursorState entity.
-func (c *RealtimeCursorStateClient) Create() *RealtimeCursorStateCreate {
-	mutation := newRealtimeCursorStateMutation(c.config, OpCreate)
-	return &RealtimeCursorStateCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of RealtimeCursorState entities.
-func (c *RealtimeCursorStateClient) CreateBulk(builders ...*RealtimeCursorStateCreate) *RealtimeCursorStateCreateBulk {
-	return &RealtimeCursorStateCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *RealtimeCursorStateClient) MapCreateBulk(slice any, setFunc func(*RealtimeCursorStateCreate, int)) *RealtimeCursorStateCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &RealtimeCursorStateCreateBulk{err: fmt.Errorf("calling to RealtimeCursorStateClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*RealtimeCursorStateCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &RealtimeCursorStateCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for RealtimeCursorState.
-func (c *RealtimeCursorStateClient) Update() *RealtimeCursorStateUpdate {
-	mutation := newRealtimeCursorStateMutation(c.config, OpUpdate)
-	return &RealtimeCursorStateUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *RealtimeCursorStateClient) UpdateOne(_m *RealtimeCursorState) *RealtimeCursorStateUpdateOne {
-	mutation := newRealtimeCursorStateMutation(c.config, OpUpdateOne, withRealtimeCursorState(_m))
-	return &RealtimeCursorStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *RealtimeCursorStateClient) UpdateOneID(id string) *RealtimeCursorStateUpdateOne {
-	mutation := newRealtimeCursorStateMutation(c.config, OpUpdateOne, withRealtimeCursorStateID(id))
-	return &RealtimeCursorStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for RealtimeCursorState.
-func (c *RealtimeCursorStateClient) Delete() *RealtimeCursorStateDelete {
-	mutation := newRealtimeCursorStateMutation(c.config, OpDelete)
-	return &RealtimeCursorStateDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *RealtimeCursorStateClient) DeleteOne(_m *RealtimeCursorState) *RealtimeCursorStateDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *RealtimeCursorStateClient) DeleteOneID(id string) *RealtimeCursorStateDeleteOne {
-	builder := c.Delete().Where(realtimecursorstate.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &RealtimeCursorStateDeleteOne{builder}
-}
-
-// Query returns a query builder for RealtimeCursorState.
-func (c *RealtimeCursorStateClient) Query() *RealtimeCursorStateQuery {
-	return &RealtimeCursorStateQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeRealtimeCursorState},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a RealtimeCursorState entity by its id.
-func (c *RealtimeCursorStateClient) Get(ctx context.Context, id string) (*RealtimeCursorState, error) {
-	return c.Query().Where(realtimecursorstate.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *RealtimeCursorStateClient) GetX(ctx context.Context, id string) *RealtimeCursorState {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *RealtimeCursorStateClient) Hooks() []Hook {
-	return c.hooks.RealtimeCursorState
-}
-
-// Interceptors returns the client interceptors.
-func (c *RealtimeCursorStateClient) Interceptors() []Interceptor {
-	return c.inters.RealtimeCursorState
-}
-
-func (c *RealtimeCursorStateClient) mutate(ctx context.Context, m *RealtimeCursorStateMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&RealtimeCursorStateCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&RealtimeCursorStateUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&RealtimeCursorStateUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&RealtimeCursorStateDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown RealtimeCursorState mutation op: %q", m.Op())
-	}
-}
-
 // RealtimeEventClient is a client for the RealtimeEvent schema.
 type RealtimeEventClient struct {
 	config
@@ -16342,336 +12189,6 @@ func (c *RealtimeEventClient) mutate(ctx context.Context, m *RealtimeEventMutati
 		return (&RealtimeEventDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown RealtimeEvent mutation op: %q", m.Op())
-	}
-}
-
-// RecoveryContactCommandReceiptClient is a client for the RecoveryContactCommandReceipt schema.
-type RecoveryContactCommandReceiptClient struct {
-	config
-}
-
-// NewRecoveryContactCommandReceiptClient returns a client for the RecoveryContactCommandReceipt from the given config.
-func NewRecoveryContactCommandReceiptClient(c config) *RecoveryContactCommandReceiptClient {
-	return &RecoveryContactCommandReceiptClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `recoverycontactcommandreceipt.Hooks(f(g(h())))`.
-func (c *RecoveryContactCommandReceiptClient) Use(hooks ...Hook) {
-	c.hooks.RecoveryContactCommandReceipt = append(c.hooks.RecoveryContactCommandReceipt, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `recoverycontactcommandreceipt.Intercept(f(g(h())))`.
-func (c *RecoveryContactCommandReceiptClient) Intercept(interceptors ...Interceptor) {
-	c.inters.RecoveryContactCommandReceipt = append(c.inters.RecoveryContactCommandReceipt, interceptors...)
-}
-
-// Create returns a builder for creating a RecoveryContactCommandReceipt entity.
-func (c *RecoveryContactCommandReceiptClient) Create() *RecoveryContactCommandReceiptCreate {
-	mutation := newRecoveryContactCommandReceiptMutation(c.config, OpCreate)
-	return &RecoveryContactCommandReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of RecoveryContactCommandReceipt entities.
-func (c *RecoveryContactCommandReceiptClient) CreateBulk(builders ...*RecoveryContactCommandReceiptCreate) *RecoveryContactCommandReceiptCreateBulk {
-	return &RecoveryContactCommandReceiptCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *RecoveryContactCommandReceiptClient) MapCreateBulk(slice any, setFunc func(*RecoveryContactCommandReceiptCreate, int)) *RecoveryContactCommandReceiptCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &RecoveryContactCommandReceiptCreateBulk{err: fmt.Errorf("calling to RecoveryContactCommandReceiptClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*RecoveryContactCommandReceiptCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &RecoveryContactCommandReceiptCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for RecoveryContactCommandReceipt.
-func (c *RecoveryContactCommandReceiptClient) Update() *RecoveryContactCommandReceiptUpdate {
-	mutation := newRecoveryContactCommandReceiptMutation(c.config, OpUpdate)
-	return &RecoveryContactCommandReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *RecoveryContactCommandReceiptClient) UpdateOne(_m *RecoveryContactCommandReceipt) *RecoveryContactCommandReceiptUpdateOne {
-	mutation := newRecoveryContactCommandReceiptMutation(c.config, OpUpdateOne, withRecoveryContactCommandReceipt(_m))
-	return &RecoveryContactCommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *RecoveryContactCommandReceiptClient) UpdateOneID(id uuid.UUID) *RecoveryContactCommandReceiptUpdateOne {
-	mutation := newRecoveryContactCommandReceiptMutation(c.config, OpUpdateOne, withRecoveryContactCommandReceiptID(id))
-	return &RecoveryContactCommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for RecoveryContactCommandReceipt.
-func (c *RecoveryContactCommandReceiptClient) Delete() *RecoveryContactCommandReceiptDelete {
-	mutation := newRecoveryContactCommandReceiptMutation(c.config, OpDelete)
-	return &RecoveryContactCommandReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *RecoveryContactCommandReceiptClient) DeleteOne(_m *RecoveryContactCommandReceipt) *RecoveryContactCommandReceiptDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *RecoveryContactCommandReceiptClient) DeleteOneID(id uuid.UUID) *RecoveryContactCommandReceiptDeleteOne {
-	builder := c.Delete().Where(recoverycontactcommandreceipt.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &RecoveryContactCommandReceiptDeleteOne{builder}
-}
-
-// Query returns a query builder for RecoveryContactCommandReceipt.
-func (c *RecoveryContactCommandReceiptClient) Query() *RecoveryContactCommandReceiptQuery {
-	return &RecoveryContactCommandReceiptQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeRecoveryContactCommandReceipt},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a RecoveryContactCommandReceipt entity by its id.
-func (c *RecoveryContactCommandReceiptClient) Get(ctx context.Context, id uuid.UUID) (*RecoveryContactCommandReceipt, error) {
-	return c.Query().Where(recoverycontactcommandreceipt.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *RecoveryContactCommandReceiptClient) GetX(ctx context.Context, id uuid.UUID) *RecoveryContactCommandReceipt {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryUser queries the user edge of a RecoveryContactCommandReceipt.
-func (c *RecoveryContactCommandReceiptClient) QueryUser(_m *RecoveryContactCommandReceipt) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(recoverycontactcommandreceipt.Table, recoverycontactcommandreceipt.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, recoverycontactcommandreceipt.UserTable, recoverycontactcommandreceipt.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QuerySession queries the session edge of a RecoveryContactCommandReceipt.
-func (c *RecoveryContactCommandReceiptClient) QuerySession(_m *RecoveryContactCommandReceipt) *AuthSessionQuery {
-	query := (&AuthSessionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(recoverycontactcommandreceipt.Table, recoverycontactcommandreceipt.FieldID, id),
-			sqlgraph.To(authsession.Table, authsession.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, recoverycontactcommandreceipt.SessionTable, recoverycontactcommandreceipt.SessionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *RecoveryContactCommandReceiptClient) Hooks() []Hook {
-	return c.hooks.RecoveryContactCommandReceipt
-}
-
-// Interceptors returns the client interceptors.
-func (c *RecoveryContactCommandReceiptClient) Interceptors() []Interceptor {
-	return c.inters.RecoveryContactCommandReceipt
-}
-
-func (c *RecoveryContactCommandReceiptClient) mutate(ctx context.Context, m *RecoveryContactCommandReceiptMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&RecoveryContactCommandReceiptCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&RecoveryContactCommandReceiptUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&RecoveryContactCommandReceiptUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&RecoveryContactCommandReceiptDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown RecoveryContactCommandReceipt mutation op: %q", m.Op())
-	}
-}
-
-// RecoveryContactVerificationTokenClient is a client for the RecoveryContactVerificationToken schema.
-type RecoveryContactVerificationTokenClient struct {
-	config
-}
-
-// NewRecoveryContactVerificationTokenClient returns a client for the RecoveryContactVerificationToken from the given config.
-func NewRecoveryContactVerificationTokenClient(c config) *RecoveryContactVerificationTokenClient {
-	return &RecoveryContactVerificationTokenClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `recoverycontactverificationtoken.Hooks(f(g(h())))`.
-func (c *RecoveryContactVerificationTokenClient) Use(hooks ...Hook) {
-	c.hooks.RecoveryContactVerificationToken = append(c.hooks.RecoveryContactVerificationToken, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `recoverycontactverificationtoken.Intercept(f(g(h())))`.
-func (c *RecoveryContactVerificationTokenClient) Intercept(interceptors ...Interceptor) {
-	c.inters.RecoveryContactVerificationToken = append(c.inters.RecoveryContactVerificationToken, interceptors...)
-}
-
-// Create returns a builder for creating a RecoveryContactVerificationToken entity.
-func (c *RecoveryContactVerificationTokenClient) Create() *RecoveryContactVerificationTokenCreate {
-	mutation := newRecoveryContactVerificationTokenMutation(c.config, OpCreate)
-	return &RecoveryContactVerificationTokenCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of RecoveryContactVerificationToken entities.
-func (c *RecoveryContactVerificationTokenClient) CreateBulk(builders ...*RecoveryContactVerificationTokenCreate) *RecoveryContactVerificationTokenCreateBulk {
-	return &RecoveryContactVerificationTokenCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *RecoveryContactVerificationTokenClient) MapCreateBulk(slice any, setFunc func(*RecoveryContactVerificationTokenCreate, int)) *RecoveryContactVerificationTokenCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &RecoveryContactVerificationTokenCreateBulk{err: fmt.Errorf("calling to RecoveryContactVerificationTokenClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*RecoveryContactVerificationTokenCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &RecoveryContactVerificationTokenCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for RecoveryContactVerificationToken.
-func (c *RecoveryContactVerificationTokenClient) Update() *RecoveryContactVerificationTokenUpdate {
-	mutation := newRecoveryContactVerificationTokenMutation(c.config, OpUpdate)
-	return &RecoveryContactVerificationTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *RecoveryContactVerificationTokenClient) UpdateOne(_m *RecoveryContactVerificationToken) *RecoveryContactVerificationTokenUpdateOne {
-	mutation := newRecoveryContactVerificationTokenMutation(c.config, OpUpdateOne, withRecoveryContactVerificationToken(_m))
-	return &RecoveryContactVerificationTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *RecoveryContactVerificationTokenClient) UpdateOneID(id uuid.UUID) *RecoveryContactVerificationTokenUpdateOne {
-	mutation := newRecoveryContactVerificationTokenMutation(c.config, OpUpdateOne, withRecoveryContactVerificationTokenID(id))
-	return &RecoveryContactVerificationTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for RecoveryContactVerificationToken.
-func (c *RecoveryContactVerificationTokenClient) Delete() *RecoveryContactVerificationTokenDelete {
-	mutation := newRecoveryContactVerificationTokenMutation(c.config, OpDelete)
-	return &RecoveryContactVerificationTokenDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *RecoveryContactVerificationTokenClient) DeleteOne(_m *RecoveryContactVerificationToken) *RecoveryContactVerificationTokenDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *RecoveryContactVerificationTokenClient) DeleteOneID(id uuid.UUID) *RecoveryContactVerificationTokenDeleteOne {
-	builder := c.Delete().Where(recoverycontactverificationtoken.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &RecoveryContactVerificationTokenDeleteOne{builder}
-}
-
-// Query returns a query builder for RecoveryContactVerificationToken.
-func (c *RecoveryContactVerificationTokenClient) Query() *RecoveryContactVerificationTokenQuery {
-	return &RecoveryContactVerificationTokenQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeRecoveryContactVerificationToken},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a RecoveryContactVerificationToken entity by its id.
-func (c *RecoveryContactVerificationTokenClient) Get(ctx context.Context, id uuid.UUID) (*RecoveryContactVerificationToken, error) {
-	return c.Query().Where(recoverycontactverificationtoken.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *RecoveryContactVerificationTokenClient) GetX(ctx context.Context, id uuid.UUID) *RecoveryContactVerificationToken {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryContact queries the contact edge of a RecoveryContactVerificationToken.
-func (c *RecoveryContactVerificationTokenClient) QueryContact(_m *RecoveryContactVerificationToken) *UserRecoveryContactQuery {
-	query := (&UserRecoveryContactClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(recoverycontactverificationtoken.Table, recoverycontactverificationtoken.FieldID, id),
-			sqlgraph.To(userrecoverycontact.Table, userrecoverycontact.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, recoverycontactverificationtoken.ContactTable, recoverycontactverificationtoken.ContactColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryEmailDeliveries queries the email_deliveries edge of a RecoveryContactVerificationToken.
-func (c *RecoveryContactVerificationTokenClient) QueryEmailDeliveries(_m *RecoveryContactVerificationToken) *SecurityEmailDeliveryQuery {
-	query := (&SecurityEmailDeliveryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(recoverycontactverificationtoken.Table, recoverycontactverificationtoken.FieldID, id),
-			sqlgraph.To(securityemaildelivery.Table, securityemaildelivery.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, recoverycontactverificationtoken.EmailDeliveriesTable, recoverycontactverificationtoken.EmailDeliveriesColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *RecoveryContactVerificationTokenClient) Hooks() []Hook {
-	return c.hooks.RecoveryContactVerificationToken
-}
-
-// Interceptors returns the client interceptors.
-func (c *RecoveryContactVerificationTokenClient) Interceptors() []Interceptor {
-	return c.inters.RecoveryContactVerificationToken
-}
-
-func (c *RecoveryContactVerificationTokenClient) mutate(ctx context.Context, m *RecoveryContactVerificationTokenMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&RecoveryContactVerificationTokenCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&RecoveryContactVerificationTokenUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&RecoveryContactVerificationTokenUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&RecoveryContactVerificationTokenDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown RecoveryContactVerificationToken mutation op: %q", m.Op())
 	}
 }
 
@@ -17068,6 +12585,22 @@ func (c *RuntimeProfileClient) GetX(ctx context.Context, id uuid.UUID) *RuntimeP
 	return obj
 }
 
+// QuerySubmissionRuns queries the submission_runs edge of a RuntimeProfile.
+func (c *RuntimeProfileClient) QuerySubmissionRuns(_m *RuntimeProfile) *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(runtimeprofile.Table, runtimeprofile.FieldID, id),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, runtimeprofile.SubmissionRunsTable, runtimeprofile.SubmissionRunsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *RuntimeProfileClient) Hooks() []Hook {
 	return c.hooks.RuntimeProfile
@@ -17090,171 +12623,6 @@ func (c *RuntimeProfileClient) mutate(ctx context.Context, m *RuntimeProfileMuta
 		return (&RuntimeProfileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown RuntimeProfile mutation op: %q", m.Op())
-	}
-}
-
-// SecurityEmailDeliveryClient is a client for the SecurityEmailDelivery schema.
-type SecurityEmailDeliveryClient struct {
-	config
-}
-
-// NewSecurityEmailDeliveryClient returns a client for the SecurityEmailDelivery from the given config.
-func NewSecurityEmailDeliveryClient(c config) *SecurityEmailDeliveryClient {
-	return &SecurityEmailDeliveryClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `securityemaildelivery.Hooks(f(g(h())))`.
-func (c *SecurityEmailDeliveryClient) Use(hooks ...Hook) {
-	c.hooks.SecurityEmailDelivery = append(c.hooks.SecurityEmailDelivery, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `securityemaildelivery.Intercept(f(g(h())))`.
-func (c *SecurityEmailDeliveryClient) Intercept(interceptors ...Interceptor) {
-	c.inters.SecurityEmailDelivery = append(c.inters.SecurityEmailDelivery, interceptors...)
-}
-
-// Create returns a builder for creating a SecurityEmailDelivery entity.
-func (c *SecurityEmailDeliveryClient) Create() *SecurityEmailDeliveryCreate {
-	mutation := newSecurityEmailDeliveryMutation(c.config, OpCreate)
-	return &SecurityEmailDeliveryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of SecurityEmailDelivery entities.
-func (c *SecurityEmailDeliveryClient) CreateBulk(builders ...*SecurityEmailDeliveryCreate) *SecurityEmailDeliveryCreateBulk {
-	return &SecurityEmailDeliveryCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *SecurityEmailDeliveryClient) MapCreateBulk(slice any, setFunc func(*SecurityEmailDeliveryCreate, int)) *SecurityEmailDeliveryCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &SecurityEmailDeliveryCreateBulk{err: fmt.Errorf("calling to SecurityEmailDeliveryClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*SecurityEmailDeliveryCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &SecurityEmailDeliveryCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for SecurityEmailDelivery.
-func (c *SecurityEmailDeliveryClient) Update() *SecurityEmailDeliveryUpdate {
-	mutation := newSecurityEmailDeliveryMutation(c.config, OpUpdate)
-	return &SecurityEmailDeliveryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *SecurityEmailDeliveryClient) UpdateOne(_m *SecurityEmailDelivery) *SecurityEmailDeliveryUpdateOne {
-	mutation := newSecurityEmailDeliveryMutation(c.config, OpUpdateOne, withSecurityEmailDelivery(_m))
-	return &SecurityEmailDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *SecurityEmailDeliveryClient) UpdateOneID(id uuid.UUID) *SecurityEmailDeliveryUpdateOne {
-	mutation := newSecurityEmailDeliveryMutation(c.config, OpUpdateOne, withSecurityEmailDeliveryID(id))
-	return &SecurityEmailDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for SecurityEmailDelivery.
-func (c *SecurityEmailDeliveryClient) Delete() *SecurityEmailDeliveryDelete {
-	mutation := newSecurityEmailDeliveryMutation(c.config, OpDelete)
-	return &SecurityEmailDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *SecurityEmailDeliveryClient) DeleteOne(_m *SecurityEmailDelivery) *SecurityEmailDeliveryDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *SecurityEmailDeliveryClient) DeleteOneID(id uuid.UUID) *SecurityEmailDeliveryDeleteOne {
-	builder := c.Delete().Where(securityemaildelivery.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &SecurityEmailDeliveryDeleteOne{builder}
-}
-
-// Query returns a query builder for SecurityEmailDelivery.
-func (c *SecurityEmailDeliveryClient) Query() *SecurityEmailDeliveryQuery {
-	return &SecurityEmailDeliveryQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeSecurityEmailDelivery},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a SecurityEmailDelivery entity by its id.
-func (c *SecurityEmailDeliveryClient) Get(ctx context.Context, id uuid.UUID) (*SecurityEmailDelivery, error) {
-	return c.Query().Where(securityemaildelivery.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *SecurityEmailDeliveryClient) GetX(ctx context.Context, id uuid.UUID) *SecurityEmailDelivery {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryVerificationToken queries the verification_token edge of a SecurityEmailDelivery.
-func (c *SecurityEmailDeliveryClient) QueryVerificationToken(_m *SecurityEmailDelivery) *RecoveryContactVerificationTokenQuery {
-	query := (&RecoveryContactVerificationTokenClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(securityemaildelivery.Table, securityemaildelivery.FieldID, id),
-			sqlgraph.To(recoverycontactverificationtoken.Table, recoverycontactverificationtoken.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, securityemaildelivery.VerificationTokenTable, securityemaildelivery.VerificationTokenColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryPasswordResetToken queries the password_reset_token edge of a SecurityEmailDelivery.
-func (c *SecurityEmailDeliveryClient) QueryPasswordResetToken(_m *SecurityEmailDelivery) *PasswordResetTokenQuery {
-	query := (&PasswordResetTokenClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(securityemaildelivery.Table, securityemaildelivery.FieldID, id),
-			sqlgraph.To(passwordresettoken.Table, passwordresettoken.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, securityemaildelivery.PasswordResetTokenTable, securityemaildelivery.PasswordResetTokenColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *SecurityEmailDeliveryClient) Hooks() []Hook {
-	return c.hooks.SecurityEmailDelivery
-}
-
-// Interceptors returns the client interceptors.
-func (c *SecurityEmailDeliveryClient) Interceptors() []Interceptor {
-	return c.inters.SecurityEmailDelivery
-}
-
-func (c *SecurityEmailDeliveryClient) mutate(ctx context.Context, m *SecurityEmailDeliveryMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&SecurityEmailDeliveryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&SecurityEmailDeliveryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&SecurityEmailDeliveryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&SecurityEmailDeliveryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown SecurityEmailDelivery mutation op: %q", m.Op())
 	}
 }
 
@@ -17391,107 +12759,107 @@ func (c *SolveRewardCursorClient) mutate(ctx context.Context, m *SolveRewardCurs
 	}
 }
 
-// SolveRewardProcessedTransitionClient is a client for the SolveRewardProcessedTransition schema.
-type SolveRewardProcessedTransitionClient struct {
+// SolveRewardInboxClient is a client for the SolveRewardInbox schema.
+type SolveRewardInboxClient struct {
 	config
 }
 
-// NewSolveRewardProcessedTransitionClient returns a client for the SolveRewardProcessedTransition from the given config.
-func NewSolveRewardProcessedTransitionClient(c config) *SolveRewardProcessedTransitionClient {
-	return &SolveRewardProcessedTransitionClient{config: c}
+// NewSolveRewardInboxClient returns a client for the SolveRewardInbox from the given config.
+func NewSolveRewardInboxClient(c config) *SolveRewardInboxClient {
+	return &SolveRewardInboxClient{config: c}
 }
 
 // Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `solverewardprocessedtransition.Hooks(f(g(h())))`.
-func (c *SolveRewardProcessedTransitionClient) Use(hooks ...Hook) {
-	c.hooks.SolveRewardProcessedTransition = append(c.hooks.SolveRewardProcessedTransition, hooks...)
+// A call to `Use(f, g, h)` equals to `solverewardinbox.Hooks(f(g(h())))`.
+func (c *SolveRewardInboxClient) Use(hooks ...Hook) {
+	c.hooks.SolveRewardInbox = append(c.hooks.SolveRewardInbox, hooks...)
 }
 
 // Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `solverewardprocessedtransition.Intercept(f(g(h())))`.
-func (c *SolveRewardProcessedTransitionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.SolveRewardProcessedTransition = append(c.inters.SolveRewardProcessedTransition, interceptors...)
+// A call to `Intercept(f, g, h)` equals to `solverewardinbox.Intercept(f(g(h())))`.
+func (c *SolveRewardInboxClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SolveRewardInbox = append(c.inters.SolveRewardInbox, interceptors...)
 }
 
-// Create returns a builder for creating a SolveRewardProcessedTransition entity.
-func (c *SolveRewardProcessedTransitionClient) Create() *SolveRewardProcessedTransitionCreate {
-	mutation := newSolveRewardProcessedTransitionMutation(c.config, OpCreate)
-	return &SolveRewardProcessedTransitionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Create returns a builder for creating a SolveRewardInbox entity.
+func (c *SolveRewardInboxClient) Create() *SolveRewardInboxCreate {
+	mutation := newSolveRewardInboxMutation(c.config, OpCreate)
+	return &SolveRewardInboxCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// CreateBulk returns a builder for creating a bulk of SolveRewardProcessedTransition entities.
-func (c *SolveRewardProcessedTransitionClient) CreateBulk(builders ...*SolveRewardProcessedTransitionCreate) *SolveRewardProcessedTransitionCreateBulk {
-	return &SolveRewardProcessedTransitionCreateBulk{config: c.config, builders: builders}
+// CreateBulk returns a builder for creating a bulk of SolveRewardInbox entities.
+func (c *SolveRewardInboxClient) CreateBulk(builders ...*SolveRewardInboxCreate) *SolveRewardInboxCreateBulk {
+	return &SolveRewardInboxCreateBulk{config: c.config, builders: builders}
 }
 
 // MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
 // a builder and applies setFunc on it.
-func (c *SolveRewardProcessedTransitionClient) MapCreateBulk(slice any, setFunc func(*SolveRewardProcessedTransitionCreate, int)) *SolveRewardProcessedTransitionCreateBulk {
+func (c *SolveRewardInboxClient) MapCreateBulk(slice any, setFunc func(*SolveRewardInboxCreate, int)) *SolveRewardInboxCreateBulk {
 	rv := reflect.ValueOf(slice)
 	if rv.Kind() != reflect.Slice {
-		return &SolveRewardProcessedTransitionCreateBulk{err: fmt.Errorf("calling to SolveRewardProcessedTransitionClient.MapCreateBulk with wrong type %T, need slice", slice)}
+		return &SolveRewardInboxCreateBulk{err: fmt.Errorf("calling to SolveRewardInboxClient.MapCreateBulk with wrong type %T, need slice", slice)}
 	}
-	builders := make([]*SolveRewardProcessedTransitionCreate, rv.Len())
+	builders := make([]*SolveRewardInboxCreate, rv.Len())
 	for i := 0; i < rv.Len(); i++ {
 		builders[i] = c.Create()
 		setFunc(builders[i], i)
 	}
-	return &SolveRewardProcessedTransitionCreateBulk{config: c.config, builders: builders}
+	return &SolveRewardInboxCreateBulk{config: c.config, builders: builders}
 }
 
-// Update returns an update builder for SolveRewardProcessedTransition.
-func (c *SolveRewardProcessedTransitionClient) Update() *SolveRewardProcessedTransitionUpdate {
-	mutation := newSolveRewardProcessedTransitionMutation(c.config, OpUpdate)
-	return &SolveRewardProcessedTransitionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Update returns an update builder for SolveRewardInbox.
+func (c *SolveRewardInboxClient) Update() *SolveRewardInboxUpdate {
+	mutation := newSolveRewardInboxMutation(c.config, OpUpdate)
+	return &SolveRewardInboxUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOne returns an update builder for the given entity.
-func (c *SolveRewardProcessedTransitionClient) UpdateOne(_m *SolveRewardProcessedTransition) *SolveRewardProcessedTransitionUpdateOne {
-	mutation := newSolveRewardProcessedTransitionMutation(c.config, OpUpdateOne, withSolveRewardProcessedTransition(_m))
-	return &SolveRewardProcessedTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *SolveRewardInboxClient) UpdateOne(_m *SolveRewardInbox) *SolveRewardInboxUpdateOne {
+	mutation := newSolveRewardInboxMutation(c.config, OpUpdateOne, withSolveRewardInbox(_m))
+	return &SolveRewardInboxUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // UpdateOneID returns an update builder for the given id.
-func (c *SolveRewardProcessedTransitionClient) UpdateOneID(id uuid.UUID) *SolveRewardProcessedTransitionUpdateOne {
-	mutation := newSolveRewardProcessedTransitionMutation(c.config, OpUpdateOne, withSolveRewardProcessedTransitionID(id))
-	return &SolveRewardProcessedTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+func (c *SolveRewardInboxClient) UpdateOneID(id int) *SolveRewardInboxUpdateOne {
+	mutation := newSolveRewardInboxMutation(c.config, OpUpdateOne, withSolveRewardInboxID(id))
+	return &SolveRewardInboxUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
-// Delete returns a delete builder for SolveRewardProcessedTransition.
-func (c *SolveRewardProcessedTransitionClient) Delete() *SolveRewardProcessedTransitionDelete {
-	mutation := newSolveRewardProcessedTransitionMutation(c.config, OpDelete)
-	return &SolveRewardProcessedTransitionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+// Delete returns a delete builder for SolveRewardInbox.
+func (c *SolveRewardInboxClient) Delete() *SolveRewardInboxDelete {
+	mutation := newSolveRewardInboxMutation(c.config, OpDelete)
+	return &SolveRewardInboxDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
 }
 
 // DeleteOne returns a builder for deleting the given entity.
-func (c *SolveRewardProcessedTransitionClient) DeleteOne(_m *SolveRewardProcessedTransition) *SolveRewardProcessedTransitionDeleteOne {
+func (c *SolveRewardInboxClient) DeleteOne(_m *SolveRewardInbox) *SolveRewardInboxDeleteOne {
 	return c.DeleteOneID(_m.ID)
 }
 
 // DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *SolveRewardProcessedTransitionClient) DeleteOneID(id uuid.UUID) *SolveRewardProcessedTransitionDeleteOne {
-	builder := c.Delete().Where(solverewardprocessedtransition.ID(id))
+func (c *SolveRewardInboxClient) DeleteOneID(id int) *SolveRewardInboxDeleteOne {
+	builder := c.Delete().Where(solverewardinbox.ID(id))
 	builder.mutation.id = &id
 	builder.mutation.op = OpDeleteOne
-	return &SolveRewardProcessedTransitionDeleteOne{builder}
+	return &SolveRewardInboxDeleteOne{builder}
 }
 
-// Query returns a query builder for SolveRewardProcessedTransition.
-func (c *SolveRewardProcessedTransitionClient) Query() *SolveRewardProcessedTransitionQuery {
-	return &SolveRewardProcessedTransitionQuery{
+// Query returns a query builder for SolveRewardInbox.
+func (c *SolveRewardInboxClient) Query() *SolveRewardInboxQuery {
+	return &SolveRewardInboxQuery{
 		config: c.config,
-		ctx:    &QueryContext{Type: TypeSolveRewardProcessedTransition},
+		ctx:    &QueryContext{Type: TypeSolveRewardInbox},
 		inters: c.Interceptors(),
 	}
 }
 
-// Get returns a SolveRewardProcessedTransition entity by its id.
-func (c *SolveRewardProcessedTransitionClient) Get(ctx context.Context, id uuid.UUID) (*SolveRewardProcessedTransition, error) {
-	return c.Query().Where(solverewardprocessedtransition.ID(id)).Only(ctx)
+// Get returns a SolveRewardInbox entity by its id.
+func (c *SolveRewardInboxClient) Get(ctx context.Context, id int) (*SolveRewardInbox, error) {
+	return c.Query().Where(solverewardinbox.ID(id)).Only(ctx)
 }
 
 // GetX is like Get, but panics if an error occurs.
-func (c *SolveRewardProcessedTransitionClient) GetX(ctx context.Context, id uuid.UUID) *SolveRewardProcessedTransition {
+func (c *SolveRewardInboxClient) GetX(ctx context.Context, id int) *SolveRewardInbox {
 	obj, err := c.Get(ctx, id)
 	if err != nil {
 		panic(err)
@@ -17500,28 +12868,288 @@ func (c *SolveRewardProcessedTransitionClient) GetX(ctx context.Context, id uuid
 }
 
 // Hooks returns the client hooks.
-func (c *SolveRewardProcessedTransitionClient) Hooks() []Hook {
-	hooks := c.hooks.SolveRewardProcessedTransition
-	return append(hooks[:len(hooks):len(hooks)], solverewardprocessedtransition.Hooks[:]...)
+func (c *SolveRewardInboxClient) Hooks() []Hook {
+	return c.hooks.SolveRewardInbox
 }
 
 // Interceptors returns the client interceptors.
-func (c *SolveRewardProcessedTransitionClient) Interceptors() []Interceptor {
-	return c.inters.SolveRewardProcessedTransition
+func (c *SolveRewardInboxClient) Interceptors() []Interceptor {
+	return c.inters.SolveRewardInbox
 }
 
-func (c *SolveRewardProcessedTransitionClient) mutate(ctx context.Context, m *SolveRewardProcessedTransitionMutation) (Value, error) {
+func (c *SolveRewardInboxClient) mutate(ctx context.Context, m *SolveRewardInboxMutation) (Value, error) {
 	switch m.Op() {
 	case OpCreate:
-		return (&SolveRewardProcessedTransitionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&SolveRewardInboxCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdate:
-		return (&SolveRewardProcessedTransitionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&SolveRewardInboxUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpUpdateOne:
-		return (&SolveRewardProcessedTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+		return (&SolveRewardInboxUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
 	case OpDelete, OpDeleteOne:
-		return (&SolveRewardProcessedTransitionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+		return (&SolveRewardInboxDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
-		return nil, fmt.Errorf("generate: unknown SolveRewardProcessedTransition mutation op: %q", m.Op())
+		return nil, fmt.Errorf("generate: unknown SolveRewardInbox mutation op: %q", m.Op())
+	}
+}
+
+// StatusClient is a client for the Status schema.
+type StatusClient struct {
+	config
+}
+
+// NewStatusClient returns a client for the Status from the given config.
+func NewStatusClient(c config) *StatusClient {
+	return &StatusClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `status.Hooks(f(g(h())))`.
+func (c *StatusClient) Use(hooks ...Hook) {
+	c.hooks.Status = append(c.hooks.Status, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `status.Intercept(f(g(h())))`.
+func (c *StatusClient) Intercept(interceptors ...Interceptor) {
+	c.inters.Status = append(c.inters.Status, interceptors...)
+}
+
+// Create returns a builder for creating a Status entity.
+func (c *StatusClient) Create() *StatusCreate {
+	mutation := newStatusMutation(c.config, OpCreate)
+	return &StatusCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of Status entities.
+func (c *StatusClient) CreateBulk(builders ...*StatusCreate) *StatusCreateBulk {
+	return &StatusCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *StatusClient) MapCreateBulk(slice any, setFunc func(*StatusCreate, int)) *StatusCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &StatusCreateBulk{err: fmt.Errorf("calling to StatusClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*StatusCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &StatusCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for Status.
+func (c *StatusClient) Update() *StatusUpdate {
+	mutation := newStatusMutation(c.config, OpUpdate)
+	return &StatusUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *StatusClient) UpdateOne(_m *Status) *StatusUpdateOne {
+	mutation := newStatusMutation(c.config, OpUpdateOne, withStatus(_m))
+	return &StatusUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *StatusClient) UpdateOneID(id int) *StatusUpdateOne {
+	mutation := newStatusMutation(c.config, OpUpdateOne, withStatusID(id))
+	return &StatusUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for Status.
+func (c *StatusClient) Delete() *StatusDelete {
+	mutation := newStatusMutation(c.config, OpDelete)
+	return &StatusDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *StatusClient) DeleteOne(_m *Status) *StatusDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *StatusClient) DeleteOneID(id int) *StatusDeleteOne {
+	builder := c.Delete().Where(status.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &StatusDeleteOne{builder}
+}
+
+// Query returns a query builder for Status.
+func (c *StatusClient) Query() *StatusQuery {
+	return &StatusQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeStatus},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a Status entity by its id.
+func (c *StatusClient) Get(ctx context.Context, id int) (*Status, error) {
+	return c.Query().Where(status.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *StatusClient) GetX(ctx context.Context, id int) *Status {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUsers queries the users edge of a Status.
+func (c *StatusClient) QueryUsers(_m *Status) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(status.Table, status.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, status.UsersTable, status.UsersColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProblems queries the problems edge of a Status.
+func (c *StatusClient) QueryProblems(_m *Status) *ProblemQuery {
+	query := (&ProblemClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(status.Table, status.FieldID, id),
+			sqlgraph.To(problem.Table, problem.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, status.ProblemsTable, status.ProblemsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryMaterials queries the materials edge of a Status.
+func (c *StatusClient) QueryMaterials(_m *Status) *MaterialQuery {
+	query := (&MaterialClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(status.Table, status.FieldID, id),
+			sqlgraph.To(material.Table, material.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, status.MaterialsTable, status.MaterialsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubmissionRuns queries the submission_runs edge of a Status.
+func (c *StatusClient) QuerySubmissionRuns(_m *Status) *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(status.Table, status.FieldID, id),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, status.SubmissionRunsTable, status.SubmissionRunsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubmissionTestResults queries the submission_test_results edge of a Status.
+func (c *StatusClient) QuerySubmissionTestResults(_m *Status) *SubmissionTestResultQuery {
+	query := (&SubmissionTestResultClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(status.Table, status.FieldID, id),
+			sqlgraph.To(submissiontestresult.Table, submissiontestresult.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, status.SubmissionTestResultsTable, status.SubmissionTestResultsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAttributeDefinitions queries the attribute_definitions edge of a Status.
+func (c *StatusClient) QueryAttributeDefinitions(_m *Status) *AttributeDefinitionQuery {
+	query := (&AttributeDefinitionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(status.Table, status.FieldID, id),
+			sqlgraph.To(attributedefinition.Table, attributedefinition.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, status.AttributeDefinitionsTable, status.AttributeDefinitionsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryContests queries the contests edge of a Status.
+func (c *StatusClient) QueryContests(_m *Status) *ContestQuery {
+	query := (&ContestClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(status.Table, status.FieldID, id),
+			sqlgraph.To(contest.Table, contest.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, status.ContestsTable, status.ContestsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryContestRegistrations queries the contest_registrations edge of a Status.
+func (c *StatusClient) QueryContestRegistrations(_m *Status) *ContestRegistrationQuery {
+	query := (&ContestRegistrationClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(status.Table, status.FieldID, id),
+			sqlgraph.To(contestregistration.Table, contestregistration.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, status.ContestRegistrationsTable, status.ContestRegistrationsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *StatusClient) Hooks() []Hook {
+	return c.hooks.Status
+}
+
+// Interceptors returns the client interceptors.
+func (c *StatusClient) Interceptors() []Interceptor {
+	return c.inters.Status
+}
+
+func (c *StatusClient) mutate(ctx context.Context, m *StatusMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&StatusCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&StatusUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&StatusUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&StatusDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generate: unknown Status mutation op: %q", m.Op())
 	}
 }
 
@@ -17681,31 +13309,15 @@ func (c *SubmissionClient) QueryContest(_m *Submission) *ContestQuery {
 	return query
 }
 
-// QueryContestScoringAttempt queries the contest_scoring_attempt edge of a Submission.
-func (c *SubmissionClient) QueryContestScoringAttempt(_m *Submission) *ContestScoringAttemptQuery {
-	query := (&ContestScoringAttemptClient{config: c.config}).Query()
+// QueryRuns queries the runs edge of a Submission.
+func (c *SubmissionClient) QueryRuns(_m *Submission) *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(submission.Table, submission.FieldID, id),
-			sqlgraph.To(contestscoringattempt.Table, contestscoringattempt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, submission.ContestScoringAttemptTable, submission.ContestScoringAttemptColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryLastContestProblemResults queries the last_contest_problem_results edge of a Submission.
-func (c *SubmissionClient) QueryLastContestProblemResults(_m *Submission) *ContestProblemResultQuery {
-	query := (&ContestProblemResultClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(submission.Table, submission.FieldID, id),
-			sqlgraph.To(contestproblemresult.Table, contestproblemresult.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, submission.LastContestProblemResultsTable, submission.LastContestProblemResultsColumn),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, submission.RunsTable, submission.RunsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -17737,6 +13349,401 @@ func (c *SubmissionClient) mutate(ctx context.Context, m *SubmissionMutation) (V
 		return (&SubmissionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown Submission mutation op: %q", m.Op())
+	}
+}
+
+// SubmissionRunClient is a client for the SubmissionRun schema.
+type SubmissionRunClient struct {
+	config
+}
+
+// NewSubmissionRunClient returns a client for the SubmissionRun from the given config.
+func NewSubmissionRunClient(c config) *SubmissionRunClient {
+	return &SubmissionRunClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `submissionrun.Hooks(f(g(h())))`.
+func (c *SubmissionRunClient) Use(hooks ...Hook) {
+	c.hooks.SubmissionRun = append(c.hooks.SubmissionRun, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `submissionrun.Intercept(f(g(h())))`.
+func (c *SubmissionRunClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SubmissionRun = append(c.inters.SubmissionRun, interceptors...)
+}
+
+// Create returns a builder for creating a SubmissionRun entity.
+func (c *SubmissionRunClient) Create() *SubmissionRunCreate {
+	mutation := newSubmissionRunMutation(c.config, OpCreate)
+	return &SubmissionRunCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SubmissionRun entities.
+func (c *SubmissionRunClient) CreateBulk(builders ...*SubmissionRunCreate) *SubmissionRunCreateBulk {
+	return &SubmissionRunCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SubmissionRunClient) MapCreateBulk(slice any, setFunc func(*SubmissionRunCreate, int)) *SubmissionRunCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SubmissionRunCreateBulk{err: fmt.Errorf("calling to SubmissionRunClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SubmissionRunCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SubmissionRunCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SubmissionRun.
+func (c *SubmissionRunClient) Update() *SubmissionRunUpdate {
+	mutation := newSubmissionRunMutation(c.config, OpUpdate)
+	return &SubmissionRunUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SubmissionRunClient) UpdateOne(_m *SubmissionRun) *SubmissionRunUpdateOne {
+	mutation := newSubmissionRunMutation(c.config, OpUpdateOne, withSubmissionRun(_m))
+	return &SubmissionRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SubmissionRunClient) UpdateOneID(id uuid.UUID) *SubmissionRunUpdateOne {
+	mutation := newSubmissionRunMutation(c.config, OpUpdateOne, withSubmissionRunID(id))
+	return &SubmissionRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SubmissionRun.
+func (c *SubmissionRunClient) Delete() *SubmissionRunDelete {
+	mutation := newSubmissionRunMutation(c.config, OpDelete)
+	return &SubmissionRunDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SubmissionRunClient) DeleteOne(_m *SubmissionRun) *SubmissionRunDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SubmissionRunClient) DeleteOneID(id uuid.UUID) *SubmissionRunDeleteOne {
+	builder := c.Delete().Where(submissionrun.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SubmissionRunDeleteOne{builder}
+}
+
+// Query returns a query builder for SubmissionRun.
+func (c *SubmissionRunClient) Query() *SubmissionRunQuery {
+	return &SubmissionRunQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSubmissionRun},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SubmissionRun entity by its id.
+func (c *SubmissionRunClient) Get(ctx context.Context, id uuid.UUID) (*SubmissionRun, error) {
+	return c.Query().Where(submissionrun.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SubmissionRunClient) GetX(ctx context.Context, id uuid.UUID) *SubmissionRun {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QuerySubmission queries the submission edge of a SubmissionRun.
+func (c *SubmissionRunClient) QuerySubmission(_m *SubmissionRun) *SubmissionQuery {
+	query := (&SubmissionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(submissionrun.Table, submissionrun.FieldID, id),
+			sqlgraph.To(submission.Table, submission.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, submissionrun.SubmissionTable, submissionrun.SubmissionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryProblemVersion queries the problem_version edge of a SubmissionRun.
+func (c *SubmissionRunClient) QueryProblemVersion(_m *SubmissionRun) *ProblemVersionQuery {
+	query := (&ProblemVersionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(submissionrun.Table, submissionrun.FieldID, id),
+			sqlgraph.To(problemversion.Table, problemversion.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, submissionrun.ProblemVersionTable, submissionrun.ProblemVersionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryRuntimeProfile queries the runtime_profile edge of a SubmissionRun.
+func (c *SubmissionRunClient) QueryRuntimeProfile(_m *SubmissionRun) *RuntimeProfileQuery {
+	query := (&RuntimeProfileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(submissionrun.Table, submissionrun.FieldID, id),
+			sqlgraph.To(runtimeprofile.Table, runtimeprofile.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, submissionrun.RuntimeProfileTable, submissionrun.RuntimeProfileColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryActivatedCapability queries the activated_capability edge of a SubmissionRun.
+func (c *SubmissionRunClient) QueryActivatedCapability(_m *SubmissionRun) *ActivatedJudgeCapabilityQuery {
+	query := (&ActivatedJudgeCapabilityClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(submissionrun.Table, submissionrun.FieldID, id),
+			sqlgraph.To(activatedjudgecapability.Table, activatedjudgecapability.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, submissionrun.ActivatedCapabilityTable, submissionrun.ActivatedCapabilityColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryStatusEntry queries the status_entry edge of a SubmissionRun.
+func (c *SubmissionRunClient) QueryStatusEntry(_m *SubmissionRun) *StatusQuery {
+	query := (&StatusClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(submissionrun.Table, submissionrun.FieldID, id),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, submissionrun.StatusEntryTable, submissionrun.StatusEntryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryTestResults queries the test_results edge of a SubmissionRun.
+func (c *SubmissionRunClient) QueryTestResults(_m *SubmissionRun) *SubmissionTestResultQuery {
+	query := (&SubmissionTestResultClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(submissionrun.Table, submissionrun.FieldID, id),
+			sqlgraph.To(submissiontestresult.Table, submissiontestresult.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, submissionrun.TestResultsTable, submissionrun.TestResultsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *SubmissionRunClient) Hooks() []Hook {
+	return c.hooks.SubmissionRun
+}
+
+// Interceptors returns the client interceptors.
+func (c *SubmissionRunClient) Interceptors() []Interceptor {
+	return c.inters.SubmissionRun
+}
+
+func (c *SubmissionRunClient) mutate(ctx context.Context, m *SubmissionRunMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SubmissionRunCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SubmissionRunUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SubmissionRunUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SubmissionRunDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generate: unknown SubmissionRun mutation op: %q", m.Op())
+	}
+}
+
+// SubmissionTestResultClient is a client for the SubmissionTestResult schema.
+type SubmissionTestResultClient struct {
+	config
+}
+
+// NewSubmissionTestResultClient returns a client for the SubmissionTestResult from the given config.
+func NewSubmissionTestResultClient(c config) *SubmissionTestResultClient {
+	return &SubmissionTestResultClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `submissiontestresult.Hooks(f(g(h())))`.
+func (c *SubmissionTestResultClient) Use(hooks ...Hook) {
+	c.hooks.SubmissionTestResult = append(c.hooks.SubmissionTestResult, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `submissiontestresult.Intercept(f(g(h())))`.
+func (c *SubmissionTestResultClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SubmissionTestResult = append(c.inters.SubmissionTestResult, interceptors...)
+}
+
+// Create returns a builder for creating a SubmissionTestResult entity.
+func (c *SubmissionTestResultClient) Create() *SubmissionTestResultCreate {
+	mutation := newSubmissionTestResultMutation(c.config, OpCreate)
+	return &SubmissionTestResultCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SubmissionTestResult entities.
+func (c *SubmissionTestResultClient) CreateBulk(builders ...*SubmissionTestResultCreate) *SubmissionTestResultCreateBulk {
+	return &SubmissionTestResultCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SubmissionTestResultClient) MapCreateBulk(slice any, setFunc func(*SubmissionTestResultCreate, int)) *SubmissionTestResultCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SubmissionTestResultCreateBulk{err: fmt.Errorf("calling to SubmissionTestResultClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SubmissionTestResultCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SubmissionTestResultCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SubmissionTestResult.
+func (c *SubmissionTestResultClient) Update() *SubmissionTestResultUpdate {
+	mutation := newSubmissionTestResultMutation(c.config, OpUpdate)
+	return &SubmissionTestResultUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SubmissionTestResultClient) UpdateOne(_m *SubmissionTestResult) *SubmissionTestResultUpdateOne {
+	mutation := newSubmissionTestResultMutation(c.config, OpUpdateOne, withSubmissionTestResult(_m))
+	return &SubmissionTestResultUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SubmissionTestResultClient) UpdateOneID(id uuid.UUID) *SubmissionTestResultUpdateOne {
+	mutation := newSubmissionTestResultMutation(c.config, OpUpdateOne, withSubmissionTestResultID(id))
+	return &SubmissionTestResultUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SubmissionTestResult.
+func (c *SubmissionTestResultClient) Delete() *SubmissionTestResultDelete {
+	mutation := newSubmissionTestResultMutation(c.config, OpDelete)
+	return &SubmissionTestResultDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SubmissionTestResultClient) DeleteOne(_m *SubmissionTestResult) *SubmissionTestResultDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SubmissionTestResultClient) DeleteOneID(id uuid.UUID) *SubmissionTestResultDeleteOne {
+	builder := c.Delete().Where(submissiontestresult.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SubmissionTestResultDeleteOne{builder}
+}
+
+// Query returns a query builder for SubmissionTestResult.
+func (c *SubmissionTestResultClient) Query() *SubmissionTestResultQuery {
+	return &SubmissionTestResultQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSubmissionTestResult},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SubmissionTestResult entity by its id.
+func (c *SubmissionTestResultClient) Get(ctx context.Context, id uuid.UUID) (*SubmissionTestResult, error) {
+	return c.Query().Where(submissiontestresult.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SubmissionTestResultClient) GetX(ctx context.Context, id uuid.UUID) *SubmissionTestResult {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryRun queries the run edge of a SubmissionTestResult.
+func (c *SubmissionTestResultClient) QueryRun(_m *SubmissionTestResult) *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(submissiontestresult.Table, submissiontestresult.FieldID, id),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, submissiontestresult.RunTable, submissiontestresult.RunColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryStatusEntry queries the status_entry edge of a SubmissionTestResult.
+func (c *SubmissionTestResultClient) QueryStatusEntry(_m *SubmissionTestResult) *StatusQuery {
+	query := (&StatusClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(submissiontestresult.Table, submissiontestresult.FieldID, id),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, submissiontestresult.StatusEntryTable, submissiontestresult.StatusEntryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *SubmissionTestResultClient) Hooks() []Hook {
+	hooks := c.hooks.SubmissionTestResult
+	return append(hooks[:len(hooks):len(hooks)], submissiontestresult.Hooks[:]...)
+}
+
+// Interceptors returns the client interceptors.
+func (c *SubmissionTestResultClient) Interceptors() []Interceptor {
+	return c.inters.SubmissionTestResult
+}
+
+func (c *SubmissionTestResultClient) mutate(ctx context.Context, m *SubmissionTestResultMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SubmissionTestResultCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SubmissionTestResultUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SubmissionTestResultUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SubmissionTestResultDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("generate: unknown SubmissionTestResult mutation op: %q", m.Op())
 	}
 }
 
@@ -17848,22 +13855,6 @@ func (c *TagClient) GetX(ctx context.Context, id uuid.UUID) *Tag {
 	return obj
 }
 
-// QueryRevisions queries the revisions edge of a Tag.
-func (c *TagClient) QueryRevisions(_m *Tag) *TagRevisionQuery {
-	query := (&TagRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tag.Table, tag.FieldID, id),
-			sqlgraph.To(tagrevision.Table, tagrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tag.RevisionsTable, tag.RevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryProblems queries the problems edge of a Tag.
 func (c *TagClient) QueryProblems(_m *Tag) *ProblemQuery {
 	query := (&ProblemClient{config: c.config}).Query()
@@ -17912,22 +13903,6 @@ func (c *TagClient) QueryUserTagStats(_m *Tag) *UserTagStatsQuery {
 	return query
 }
 
-// QueryMaterialRevisionTags queries the material_revision_tags edge of a Tag.
-func (c *TagClient) QueryMaterialRevisionTags(_m *Tag) *MaterialRevisionTagQuery {
-	query := (&MaterialRevisionTagClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tag.Table, tag.FieldID, id),
-			sqlgraph.To(materialrevisiontag.Table, materialrevisiontag.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tag.MaterialRevisionTagsTable, tag.MaterialRevisionTagsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryMaterials queries the materials edge of a Tag.
 func (c *TagClient) QueryMaterials(_m *Tag) *MaterialQuery {
 	query := (&MaterialClient{config: c.config}).Query()
@@ -17968,1973 +13943,6 @@ func (c *TagClient) mutate(ctx context.Context, m *TagMutation) (Value, error) {
 		return (&TagDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown Tag mutation op: %q", m.Op())
-	}
-}
-
-// TagRevisionClient is a client for the TagRevision schema.
-type TagRevisionClient struct {
-	config
-}
-
-// NewTagRevisionClient returns a client for the TagRevision from the given config.
-func NewTagRevisionClient(c config) *TagRevisionClient {
-	return &TagRevisionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `tagrevision.Hooks(f(g(h())))`.
-func (c *TagRevisionClient) Use(hooks ...Hook) {
-	c.hooks.TagRevision = append(c.hooks.TagRevision, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `tagrevision.Intercept(f(g(h())))`.
-func (c *TagRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TagRevision = append(c.inters.TagRevision, interceptors...)
-}
-
-// Create returns a builder for creating a TagRevision entity.
-func (c *TagRevisionClient) Create() *TagRevisionCreate {
-	mutation := newTagRevisionMutation(c.config, OpCreate)
-	return &TagRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TagRevision entities.
-func (c *TagRevisionClient) CreateBulk(builders ...*TagRevisionCreate) *TagRevisionCreateBulk {
-	return &TagRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TagRevisionClient) MapCreateBulk(slice any, setFunc func(*TagRevisionCreate, int)) *TagRevisionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TagRevisionCreateBulk{err: fmt.Errorf("calling to TagRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TagRevisionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TagRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TagRevision.
-func (c *TagRevisionClient) Update() *TagRevisionUpdate {
-	mutation := newTagRevisionMutation(c.config, OpUpdate)
-	return &TagRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TagRevisionClient) UpdateOne(_m *TagRevision) *TagRevisionUpdateOne {
-	mutation := newTagRevisionMutation(c.config, OpUpdateOne, withTagRevision(_m))
-	return &TagRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TagRevisionClient) UpdateOneID(id uuid.UUID) *TagRevisionUpdateOne {
-	mutation := newTagRevisionMutation(c.config, OpUpdateOne, withTagRevisionID(id))
-	return &TagRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TagRevision.
-func (c *TagRevisionClient) Delete() *TagRevisionDelete {
-	mutation := newTagRevisionMutation(c.config, OpDelete)
-	return &TagRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TagRevisionClient) DeleteOne(_m *TagRevision) *TagRevisionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TagRevisionClient) DeleteOneID(id uuid.UUID) *TagRevisionDeleteOne {
-	builder := c.Delete().Where(tagrevision.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TagRevisionDeleteOne{builder}
-}
-
-// Query returns a query builder for TagRevision.
-func (c *TagRevisionClient) Query() *TagRevisionQuery {
-	return &TagRevisionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTagRevision},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TagRevision entity by its id.
-func (c *TagRevisionClient) Get(ctx context.Context, id uuid.UUID) (*TagRevision, error) {
-	return c.Query().Where(tagrevision.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TagRevisionClient) GetX(ctx context.Context, id uuid.UUID) *TagRevision {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryTag queries the tag edge of a TagRevision.
-func (c *TagRevisionClient) QueryTag(_m *TagRevision) *TagQuery {
-	query := (&TagClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tagrevision.Table, tagrevision.FieldID, id),
-			sqlgraph.To(tag.Table, tag.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, tagrevision.TagTable, tagrevision.TagColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryElements queries the elements edge of a TagRevision.
-func (c *TagRevisionClient) QueryElements(_m *TagRevision) *TagRevisionElementQuery {
-	query := (&TagRevisionElementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tagrevision.Table, tagrevision.FieldID, id),
-			sqlgraph.To(tagrevisionelement.Table, tagrevisionelement.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tagrevision.ElementsTable, tagrevision.ElementsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TagRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.TagRevision
-	return append(hooks[:len(hooks):len(hooks)], tagrevision.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *TagRevisionClient) Interceptors() []Interceptor {
-	return c.inters.TagRevision
-}
-
-func (c *TagRevisionClient) mutate(ctx context.Context, m *TagRevisionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TagRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TagRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TagRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TagRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TagRevision mutation op: %q", m.Op())
-	}
-}
-
-// TagRevisionElementClient is a client for the TagRevisionElement schema.
-type TagRevisionElementClient struct {
-	config
-}
-
-// NewTagRevisionElementClient returns a client for the TagRevisionElement from the given config.
-func NewTagRevisionElementClient(c config) *TagRevisionElementClient {
-	return &TagRevisionElementClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `tagrevisionelement.Hooks(f(g(h())))`.
-func (c *TagRevisionElementClient) Use(hooks ...Hook) {
-	c.hooks.TagRevisionElement = append(c.hooks.TagRevisionElement, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `tagrevisionelement.Intercept(f(g(h())))`.
-func (c *TagRevisionElementClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TagRevisionElement = append(c.inters.TagRevisionElement, interceptors...)
-}
-
-// Create returns a builder for creating a TagRevisionElement entity.
-func (c *TagRevisionElementClient) Create() *TagRevisionElementCreate {
-	mutation := newTagRevisionElementMutation(c.config, OpCreate)
-	return &TagRevisionElementCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TagRevisionElement entities.
-func (c *TagRevisionElementClient) CreateBulk(builders ...*TagRevisionElementCreate) *TagRevisionElementCreateBulk {
-	return &TagRevisionElementCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TagRevisionElementClient) MapCreateBulk(slice any, setFunc func(*TagRevisionElementCreate, int)) *TagRevisionElementCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TagRevisionElementCreateBulk{err: fmt.Errorf("calling to TagRevisionElementClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TagRevisionElementCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TagRevisionElementCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TagRevisionElement.
-func (c *TagRevisionElementClient) Update() *TagRevisionElementUpdate {
-	mutation := newTagRevisionElementMutation(c.config, OpUpdate)
-	return &TagRevisionElementUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TagRevisionElementClient) UpdateOne(_m *TagRevisionElement) *TagRevisionElementUpdateOne {
-	mutation := newTagRevisionElementMutation(c.config, OpUpdateOne, withTagRevisionElement(_m))
-	return &TagRevisionElementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TagRevisionElementClient) UpdateOneID(id uuid.UUID) *TagRevisionElementUpdateOne {
-	mutation := newTagRevisionElementMutation(c.config, OpUpdateOne, withTagRevisionElementID(id))
-	return &TagRevisionElementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TagRevisionElement.
-func (c *TagRevisionElementClient) Delete() *TagRevisionElementDelete {
-	mutation := newTagRevisionElementMutation(c.config, OpDelete)
-	return &TagRevisionElementDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TagRevisionElementClient) DeleteOne(_m *TagRevisionElement) *TagRevisionElementDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TagRevisionElementClient) DeleteOneID(id uuid.UUID) *TagRevisionElementDeleteOne {
-	builder := c.Delete().Where(tagrevisionelement.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TagRevisionElementDeleteOne{builder}
-}
-
-// Query returns a query builder for TagRevisionElement.
-func (c *TagRevisionElementClient) Query() *TagRevisionElementQuery {
-	return &TagRevisionElementQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTagRevisionElement},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TagRevisionElement entity by its id.
-func (c *TagRevisionElementClient) Get(ctx context.Context, id uuid.UUID) (*TagRevisionElement, error) {
-	return c.Query().Where(tagrevisionelement.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TagRevisionElementClient) GetX(ctx context.Context, id uuid.UUID) *TagRevisionElement {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryTagRevision queries the tag_revision edge of a TagRevisionElement.
-func (c *TagRevisionElementClient) QueryTagRevision(_m *TagRevisionElement) *TagRevisionQuery {
-	query := (&TagRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tagrevisionelement.Table, tagrevisionelement.FieldID, id),
-			sqlgraph.To(tagrevision.Table, tagrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, tagrevisionelement.TagRevisionTable, tagrevisionelement.TagRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryElement queries the element edge of a TagRevisionElement.
-func (c *TagRevisionElementClient) QueryElement(_m *TagRevisionElement) *ElementQuery {
-	query := (&ElementClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tagrevisionelement.Table, tagrevisionelement.FieldID, id),
-			sqlgraph.To(element.Table, element.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, tagrevisionelement.ElementTable, tagrevisionelement.ElementColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TagRevisionElementClient) Hooks() []Hook {
-	hooks := c.hooks.TagRevisionElement
-	return append(hooks[:len(hooks):len(hooks)], tagrevisionelement.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *TagRevisionElementClient) Interceptors() []Interceptor {
-	return c.inters.TagRevisionElement
-}
-
-func (c *TagRevisionElementClient) mutate(ctx context.Context, m *TagRevisionElementMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TagRevisionElementCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TagRevisionElementUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TagRevisionElementUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TagRevisionElementDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TagRevisionElement mutation op: %q", m.Op())
-	}
-}
-
-// TenantClient is a client for the Tenant schema.
-type TenantClient struct {
-	config
-}
-
-// NewTenantClient returns a client for the Tenant from the given config.
-func NewTenantClient(c config) *TenantClient {
-	return &TenantClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `tenant.Hooks(f(g(h())))`.
-func (c *TenantClient) Use(hooks ...Hook) {
-	c.hooks.Tenant = append(c.hooks.Tenant, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `tenant.Intercept(f(g(h())))`.
-func (c *TenantClient) Intercept(interceptors ...Interceptor) {
-	c.inters.Tenant = append(c.inters.Tenant, interceptors...)
-}
-
-// Create returns a builder for creating a Tenant entity.
-func (c *TenantClient) Create() *TenantCreate {
-	mutation := newTenantMutation(c.config, OpCreate)
-	return &TenantCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of Tenant entities.
-func (c *TenantClient) CreateBulk(builders ...*TenantCreate) *TenantCreateBulk {
-	return &TenantCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TenantClient) MapCreateBulk(slice any, setFunc func(*TenantCreate, int)) *TenantCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TenantCreateBulk{err: fmt.Errorf("calling to TenantClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TenantCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TenantCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for Tenant.
-func (c *TenantClient) Update() *TenantUpdate {
-	mutation := newTenantMutation(c.config, OpUpdate)
-	return &TenantUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TenantClient) UpdateOne(_m *Tenant) *TenantUpdateOne {
-	mutation := newTenantMutation(c.config, OpUpdateOne, withTenant(_m))
-	return &TenantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TenantClient) UpdateOneID(id uuid.UUID) *TenantUpdateOne {
-	mutation := newTenantMutation(c.config, OpUpdateOne, withTenantID(id))
-	return &TenantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for Tenant.
-func (c *TenantClient) Delete() *TenantDelete {
-	mutation := newTenantMutation(c.config, OpDelete)
-	return &TenantDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TenantClient) DeleteOne(_m *Tenant) *TenantDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TenantClient) DeleteOneID(id uuid.UUID) *TenantDeleteOne {
-	builder := c.Delete().Where(tenant.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TenantDeleteOne{builder}
-}
-
-// Query returns a query builder for Tenant.
-func (c *TenantClient) Query() *TenantQuery {
-	return &TenantQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTenant},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a Tenant entity by its id.
-func (c *TenantClient) Get(ctx context.Context, id uuid.UUID) (*Tenant, error) {
-	return c.Query().Where(tenant.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TenantClient) GetX(ctx context.Context, id uuid.UUID) *Tenant {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryMemberships queries the memberships edge of a Tenant.
-func (c *TenantClient) QueryMemberships(_m *Tenant) *TenantMembershipQuery {
-	query := (&TenantMembershipClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenant.Table, tenant.FieldID, id),
-			sqlgraph.To(tenantmembership.Table, tenantmembership.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tenant.MembershipsTable, tenant.MembershipsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryInvitations queries the invitations edge of a Tenant.
-func (c *TenantClient) QueryInvitations(_m *Tenant) *TenantInvitationQuery {
-	query := (&TenantInvitationClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenant.Table, tenant.FieldID, id),
-			sqlgraph.To(tenantinvitation.Table, tenantinvitation.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tenant.InvitationsTable, tenant.InvitationsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRoles queries the roles edge of a Tenant.
-func (c *TenantClient) QueryRoles(_m *Tenant) *TenantRoleQuery {
-	query := (&TenantRoleClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenant.Table, tenant.FieldID, id),
-			sqlgraph.To(tenantrole.Table, tenantrole.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tenant.RolesTable, tenant.RolesColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryOutboxEvents queries the outbox_events edge of a Tenant.
-func (c *TenantClient) QueryOutboxEvents(_m *Tenant) *OutboxEventQuery {
-	query := (&OutboxEventClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenant.Table, tenant.FieldID, id),
-			sqlgraph.To(outboxevent.Table, outboxevent.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tenant.OutboxEventsTable, tenant.OutboxEventsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryAuditLogs queries the audit_logs edge of a Tenant.
-func (c *TenantClient) QueryAuditLogs(_m *Tenant) *AuditLogQuery {
-	query := (&AuditLogClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenant.Table, tenant.FieldID, id),
-			sqlgraph.To(auditlog.Table, auditlog.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, tenant.AuditLogsTable, tenant.AuditLogsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TenantClient) Hooks() []Hook {
-	return c.hooks.Tenant
-}
-
-// Interceptors returns the client interceptors.
-func (c *TenantClient) Interceptors() []Interceptor {
-	return c.inters.Tenant
-}
-
-func (c *TenantClient) mutate(ctx context.Context, m *TenantMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TenantCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TenantUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TenantUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TenantDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown Tenant mutation op: %q", m.Op())
-	}
-}
-
-// TenantInvitationClient is a client for the TenantInvitation schema.
-type TenantInvitationClient struct {
-	config
-}
-
-// NewTenantInvitationClient returns a client for the TenantInvitation from the given config.
-func NewTenantInvitationClient(c config) *TenantInvitationClient {
-	return &TenantInvitationClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `tenantinvitation.Hooks(f(g(h())))`.
-func (c *TenantInvitationClient) Use(hooks ...Hook) {
-	c.hooks.TenantInvitation = append(c.hooks.TenantInvitation, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `tenantinvitation.Intercept(f(g(h())))`.
-func (c *TenantInvitationClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TenantInvitation = append(c.inters.TenantInvitation, interceptors...)
-}
-
-// Create returns a builder for creating a TenantInvitation entity.
-func (c *TenantInvitationClient) Create() *TenantInvitationCreate {
-	mutation := newTenantInvitationMutation(c.config, OpCreate)
-	return &TenantInvitationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TenantInvitation entities.
-func (c *TenantInvitationClient) CreateBulk(builders ...*TenantInvitationCreate) *TenantInvitationCreateBulk {
-	return &TenantInvitationCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TenantInvitationClient) MapCreateBulk(slice any, setFunc func(*TenantInvitationCreate, int)) *TenantInvitationCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TenantInvitationCreateBulk{err: fmt.Errorf("calling to TenantInvitationClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TenantInvitationCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TenantInvitationCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TenantInvitation.
-func (c *TenantInvitationClient) Update() *TenantInvitationUpdate {
-	mutation := newTenantInvitationMutation(c.config, OpUpdate)
-	return &TenantInvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TenantInvitationClient) UpdateOne(_m *TenantInvitation) *TenantInvitationUpdateOne {
-	mutation := newTenantInvitationMutation(c.config, OpUpdateOne, withTenantInvitation(_m))
-	return &TenantInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TenantInvitationClient) UpdateOneID(id uuid.UUID) *TenantInvitationUpdateOne {
-	mutation := newTenantInvitationMutation(c.config, OpUpdateOne, withTenantInvitationID(id))
-	return &TenantInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TenantInvitation.
-func (c *TenantInvitationClient) Delete() *TenantInvitationDelete {
-	mutation := newTenantInvitationMutation(c.config, OpDelete)
-	return &TenantInvitationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TenantInvitationClient) DeleteOne(_m *TenantInvitation) *TenantInvitationDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TenantInvitationClient) DeleteOneID(id uuid.UUID) *TenantInvitationDeleteOne {
-	builder := c.Delete().Where(tenantinvitation.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TenantInvitationDeleteOne{builder}
-}
-
-// Query returns a query builder for TenantInvitation.
-func (c *TenantInvitationClient) Query() *TenantInvitationQuery {
-	return &TenantInvitationQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTenantInvitation},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TenantInvitation entity by its id.
-func (c *TenantInvitationClient) Get(ctx context.Context, id uuid.UUID) (*TenantInvitation, error) {
-	return c.Query().Where(tenantinvitation.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TenantInvitationClient) GetX(ctx context.Context, id uuid.UUID) *TenantInvitation {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryTenant queries the tenant edge of a TenantInvitation.
-func (c *TenantInvitationClient) QueryTenant(_m *TenantInvitation) *TenantQuery {
-	query := (&TenantClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenantinvitation.Table, tenantinvitation.FieldID, id),
-			sqlgraph.To(tenant.Table, tenant.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, tenantinvitation.TenantTable, tenantinvitation.TenantColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryInvitee queries the invitee edge of a TenantInvitation.
-func (c *TenantInvitationClient) QueryInvitee(_m *TenantInvitation) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenantinvitation.Table, tenantinvitation.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, tenantinvitation.InviteeTable, tenantinvitation.InviteeColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryInviter queries the inviter edge of a TenantInvitation.
-func (c *TenantInvitationClient) QueryInviter(_m *TenantInvitation) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenantinvitation.Table, tenantinvitation.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, tenantinvitation.InviterTable, tenantinvitation.InviterColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TenantInvitationClient) Hooks() []Hook {
-	return c.hooks.TenantInvitation
-}
-
-// Interceptors returns the client interceptors.
-func (c *TenantInvitationClient) Interceptors() []Interceptor {
-	return c.inters.TenantInvitation
-}
-
-func (c *TenantInvitationClient) mutate(ctx context.Context, m *TenantInvitationMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TenantInvitationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TenantInvitationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TenantInvitationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TenantInvitationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TenantInvitation mutation op: %q", m.Op())
-	}
-}
-
-// TenantMembershipClient is a client for the TenantMembership schema.
-type TenantMembershipClient struct {
-	config
-}
-
-// NewTenantMembershipClient returns a client for the TenantMembership from the given config.
-func NewTenantMembershipClient(c config) *TenantMembershipClient {
-	return &TenantMembershipClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `tenantmembership.Hooks(f(g(h())))`.
-func (c *TenantMembershipClient) Use(hooks ...Hook) {
-	c.hooks.TenantMembership = append(c.hooks.TenantMembership, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `tenantmembership.Intercept(f(g(h())))`.
-func (c *TenantMembershipClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TenantMembership = append(c.inters.TenantMembership, interceptors...)
-}
-
-// Create returns a builder for creating a TenantMembership entity.
-func (c *TenantMembershipClient) Create() *TenantMembershipCreate {
-	mutation := newTenantMembershipMutation(c.config, OpCreate)
-	return &TenantMembershipCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TenantMembership entities.
-func (c *TenantMembershipClient) CreateBulk(builders ...*TenantMembershipCreate) *TenantMembershipCreateBulk {
-	return &TenantMembershipCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TenantMembershipClient) MapCreateBulk(slice any, setFunc func(*TenantMembershipCreate, int)) *TenantMembershipCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TenantMembershipCreateBulk{err: fmt.Errorf("calling to TenantMembershipClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TenantMembershipCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TenantMembershipCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TenantMembership.
-func (c *TenantMembershipClient) Update() *TenantMembershipUpdate {
-	mutation := newTenantMembershipMutation(c.config, OpUpdate)
-	return &TenantMembershipUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TenantMembershipClient) UpdateOne(_m *TenantMembership) *TenantMembershipUpdateOne {
-	mutation := newTenantMembershipMutation(c.config, OpUpdateOne, withTenantMembership(_m))
-	return &TenantMembershipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TenantMembershipClient) UpdateOneID(id uuid.UUID) *TenantMembershipUpdateOne {
-	mutation := newTenantMembershipMutation(c.config, OpUpdateOne, withTenantMembershipID(id))
-	return &TenantMembershipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TenantMembership.
-func (c *TenantMembershipClient) Delete() *TenantMembershipDelete {
-	mutation := newTenantMembershipMutation(c.config, OpDelete)
-	return &TenantMembershipDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TenantMembershipClient) DeleteOne(_m *TenantMembership) *TenantMembershipDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TenantMembershipClient) DeleteOneID(id uuid.UUID) *TenantMembershipDeleteOne {
-	builder := c.Delete().Where(tenantmembership.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TenantMembershipDeleteOne{builder}
-}
-
-// Query returns a query builder for TenantMembership.
-func (c *TenantMembershipClient) Query() *TenantMembershipQuery {
-	return &TenantMembershipQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTenantMembership},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TenantMembership entity by its id.
-func (c *TenantMembershipClient) Get(ctx context.Context, id uuid.UUID) (*TenantMembership, error) {
-	return c.Query().Where(tenantmembership.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TenantMembershipClient) GetX(ctx context.Context, id uuid.UUID) *TenantMembership {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryTenant queries the tenant edge of a TenantMembership.
-func (c *TenantMembershipClient) QueryTenant(_m *TenantMembership) *TenantQuery {
-	query := (&TenantClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenantmembership.Table, tenantmembership.FieldID, id),
-			sqlgraph.To(tenant.Table, tenant.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, tenantmembership.TenantTable, tenantmembership.TenantColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryUser queries the user edge of a TenantMembership.
-func (c *TenantMembershipClient) QueryUser(_m *TenantMembership) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenantmembership.Table, tenantmembership.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, tenantmembership.UserTable, tenantmembership.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TenantMembershipClient) Hooks() []Hook {
-	return c.hooks.TenantMembership
-}
-
-// Interceptors returns the client interceptors.
-func (c *TenantMembershipClient) Interceptors() []Interceptor {
-	return c.inters.TenantMembership
-}
-
-func (c *TenantMembershipClient) mutate(ctx context.Context, m *TenantMembershipMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TenantMembershipCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TenantMembershipUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TenantMembershipUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TenantMembershipDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TenantMembership mutation op: %q", m.Op())
-	}
-}
-
-// TenantRoleClient is a client for the TenantRole schema.
-type TenantRoleClient struct {
-	config
-}
-
-// NewTenantRoleClient returns a client for the TenantRole from the given config.
-func NewTenantRoleClient(c config) *TenantRoleClient {
-	return &TenantRoleClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `tenantrole.Hooks(f(g(h())))`.
-func (c *TenantRoleClient) Use(hooks ...Hook) {
-	c.hooks.TenantRole = append(c.hooks.TenantRole, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `tenantrole.Intercept(f(g(h())))`.
-func (c *TenantRoleClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TenantRole = append(c.inters.TenantRole, interceptors...)
-}
-
-// Create returns a builder for creating a TenantRole entity.
-func (c *TenantRoleClient) Create() *TenantRoleCreate {
-	mutation := newTenantRoleMutation(c.config, OpCreate)
-	return &TenantRoleCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TenantRole entities.
-func (c *TenantRoleClient) CreateBulk(builders ...*TenantRoleCreate) *TenantRoleCreateBulk {
-	return &TenantRoleCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TenantRoleClient) MapCreateBulk(slice any, setFunc func(*TenantRoleCreate, int)) *TenantRoleCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TenantRoleCreateBulk{err: fmt.Errorf("calling to TenantRoleClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TenantRoleCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TenantRoleCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TenantRole.
-func (c *TenantRoleClient) Update() *TenantRoleUpdate {
-	mutation := newTenantRoleMutation(c.config, OpUpdate)
-	return &TenantRoleUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TenantRoleClient) UpdateOne(_m *TenantRole) *TenantRoleUpdateOne {
-	mutation := newTenantRoleMutation(c.config, OpUpdateOne, withTenantRole(_m))
-	return &TenantRoleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TenantRoleClient) UpdateOneID(id uuid.UUID) *TenantRoleUpdateOne {
-	mutation := newTenantRoleMutation(c.config, OpUpdateOne, withTenantRoleID(id))
-	return &TenantRoleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TenantRole.
-func (c *TenantRoleClient) Delete() *TenantRoleDelete {
-	mutation := newTenantRoleMutation(c.config, OpDelete)
-	return &TenantRoleDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TenantRoleClient) DeleteOne(_m *TenantRole) *TenantRoleDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TenantRoleClient) DeleteOneID(id uuid.UUID) *TenantRoleDeleteOne {
-	builder := c.Delete().Where(tenantrole.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TenantRoleDeleteOne{builder}
-}
-
-// Query returns a query builder for TenantRole.
-func (c *TenantRoleClient) Query() *TenantRoleQuery {
-	return &TenantRoleQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTenantRole},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TenantRole entity by its id.
-func (c *TenantRoleClient) Get(ctx context.Context, id uuid.UUID) (*TenantRole, error) {
-	return c.Query().Where(tenantrole.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TenantRoleClient) GetX(ctx context.Context, id uuid.UUID) *TenantRole {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryTenant queries the tenant edge of a TenantRole.
-func (c *TenantRoleClient) QueryTenant(_m *TenantRole) *TenantQuery {
-	query := (&TenantClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(tenantrole.Table, tenantrole.FieldID, id),
-			sqlgraph.To(tenant.Table, tenant.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, tenantrole.TenantTable, tenantrole.TenantColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TenantRoleClient) Hooks() []Hook {
-	return c.hooks.TenantRole
-}
-
-// Interceptors returns the client interceptors.
-func (c *TenantRoleClient) Interceptors() []Interceptor {
-	return c.inters.TenantRole
-}
-
-func (c *TenantRoleClient) mutate(ctx context.Context, m *TenantRoleMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TenantRoleCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TenantRoleUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TenantRoleUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TenantRoleDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TenantRole mutation op: %q", m.Op())
-	}
-}
-
-// TestAssetClient is a client for the TestAsset schema.
-type TestAssetClient struct {
-	config
-}
-
-// NewTestAssetClient returns a client for the TestAsset from the given config.
-func NewTestAssetClient(c config) *TestAssetClient {
-	return &TestAssetClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `testasset.Hooks(f(g(h())))`.
-func (c *TestAssetClient) Use(hooks ...Hook) {
-	c.hooks.TestAsset = append(c.hooks.TestAsset, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `testasset.Intercept(f(g(h())))`.
-func (c *TestAssetClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TestAsset = append(c.inters.TestAsset, interceptors...)
-}
-
-// Create returns a builder for creating a TestAsset entity.
-func (c *TestAssetClient) Create() *TestAssetCreate {
-	mutation := newTestAssetMutation(c.config, OpCreate)
-	return &TestAssetCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TestAsset entities.
-func (c *TestAssetClient) CreateBulk(builders ...*TestAssetCreate) *TestAssetCreateBulk {
-	return &TestAssetCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TestAssetClient) MapCreateBulk(slice any, setFunc func(*TestAssetCreate, int)) *TestAssetCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TestAssetCreateBulk{err: fmt.Errorf("calling to TestAssetClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TestAssetCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TestAssetCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TestAsset.
-func (c *TestAssetClient) Update() *TestAssetUpdate {
-	mutation := newTestAssetMutation(c.config, OpUpdate)
-	return &TestAssetUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TestAssetClient) UpdateOne(_m *TestAsset) *TestAssetUpdateOne {
-	mutation := newTestAssetMutation(c.config, OpUpdateOne, withTestAsset(_m))
-	return &TestAssetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TestAssetClient) UpdateOneID(id uuid.UUID) *TestAssetUpdateOne {
-	mutation := newTestAssetMutation(c.config, OpUpdateOne, withTestAssetID(id))
-	return &TestAssetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TestAsset.
-func (c *TestAssetClient) Delete() *TestAssetDelete {
-	mutation := newTestAssetMutation(c.config, OpDelete)
-	return &TestAssetDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TestAssetClient) DeleteOne(_m *TestAsset) *TestAssetDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TestAssetClient) DeleteOneID(id uuid.UUID) *TestAssetDeleteOne {
-	builder := c.Delete().Where(testasset.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TestAssetDeleteOne{builder}
-}
-
-// Query returns a query builder for TestAsset.
-func (c *TestAssetClient) Query() *TestAssetQuery {
-	return &TestAssetQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTestAsset},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TestAsset entity by its id.
-func (c *TestAssetClient) Get(ctx context.Context, id uuid.UUID) (*TestAsset, error) {
-	return c.Query().Where(testasset.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TestAssetClient) GetX(ctx context.Context, id uuid.UUID) *TestAsset {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryInputTestcaseRevisions queries the input_testcase_revisions edge of a TestAsset.
-func (c *TestAssetClient) QueryInputTestcaseRevisions(_m *TestAsset) *TestcaseRevisionQuery {
-	query := (&TestcaseRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testasset.Table, testasset.FieldID, id),
-			sqlgraph.To(testcaserevision.Table, testcaserevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, testasset.InputTestcaseRevisionsTable, testasset.InputTestcaseRevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryExpectedTestcaseRevisions queries the expected_testcase_revisions edge of a TestAsset.
-func (c *TestAssetClient) QueryExpectedTestcaseRevisions(_m *TestAsset) *TestcaseRevisionQuery {
-	query := (&TestcaseRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testasset.Table, testasset.FieldID, id),
-			sqlgraph.To(testcaserevision.Table, testcaserevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, testasset.ExpectedTestcaseRevisionsTable, testasset.ExpectedTestcaseRevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TestAssetClient) Hooks() []Hook {
-	hooks := c.hooks.TestAsset
-	return append(hooks[:len(hooks):len(hooks)], testasset.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *TestAssetClient) Interceptors() []Interceptor {
-	return c.inters.TestAsset
-}
-
-func (c *TestAssetClient) mutate(ctx context.Context, m *TestAssetMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TestAssetCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TestAssetUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TestAssetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TestAssetDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TestAsset mutation op: %q", m.Op())
-	}
-}
-
-// TestCaseClient is a client for the TestCase schema.
-type TestCaseClient struct {
-	config
-}
-
-// NewTestCaseClient returns a client for the TestCase from the given config.
-func NewTestCaseClient(c config) *TestCaseClient {
-	return &TestCaseClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `testcase.Hooks(f(g(h())))`.
-func (c *TestCaseClient) Use(hooks ...Hook) {
-	c.hooks.TestCase = append(c.hooks.TestCase, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `testcase.Intercept(f(g(h())))`.
-func (c *TestCaseClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TestCase = append(c.inters.TestCase, interceptors...)
-}
-
-// Create returns a builder for creating a TestCase entity.
-func (c *TestCaseClient) Create() *TestCaseCreate {
-	mutation := newTestCaseMutation(c.config, OpCreate)
-	return &TestCaseCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TestCase entities.
-func (c *TestCaseClient) CreateBulk(builders ...*TestCaseCreate) *TestCaseCreateBulk {
-	return &TestCaseCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TestCaseClient) MapCreateBulk(slice any, setFunc func(*TestCaseCreate, int)) *TestCaseCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TestCaseCreateBulk{err: fmt.Errorf("calling to TestCaseClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TestCaseCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TestCaseCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TestCase.
-func (c *TestCaseClient) Update() *TestCaseUpdate {
-	mutation := newTestCaseMutation(c.config, OpUpdate)
-	return &TestCaseUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TestCaseClient) UpdateOne(_m *TestCase) *TestCaseUpdateOne {
-	mutation := newTestCaseMutation(c.config, OpUpdateOne, withTestCase(_m))
-	return &TestCaseUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TestCaseClient) UpdateOneID(id uuid.UUID) *TestCaseUpdateOne {
-	mutation := newTestCaseMutation(c.config, OpUpdateOne, withTestCaseID(id))
-	return &TestCaseUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TestCase.
-func (c *TestCaseClient) Delete() *TestCaseDelete {
-	mutation := newTestCaseMutation(c.config, OpDelete)
-	return &TestCaseDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TestCaseClient) DeleteOne(_m *TestCase) *TestCaseDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TestCaseClient) DeleteOneID(id uuid.UUID) *TestCaseDeleteOne {
-	builder := c.Delete().Where(testcase.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TestCaseDeleteOne{builder}
-}
-
-// Query returns a query builder for TestCase.
-func (c *TestCaseClient) Query() *TestCaseQuery {
-	return &TestCaseQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTestCase},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TestCase entity by its id.
-func (c *TestCaseClient) Get(ctx context.Context, id uuid.UUID) (*TestCase, error) {
-	return c.Query().Where(testcase.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TestCaseClient) GetX(ctx context.Context, id uuid.UUID) *TestCase {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryProblem queries the problem edge of a TestCase.
-func (c *TestCaseClient) QueryProblem(_m *TestCase) *ProblemQuery {
-	query := (&ProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testcase.Table, testcase.FieldID, id),
-			sqlgraph.To(problem.Table, problem.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, testcase.ProblemTable, testcase.ProblemColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRevisions queries the revisions edge of a TestCase.
-func (c *TestCaseClient) QueryRevisions(_m *TestCase) *TestcaseRevisionQuery {
-	query := (&TestcaseRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testcase.Table, testcase.FieldID, id),
-			sqlgraph.To(testcaserevision.Table, testcaserevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, testcase.RevisionsTable, testcase.RevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TestCaseClient) Hooks() []Hook {
-	hooks := c.hooks.TestCase
-	return append(hooks[:len(hooks):len(hooks)], testcase.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *TestCaseClient) Interceptors() []Interceptor {
-	inters := c.inters.TestCase
-	return append(inters[:len(inters):len(inters)], testcase.Interceptors[:]...)
-}
-
-func (c *TestCaseClient) mutate(ctx context.Context, m *TestCaseMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TestCaseCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TestCaseUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TestCaseUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TestCaseDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TestCase mutation op: %q", m.Op())
-	}
-}
-
-// TestcaseGroupClient is a client for the TestcaseGroup schema.
-type TestcaseGroupClient struct {
-	config
-}
-
-// NewTestcaseGroupClient returns a client for the TestcaseGroup from the given config.
-func NewTestcaseGroupClient(c config) *TestcaseGroupClient {
-	return &TestcaseGroupClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `testcasegroup.Hooks(f(g(h())))`.
-func (c *TestcaseGroupClient) Use(hooks ...Hook) {
-	c.hooks.TestcaseGroup = append(c.hooks.TestcaseGroup, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `testcasegroup.Intercept(f(g(h())))`.
-func (c *TestcaseGroupClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TestcaseGroup = append(c.inters.TestcaseGroup, interceptors...)
-}
-
-// Create returns a builder for creating a TestcaseGroup entity.
-func (c *TestcaseGroupClient) Create() *TestcaseGroupCreate {
-	mutation := newTestcaseGroupMutation(c.config, OpCreate)
-	return &TestcaseGroupCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TestcaseGroup entities.
-func (c *TestcaseGroupClient) CreateBulk(builders ...*TestcaseGroupCreate) *TestcaseGroupCreateBulk {
-	return &TestcaseGroupCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TestcaseGroupClient) MapCreateBulk(slice any, setFunc func(*TestcaseGroupCreate, int)) *TestcaseGroupCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TestcaseGroupCreateBulk{err: fmt.Errorf("calling to TestcaseGroupClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TestcaseGroupCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TestcaseGroupCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TestcaseGroup.
-func (c *TestcaseGroupClient) Update() *TestcaseGroupUpdate {
-	mutation := newTestcaseGroupMutation(c.config, OpUpdate)
-	return &TestcaseGroupUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TestcaseGroupClient) UpdateOne(_m *TestcaseGroup) *TestcaseGroupUpdateOne {
-	mutation := newTestcaseGroupMutation(c.config, OpUpdateOne, withTestcaseGroup(_m))
-	return &TestcaseGroupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TestcaseGroupClient) UpdateOneID(id uuid.UUID) *TestcaseGroupUpdateOne {
-	mutation := newTestcaseGroupMutation(c.config, OpUpdateOne, withTestcaseGroupID(id))
-	return &TestcaseGroupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TestcaseGroup.
-func (c *TestcaseGroupClient) Delete() *TestcaseGroupDelete {
-	mutation := newTestcaseGroupMutation(c.config, OpDelete)
-	return &TestcaseGroupDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TestcaseGroupClient) DeleteOne(_m *TestcaseGroup) *TestcaseGroupDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TestcaseGroupClient) DeleteOneID(id uuid.UUID) *TestcaseGroupDeleteOne {
-	builder := c.Delete().Where(testcasegroup.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TestcaseGroupDeleteOne{builder}
-}
-
-// Query returns a query builder for TestcaseGroup.
-func (c *TestcaseGroupClient) Query() *TestcaseGroupQuery {
-	return &TestcaseGroupQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTestcaseGroup},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TestcaseGroup entity by its id.
-func (c *TestcaseGroupClient) Get(ctx context.Context, id uuid.UUID) (*TestcaseGroup, error) {
-	return c.Query().Where(testcasegroup.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TestcaseGroupClient) GetX(ctx context.Context, id uuid.UUID) *TestcaseGroup {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryTestsetRevision queries the testset_revision edge of a TestcaseGroup.
-func (c *TestcaseGroupClient) QueryTestsetRevision(_m *TestcaseGroup) *TestsetRevisionQuery {
-	query := (&TestsetRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testcasegroup.Table, testcasegroup.FieldID, id),
-			sqlgraph.To(testsetrevision.Table, testsetrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, testcasegroup.TestsetRevisionTable, testcasegroup.TestsetRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTestcaseRevisions queries the testcase_revisions edge of a TestcaseGroup.
-func (c *TestcaseGroupClient) QueryTestcaseRevisions(_m *TestcaseGroup) *TestcaseRevisionQuery {
-	query := (&TestcaseRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testcasegroup.Table, testcasegroup.FieldID, id),
-			sqlgraph.To(testcaserevision.Table, testcaserevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, testcasegroup.TestcaseRevisionsTable, testcasegroup.TestcaseRevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TestcaseGroupClient) Hooks() []Hook {
-	hooks := c.hooks.TestcaseGroup
-	return append(hooks[:len(hooks):len(hooks)], testcasegroup.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *TestcaseGroupClient) Interceptors() []Interceptor {
-	return c.inters.TestcaseGroup
-}
-
-func (c *TestcaseGroupClient) mutate(ctx context.Context, m *TestcaseGroupMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TestcaseGroupCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TestcaseGroupUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TestcaseGroupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TestcaseGroupDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TestcaseGroup mutation op: %q", m.Op())
-	}
-}
-
-// TestcaseRevisionClient is a client for the TestcaseRevision schema.
-type TestcaseRevisionClient struct {
-	config
-}
-
-// NewTestcaseRevisionClient returns a client for the TestcaseRevision from the given config.
-func NewTestcaseRevisionClient(c config) *TestcaseRevisionClient {
-	return &TestcaseRevisionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `testcaserevision.Hooks(f(g(h())))`.
-func (c *TestcaseRevisionClient) Use(hooks ...Hook) {
-	c.hooks.TestcaseRevision = append(c.hooks.TestcaseRevision, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `testcaserevision.Intercept(f(g(h())))`.
-func (c *TestcaseRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TestcaseRevision = append(c.inters.TestcaseRevision, interceptors...)
-}
-
-// Create returns a builder for creating a TestcaseRevision entity.
-func (c *TestcaseRevisionClient) Create() *TestcaseRevisionCreate {
-	mutation := newTestcaseRevisionMutation(c.config, OpCreate)
-	return &TestcaseRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TestcaseRevision entities.
-func (c *TestcaseRevisionClient) CreateBulk(builders ...*TestcaseRevisionCreate) *TestcaseRevisionCreateBulk {
-	return &TestcaseRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TestcaseRevisionClient) MapCreateBulk(slice any, setFunc func(*TestcaseRevisionCreate, int)) *TestcaseRevisionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TestcaseRevisionCreateBulk{err: fmt.Errorf("calling to TestcaseRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TestcaseRevisionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TestcaseRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TestcaseRevision.
-func (c *TestcaseRevisionClient) Update() *TestcaseRevisionUpdate {
-	mutation := newTestcaseRevisionMutation(c.config, OpUpdate)
-	return &TestcaseRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TestcaseRevisionClient) UpdateOne(_m *TestcaseRevision) *TestcaseRevisionUpdateOne {
-	mutation := newTestcaseRevisionMutation(c.config, OpUpdateOne, withTestcaseRevision(_m))
-	return &TestcaseRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TestcaseRevisionClient) UpdateOneID(id uuid.UUID) *TestcaseRevisionUpdateOne {
-	mutation := newTestcaseRevisionMutation(c.config, OpUpdateOne, withTestcaseRevisionID(id))
-	return &TestcaseRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TestcaseRevision.
-func (c *TestcaseRevisionClient) Delete() *TestcaseRevisionDelete {
-	mutation := newTestcaseRevisionMutation(c.config, OpDelete)
-	return &TestcaseRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TestcaseRevisionClient) DeleteOne(_m *TestcaseRevision) *TestcaseRevisionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TestcaseRevisionClient) DeleteOneID(id uuid.UUID) *TestcaseRevisionDeleteOne {
-	builder := c.Delete().Where(testcaserevision.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TestcaseRevisionDeleteOne{builder}
-}
-
-// Query returns a query builder for TestcaseRevision.
-func (c *TestcaseRevisionClient) Query() *TestcaseRevisionQuery {
-	return &TestcaseRevisionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTestcaseRevision},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TestcaseRevision entity by its id.
-func (c *TestcaseRevisionClient) Get(ctx context.Context, id uuid.UUID) (*TestcaseRevision, error) {
-	return c.Query().Where(testcaserevision.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TestcaseRevisionClient) GetX(ctx context.Context, id uuid.UUID) *TestcaseRevision {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryTestCase queries the test_case edge of a TestcaseRevision.
-func (c *TestcaseRevisionClient) QueryTestCase(_m *TestcaseRevision) *TestCaseQuery {
-	query := (&TestCaseClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testcaserevision.Table, testcaserevision.FieldID, id),
-			sqlgraph.To(testcase.Table, testcase.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, testcaserevision.TestCaseTable, testcaserevision.TestCaseColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTestsetRevision queries the testset_revision edge of a TestcaseRevision.
-func (c *TestcaseRevisionClient) QueryTestsetRevision(_m *TestcaseRevision) *TestsetRevisionQuery {
-	query := (&TestsetRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testcaserevision.Table, testcaserevision.FieldID, id),
-			sqlgraph.To(testsetrevision.Table, testsetrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, testcaserevision.TestsetRevisionTable, testcaserevision.TestsetRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryGroup queries the group edge of a TestcaseRevision.
-func (c *TestcaseRevisionClient) QueryGroup(_m *TestcaseRevision) *TestcaseGroupQuery {
-	query := (&TestcaseGroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testcaserevision.Table, testcaserevision.FieldID, id),
-			sqlgraph.To(testcasegroup.Table, testcasegroup.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, testcaserevision.GroupTable, testcaserevision.GroupColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryInputAsset queries the input_asset edge of a TestcaseRevision.
-func (c *TestcaseRevisionClient) QueryInputAsset(_m *TestcaseRevision) *TestAssetQuery {
-	query := (&TestAssetClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testcaserevision.Table, testcaserevision.FieldID, id),
-			sqlgraph.To(testasset.Table, testasset.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, testcaserevision.InputAssetTable, testcaserevision.InputAssetColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryExpectedAsset queries the expected_asset edge of a TestcaseRevision.
-func (c *TestcaseRevisionClient) QueryExpectedAsset(_m *TestcaseRevision) *TestAssetQuery {
-	query := (&TestAssetClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testcaserevision.Table, testcaserevision.FieldID, id),
-			sqlgraph.To(testasset.Table, testasset.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, testcaserevision.ExpectedAssetTable, testcaserevision.ExpectedAssetColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TestcaseRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.TestcaseRevision
-	return append(hooks[:len(hooks):len(hooks)], testcaserevision.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *TestcaseRevisionClient) Interceptors() []Interceptor {
-	return c.inters.TestcaseRevision
-}
-
-func (c *TestcaseRevisionClient) mutate(ctx context.Context, m *TestcaseRevisionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TestcaseRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TestcaseRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TestcaseRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TestcaseRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TestcaseRevision mutation op: %q", m.Op())
-	}
-}
-
-// TestsetRevisionClient is a client for the TestsetRevision schema.
-type TestsetRevisionClient struct {
-	config
-}
-
-// NewTestsetRevisionClient returns a client for the TestsetRevision from the given config.
-func NewTestsetRevisionClient(c config) *TestsetRevisionClient {
-	return &TestsetRevisionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `testsetrevision.Hooks(f(g(h())))`.
-func (c *TestsetRevisionClient) Use(hooks ...Hook) {
-	c.hooks.TestsetRevision = append(c.hooks.TestsetRevision, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `testsetrevision.Intercept(f(g(h())))`.
-func (c *TestsetRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.TestsetRevision = append(c.inters.TestsetRevision, interceptors...)
-}
-
-// Create returns a builder for creating a TestsetRevision entity.
-func (c *TestsetRevisionClient) Create() *TestsetRevisionCreate {
-	mutation := newTestsetRevisionMutation(c.config, OpCreate)
-	return &TestsetRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of TestsetRevision entities.
-func (c *TestsetRevisionClient) CreateBulk(builders ...*TestsetRevisionCreate) *TestsetRevisionCreateBulk {
-	return &TestsetRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *TestsetRevisionClient) MapCreateBulk(slice any, setFunc func(*TestsetRevisionCreate, int)) *TestsetRevisionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &TestsetRevisionCreateBulk{err: fmt.Errorf("calling to TestsetRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*TestsetRevisionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &TestsetRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for TestsetRevision.
-func (c *TestsetRevisionClient) Update() *TestsetRevisionUpdate {
-	mutation := newTestsetRevisionMutation(c.config, OpUpdate)
-	return &TestsetRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *TestsetRevisionClient) UpdateOne(_m *TestsetRevision) *TestsetRevisionUpdateOne {
-	mutation := newTestsetRevisionMutation(c.config, OpUpdateOne, withTestsetRevision(_m))
-	return &TestsetRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *TestsetRevisionClient) UpdateOneID(id uuid.UUID) *TestsetRevisionUpdateOne {
-	mutation := newTestsetRevisionMutation(c.config, OpUpdateOne, withTestsetRevisionID(id))
-	return &TestsetRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for TestsetRevision.
-func (c *TestsetRevisionClient) Delete() *TestsetRevisionDelete {
-	mutation := newTestsetRevisionMutation(c.config, OpDelete)
-	return &TestsetRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *TestsetRevisionClient) DeleteOne(_m *TestsetRevision) *TestsetRevisionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *TestsetRevisionClient) DeleteOneID(id uuid.UUID) *TestsetRevisionDeleteOne {
-	builder := c.Delete().Where(testsetrevision.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &TestsetRevisionDeleteOne{builder}
-}
-
-// Query returns a query builder for TestsetRevision.
-func (c *TestsetRevisionClient) Query() *TestsetRevisionQuery {
-	return &TestsetRevisionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeTestsetRevision},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a TestsetRevision entity by its id.
-func (c *TestsetRevisionClient) Get(ctx context.Context, id uuid.UUID) (*TestsetRevision, error) {
-	return c.Query().Where(testsetrevision.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *TestsetRevisionClient) GetX(ctx context.Context, id uuid.UUID) *TestsetRevision {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryProblem queries the problem edge of a TestsetRevision.
-func (c *TestsetRevisionClient) QueryProblem(_m *TestsetRevision) *ProblemQuery {
-	query := (&ProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testsetrevision.Table, testsetrevision.FieldID, id),
-			sqlgraph.To(problem.Table, problem.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, testsetrevision.ProblemTable, testsetrevision.ProblemColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryGroups queries the groups edge of a TestsetRevision.
-func (c *TestsetRevisionClient) QueryGroups(_m *TestsetRevision) *TestcaseGroupQuery {
-	query := (&TestcaseGroupClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testsetrevision.Table, testsetrevision.FieldID, id),
-			sqlgraph.To(testcasegroup.Table, testcasegroup.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, testsetrevision.GroupsTable, testsetrevision.GroupsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTestcaseRevisions queries the testcase_revisions edge of a TestsetRevision.
-func (c *TestsetRevisionClient) QueryTestcaseRevisions(_m *TestsetRevision) *TestcaseRevisionQuery {
-	query := (&TestcaseRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testsetrevision.Table, testsetrevision.FieldID, id),
-			sqlgraph.To(testcaserevision.Table, testcaserevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, testsetrevision.TestcaseRevisionsTable, testsetrevision.TestcaseRevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryProblemRevisions queries the problem_revisions edge of a TestsetRevision.
-func (c *TestsetRevisionClient) QueryProblemRevisions(_m *TestsetRevision) *ProblemRevisionQuery {
-	query := (&ProblemRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testsetrevision.Table, testsetrevision.FieldID, id),
-			sqlgraph.To(problemrevision.Table, problemrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, testsetrevision.ProblemRevisionsTable, testsetrevision.ProblemRevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryContestProblemSnapshots queries the contest_problem_snapshots edge of a TestsetRevision.
-func (c *TestsetRevisionClient) QueryContestProblemSnapshots(_m *TestsetRevision) *ContestProblemQuery {
-	query := (&ContestProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(testsetrevision.Table, testsetrevision.FieldID, id),
-			sqlgraph.To(contestproblem.Table, contestproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, testsetrevision.ContestProblemSnapshotsTable, testsetrevision.ContestProblemSnapshotsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *TestsetRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.TestsetRevision
-	return append(hooks[:len(hooks):len(hooks)], testsetrevision.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *TestsetRevisionClient) Interceptors() []Interceptor {
-	return c.inters.TestsetRevision
-}
-
-func (c *TestsetRevisionClient) mutate(ctx context.Context, m *TestsetRevisionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&TestsetRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&TestsetRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&TestsetRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&TestsetRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown TestsetRevision mutation op: %q", m.Op())
 	}
 }
 
@@ -20078,22 +14086,6 @@ func (c *TraitClient) QueryUserTraits(_m *Trait) *UserTraitQuery {
 	return query
 }
 
-// QueryOnboardingOfferTalents queries the onboarding_offer_talents edge of a Trait.
-func (c *TraitClient) QueryOnboardingOfferTalents(_m *Trait) *OnboardingTraitOfferTalentQuery {
-	query := (&OnboardingTraitOfferTalentClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(trait.Table, trait.FieldID, id),
-			sqlgraph.To(onboardingtraitoffertalent.Table, onboardingtraitoffertalent.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, trait.OnboardingOfferTalentsTable, trait.OnboardingOfferTalentsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryEffectRevisions queries the effect_revisions edge of a Trait.
 func (c *TraitClient) QueryEffectRevisions(_m *Trait) *TraitEffectRevisionQuery {
 	query := (&TraitEffectRevisionClient{config: c.config}).Query()
@@ -20103,22 +14095,6 @@ func (c *TraitClient) QueryEffectRevisions(_m *Trait) *TraitEffectRevisionQuery 
 			sqlgraph.From(trait.Table, trait.FieldID, id),
 			sqlgraph.To(traiteffectrevision.Table, traiteffectrevision.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, trait.EffectRevisionsTable, trait.EffectRevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryRewardProfileTraits queries the reward_profile_traits edge of a Trait.
-func (c *TraitClient) QueryRewardProfileTraits(_m *Trait) *UserRewardProfileTraitQuery {
-	query := (&UserRewardProfileTraitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(trait.Table, trait.FieldID, id),
-			sqlgraph.To(userrewardprofiletrait.Table, userrewardprofiletrait.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, trait.RewardProfileTraitsTable, trait.RewardProfileTraitsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -20277,22 +14253,6 @@ func (c *TraitEffectRevisionClient) QueryTrait(_m *TraitEffectRevision) *TraitQu
 	return query
 }
 
-// QueryProfileTraits queries the profile_traits edge of a TraitEffectRevision.
-func (c *TraitEffectRevisionClient) QueryProfileTraits(_m *TraitEffectRevision) *UserRewardProfileTraitQuery {
-	query := (&UserRewardProfileTraitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(traiteffectrevision.Table, traiteffectrevision.FieldID, id),
-			sqlgraph.To(userrewardprofiletrait.Table, userrewardprofiletrait.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, traiteffectrevision.ProfileTraitsTable, traiteffectrevision.ProfileTraitsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // Hooks returns the client hooks.
 func (c *TraitEffectRevisionClient) Hooks() []Hook {
 	hooks := c.hooks.TraitEffectRevision
@@ -20427,6 +14387,22 @@ func (c *UserClient) GetX(ctx context.Context, id uuid.UUID) *User {
 	return obj
 }
 
+// QueryStatusEntry queries the status_entry edge of a User.
+func (c *UserClient) QueryStatusEntry(_m *User) *StatusQuery {
+	query := (&StatusClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, user.StatusEntryTable, user.StatusEntryColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // QueryCredentials queries the credentials edge of a User.
 func (c *UserClient) QueryCredentials(_m *User) *CredentialQuery {
 	query := (&CredentialClient{config: c.config}).Query()
@@ -20436,6 +14412,22 @@ func (c *UserClient) QueryCredentials(_m *User) *CredentialQuery {
 			sqlgraph.From(user.Table, user.FieldID, id),
 			sqlgraph.To(credential.Table, credential.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.CredentialsTable, user.CredentialsColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAuthChallenges queries the auth_challenges edge of a User.
+func (c *UserClient) QueryAuthChallenges(_m *User) *AuthChallengeQuery {
+	query := (&AuthChallengeClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(authchallenge.Table, authchallenge.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.AuthChallengesTable, user.AuthChallengesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -20507,63 +14499,15 @@ func (c *UserClient) QueryRecoveryContacts(_m *User) *UserRecoveryContactQuery {
 	return query
 }
 
-// QueryRecoveryContactCommands queries the recovery_contact_commands edge of a User.
-func (c *UserClient) QueryRecoveryContactCommands(_m *User) *RecoveryContactCommandReceiptQuery {
-	query := (&RecoveryContactCommandReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(recoverycontactcommandreceipt.Table, recoverycontactcommandreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.RecoveryContactCommandsTable, user.RecoveryContactCommandsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryPasswordResetTokens queries the password_reset_tokens edge of a User.
-func (c *UserClient) QueryPasswordResetTokens(_m *User) *PasswordResetTokenQuery {
-	query := (&PasswordResetTokenClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(passwordresettoken.Table, passwordresettoken.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.PasswordResetTokensTable, user.PasswordResetTokensColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QuerySessionIssuanceReceipts queries the session_issuance_receipts edge of a User.
-func (c *UserClient) QuerySessionIssuanceReceipts(_m *User) *AuthSessionIssuanceReceiptQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.SessionIssuanceReceiptsTable, user.SessionIssuanceReceiptsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryConsumedTraitOffers queries the consumed_trait_offers edge of a User.
-func (c *UserClient) QueryConsumedTraitOffers(_m *User) *OnboardingTraitOfferQuery {
+// QueryTraitOffers queries the trait_offers edge of a User.
+func (c *UserClient) QueryTraitOffers(_m *User) *OnboardingTraitOfferQuery {
 	query := (&OnboardingTraitOfferClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
 			sqlgraph.To(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.ConsumedTraitOffersTable, user.ConsumedTraitOffersColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.TraitOffersTable, user.TraitOffersColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -20571,31 +14515,15 @@ func (c *UserClient) QueryConsumedTraitOffers(_m *User) *OnboardingTraitOfferQue
 	return query
 }
 
-// QuerySessionCommands queries the session_commands edge of a User.
-func (c *UserClient) QuerySessionCommands(_m *User) *AuthSessionCommandReceiptQuery {
-	query := (&AuthSessionCommandReceiptClient{config: c.config}).Query()
+// QueryOauthFlows queries the oauth_flows edge of a User.
+func (c *UserClient) QueryOauthFlows(_m *User) *OAuthFlowQuery {
+	query := (&OAuthFlowClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(authsessioncommandreceipt.Table, authsessioncommandreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.SessionCommandsTable, user.SessionCommandsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryOauthCompletionTickets queries the oauth_completion_tickets edge of a User.
-func (c *UserClient) QueryOauthCompletionTickets(_m *User) *OAuthCompletionTicketQuery {
-	query := (&OAuthCompletionTicketClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(oauthcompletionticket.Table, oauthcompletionticket.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.OauthCompletionTicketsTable, user.OauthCompletionTicketsColumn),
+			sqlgraph.To(oauthflow.Table, oauthflow.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.OauthFlowsTable, user.OauthFlowsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -20667,22 +14595,6 @@ func (c *UserClient) QueryUserTraits(_m *User) *UserTraitQuery {
 	return query
 }
 
-// QueryRewardProfileRevisions queries the reward_profile_revisions edge of a User.
-func (c *UserClient) QueryRewardProfileRevisions(_m *User) *UserRewardProfileRevisionQuery {
-	query := (&UserRewardProfileRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.RewardProfileRevisionsTable, user.RewardProfileRevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryUserElementExps queries the user_element_exps edge of a User.
 func (c *UserClient) QueryUserElementExps(_m *User) *UserElementExpQuery {
 	query := (&UserElementExpClient{config: c.config}).Query()
@@ -20715,31 +14627,15 @@ func (c *UserClient) QueryUserStats(_m *User) *UserStatsQuery {
 	return query
 }
 
-// QueryCultivationRankingProjection queries the cultivation_ranking_projection edge of a User.
-func (c *UserClient) QueryCultivationRankingProjection(_m *User) *CultivationRankingProjectionQuery {
-	query := (&CultivationRankingProjectionClient{config: c.config}).Query()
+// QueryDailyRankings queries the daily_rankings edge of a User.
+func (c *UserClient) QueryDailyRankings(_m *User) *RankingEntryQuery {
+	query := (&RankingEntryClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(cultivationrankingprojection.Table, cultivationrankingprojection.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.CultivationRankingProjectionTable, user.CultivationRankingProjectionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QuerySolvedProblems queries the solved_problems edge of a User.
-func (c *UserClient) QuerySolvedProblems(_m *User) *UserSolvedProblemQuery {
-	query := (&UserSolvedProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(usersolvedproblem.Table, usersolvedproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.SolvedProblemsTable, user.SolvedProblemsColumn),
+			sqlgraph.To(rankingentry.Table, rankingentry.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.DailyRankingsTable, user.DailyRankingsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -20875,22 +14771,6 @@ func (c *UserClient) QueryContestUserRatings(_m *User) *ContestUserRatingQuery {
 	return query
 }
 
-// QueryContestScoringAttempts queries the contest_scoring_attempts edge of a User.
-func (c *UserClient) QueryContestScoringAttempts(_m *User) *ContestScoringAttemptQuery {
-	query := (&ContestScoringAttemptClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(contestscoringattempt.Table, contestscoringattempt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.ContestScoringAttemptsTable, user.ContestScoringAttemptsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // QueryContestProblemResults queries the contest_problem_results edge of a User.
 func (c *UserClient) QueryContestProblemResults(_m *User) *ContestProblemResultQuery {
 	query := (&ContestProblemResultClient{config: c.config}).Query()
@@ -20923,15 +14803,15 @@ func (c *UserClient) QueryMaterials(_m *User) *MaterialQuery {
 	return query
 }
 
-// QueryMaterialRevisions queries the material_revisions edge of a User.
-func (c *UserClient) QueryMaterialRevisions(_m *User) *MaterialRevisionQuery {
-	query := (&MaterialRevisionClient{config: c.config}).Query()
+// QueryCreatedMaterialVersions queries the created_material_versions edge of a User.
+func (c *UserClient) QueryCreatedMaterialVersions(_m *User) *MaterialVersionQuery {
+	query := (&MaterialVersionClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(materialrevision.Table, materialrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.MaterialRevisionsTable, user.MaterialRevisionsColumn),
+			sqlgraph.To(materialversion.Table, materialversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.CreatedMaterialVersionsTable, user.CreatedMaterialVersionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -20987,15 +14867,15 @@ func (c *UserClient) QueryCreatedNotificationCampaigns(_m *User) *NotificationCa
 	return query
 }
 
-// QueryNotificationCampaignRevisions queries the notification_campaign_revisions edge of a User.
-func (c *UserClient) QueryNotificationCampaignRevisions(_m *User) *NotificationCampaignRevisionQuery {
-	query := (&NotificationCampaignRevisionClient{config: c.config}).Query()
+// QueryNotificationCampaignVersions queries the notification_campaign_versions edge of a User.
+func (c *UserClient) QueryNotificationCampaignVersions(_m *User) *NotificationCampaignVersionQuery {
+	query := (&NotificationCampaignVersionClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.NotificationCampaignRevisionsTable, user.NotificationCampaignRevisionsColumn),
+			sqlgraph.To(notificationcampaignversion.Table, notificationcampaignversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.NotificationCampaignVersionsTable, user.NotificationCampaignVersionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -21003,31 +14883,15 @@ func (c *UserClient) QueryNotificationCampaignRevisions(_m *User) *NotificationC
 	return query
 }
 
-// QueryExplicitNotificationCampaignRevisions queries the explicit_notification_campaign_revisions edge of a User.
-func (c *UserClient) QueryExplicitNotificationCampaignRevisions(_m *User) *NotificationCampaignExplicitUserQuery {
-	query := (&NotificationCampaignExplicitUserClient{config: c.config}).Query()
+// QueryNotificationCampaignInteractions queries the notification_campaign_interactions edge of a User.
+func (c *UserClient) QueryNotificationCampaignInteractions(_m *User) *NotificationCampaignInteractionQuery {
+	query := (&NotificationCampaignInteractionClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(notificationcampaignexplicituser.Table, notificationcampaignexplicituser.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.ExplicitNotificationCampaignRevisionsTable, user.ExplicitNotificationCampaignRevisionsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryNotificationCampaignDeliveries queries the notification_campaign_deliveries edge of a User.
-func (c *UserClient) QueryNotificationCampaignDeliveries(_m *User) *NotificationCampaignRecipientQuery {
-	query := (&NotificationCampaignRecipientClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.NotificationCampaignDeliveriesTable, user.NotificationCampaignDeliveriesColumn),
+			sqlgraph.To(notificationcampaigninteraction.Table, notificationcampaigninteraction.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.NotificationCampaignInteractionsTable, user.NotificationCampaignInteractionsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -21083,15 +14947,15 @@ func (c *UserClient) QueryContestContentCommands(_m *User) *ContestContentComman
 	return query
 }
 
-// QueryTenantMemberships queries the tenant_memberships edge of a User.
-func (c *UserClient) QueryTenantMemberships(_m *User) *TenantMembershipQuery {
-	query := (&TenantMembershipClient{config: c.config}).Query()
+// QueryOrganizationMemberships queries the organization_memberships edge of a User.
+func (c *UserClient) QueryOrganizationMemberships(_m *User) *OrganizationMembershipQuery {
+	query := (&OrganizationMembershipClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(tenantmembership.Table, tenantmembership.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.TenantMembershipsTable, user.TenantMembershipsColumn),
+			sqlgraph.To(organizationmembership.Table, organizationmembership.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.OrganizationMembershipsTable, user.OrganizationMembershipsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -21099,15 +14963,15 @@ func (c *UserClient) QueryTenantMemberships(_m *User) *TenantMembershipQuery {
 	return query
 }
 
-// QueryTenantInvitations queries the tenant_invitations edge of a User.
-func (c *UserClient) QueryTenantInvitations(_m *User) *TenantInvitationQuery {
-	query := (&TenantInvitationClient{config: c.config}).Query()
+// QueryOrganizationInvitations queries the organization_invitations edge of a User.
+func (c *UserClient) QueryOrganizationInvitations(_m *User) *OrganizationInvitationQuery {
+	query := (&OrganizationInvitationClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(tenantinvitation.Table, tenantinvitation.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.TenantInvitationsTable, user.TenantInvitationsColumn),
+			sqlgraph.To(organizationinvitation.Table, organizationinvitation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.OrganizationInvitationsTable, user.OrganizationInvitationsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -21115,15 +14979,15 @@ func (c *UserClient) QueryTenantInvitations(_m *User) *TenantInvitationQuery {
 	return query
 }
 
-// QuerySentTenantInvitations queries the sent_tenant_invitations edge of a User.
-func (c *UserClient) QuerySentTenantInvitations(_m *User) *TenantInvitationQuery {
-	query := (&TenantInvitationClient{config: c.config}).Query()
+// QuerySentOrganizationInvitations queries the sent_organization_invitations edge of a User.
+func (c *UserClient) QuerySentOrganizationInvitations(_m *User) *OrganizationInvitationQuery {
+	query := (&OrganizationInvitationClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(tenantinvitation.Table, tenantinvitation.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.SentTenantInvitationsTable, user.SentTenantInvitationsColumn),
+			sqlgraph.To(organizationinvitation.Table, organizationinvitation.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.SentOrganizationInvitationsTable, user.SentOrganizationInvitationsColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -21291,38 +15155,6 @@ func (c *UserAttributeValueClient) QueryDefinition(_m *UserAttributeValue) *Attr
 			sqlgraph.From(userattributevalue.Table, userattributevalue.FieldID, id),
 			sqlgraph.To(attributedefinition.Table, attributedefinition.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, userattributevalue.DefinitionTable, userattributevalue.DefinitionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryDefinitionRevision queries the definition_revision edge of a UserAttributeValue.
-func (c *UserAttributeValueClient) QueryDefinitionRevision(_m *UserAttributeValue) *AttributeDefinitionRevisionQuery {
-	query := (&AttributeDefinitionRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userattributevalue.Table, userattributevalue.FieldID, id),
-			sqlgraph.To(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userattributevalue.DefinitionRevisionTable, userattributevalue.DefinitionRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QuerySourceRevision queries the source_revision edge of a UserAttributeValue.
-func (c *UserAttributeValueClient) QuerySourceRevision(_m *UserAttributeValue) *AttributeDefinitionRevisionQuery {
-	query := (&AttributeDefinitionRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userattributevalue.Table, userattributevalue.FieldID, id),
-			sqlgraph.To(attributedefinitionrevision.Table, attributedefinitionrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userattributevalue.SourceRevisionTable, userattributevalue.SourceRevisionColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -21822,140 +15654,6 @@ func (c *UserProblemSolveClient) mutate(ctx context.Context, m *UserProblemSolve
 	}
 }
 
-// UserProblemSolveTransitionClient is a client for the UserProblemSolveTransition schema.
-type UserProblemSolveTransitionClient struct {
-	config
-}
-
-// NewUserProblemSolveTransitionClient returns a client for the UserProblemSolveTransition from the given config.
-func NewUserProblemSolveTransitionClient(c config) *UserProblemSolveTransitionClient {
-	return &UserProblemSolveTransitionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `userproblemsolvetransition.Hooks(f(g(h())))`.
-func (c *UserProblemSolveTransitionClient) Use(hooks ...Hook) {
-	c.hooks.UserProblemSolveTransition = append(c.hooks.UserProblemSolveTransition, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `userproblemsolvetransition.Intercept(f(g(h())))`.
-func (c *UserProblemSolveTransitionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.UserProblemSolveTransition = append(c.inters.UserProblemSolveTransition, interceptors...)
-}
-
-// Create returns a builder for creating a UserProblemSolveTransition entity.
-func (c *UserProblemSolveTransitionClient) Create() *UserProblemSolveTransitionCreate {
-	mutation := newUserProblemSolveTransitionMutation(c.config, OpCreate)
-	return &UserProblemSolveTransitionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of UserProblemSolveTransition entities.
-func (c *UserProblemSolveTransitionClient) CreateBulk(builders ...*UserProblemSolveTransitionCreate) *UserProblemSolveTransitionCreateBulk {
-	return &UserProblemSolveTransitionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *UserProblemSolveTransitionClient) MapCreateBulk(slice any, setFunc func(*UserProblemSolveTransitionCreate, int)) *UserProblemSolveTransitionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &UserProblemSolveTransitionCreateBulk{err: fmt.Errorf("calling to UserProblemSolveTransitionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*UserProblemSolveTransitionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &UserProblemSolveTransitionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for UserProblemSolveTransition.
-func (c *UserProblemSolveTransitionClient) Update() *UserProblemSolveTransitionUpdate {
-	mutation := newUserProblemSolveTransitionMutation(c.config, OpUpdate)
-	return &UserProblemSolveTransitionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *UserProblemSolveTransitionClient) UpdateOne(_m *UserProblemSolveTransition) *UserProblemSolveTransitionUpdateOne {
-	mutation := newUserProblemSolveTransitionMutation(c.config, OpUpdateOne, withUserProblemSolveTransition(_m))
-	return &UserProblemSolveTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *UserProblemSolveTransitionClient) UpdateOneID(id uuid.UUID) *UserProblemSolveTransitionUpdateOne {
-	mutation := newUserProblemSolveTransitionMutation(c.config, OpUpdateOne, withUserProblemSolveTransitionID(id))
-	return &UserProblemSolveTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for UserProblemSolveTransition.
-func (c *UserProblemSolveTransitionClient) Delete() *UserProblemSolveTransitionDelete {
-	mutation := newUserProblemSolveTransitionMutation(c.config, OpDelete)
-	return &UserProblemSolveTransitionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *UserProblemSolveTransitionClient) DeleteOne(_m *UserProblemSolveTransition) *UserProblemSolveTransitionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *UserProblemSolveTransitionClient) DeleteOneID(id uuid.UUID) *UserProblemSolveTransitionDeleteOne {
-	builder := c.Delete().Where(userproblemsolvetransition.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &UserProblemSolveTransitionDeleteOne{builder}
-}
-
-// Query returns a query builder for UserProblemSolveTransition.
-func (c *UserProblemSolveTransitionClient) Query() *UserProblemSolveTransitionQuery {
-	return &UserProblemSolveTransitionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeUserProblemSolveTransition},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a UserProblemSolveTransition entity by its id.
-func (c *UserProblemSolveTransitionClient) Get(ctx context.Context, id uuid.UUID) (*UserProblemSolveTransition, error) {
-	return c.Query().Where(userproblemsolvetransition.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *UserProblemSolveTransitionClient) GetX(ctx context.Context, id uuid.UUID) *UserProblemSolveTransition {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// Hooks returns the client hooks.
-func (c *UserProblemSolveTransitionClient) Hooks() []Hook {
-	hooks := c.hooks.UserProblemSolveTransition
-	return append(hooks[:len(hooks):len(hooks)], userproblemsolvetransition.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *UserProblemSolveTransitionClient) Interceptors() []Interceptor {
-	return c.inters.UserProblemSolveTransition
-}
-
-func (c *UserProblemSolveTransitionClient) mutate(ctx context.Context, m *UserProblemSolveTransitionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&UserProblemSolveTransitionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&UserProblemSolveTransitionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&UserProblemSolveTransitionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&UserProblemSolveTransitionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown UserProblemSolveTransition mutation op: %q", m.Op())
-	}
-}
-
 // UserRecoveryContactClient is a client for the UserRecoveryContact schema.
 type UserRecoveryContactClient struct {
 	config
@@ -22080,31 +15778,15 @@ func (c *UserRecoveryContactClient) QueryUser(_m *UserRecoveryContact) *UserQuer
 	return query
 }
 
-// QueryVerificationTokens queries the verification_tokens edge of a UserRecoveryContact.
-func (c *UserRecoveryContactClient) QueryVerificationTokens(_m *UserRecoveryContact) *RecoveryContactVerificationTokenQuery {
-	query := (&RecoveryContactVerificationTokenClient{config: c.config}).Query()
+// QueryAuthChallenges queries the auth_challenges edge of a UserRecoveryContact.
+func (c *UserRecoveryContactClient) QueryAuthChallenges(_m *UserRecoveryContact) *AuthChallengeQuery {
+	query := (&AuthChallengeClient{config: c.config}).Query()
 	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
 		id := _m.ID
 		step := sqlgraph.NewStep(
 			sqlgraph.From(userrecoverycontact.Table, userrecoverycontact.FieldID, id),
-			sqlgraph.To(recoverycontactverificationtoken.Table, recoverycontactverificationtoken.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, userrecoverycontact.VerificationTokensTable, userrecoverycontact.VerificationTokensColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryPasswordResetTokens queries the password_reset_tokens edge of a UserRecoveryContact.
-func (c *UserRecoveryContactClient) QueryPasswordResetTokens(_m *UserRecoveryContact) *PasswordResetTokenQuery {
-	query := (&PasswordResetTokenClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userrecoverycontact.Table, userrecoverycontact.FieldID, id),
-			sqlgraph.To(passwordresettoken.Table, passwordresettoken.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, userrecoverycontact.PasswordResetTokensTable, userrecoverycontact.PasswordResetTokensColumn),
+			sqlgraph.To(authchallenge.Table, authchallenge.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, userrecoverycontact.AuthChallengesTable, userrecoverycontact.AuthChallengesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -22130,7 +15812,8 @@ func (c *UserRecoveryContactClient) QuerySourceFederatedIdentity(_m *UserRecover
 
 // Hooks returns the client hooks.
 func (c *UserRecoveryContactClient) Hooks() []Hook {
-	return c.hooks.UserRecoveryContact
+	hooks := c.hooks.UserRecoveryContact
+	return append(hooks[:len(hooks):len(hooks)], userrecoverycontact.Hooks[:]...)
 }
 
 // Interceptors returns the client interceptors.
@@ -22150,551 +15833,6 @@ func (c *UserRecoveryContactClient) mutate(ctx context.Context, m *UserRecoveryC
 		return (&UserRecoveryContactDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("generate: unknown UserRecoveryContact mutation op: %q", m.Op())
-	}
-}
-
-// UserRewardProfileRevisionClient is a client for the UserRewardProfileRevision schema.
-type UserRewardProfileRevisionClient struct {
-	config
-}
-
-// NewUserRewardProfileRevisionClient returns a client for the UserRewardProfileRevision from the given config.
-func NewUserRewardProfileRevisionClient(c config) *UserRewardProfileRevisionClient {
-	return &UserRewardProfileRevisionClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `userrewardprofilerevision.Hooks(f(g(h())))`.
-func (c *UserRewardProfileRevisionClient) Use(hooks ...Hook) {
-	c.hooks.UserRewardProfileRevision = append(c.hooks.UserRewardProfileRevision, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `userrewardprofilerevision.Intercept(f(g(h())))`.
-func (c *UserRewardProfileRevisionClient) Intercept(interceptors ...Interceptor) {
-	c.inters.UserRewardProfileRevision = append(c.inters.UserRewardProfileRevision, interceptors...)
-}
-
-// Create returns a builder for creating a UserRewardProfileRevision entity.
-func (c *UserRewardProfileRevisionClient) Create() *UserRewardProfileRevisionCreate {
-	mutation := newUserRewardProfileRevisionMutation(c.config, OpCreate)
-	return &UserRewardProfileRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of UserRewardProfileRevision entities.
-func (c *UserRewardProfileRevisionClient) CreateBulk(builders ...*UserRewardProfileRevisionCreate) *UserRewardProfileRevisionCreateBulk {
-	return &UserRewardProfileRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *UserRewardProfileRevisionClient) MapCreateBulk(slice any, setFunc func(*UserRewardProfileRevisionCreate, int)) *UserRewardProfileRevisionCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &UserRewardProfileRevisionCreateBulk{err: fmt.Errorf("calling to UserRewardProfileRevisionClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*UserRewardProfileRevisionCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &UserRewardProfileRevisionCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for UserRewardProfileRevision.
-func (c *UserRewardProfileRevisionClient) Update() *UserRewardProfileRevisionUpdate {
-	mutation := newUserRewardProfileRevisionMutation(c.config, OpUpdate)
-	return &UserRewardProfileRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *UserRewardProfileRevisionClient) UpdateOne(_m *UserRewardProfileRevision) *UserRewardProfileRevisionUpdateOne {
-	mutation := newUserRewardProfileRevisionMutation(c.config, OpUpdateOne, withUserRewardProfileRevision(_m))
-	return &UserRewardProfileRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *UserRewardProfileRevisionClient) UpdateOneID(id uuid.UUID) *UserRewardProfileRevisionUpdateOne {
-	mutation := newUserRewardProfileRevisionMutation(c.config, OpUpdateOne, withUserRewardProfileRevisionID(id))
-	return &UserRewardProfileRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for UserRewardProfileRevision.
-func (c *UserRewardProfileRevisionClient) Delete() *UserRewardProfileRevisionDelete {
-	mutation := newUserRewardProfileRevisionMutation(c.config, OpDelete)
-	return &UserRewardProfileRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *UserRewardProfileRevisionClient) DeleteOne(_m *UserRewardProfileRevision) *UserRewardProfileRevisionDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *UserRewardProfileRevisionClient) DeleteOneID(id uuid.UUID) *UserRewardProfileRevisionDeleteOne {
-	builder := c.Delete().Where(userrewardprofilerevision.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &UserRewardProfileRevisionDeleteOne{builder}
-}
-
-// Query returns a query builder for UserRewardProfileRevision.
-func (c *UserRewardProfileRevisionClient) Query() *UserRewardProfileRevisionQuery {
-	return &UserRewardProfileRevisionQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeUserRewardProfileRevision},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a UserRewardProfileRevision entity by its id.
-func (c *UserRewardProfileRevisionClient) Get(ctx context.Context, id uuid.UUID) (*UserRewardProfileRevision, error) {
-	return c.Query().Where(userrewardprofilerevision.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *UserRewardProfileRevisionClient) GetX(ctx context.Context, id uuid.UUID) *UserRewardProfileRevision {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryUser queries the user edge of a UserRewardProfileRevision.
-func (c *UserRewardProfileRevisionClient) QueryUser(_m *UserRewardProfileRevision) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userrewardprofilerevision.UserTable, userrewardprofilerevision.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QuerySourceOffer queries the source_offer edge of a UserRewardProfileRevision.
-func (c *UserRewardProfileRevisionClient) QuerySourceOffer(_m *UserRewardProfileRevision) *OnboardingTraitOfferQuery {
-	query := (&OnboardingTraitOfferClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID, id),
-			sqlgraph.To(onboardingtraitoffer.Table, onboardingtraitoffer.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, userrewardprofilerevision.SourceOfferTable, userrewardprofilerevision.SourceOfferColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTraits queries the traits edge of a UserRewardProfileRevision.
-func (c *UserRewardProfileRevisionClient) QueryTraits(_m *UserRewardProfileRevision) *UserRewardProfileTraitQuery {
-	query := (&UserRewardProfileTraitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID, id),
-			sqlgraph.To(userrewardprofiletrait.Table, userrewardprofiletrait.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, userrewardprofilerevision.TraitsTable, userrewardprofilerevision.TraitsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryLedgerEntries queries the ledger_entries edge of a UserRewardProfileRevision.
-func (c *UserRewardProfileRevisionClient) QueryLedgerEntries(_m *UserRewardProfileRevision) *ProgressionLedgerEntryQuery {
-	query := (&ProgressionLedgerEntryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID, id),
-			sqlgraph.To(progressionledgerentry.Table, progressionledgerentry.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, userrewardprofilerevision.LedgerEntriesTable, userrewardprofilerevision.LedgerEntriesColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *UserRewardProfileRevisionClient) Hooks() []Hook {
-	hooks := c.hooks.UserRewardProfileRevision
-	return append(hooks[:len(hooks):len(hooks)], userrewardprofilerevision.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *UserRewardProfileRevisionClient) Interceptors() []Interceptor {
-	return c.inters.UserRewardProfileRevision
-}
-
-func (c *UserRewardProfileRevisionClient) mutate(ctx context.Context, m *UserRewardProfileRevisionMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&UserRewardProfileRevisionCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&UserRewardProfileRevisionUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&UserRewardProfileRevisionUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&UserRewardProfileRevisionDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown UserRewardProfileRevision mutation op: %q", m.Op())
-	}
-}
-
-// UserRewardProfileTraitClient is a client for the UserRewardProfileTrait schema.
-type UserRewardProfileTraitClient struct {
-	config
-}
-
-// NewUserRewardProfileTraitClient returns a client for the UserRewardProfileTrait from the given config.
-func NewUserRewardProfileTraitClient(c config) *UserRewardProfileTraitClient {
-	return &UserRewardProfileTraitClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `userrewardprofiletrait.Hooks(f(g(h())))`.
-func (c *UserRewardProfileTraitClient) Use(hooks ...Hook) {
-	c.hooks.UserRewardProfileTrait = append(c.hooks.UserRewardProfileTrait, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `userrewardprofiletrait.Intercept(f(g(h())))`.
-func (c *UserRewardProfileTraitClient) Intercept(interceptors ...Interceptor) {
-	c.inters.UserRewardProfileTrait = append(c.inters.UserRewardProfileTrait, interceptors...)
-}
-
-// Create returns a builder for creating a UserRewardProfileTrait entity.
-func (c *UserRewardProfileTraitClient) Create() *UserRewardProfileTraitCreate {
-	mutation := newUserRewardProfileTraitMutation(c.config, OpCreate)
-	return &UserRewardProfileTraitCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of UserRewardProfileTrait entities.
-func (c *UserRewardProfileTraitClient) CreateBulk(builders ...*UserRewardProfileTraitCreate) *UserRewardProfileTraitCreateBulk {
-	return &UserRewardProfileTraitCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *UserRewardProfileTraitClient) MapCreateBulk(slice any, setFunc func(*UserRewardProfileTraitCreate, int)) *UserRewardProfileTraitCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &UserRewardProfileTraitCreateBulk{err: fmt.Errorf("calling to UserRewardProfileTraitClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*UserRewardProfileTraitCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &UserRewardProfileTraitCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for UserRewardProfileTrait.
-func (c *UserRewardProfileTraitClient) Update() *UserRewardProfileTraitUpdate {
-	mutation := newUserRewardProfileTraitMutation(c.config, OpUpdate)
-	return &UserRewardProfileTraitUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *UserRewardProfileTraitClient) UpdateOne(_m *UserRewardProfileTrait) *UserRewardProfileTraitUpdateOne {
-	mutation := newUserRewardProfileTraitMutation(c.config, OpUpdateOne, withUserRewardProfileTrait(_m))
-	return &UserRewardProfileTraitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *UserRewardProfileTraitClient) UpdateOneID(id uuid.UUID) *UserRewardProfileTraitUpdateOne {
-	mutation := newUserRewardProfileTraitMutation(c.config, OpUpdateOne, withUserRewardProfileTraitID(id))
-	return &UserRewardProfileTraitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for UserRewardProfileTrait.
-func (c *UserRewardProfileTraitClient) Delete() *UserRewardProfileTraitDelete {
-	mutation := newUserRewardProfileTraitMutation(c.config, OpDelete)
-	return &UserRewardProfileTraitDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *UserRewardProfileTraitClient) DeleteOne(_m *UserRewardProfileTrait) *UserRewardProfileTraitDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *UserRewardProfileTraitClient) DeleteOneID(id uuid.UUID) *UserRewardProfileTraitDeleteOne {
-	builder := c.Delete().Where(userrewardprofiletrait.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &UserRewardProfileTraitDeleteOne{builder}
-}
-
-// Query returns a query builder for UserRewardProfileTrait.
-func (c *UserRewardProfileTraitClient) Query() *UserRewardProfileTraitQuery {
-	return &UserRewardProfileTraitQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeUserRewardProfileTrait},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a UserRewardProfileTrait entity by its id.
-func (c *UserRewardProfileTraitClient) Get(ctx context.Context, id uuid.UUID) (*UserRewardProfileTrait, error) {
-	return c.Query().Where(userrewardprofiletrait.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *UserRewardProfileTraitClient) GetX(ctx context.Context, id uuid.UUID) *UserRewardProfileTrait {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryProfileRevision queries the profile_revision edge of a UserRewardProfileTrait.
-func (c *UserRewardProfileTraitClient) QueryProfileRevision(_m *UserRewardProfileTrait) *UserRewardProfileRevisionQuery {
-	query := (&UserRewardProfileRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userrewardprofiletrait.Table, userrewardprofiletrait.FieldID, id),
-			sqlgraph.To(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userrewardprofiletrait.ProfileRevisionTable, userrewardprofiletrait.ProfileRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTrait queries the trait edge of a UserRewardProfileTrait.
-func (c *UserRewardProfileTraitClient) QueryTrait(_m *UserRewardProfileTrait) *TraitQuery {
-	query := (&TraitClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userrewardprofiletrait.Table, userrewardprofiletrait.FieldID, id),
-			sqlgraph.To(trait.Table, trait.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userrewardprofiletrait.TraitTable, userrewardprofiletrait.TraitColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryTraitEffectRevision queries the trait_effect_revision edge of a UserRewardProfileTrait.
-func (c *UserRewardProfileTraitClient) QueryTraitEffectRevision(_m *UserRewardProfileTrait) *TraitEffectRevisionQuery {
-	query := (&TraitEffectRevisionClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userrewardprofiletrait.Table, userrewardprofiletrait.FieldID, id),
-			sqlgraph.To(traiteffectrevision.Table, traiteffectrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, userrewardprofiletrait.TraitEffectRevisionTable, userrewardprofiletrait.TraitEffectRevisionColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *UserRewardProfileTraitClient) Hooks() []Hook {
-	hooks := c.hooks.UserRewardProfileTrait
-	return append(hooks[:len(hooks):len(hooks)], userrewardprofiletrait.Hooks[:]...)
-}
-
-// Interceptors returns the client interceptors.
-func (c *UserRewardProfileTraitClient) Interceptors() []Interceptor {
-	return c.inters.UserRewardProfileTrait
-}
-
-func (c *UserRewardProfileTraitClient) mutate(ctx context.Context, m *UserRewardProfileTraitMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&UserRewardProfileTraitCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&UserRewardProfileTraitUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&UserRewardProfileTraitUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&UserRewardProfileTraitDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown UserRewardProfileTrait mutation op: %q", m.Op())
-	}
-}
-
-// UserSolvedProblemClient is a client for the UserSolvedProblem schema.
-type UserSolvedProblemClient struct {
-	config
-}
-
-// NewUserSolvedProblemClient returns a client for the UserSolvedProblem from the given config.
-func NewUserSolvedProblemClient(c config) *UserSolvedProblemClient {
-	return &UserSolvedProblemClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `usersolvedproblem.Hooks(f(g(h())))`.
-func (c *UserSolvedProblemClient) Use(hooks ...Hook) {
-	c.hooks.UserSolvedProblem = append(c.hooks.UserSolvedProblem, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `usersolvedproblem.Intercept(f(g(h())))`.
-func (c *UserSolvedProblemClient) Intercept(interceptors ...Interceptor) {
-	c.inters.UserSolvedProblem = append(c.inters.UserSolvedProblem, interceptors...)
-}
-
-// Create returns a builder for creating a UserSolvedProblem entity.
-func (c *UserSolvedProblemClient) Create() *UserSolvedProblemCreate {
-	mutation := newUserSolvedProblemMutation(c.config, OpCreate)
-	return &UserSolvedProblemCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of UserSolvedProblem entities.
-func (c *UserSolvedProblemClient) CreateBulk(builders ...*UserSolvedProblemCreate) *UserSolvedProblemCreateBulk {
-	return &UserSolvedProblemCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *UserSolvedProblemClient) MapCreateBulk(slice any, setFunc func(*UserSolvedProblemCreate, int)) *UserSolvedProblemCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &UserSolvedProblemCreateBulk{err: fmt.Errorf("calling to UserSolvedProblemClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*UserSolvedProblemCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &UserSolvedProblemCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for UserSolvedProblem.
-func (c *UserSolvedProblemClient) Update() *UserSolvedProblemUpdate {
-	mutation := newUserSolvedProblemMutation(c.config, OpUpdate)
-	return &UserSolvedProblemUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *UserSolvedProblemClient) UpdateOne(_m *UserSolvedProblem) *UserSolvedProblemUpdateOne {
-	mutation := newUserSolvedProblemMutation(c.config, OpUpdateOne, withUserSolvedProblem(_m))
-	return &UserSolvedProblemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *UserSolvedProblemClient) UpdateOneID(id uuid.UUID) *UserSolvedProblemUpdateOne {
-	mutation := newUserSolvedProblemMutation(c.config, OpUpdateOne, withUserSolvedProblemID(id))
-	return &UserSolvedProblemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for UserSolvedProblem.
-func (c *UserSolvedProblemClient) Delete() *UserSolvedProblemDelete {
-	mutation := newUserSolvedProblemMutation(c.config, OpDelete)
-	return &UserSolvedProblemDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *UserSolvedProblemClient) DeleteOne(_m *UserSolvedProblem) *UserSolvedProblemDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *UserSolvedProblemClient) DeleteOneID(id uuid.UUID) *UserSolvedProblemDeleteOne {
-	builder := c.Delete().Where(usersolvedproblem.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &UserSolvedProblemDeleteOne{builder}
-}
-
-// Query returns a query builder for UserSolvedProblem.
-func (c *UserSolvedProblemClient) Query() *UserSolvedProblemQuery {
-	return &UserSolvedProblemQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeUserSolvedProblem},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a UserSolvedProblem entity by its id.
-func (c *UserSolvedProblemClient) Get(ctx context.Context, id uuid.UUID) (*UserSolvedProblem, error) {
-	return c.Query().Where(usersolvedproblem.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *UserSolvedProblemClient) GetX(ctx context.Context, id uuid.UUID) *UserSolvedProblem {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryUser queries the user edge of a UserSolvedProblem.
-func (c *UserSolvedProblemClient) QueryUser(_m *UserSolvedProblem) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(usersolvedproblem.Table, usersolvedproblem.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, usersolvedproblem.UserTable, usersolvedproblem.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryProblem queries the problem edge of a UserSolvedProblem.
-func (c *UserSolvedProblemClient) QueryProblem(_m *UserSolvedProblem) *ProblemQuery {
-	query := (&ProblemClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(usersolvedproblem.Table, usersolvedproblem.FieldID, id),
-			sqlgraph.To(problem.Table, problem.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, usersolvedproblem.ProblemTable, usersolvedproblem.ProblemColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *UserSolvedProblemClient) Hooks() []Hook {
-	return c.hooks.UserSolvedProblem
-}
-
-// Interceptors returns the client interceptors.
-func (c *UserSolvedProblemClient) Interceptors() []Interceptor {
-	return c.inters.UserSolvedProblem
-}
-
-func (c *UserSolvedProblemClient) mutate(ctx context.Context, m *UserSolvedProblemMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&UserSolvedProblemCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&UserSolvedProblemUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&UserSolvedProblemUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&UserSolvedProblemDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("generate: unknown UserSolvedProblem mutation op: %q", m.Op())
 	}
 }
 
@@ -23184,75 +16322,51 @@ func (c *UserTraitClient) mutate(ctx context.Context, m *UserTraitMutation) (Val
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		ActivatedJudgeCapability, AttributeDefinition, AttributeDefinitionRevision,
-		AuditLog, AuthRefreshReceipt, AuthRefreshToken, AuthSession,
-		AuthSessionCommandReceipt, AuthSessionIssuanceReceipt, AuthorizationAction,
-		AuthorizationResource, AuthorizationState, CasbinRule, CheckerProfile,
+		ActivatedJudgeCapability, AttributeDefinition, AuditLog, AuthChallenge,
+		AuthRefreshToken, AuthSession, AuthorizationAction, AuthorizationResource,
+		AuthorizationState, CasbinRule, CheckerProfile, CommandReceipt,
 		ContentRenderArtifact, ContentRenderSource, Contest, ContestAnnouncement,
 		ContestClarification, ContestContentCommand, ContestContentRevision,
-		ContestDraftProblem, ContestProblem, ContestProblemResult, ContestRatingResult,
-		ContestRatingRun, ContestRegistration, ContestRegistrationTransition,
-		ContestScoringAttempt, ContestStanding, ContestTransition, ContestUserRating,
-		Credential, CultivationCatalogRevision, CultivationRankingPrivacyChange,
-		CultivationRankingProjection, CultivationRankingState, Difficulty,
-		DifficultyRevision, Element, ElementRevision, FederatedIdentity,
-		I18nTranslation, JudgeAttempt, JudgeJob, JudgeSpec, JudgeTestResult,
-		JudgeWorkerCapability, JudgeWorkerInstance, Judgement, Level, Material,
-		MaterialCategory, MaterialRevision, MaterialRevisionTag, MaterialSlug,
-		MaterialViewDaily, Notification, NotificationCampaign,
-		NotificationCampaignConfirmation, NotificationCampaignExplicitUser,
-		NotificationCampaignRecipient, NotificationCampaignRevision,
-		NotificationInboxState, NotificationPreference, OAuthCompletionTicket,
-		OAuthFlow, OnboardingTraitOffer, OnboardingTraitOfferTalent, Operation,
-		OperationBatch, OperationControlReceipt, OutboxEvent, PasswordResetToken,
-		Problem, ProblemRevision, ProfileSchemaState, ProgressionLedgerEntry, Rank,
+		ContestProblem, ContestProblemResult, ContestRatingResult, ContestRatingRun,
+		ContestRegistration, ContestStanding, ContestUserRating, Credential,
+		CultivationCatalogRevision, Difficulty, Element, FederatedIdentity,
+		I18nTranslation, JudgeWorkerCapability, JudgeWorkerInstance, Level, Material,
+		MaterialStats, MaterialVersion, Notification, NotificationCampaign,
+		NotificationCampaignInteraction, NotificationCampaignStats,
+		NotificationCampaignVersion, NotificationInboxState, NotificationPreference,
+		OAuthFlow, OnboardingTraitOffer, Operation, OperationBatch, Organization,
+		OrganizationInvitation, OrganizationMembership, OutboxEvent, Problem,
+		ProblemStats, ProblemVersion, ProgressionLedgerEntry, Rank, RankingEntry,
 		Rarity, RatingHistory, RatingProjectionGeneration, RatingRunChain,
-		RatingRunChainEntry, RatingSequenceSlot, RatingState, RealtimeCursorState,
-		RealtimeEvent, RecoveryContactCommandReceipt, RecoveryContactVerificationToken,
-		RewardRuleRevision, Role, RuntimeProfile, SecurityEmailDelivery,
-		SolveRewardCursor, SolveRewardProcessedTransition, Submission, Tag,
-		TagRevision, TagRevisionElement, Tenant, TenantInvitation, TenantMembership,
-		TenantRole, TestAsset, TestCase, TestcaseGroup, TestcaseRevision,
-		TestsetRevision, Trait, TraitEffectRevision, User, UserAttributeValue,
-		UserDifficultyStats, UserElementExp, UserProblemSolve,
-		UserProblemSolveTransition, UserRecoveryContact, UserRewardProfileRevision,
-		UserRewardProfileTrait, UserSolvedProblem, UserStats, UserTagStats,
+		RatingRunChainEntry, RatingSequenceSlot, RatingState, RealtimeEvent,
+		RewardRuleRevision, Role, RuntimeProfile, SolveRewardCursor, SolveRewardInbox,
+		Status, Submission, SubmissionRun, SubmissionTestResult, Tag, Trait,
+		TraitEffectRevision, User, UserAttributeValue, UserDifficultyStats,
+		UserElementExp, UserProblemSolve, UserRecoveryContact, UserStats, UserTagStats,
 		UserTrait []ent.Hook
 	}
 	inters struct {
-		ActivatedJudgeCapability, AttributeDefinition, AttributeDefinitionRevision,
-		AuditLog, AuthRefreshReceipt, AuthRefreshToken, AuthSession,
-		AuthSessionCommandReceipt, AuthSessionIssuanceReceipt, AuthorizationAction,
-		AuthorizationResource, AuthorizationState, CasbinRule, CheckerProfile,
+		ActivatedJudgeCapability, AttributeDefinition, AuditLog, AuthChallenge,
+		AuthRefreshToken, AuthSession, AuthorizationAction, AuthorizationResource,
+		AuthorizationState, CasbinRule, CheckerProfile, CommandReceipt,
 		ContentRenderArtifact, ContentRenderSource, Contest, ContestAnnouncement,
 		ContestClarification, ContestContentCommand, ContestContentRevision,
-		ContestDraftProblem, ContestProblem, ContestProblemResult, ContestRatingResult,
-		ContestRatingRun, ContestRegistration, ContestRegistrationTransition,
-		ContestScoringAttempt, ContestStanding, ContestTransition, ContestUserRating,
-		Credential, CultivationCatalogRevision, CultivationRankingPrivacyChange,
-		CultivationRankingProjection, CultivationRankingState, Difficulty,
-		DifficultyRevision, Element, ElementRevision, FederatedIdentity,
-		I18nTranslation, JudgeAttempt, JudgeJob, JudgeSpec, JudgeTestResult,
-		JudgeWorkerCapability, JudgeWorkerInstance, Judgement, Level, Material,
-		MaterialCategory, MaterialRevision, MaterialRevisionTag, MaterialSlug,
-		MaterialViewDaily, Notification, NotificationCampaign,
-		NotificationCampaignConfirmation, NotificationCampaignExplicitUser,
-		NotificationCampaignRecipient, NotificationCampaignRevision,
-		NotificationInboxState, NotificationPreference, OAuthCompletionTicket,
-		OAuthFlow, OnboardingTraitOffer, OnboardingTraitOfferTalent, Operation,
-		OperationBatch, OperationControlReceipt, OutboxEvent, PasswordResetToken,
-		Problem, ProblemRevision, ProfileSchemaState, ProgressionLedgerEntry, Rank,
+		ContestProblem, ContestProblemResult, ContestRatingResult, ContestRatingRun,
+		ContestRegistration, ContestStanding, ContestUserRating, Credential,
+		CultivationCatalogRevision, Difficulty, Element, FederatedIdentity,
+		I18nTranslation, JudgeWorkerCapability, JudgeWorkerInstance, Level, Material,
+		MaterialStats, MaterialVersion, Notification, NotificationCampaign,
+		NotificationCampaignInteraction, NotificationCampaignStats,
+		NotificationCampaignVersion, NotificationInboxState, NotificationPreference,
+		OAuthFlow, OnboardingTraitOffer, Operation, OperationBatch, Organization,
+		OrganizationInvitation, OrganizationMembership, OutboxEvent, Problem,
+		ProblemStats, ProblemVersion, ProgressionLedgerEntry, Rank, RankingEntry,
 		Rarity, RatingHistory, RatingProjectionGeneration, RatingRunChain,
-		RatingRunChainEntry, RatingSequenceSlot, RatingState, RealtimeCursorState,
-		RealtimeEvent, RecoveryContactCommandReceipt, RecoveryContactVerificationToken,
-		RewardRuleRevision, Role, RuntimeProfile, SecurityEmailDelivery,
-		SolveRewardCursor, SolveRewardProcessedTransition, Submission, Tag,
-		TagRevision, TagRevisionElement, Tenant, TenantInvitation, TenantMembership,
-		TenantRole, TestAsset, TestCase, TestcaseGroup, TestcaseRevision,
-		TestsetRevision, Trait, TraitEffectRevision, User, UserAttributeValue,
-		UserDifficultyStats, UserElementExp, UserProblemSolve,
-		UserProblemSolveTransition, UserRecoveryContact, UserRewardProfileRevision,
-		UserRewardProfileTrait, UserSolvedProblem, UserStats, UserTagStats,
+		RatingRunChainEntry, RatingSequenceSlot, RatingState, RealtimeEvent,
+		RewardRuleRevision, Role, RuntimeProfile, SolveRewardCursor, SolveRewardInbox,
+		Status, Submission, SubmissionRun, SubmissionTestResult, Tag, Trait,
+		TraitEffectRevision, User, UserAttributeValue, UserDifficultyStats,
+		UserElementExp, UserProblemSolve, UserRecoveryContact, UserStats, UserTagStats,
 		UserTrait []ent.Interceptor
 	}
 )

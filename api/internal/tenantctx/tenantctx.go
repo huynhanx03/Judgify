@@ -158,7 +158,9 @@ func BindAllSQLScope(ctx context.Context, executor interface {
 	if ctx == nil || executor == nil {
 		return ErrInvalidScope
 	}
-	rows, err := executor.QueryContext(ctx, `SELECT id FROM tenants ORDER BY id`)
+	rows, err := executor.QueryContext(ctx,
+		`SELECT id FROM organizations WHERE type = 'tenant' ORDER BY id`,
+	)
 	if err != nil {
 		return fmt.Errorf("load tenant registry for aggregate scope: %w", err)
 	}

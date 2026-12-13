@@ -2,7 +2,6 @@ package db
 
 import (
 	"context"
-	stdsql "database/sql"
 	"fmt"
 	"time"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
 	"github.com/huynhanx03/judgify/internal/ports"
+	"github.com/huynhanx03/judgify/internal/status"
 	entity "github.com/huynhanx03/judgify/internal/submission/domain"
 )
 
@@ -50,8 +50,17 @@ func (r *SubmissionRepository) Get(ctx context.Context, id uuid.UUID) (*entity.S
 	}
 	// Read the operational fields from the same aggregate. This remains a raw
 	// projection so the read repository can be deployed across an Ent
-	// code-generation boundary without weakening its API contract.
+	// code-run_number boundary without weakening its API contract.
 	if err := r.hydrateOperationalAggregate(ctx, projected); err != nil {
+		return nil, err
+	}
+	if err := r.hydrateLatestRuns(ctx, []*entity.Submission{projected}); err != nil {
+		return nil, err
+	}
+	if err := r.hydrateLatestRunResultDiagnostic(ctx, projected); err != nil {
+		return nil, err
+	}
+	if err := r.hydrateTestResults(ctx, projected); err != nil {
 		return nil, err
 	}
 	return projected, nil
@@ -65,9 +74,7 @@ func (r *SubmissionRepository) hydrateOperationalAggregate(
 		return fmt.Errorf("hydrate submission aggregate: invalid submission")
 	}
 	rows, err := r.client.DB(ctx).Submission.QueryContext(ctx, `
-		SELECT version, latest_generation, latest_generation_phase,
-		       latest_generation_outcome, latest_generation_queued_at,
-		       latest_generation_started_at, latest_generation_completed_at
+		SELECT version
 		FROM submissions
 		WHERE id = $1`, submissionEntity.ID)
 	if err != nil {
@@ -80,17 +87,7 @@ func (r *SubmissionRepository) hydrateOperationalAggregate(
 		}
 		return fmt.Errorf("read submission operational aggregate: missing submission")
 	}
-	var phase string
-	var outcome stdsql.NullString
-	if err := rows.Scan(
-		&submissionEntity.Version,
-		&submissionEntity.LatestGeneration,
-		&phase,
-		&outcome,
-		&submissionEntity.LatestGenerationQueuedAt,
-		&submissionEntity.LatestGenerationStartedAt,
-		&submissionEntity.LatestGenerationCompletedAt,
-	); err != nil {
+	if err := rows.Scan(&submissionEntity.Version); err != nil {
 		return fmt.Errorf("scan submission operational aggregate: %w", err)
 	}
 	if rows.Next() {
@@ -98,10 +95,6 @@ func (r *SubmissionRepository) hydrateOperationalAggregate(
 	}
 	if err := rows.Err(); err != nil {
 		return fmt.Errorf("read submission operational aggregate rows: %w", err)
-	}
-	submissionEntity.LatestGenerationPhase = entity.Phase(phase)
-	if outcome.Valid {
-		submissionEntity.LatestGenerationOutcome = outcome.String
 	}
 	return nil
 }
@@ -113,7 +106,17 @@ func (r *SubmissionRepository) GetOwned(ctx context.Context, id, userID uuid.UUI
 	if err != nil {
 		return nil, commonEnt.MapEntError(err, submissionRepoName)
 	}
-	return ToSubmissionEntity(record), nil
+	projected := ToSubmissionEntity(record)
+	if err := r.hydrateLatestRuns(ctx, []*entity.Submission{projected}); err != nil {
+		return nil, err
+	}
+	if err := r.hydrateLatestRunResultDiagnostic(ctx, projected); err != nil {
+		return nil, err
+	}
+	if err := r.hydrateTestResults(ctx, projected); err != nil {
+		return nil, err
+	}
+	return projected, nil
 }
 
 func (r *SubmissionRepository) FindByProblemID(ctx context.Context, problemID uuid.UUID) ([]*entity.Submission, error) {
@@ -126,11 +129,6 @@ var submissionSummaryFields = []string{
 	submission.FieldProblemID,
 	submission.FieldUserID,
 	submission.FieldLanguage,
-	submission.FieldStatus,
-	submission.FieldPassedCount,
-	submission.FieldTotalCount,
-	submission.FieldTimeMs,
-	submission.FieldMemoryKB,
 	submission.FieldContestID,
 }
 
@@ -202,6 +200,9 @@ func (r *SubmissionRepository) FindMySubmissionsByProblem(
 			ID:        last.ID,
 		}
 	}
+	if err := r.hydrateLatestRuns(ctx, page.Submissions); err != nil {
+		return ports.MySubmissionPage{}, err
+	}
 	return page, nil
 }
 
@@ -212,15 +213,7 @@ var adminSubmissionSummaryFields = []string{
 	submission.FieldProblemID,
 	submission.FieldUserID,
 	submission.FieldLanguage,
-	submission.FieldStatus,
-	submission.FieldPassedCount,
-	submission.FieldTotalCount,
-	submission.FieldTimeMs,
-	submission.FieldMemoryKB,
 	submission.FieldContestID,
-	submission.FieldLatestGenerationStartedAt,
-	submission.FieldJudgedAt,
-	submission.FieldVerdictVersion,
 }
 
 func (r *SubmissionRepository) findSummaries(ctx context.Context, predicates ...predicate.Submission) ([]*entity.Submission, error) {
@@ -241,6 +234,9 @@ func (r *SubmissionRepository) findSummaries(ctx context.Context, predicates ...
 	for i, record := range records {
 		entities[i] = ToSubmissionEntity(record)
 	}
+	if err := r.hydrateLatestRuns(ctx, entities); err != nil {
+		return nil, err
+	}
 	return entities, nil
 }
 
@@ -256,7 +252,11 @@ func (r *SubmissionRepository) FindForAdmin(
 
 	predicates := make([]predicate.Submission, 0, 5)
 	if query.Status != "" {
-		predicates = append(predicates, submission.StatusEQ(submission.Status(query.Status)))
+		state, ok := status.SubmissionStateByCode(query.Status)
+		if !ok {
+			return nil, entity.ErrInvalidAdminSubmissionQuery
+		}
+		predicates = append(predicates, latestRunHasStatus(state.ID))
 	}
 	if query.Language != "" {
 		predicates = append(predicates, submission.LanguageEQ(submission.Language(query.Language)))
@@ -298,6 +298,9 @@ func (r *SubmissionRepository) FindForAdmin(
 	entities := make([]*entity.Submission, len(records))
 	for index, record := range records {
 		entities[index] = ToSubmissionEntity(record)
+	}
+	if err := r.hydrateLatestRuns(ctx, entities); err != nil {
+		return nil, err
 	}
 	return &commondto.Paginated[*entity.Submission]{
 		Records:    &entities,

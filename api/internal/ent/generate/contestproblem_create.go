@@ -18,10 +18,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestclarification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
-	"github.com/huynhanx03/judgify/internal/ent/generate/problemrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testsetrevision"
 )
 
 // ContestProblemCreate is the builder for creating a ContestProblem entity.
@@ -30,12 +27,6 @@ type ContestProblemCreate struct {
 	mutation *ContestProblemMutation
 	hooks    []Hook
 	conflict []sql.ConflictOption
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (_c *ContestProblemCreate) SetTenantID(v uuid.UUID) *ContestProblemCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
 }
 
 // SetCreatedAt sets the "created_at" field.
@@ -52,6 +43,20 @@ func (_c *ContestProblemCreate) SetNillableCreatedAt(v *time.Time) *ContestProbl
 	return _c
 }
 
+// SetUpdatedAt sets the "updated_at" field.
+func (_c *ContestProblemCreate) SetUpdatedAt(v time.Time) *ContestProblemCreate {
+	_c.mutation.SetUpdatedAt(v)
+	return _c
+}
+
+// SetNillableUpdatedAt sets the "updated_at" field if the given value is not nil.
+func (_c *ContestProblemCreate) SetNillableUpdatedAt(v *time.Time) *ContestProblemCreate {
+	if v != nil {
+		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
 // SetContestID sets the "contest_id" field.
 func (_c *ContestProblemCreate) SetContestID(v uuid.UUID) *ContestProblemCreate {
 	_c.mutation.SetContestID(v)
@@ -61,18 +66,6 @@ func (_c *ContestProblemCreate) SetContestID(v uuid.UUID) *ContestProblemCreate 
 // SetProblemID sets the "problem_id" field.
 func (_c *ContestProblemCreate) SetProblemID(v uuid.UUID) *ContestProblemCreate {
 	_c.mutation.SetProblemID(v)
-	return _c
-}
-
-// SetProblemRevisionID sets the "problem_revision_id" field.
-func (_c *ContestProblemCreate) SetProblemRevisionID(v uuid.UUID) *ContestProblemCreate {
-	_c.mutation.SetProblemRevisionID(v)
-	return _c
-}
-
-// SetTestsetRevisionID sets the "testset_revision_id" field.
-func (_c *ContestProblemCreate) SetTestsetRevisionID(v uuid.UUID) *ContestProblemCreate {
-	_c.mutation.SetTestsetRevisionID(v)
 	return _c
 }
 
@@ -122,15 +115,65 @@ func (_c *ContestProblemCreate) SetNillableVisibleBeforeStart(v *bool) *ContestP
 	return _c
 }
 
+// SetProblemVersionID sets the "problem_version_id" field.
+func (_c *ContestProblemCreate) SetProblemVersionID(v uuid.UUID) *ContestProblemCreate {
+	_c.mutation.SetProblemVersionID(v)
+	return _c
+}
+
+// SetNillableProblemVersionID sets the "problem_version_id" field if the given value is not nil.
+func (_c *ContestProblemCreate) SetNillableProblemVersionID(v *uuid.UUID) *ContestProblemCreate {
+	if v != nil {
+		_c.SetProblemVersionID(*v)
+	}
+	return _c
+}
+
+// SetTestsetRevisionID sets the "testset_revision_id" field.
+func (_c *ContestProblemCreate) SetTestsetRevisionID(v uuid.UUID) *ContestProblemCreate {
+	_c.mutation.SetTestsetRevisionID(v)
+	return _c
+}
+
+// SetNillableTestsetRevisionID sets the "testset_revision_id" field if the given value is not nil.
+func (_c *ContestProblemCreate) SetNillableTestsetRevisionID(v *uuid.UUID) *ContestProblemCreate {
+	if v != nil {
+		_c.SetTestsetRevisionID(*v)
+	}
+	return _c
+}
+
+// SetProblemSnapshot sets the "problem_snapshot" field.
+func (_c *ContestProblemCreate) SetProblemSnapshot(v jsontext.Value) *ContestProblemCreate {
+	_c.mutation.SetProblemSnapshot(v)
+	return _c
+}
+
 // SetCheckerKey sets the "checker_key" field.
 func (_c *ContestProblemCreate) SetCheckerKey(v string) *ContestProblemCreate {
 	_c.mutation.SetCheckerKey(v)
 	return _c
 }
 
+// SetNillableCheckerKey sets the "checker_key" field if the given value is not nil.
+func (_c *ContestProblemCreate) SetNillableCheckerKey(v *string) *ContestProblemCreate {
+	if v != nil {
+		_c.SetCheckerKey(*v)
+	}
+	return _c
+}
+
 // SetCheckerVersion sets the "checker_version" field.
 func (_c *ContestProblemCreate) SetCheckerVersion(v string) *ContestProblemCreate {
 	_c.mutation.SetCheckerVersion(v)
+	return _c
+}
+
+// SetNillableCheckerVersion sets the "checker_version" field if the given value is not nil.
+func (_c *ContestProblemCreate) SetNillableCheckerVersion(v *string) *ContestProblemCreate {
+	if v != nil {
+		_c.SetCheckerVersion(*v)
+	}
 	return _c
 }
 
@@ -176,16 +219,6 @@ func (_c *ContestProblemCreate) SetProblem(v *Problem) *ContestProblemCreate {
 	return _c.SetProblemID(v.ID)
 }
 
-// SetProblemRevision sets the "problem_revision" edge to the ProblemRevision entity.
-func (_c *ContestProblemCreate) SetProblemRevision(v *ProblemRevision) *ContestProblemCreate {
-	return _c.SetProblemRevisionID(v.ID)
-}
-
-// SetTestsetRevision sets the "testset_revision" edge to the TestsetRevision entity.
-func (_c *ContestProblemCreate) SetTestsetRevision(v *TestsetRevision) *ContestProblemCreate {
-	return _c.SetTestsetRevisionID(v.ID)
-}
-
 // AddClarificationIDs adds the "clarifications" edge to the ContestClarification entity by IDs.
 func (_c *ContestProblemCreate) AddClarificationIDs(ids ...uuid.UUID) *ContestProblemCreate {
 	_c.mutation.AddClarificationIDs(ids...)
@@ -199,21 +232,6 @@ func (_c *ContestProblemCreate) AddClarifications(v ...*ContestClarification) *C
 		ids[i] = v[i].ID
 	}
 	return _c.AddClarificationIDs(ids...)
-}
-
-// AddScoringAttemptIDs adds the "scoring_attempts" edge to the ContestScoringAttempt entity by IDs.
-func (_c *ContestProblemCreate) AddScoringAttemptIDs(ids ...uuid.UUID) *ContestProblemCreate {
-	_c.mutation.AddScoringAttemptIDs(ids...)
-	return _c
-}
-
-// AddScoringAttempts adds the "scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_c *ContestProblemCreate) AddScoringAttempts(v ...*ContestScoringAttempt) *ContestProblemCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddScoringAttemptIDs(ids...)
 }
 
 // AddScoringResultIDs adds the "scoring_results" edge to the ContestProblemResult entity by IDs.
@@ -238,9 +256,7 @@ func (_c *ContestProblemCreate) Mutation() *ContestProblemMutation {
 
 // Save creates the ContestProblem in the database.
 func (_c *ContestProblemCreate) Save(ctx context.Context) (*ContestProblem, error) {
-	if err := _c.defaults(); err != nil {
-		return nil, err
-	}
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -267,47 +283,42 @@ func (_c *ContestProblemCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *ContestProblemCreate) defaults() error {
+func (_c *ContestProblemCreate) defaults() {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
-		if contestproblem.DefaultCreatedAt == nil {
-			return fmt.Errorf("generate: uninitialized contestproblem.DefaultCreatedAt (forgotten import generate/runtime?)")
-		}
 		v := contestproblem.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		v := contestproblem.DefaultUpdatedAt()
+		_c.mutation.SetUpdatedAt(v)
+	}
+	if _, ok := _c.mutation.PenaltyPolicy(); !ok {
+		v := contestproblem.DefaultPenaltyPolicy
+		_c.mutation.SetPenaltyPolicy(v)
 	}
 	if _, ok := _c.mutation.VisibleBeforeStart(); !ok {
 		v := contestproblem.DefaultVisibleBeforeStart
 		_c.mutation.SetVisibleBeforeStart(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
-		if contestproblem.DefaultID == nil {
-			return fmt.Errorf("generate: uninitialized contestproblem.DefaultID (forgotten import generate/runtime?)")
-		}
 		v := contestproblem.DefaultID()
 		_c.mutation.SetID(v)
 	}
-	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *ContestProblemCreate) check() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "ContestProblem.tenant_id"`)}
-	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`generate: missing required field "ContestProblem.created_at"`)}
+	}
+	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "ContestProblem.updated_at"`)}
 	}
 	if _, ok := _c.mutation.ContestID(); !ok {
 		return &ValidationError{Name: "contest_id", err: errors.New(`generate: missing required field "ContestProblem.contest_id"`)}
 	}
 	if _, ok := _c.mutation.ProblemID(); !ok {
 		return &ValidationError{Name: "problem_id", err: errors.New(`generate: missing required field "ContestProblem.problem_id"`)}
-	}
-	if _, ok := _c.mutation.ProblemRevisionID(); !ok {
-		return &ValidationError{Name: "problem_revision_id", err: errors.New(`generate: missing required field "ContestProblem.problem_revision_id"`)}
-	}
-	if _, ok := _c.mutation.TestsetRevisionID(); !ok {
-		return &ValidationError{Name: "testset_revision_id", err: errors.New(`generate: missing required field "ContestProblem.testset_revision_id"`)}
 	}
 	if _, ok := _c.mutation.DisplayOrder(); !ok {
 		return &ValidationError{Name: "display_order", err: errors.New(`generate: missing required field "ContestProblem.display_order"`)}
@@ -336,34 +347,14 @@ func (_c *ContestProblemCreate) check() error {
 	if _, ok := _c.mutation.VisibleBeforeStart(); !ok {
 		return &ValidationError{Name: "visible_before_start", err: errors.New(`generate: missing required field "ContestProblem.visible_before_start"`)}
 	}
-	if _, ok := _c.mutation.CheckerKey(); !ok {
-		return &ValidationError{Name: "checker_key", err: errors.New(`generate: missing required field "ContestProblem.checker_key"`)}
-	}
 	if v, ok := _c.mutation.CheckerKey(); ok {
 		if err := contestproblem.CheckerKeyValidator(v); err != nil {
 			return &ValidationError{Name: "checker_key", err: fmt.Errorf(`generate: validator failed for field "ContestProblem.checker_key": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.CheckerVersion(); !ok {
-		return &ValidationError{Name: "checker_version", err: errors.New(`generate: missing required field "ContestProblem.checker_version"`)}
-	}
 	if v, ok := _c.mutation.CheckerVersion(); ok {
 		if err := contestproblem.CheckerVersionValidator(v); err != nil {
 			return &ValidationError{Name: "checker_version", err: fmt.Errorf(`generate: validator failed for field "ContestProblem.checker_version": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.CheckerConfig(); !ok {
-		return &ValidationError{Name: "checker_config", err: errors.New(`generate: missing required field "ContestProblem.checker_config"`)}
-	}
-	if _, ok := _c.mutation.AllowedRuntimeKeys(); !ok {
-		return &ValidationError{Name: "allowed_runtime_keys", err: errors.New(`generate: missing required field "ContestProblem.allowed_runtime_keys"`)}
-	}
-	if _, ok := _c.mutation.SnapshotChecksum(); !ok {
-		return &ValidationError{Name: "snapshot_checksum", err: errors.New(`generate: missing required field "ContestProblem.snapshot_checksum"`)}
-	}
-	if v, ok := _c.mutation.SnapshotChecksum(); ok {
-		if err := contestproblem.SnapshotChecksumValidator(v); err != nil {
-			return &ValidationError{Name: "snapshot_checksum", err: fmt.Errorf(`generate: validator failed for field "ContestProblem.snapshot_checksum": %w`, err)}
 		}
 	}
 	if len(_c.mutation.ContestIDs()) == 0 {
@@ -371,12 +362,6 @@ func (_c *ContestProblemCreate) check() error {
 	}
 	if len(_c.mutation.ProblemIDs()) == 0 {
 		return &ValidationError{Name: "problem", err: errors.New(`generate: missing required edge "ContestProblem.problem"`)}
-	}
-	if len(_c.mutation.ProblemRevisionIDs()) == 0 {
-		return &ValidationError{Name: "problem_revision", err: errors.New(`generate: missing required edge "ContestProblem.problem_revision"`)}
-	}
-	if len(_c.mutation.TestsetRevisionIDs()) == 0 {
-		return &ValidationError{Name: "testset_revision", err: errors.New(`generate: missing required edge "ContestProblem.testset_revision"`)}
 	}
 	return nil
 }
@@ -414,13 +399,13 @@ func (_c *ContestProblemCreate) createSpec() (*ContestProblem, *sqlgraph.CreateS
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(contestproblem.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
-	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(contestproblem.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
+	}
+	if value, ok := _c.mutation.UpdatedAt(); ok {
+		_spec.SetField(contestproblem.FieldUpdatedAt, field.TypeTime, value)
+		_node.UpdatedAt = value
 	}
 	if value, ok := _c.mutation.DisplayOrder(); ok {
 		_spec.SetField(contestproblem.FieldDisplayOrder, field.TypeInt, value)
@@ -442,13 +427,25 @@ func (_c *ContestProblemCreate) createSpec() (*ContestProblem, *sqlgraph.CreateS
 		_spec.SetField(contestproblem.FieldVisibleBeforeStart, field.TypeBool, value)
 		_node.VisibleBeforeStart = value
 	}
+	if value, ok := _c.mutation.ProblemVersionID(); ok {
+		_spec.SetField(contestproblem.FieldProblemVersionID, field.TypeUUID, value)
+		_node.ProblemVersionID = &value
+	}
+	if value, ok := _c.mutation.TestsetRevisionID(); ok {
+		_spec.SetField(contestproblem.FieldTestsetRevisionID, field.TypeUUID, value)
+		_node.TestsetRevisionID = &value
+	}
+	if value, ok := _c.mutation.ProblemSnapshot(); ok {
+		_spec.SetField(contestproblem.FieldProblemSnapshot, field.TypeJSON, value)
+		_node.ProblemSnapshot = value
+	}
 	if value, ok := _c.mutation.CheckerKey(); ok {
 		_spec.SetField(contestproblem.FieldCheckerKey, field.TypeString, value)
-		_node.CheckerKey = value
+		_node.CheckerKey = &value
 	}
 	if value, ok := _c.mutation.CheckerVersion(); ok {
 		_spec.SetField(contestproblem.FieldCheckerVersion, field.TypeString, value)
-		_node.CheckerVersion = value
+		_node.CheckerVersion = &value
 	}
 	if value, ok := _c.mutation.CheckerConfig(); ok {
 		_spec.SetField(contestproblem.FieldCheckerConfig, field.TypeJSON, value)
@@ -460,7 +457,7 @@ func (_c *ContestProblemCreate) createSpec() (*ContestProblem, *sqlgraph.CreateS
 	}
 	if value, ok := _c.mutation.SnapshotChecksum(); ok {
 		_spec.SetField(contestproblem.FieldSnapshotChecksum, field.TypeBytes, value)
-		_node.SnapshotChecksum = value
+		_node.SnapshotChecksum = &value
 	}
 	if nodes := _c.mutation.ContestIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -496,40 +493,6 @@ func (_c *ContestProblemCreate) createSpec() (*ContestProblem, *sqlgraph.CreateS
 		_node.ProblemID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ProblemRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   contestproblem.ProblemRevisionTable,
-			Columns: []string{contestproblem.ProblemRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problemrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.ProblemRevisionID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.TestsetRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   contestproblem.TestsetRevisionTable,
-			Columns: []string{contestproblem.TestsetRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testsetrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.TestsetRevisionID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	if nodes := _c.mutation.ClarificationsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -539,22 +502,6 @@ func (_c *ContestProblemCreate) createSpec() (*ContestProblem, *sqlgraph.CreateS
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestclarification.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ScoringAttemptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contestproblem.ScoringAttemptsTable,
-			Columns: []string{contestproblem.ScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -585,7 +532,7 @@ func (_c *ContestProblemCreate) createSpec() (*ContestProblem, *sqlgraph.CreateS
 // of the `INSERT` statement. For example:
 //
 //	client.ContestProblem.Create().
-//		SetTenantID(v).
+//		SetCreatedAt(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -594,7 +541,7 @@ func (_c *ContestProblemCreate) createSpec() (*ContestProblem, *sqlgraph.CreateS
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.ContestProblemUpsert) {
-//			SetTenantID(v+v).
+//			SetCreatedAt(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *ContestProblemCreate) OnConflict(opts ...sql.ConflictOption) *ContestProblemUpsertOne {
@@ -630,6 +577,252 @@ type (
 	}
 )
 
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ContestProblemUpsert) SetUpdatedAt(v time.Time) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldUpdatedAt, v)
+	return u
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateUpdatedAt() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldUpdatedAt)
+	return u
+}
+
+// SetProblemID sets the "problem_id" field.
+func (u *ContestProblemUpsert) SetProblemID(v uuid.UUID) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldProblemID, v)
+	return u
+}
+
+// UpdateProblemID sets the "problem_id" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateProblemID() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldProblemID)
+	return u
+}
+
+// SetDisplayOrder sets the "display_order" field.
+func (u *ContestProblemUpsert) SetDisplayOrder(v int) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldDisplayOrder, v)
+	return u
+}
+
+// UpdateDisplayOrder sets the "display_order" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateDisplayOrder() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldDisplayOrder)
+	return u
+}
+
+// AddDisplayOrder adds v to the "display_order" field.
+func (u *ContestProblemUpsert) AddDisplayOrder(v int) *ContestProblemUpsert {
+	u.Add(contestproblem.FieldDisplayOrder, v)
+	return u
+}
+
+// SetAlias sets the "alias" field.
+func (u *ContestProblemUpsert) SetAlias(v string) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldAlias, v)
+	return u
+}
+
+// UpdateAlias sets the "alias" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateAlias() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldAlias)
+	return u
+}
+
+// SetPoints sets the "points" field.
+func (u *ContestProblemUpsert) SetPoints(v int) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldPoints, v)
+	return u
+}
+
+// UpdatePoints sets the "points" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdatePoints() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldPoints)
+	return u
+}
+
+// AddPoints adds v to the "points" field.
+func (u *ContestProblemUpsert) AddPoints(v int) *ContestProblemUpsert {
+	u.Add(contestproblem.FieldPoints, v)
+	return u
+}
+
+// ClearPoints clears the value of the "points" field.
+func (u *ContestProblemUpsert) ClearPoints() *ContestProblemUpsert {
+	u.SetNull(contestproblem.FieldPoints)
+	return u
+}
+
+// SetPenaltyPolicy sets the "penalty_policy" field.
+func (u *ContestProblemUpsert) SetPenaltyPolicy(v jsontext.Value) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldPenaltyPolicy, v)
+	return u
+}
+
+// UpdatePenaltyPolicy sets the "penalty_policy" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdatePenaltyPolicy() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldPenaltyPolicy)
+	return u
+}
+
+// SetVisibleBeforeStart sets the "visible_before_start" field.
+func (u *ContestProblemUpsert) SetVisibleBeforeStart(v bool) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldVisibleBeforeStart, v)
+	return u
+}
+
+// UpdateVisibleBeforeStart sets the "visible_before_start" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateVisibleBeforeStart() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldVisibleBeforeStart)
+	return u
+}
+
+// SetProblemVersionID sets the "problem_version_id" field.
+func (u *ContestProblemUpsert) SetProblemVersionID(v uuid.UUID) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldProblemVersionID, v)
+	return u
+}
+
+// UpdateProblemVersionID sets the "problem_version_id" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateProblemVersionID() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldProblemVersionID)
+	return u
+}
+
+// ClearProblemVersionID clears the value of the "problem_version_id" field.
+func (u *ContestProblemUpsert) ClearProblemVersionID() *ContestProblemUpsert {
+	u.SetNull(contestproblem.FieldProblemVersionID)
+	return u
+}
+
+// SetTestsetRevisionID sets the "testset_revision_id" field.
+func (u *ContestProblemUpsert) SetTestsetRevisionID(v uuid.UUID) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldTestsetRevisionID, v)
+	return u
+}
+
+// UpdateTestsetRevisionID sets the "testset_revision_id" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateTestsetRevisionID() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldTestsetRevisionID)
+	return u
+}
+
+// ClearTestsetRevisionID clears the value of the "testset_revision_id" field.
+func (u *ContestProblemUpsert) ClearTestsetRevisionID() *ContestProblemUpsert {
+	u.SetNull(contestproblem.FieldTestsetRevisionID)
+	return u
+}
+
+// SetProblemSnapshot sets the "problem_snapshot" field.
+func (u *ContestProblemUpsert) SetProblemSnapshot(v jsontext.Value) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldProblemSnapshot, v)
+	return u
+}
+
+// UpdateProblemSnapshot sets the "problem_snapshot" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateProblemSnapshot() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldProblemSnapshot)
+	return u
+}
+
+// ClearProblemSnapshot clears the value of the "problem_snapshot" field.
+func (u *ContestProblemUpsert) ClearProblemSnapshot() *ContestProblemUpsert {
+	u.SetNull(contestproblem.FieldProblemSnapshot)
+	return u
+}
+
+// SetCheckerKey sets the "checker_key" field.
+func (u *ContestProblemUpsert) SetCheckerKey(v string) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldCheckerKey, v)
+	return u
+}
+
+// UpdateCheckerKey sets the "checker_key" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateCheckerKey() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldCheckerKey)
+	return u
+}
+
+// ClearCheckerKey clears the value of the "checker_key" field.
+func (u *ContestProblemUpsert) ClearCheckerKey() *ContestProblemUpsert {
+	u.SetNull(contestproblem.FieldCheckerKey)
+	return u
+}
+
+// SetCheckerVersion sets the "checker_version" field.
+func (u *ContestProblemUpsert) SetCheckerVersion(v string) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldCheckerVersion, v)
+	return u
+}
+
+// UpdateCheckerVersion sets the "checker_version" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateCheckerVersion() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldCheckerVersion)
+	return u
+}
+
+// ClearCheckerVersion clears the value of the "checker_version" field.
+func (u *ContestProblemUpsert) ClearCheckerVersion() *ContestProblemUpsert {
+	u.SetNull(contestproblem.FieldCheckerVersion)
+	return u
+}
+
+// SetCheckerConfig sets the "checker_config" field.
+func (u *ContestProblemUpsert) SetCheckerConfig(v jsontext.Value) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldCheckerConfig, v)
+	return u
+}
+
+// UpdateCheckerConfig sets the "checker_config" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateCheckerConfig() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldCheckerConfig)
+	return u
+}
+
+// ClearCheckerConfig clears the value of the "checker_config" field.
+func (u *ContestProblemUpsert) ClearCheckerConfig() *ContestProblemUpsert {
+	u.SetNull(contestproblem.FieldCheckerConfig)
+	return u
+}
+
+// SetAllowedRuntimeKeys sets the "allowed_runtime_keys" field.
+func (u *ContestProblemUpsert) SetAllowedRuntimeKeys(v []string) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldAllowedRuntimeKeys, v)
+	return u
+}
+
+// UpdateAllowedRuntimeKeys sets the "allowed_runtime_keys" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateAllowedRuntimeKeys() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldAllowedRuntimeKeys)
+	return u
+}
+
+// ClearAllowedRuntimeKeys clears the value of the "allowed_runtime_keys" field.
+func (u *ContestProblemUpsert) ClearAllowedRuntimeKeys() *ContestProblemUpsert {
+	u.SetNull(contestproblem.FieldAllowedRuntimeKeys)
+	return u
+}
+
+// SetSnapshotChecksum sets the "snapshot_checksum" field.
+func (u *ContestProblemUpsert) SetSnapshotChecksum(v []byte) *ContestProblemUpsert {
+	u.Set(contestproblem.FieldSnapshotChecksum, v)
+	return u
+}
+
+// UpdateSnapshotChecksum sets the "snapshot_checksum" field to the value that was provided on create.
+func (u *ContestProblemUpsert) UpdateSnapshotChecksum() *ContestProblemUpsert {
+	u.SetExcluded(contestproblem.FieldSnapshotChecksum)
+	return u
+}
+
+// ClearSnapshotChecksum clears the value of the "snapshot_checksum" field.
+func (u *ContestProblemUpsert) ClearSnapshotChecksum() *ContestProblemUpsert {
+	u.SetNull(contestproblem.FieldSnapshotChecksum)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -647,53 +840,11 @@ func (u *ContestProblemUpsertOne) UpdateNewValues() *ContestProblemUpsertOne {
 		if _, exists := u.create.mutation.ID(); exists {
 			s.SetIgnore(contestproblem.FieldID)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(contestproblem.FieldTenantID)
-		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(contestproblem.FieldCreatedAt)
 		}
 		if _, exists := u.create.mutation.ContestID(); exists {
 			s.SetIgnore(contestproblem.FieldContestID)
-		}
-		if _, exists := u.create.mutation.ProblemID(); exists {
-			s.SetIgnore(contestproblem.FieldProblemID)
-		}
-		if _, exists := u.create.mutation.ProblemRevisionID(); exists {
-			s.SetIgnore(contestproblem.FieldProblemRevisionID)
-		}
-		if _, exists := u.create.mutation.TestsetRevisionID(); exists {
-			s.SetIgnore(contestproblem.FieldTestsetRevisionID)
-		}
-		if _, exists := u.create.mutation.DisplayOrder(); exists {
-			s.SetIgnore(contestproblem.FieldDisplayOrder)
-		}
-		if _, exists := u.create.mutation.Alias(); exists {
-			s.SetIgnore(contestproblem.FieldAlias)
-		}
-		if _, exists := u.create.mutation.Points(); exists {
-			s.SetIgnore(contestproblem.FieldPoints)
-		}
-		if _, exists := u.create.mutation.PenaltyPolicy(); exists {
-			s.SetIgnore(contestproblem.FieldPenaltyPolicy)
-		}
-		if _, exists := u.create.mutation.VisibleBeforeStart(); exists {
-			s.SetIgnore(contestproblem.FieldVisibleBeforeStart)
-		}
-		if _, exists := u.create.mutation.CheckerKey(); exists {
-			s.SetIgnore(contestproblem.FieldCheckerKey)
-		}
-		if _, exists := u.create.mutation.CheckerVersion(); exists {
-			s.SetIgnore(contestproblem.FieldCheckerVersion)
-		}
-		if _, exists := u.create.mutation.CheckerConfig(); exists {
-			s.SetIgnore(contestproblem.FieldCheckerConfig)
-		}
-		if _, exists := u.create.mutation.AllowedRuntimeKeys(); exists {
-			s.SetIgnore(contestproblem.FieldAllowedRuntimeKeys)
-		}
-		if _, exists := u.create.mutation.SnapshotChecksum(); exists {
-			s.SetIgnore(contestproblem.FieldSnapshotChecksum)
 		}
 	}))
 	return u
@@ -724,6 +875,293 @@ func (u *ContestProblemUpsertOne) Update(set func(*ContestProblemUpsert)) *Conte
 		set(&ContestProblemUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ContestProblemUpsertOne) SetUpdatedAt(v time.Time) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateUpdatedAt() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// SetProblemID sets the "problem_id" field.
+func (u *ContestProblemUpsertOne) SetProblemID(v uuid.UUID) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetProblemID(v)
+	})
+}
+
+// UpdateProblemID sets the "problem_id" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateProblemID() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateProblemID()
+	})
+}
+
+// SetDisplayOrder sets the "display_order" field.
+func (u *ContestProblemUpsertOne) SetDisplayOrder(v int) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetDisplayOrder(v)
+	})
+}
+
+// AddDisplayOrder adds v to the "display_order" field.
+func (u *ContestProblemUpsertOne) AddDisplayOrder(v int) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.AddDisplayOrder(v)
+	})
+}
+
+// UpdateDisplayOrder sets the "display_order" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateDisplayOrder() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateDisplayOrder()
+	})
+}
+
+// SetAlias sets the "alias" field.
+func (u *ContestProblemUpsertOne) SetAlias(v string) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetAlias(v)
+	})
+}
+
+// UpdateAlias sets the "alias" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateAlias() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateAlias()
+	})
+}
+
+// SetPoints sets the "points" field.
+func (u *ContestProblemUpsertOne) SetPoints(v int) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetPoints(v)
+	})
+}
+
+// AddPoints adds v to the "points" field.
+func (u *ContestProblemUpsertOne) AddPoints(v int) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.AddPoints(v)
+	})
+}
+
+// UpdatePoints sets the "points" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdatePoints() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdatePoints()
+	})
+}
+
+// ClearPoints clears the value of the "points" field.
+func (u *ContestProblemUpsertOne) ClearPoints() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearPoints()
+	})
+}
+
+// SetPenaltyPolicy sets the "penalty_policy" field.
+func (u *ContestProblemUpsertOne) SetPenaltyPolicy(v jsontext.Value) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetPenaltyPolicy(v)
+	})
+}
+
+// UpdatePenaltyPolicy sets the "penalty_policy" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdatePenaltyPolicy() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdatePenaltyPolicy()
+	})
+}
+
+// SetVisibleBeforeStart sets the "visible_before_start" field.
+func (u *ContestProblemUpsertOne) SetVisibleBeforeStart(v bool) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetVisibleBeforeStart(v)
+	})
+}
+
+// UpdateVisibleBeforeStart sets the "visible_before_start" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateVisibleBeforeStart() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateVisibleBeforeStart()
+	})
+}
+
+// SetProblemVersionID sets the "problem_version_id" field.
+func (u *ContestProblemUpsertOne) SetProblemVersionID(v uuid.UUID) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetProblemVersionID(v)
+	})
+}
+
+// UpdateProblemVersionID sets the "problem_version_id" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateProblemVersionID() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateProblemVersionID()
+	})
+}
+
+// ClearProblemVersionID clears the value of the "problem_version_id" field.
+func (u *ContestProblemUpsertOne) ClearProblemVersionID() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearProblemVersionID()
+	})
+}
+
+// SetTestsetRevisionID sets the "testset_revision_id" field.
+func (u *ContestProblemUpsertOne) SetTestsetRevisionID(v uuid.UUID) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetTestsetRevisionID(v)
+	})
+}
+
+// UpdateTestsetRevisionID sets the "testset_revision_id" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateTestsetRevisionID() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateTestsetRevisionID()
+	})
+}
+
+// ClearTestsetRevisionID clears the value of the "testset_revision_id" field.
+func (u *ContestProblemUpsertOne) ClearTestsetRevisionID() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearTestsetRevisionID()
+	})
+}
+
+// SetProblemSnapshot sets the "problem_snapshot" field.
+func (u *ContestProblemUpsertOne) SetProblemSnapshot(v jsontext.Value) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetProblemSnapshot(v)
+	})
+}
+
+// UpdateProblemSnapshot sets the "problem_snapshot" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateProblemSnapshot() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateProblemSnapshot()
+	})
+}
+
+// ClearProblemSnapshot clears the value of the "problem_snapshot" field.
+func (u *ContestProblemUpsertOne) ClearProblemSnapshot() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearProblemSnapshot()
+	})
+}
+
+// SetCheckerKey sets the "checker_key" field.
+func (u *ContestProblemUpsertOne) SetCheckerKey(v string) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetCheckerKey(v)
+	})
+}
+
+// UpdateCheckerKey sets the "checker_key" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateCheckerKey() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateCheckerKey()
+	})
+}
+
+// ClearCheckerKey clears the value of the "checker_key" field.
+func (u *ContestProblemUpsertOne) ClearCheckerKey() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearCheckerKey()
+	})
+}
+
+// SetCheckerVersion sets the "checker_version" field.
+func (u *ContestProblemUpsertOne) SetCheckerVersion(v string) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetCheckerVersion(v)
+	})
+}
+
+// UpdateCheckerVersion sets the "checker_version" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateCheckerVersion() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateCheckerVersion()
+	})
+}
+
+// ClearCheckerVersion clears the value of the "checker_version" field.
+func (u *ContestProblemUpsertOne) ClearCheckerVersion() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearCheckerVersion()
+	})
+}
+
+// SetCheckerConfig sets the "checker_config" field.
+func (u *ContestProblemUpsertOne) SetCheckerConfig(v jsontext.Value) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetCheckerConfig(v)
+	})
+}
+
+// UpdateCheckerConfig sets the "checker_config" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateCheckerConfig() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateCheckerConfig()
+	})
+}
+
+// ClearCheckerConfig clears the value of the "checker_config" field.
+func (u *ContestProblemUpsertOne) ClearCheckerConfig() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearCheckerConfig()
+	})
+}
+
+// SetAllowedRuntimeKeys sets the "allowed_runtime_keys" field.
+func (u *ContestProblemUpsertOne) SetAllowedRuntimeKeys(v []string) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetAllowedRuntimeKeys(v)
+	})
+}
+
+// UpdateAllowedRuntimeKeys sets the "allowed_runtime_keys" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateAllowedRuntimeKeys() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateAllowedRuntimeKeys()
+	})
+}
+
+// ClearAllowedRuntimeKeys clears the value of the "allowed_runtime_keys" field.
+func (u *ContestProblemUpsertOne) ClearAllowedRuntimeKeys() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearAllowedRuntimeKeys()
+	})
+}
+
+// SetSnapshotChecksum sets the "snapshot_checksum" field.
+func (u *ContestProblemUpsertOne) SetSnapshotChecksum(v []byte) *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetSnapshotChecksum(v)
+	})
+}
+
+// UpdateSnapshotChecksum sets the "snapshot_checksum" field to the value that was provided on create.
+func (u *ContestProblemUpsertOne) UpdateSnapshotChecksum() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateSnapshotChecksum()
+	})
+}
+
+// ClearSnapshotChecksum clears the value of the "snapshot_checksum" field.
+func (u *ContestProblemUpsertOne) ClearSnapshotChecksum() *ContestProblemUpsertOne {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearSnapshotChecksum()
+	})
 }
 
 // Exec executes the query.
@@ -862,7 +1300,7 @@ func (_c *ContestProblemCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.ContestProblemUpsert) {
-//			SetTenantID(v+v).
+//			SetCreatedAt(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *ContestProblemCreateBulk) OnConflict(opts ...sql.ConflictOption) *ContestProblemUpsertBulk {
@@ -909,53 +1347,11 @@ func (u *ContestProblemUpsertBulk) UpdateNewValues() *ContestProblemUpsertBulk {
 			if _, exists := b.mutation.ID(); exists {
 				s.SetIgnore(contestproblem.FieldID)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(contestproblem.FieldTenantID)
-			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(contestproblem.FieldCreatedAt)
 			}
 			if _, exists := b.mutation.ContestID(); exists {
 				s.SetIgnore(contestproblem.FieldContestID)
-			}
-			if _, exists := b.mutation.ProblemID(); exists {
-				s.SetIgnore(contestproblem.FieldProblemID)
-			}
-			if _, exists := b.mutation.ProblemRevisionID(); exists {
-				s.SetIgnore(contestproblem.FieldProblemRevisionID)
-			}
-			if _, exists := b.mutation.TestsetRevisionID(); exists {
-				s.SetIgnore(contestproblem.FieldTestsetRevisionID)
-			}
-			if _, exists := b.mutation.DisplayOrder(); exists {
-				s.SetIgnore(contestproblem.FieldDisplayOrder)
-			}
-			if _, exists := b.mutation.Alias(); exists {
-				s.SetIgnore(contestproblem.FieldAlias)
-			}
-			if _, exists := b.mutation.Points(); exists {
-				s.SetIgnore(contestproblem.FieldPoints)
-			}
-			if _, exists := b.mutation.PenaltyPolicy(); exists {
-				s.SetIgnore(contestproblem.FieldPenaltyPolicy)
-			}
-			if _, exists := b.mutation.VisibleBeforeStart(); exists {
-				s.SetIgnore(contestproblem.FieldVisibleBeforeStart)
-			}
-			if _, exists := b.mutation.CheckerKey(); exists {
-				s.SetIgnore(contestproblem.FieldCheckerKey)
-			}
-			if _, exists := b.mutation.CheckerVersion(); exists {
-				s.SetIgnore(contestproblem.FieldCheckerVersion)
-			}
-			if _, exists := b.mutation.CheckerConfig(); exists {
-				s.SetIgnore(contestproblem.FieldCheckerConfig)
-			}
-			if _, exists := b.mutation.AllowedRuntimeKeys(); exists {
-				s.SetIgnore(contestproblem.FieldAllowedRuntimeKeys)
-			}
-			if _, exists := b.mutation.SnapshotChecksum(); exists {
-				s.SetIgnore(contestproblem.FieldSnapshotChecksum)
 			}
 		}
 	}))
@@ -987,6 +1383,293 @@ func (u *ContestProblemUpsertBulk) Update(set func(*ContestProblemUpsert)) *Cont
 		set(&ContestProblemUpsert{UpdateSet: update})
 	}))
 	return u
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (u *ContestProblemUpsertBulk) SetUpdatedAt(v time.Time) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetUpdatedAt(v)
+	})
+}
+
+// UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateUpdatedAt() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateUpdatedAt()
+	})
+}
+
+// SetProblemID sets the "problem_id" field.
+func (u *ContestProblemUpsertBulk) SetProblemID(v uuid.UUID) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetProblemID(v)
+	})
+}
+
+// UpdateProblemID sets the "problem_id" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateProblemID() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateProblemID()
+	})
+}
+
+// SetDisplayOrder sets the "display_order" field.
+func (u *ContestProblemUpsertBulk) SetDisplayOrder(v int) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetDisplayOrder(v)
+	})
+}
+
+// AddDisplayOrder adds v to the "display_order" field.
+func (u *ContestProblemUpsertBulk) AddDisplayOrder(v int) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.AddDisplayOrder(v)
+	})
+}
+
+// UpdateDisplayOrder sets the "display_order" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateDisplayOrder() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateDisplayOrder()
+	})
+}
+
+// SetAlias sets the "alias" field.
+func (u *ContestProblemUpsertBulk) SetAlias(v string) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetAlias(v)
+	})
+}
+
+// UpdateAlias sets the "alias" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateAlias() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateAlias()
+	})
+}
+
+// SetPoints sets the "points" field.
+func (u *ContestProblemUpsertBulk) SetPoints(v int) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetPoints(v)
+	})
+}
+
+// AddPoints adds v to the "points" field.
+func (u *ContestProblemUpsertBulk) AddPoints(v int) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.AddPoints(v)
+	})
+}
+
+// UpdatePoints sets the "points" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdatePoints() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdatePoints()
+	})
+}
+
+// ClearPoints clears the value of the "points" field.
+func (u *ContestProblemUpsertBulk) ClearPoints() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearPoints()
+	})
+}
+
+// SetPenaltyPolicy sets the "penalty_policy" field.
+func (u *ContestProblemUpsertBulk) SetPenaltyPolicy(v jsontext.Value) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetPenaltyPolicy(v)
+	})
+}
+
+// UpdatePenaltyPolicy sets the "penalty_policy" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdatePenaltyPolicy() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdatePenaltyPolicy()
+	})
+}
+
+// SetVisibleBeforeStart sets the "visible_before_start" field.
+func (u *ContestProblemUpsertBulk) SetVisibleBeforeStart(v bool) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetVisibleBeforeStart(v)
+	})
+}
+
+// UpdateVisibleBeforeStart sets the "visible_before_start" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateVisibleBeforeStart() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateVisibleBeforeStart()
+	})
+}
+
+// SetProblemVersionID sets the "problem_version_id" field.
+func (u *ContestProblemUpsertBulk) SetProblemVersionID(v uuid.UUID) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetProblemVersionID(v)
+	})
+}
+
+// UpdateProblemVersionID sets the "problem_version_id" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateProblemVersionID() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateProblemVersionID()
+	})
+}
+
+// ClearProblemVersionID clears the value of the "problem_version_id" field.
+func (u *ContestProblemUpsertBulk) ClearProblemVersionID() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearProblemVersionID()
+	})
+}
+
+// SetTestsetRevisionID sets the "testset_revision_id" field.
+func (u *ContestProblemUpsertBulk) SetTestsetRevisionID(v uuid.UUID) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetTestsetRevisionID(v)
+	})
+}
+
+// UpdateTestsetRevisionID sets the "testset_revision_id" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateTestsetRevisionID() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateTestsetRevisionID()
+	})
+}
+
+// ClearTestsetRevisionID clears the value of the "testset_revision_id" field.
+func (u *ContestProblemUpsertBulk) ClearTestsetRevisionID() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearTestsetRevisionID()
+	})
+}
+
+// SetProblemSnapshot sets the "problem_snapshot" field.
+func (u *ContestProblemUpsertBulk) SetProblemSnapshot(v jsontext.Value) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetProblemSnapshot(v)
+	})
+}
+
+// UpdateProblemSnapshot sets the "problem_snapshot" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateProblemSnapshot() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateProblemSnapshot()
+	})
+}
+
+// ClearProblemSnapshot clears the value of the "problem_snapshot" field.
+func (u *ContestProblemUpsertBulk) ClearProblemSnapshot() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearProblemSnapshot()
+	})
+}
+
+// SetCheckerKey sets the "checker_key" field.
+func (u *ContestProblemUpsertBulk) SetCheckerKey(v string) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetCheckerKey(v)
+	})
+}
+
+// UpdateCheckerKey sets the "checker_key" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateCheckerKey() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateCheckerKey()
+	})
+}
+
+// ClearCheckerKey clears the value of the "checker_key" field.
+func (u *ContestProblemUpsertBulk) ClearCheckerKey() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearCheckerKey()
+	})
+}
+
+// SetCheckerVersion sets the "checker_version" field.
+func (u *ContestProblemUpsertBulk) SetCheckerVersion(v string) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetCheckerVersion(v)
+	})
+}
+
+// UpdateCheckerVersion sets the "checker_version" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateCheckerVersion() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateCheckerVersion()
+	})
+}
+
+// ClearCheckerVersion clears the value of the "checker_version" field.
+func (u *ContestProblemUpsertBulk) ClearCheckerVersion() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearCheckerVersion()
+	})
+}
+
+// SetCheckerConfig sets the "checker_config" field.
+func (u *ContestProblemUpsertBulk) SetCheckerConfig(v jsontext.Value) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetCheckerConfig(v)
+	})
+}
+
+// UpdateCheckerConfig sets the "checker_config" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateCheckerConfig() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateCheckerConfig()
+	})
+}
+
+// ClearCheckerConfig clears the value of the "checker_config" field.
+func (u *ContestProblemUpsertBulk) ClearCheckerConfig() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearCheckerConfig()
+	})
+}
+
+// SetAllowedRuntimeKeys sets the "allowed_runtime_keys" field.
+func (u *ContestProblemUpsertBulk) SetAllowedRuntimeKeys(v []string) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetAllowedRuntimeKeys(v)
+	})
+}
+
+// UpdateAllowedRuntimeKeys sets the "allowed_runtime_keys" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateAllowedRuntimeKeys() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateAllowedRuntimeKeys()
+	})
+}
+
+// ClearAllowedRuntimeKeys clears the value of the "allowed_runtime_keys" field.
+func (u *ContestProblemUpsertBulk) ClearAllowedRuntimeKeys() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearAllowedRuntimeKeys()
+	})
+}
+
+// SetSnapshotChecksum sets the "snapshot_checksum" field.
+func (u *ContestProblemUpsertBulk) SetSnapshotChecksum(v []byte) *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.SetSnapshotChecksum(v)
+	})
+}
+
+// UpdateSnapshotChecksum sets the "snapshot_checksum" field to the value that was provided on create.
+func (u *ContestProblemUpsertBulk) UpdateSnapshotChecksum() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.UpdateSnapshotChecksum()
+	})
+}
+
+// ClearSnapshotChecksum clears the value of the "snapshot_checksum" field.
+func (u *ContestProblemUpsertBulk) ClearSnapshotChecksum() *ContestProblemUpsertBulk {
+	return u.Update(func(s *ContestProblemUpsert) {
+		s.ClearSnapshotChecksum()
+	})
 }
 
 // Exec executes the query.

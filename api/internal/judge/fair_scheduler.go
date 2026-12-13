@@ -34,7 +34,7 @@ type FairSchedulerConfig struct {
 }
 
 type scheduledLease struct {
-	lease      submissionports.JobLease
+	lease      submissionports.RunLease
 	enqueuedAt time.Time
 }
 
@@ -73,7 +73,7 @@ func (queue *leaseQueue) oldest() (time.Time, bool) {
 }
 
 type schedulerLeaseKey struct {
-	jobID     uuid.UUID
+	runID     uuid.UUID
 	attemptID uuid.UUID
 }
 
@@ -142,7 +142,7 @@ func NewFairScheduler(config FairSchedulerConfig) (*FairScheduler, error) {
 // the scheduler owns each raw token and clears the caller's slice fields. On
 // error it leaves the entire batch untouched.
 func (scheduler *FairScheduler) TryEnqueueBatch(
-	leases []submissionports.JobLease,
+	leases []submissionports.RunLease,
 ) error {
 	if scheduler == nil {
 		return ErrSchedulerInvalid
@@ -158,7 +158,7 @@ func (scheduler *FairScheduler) TryEnqueueBatch(
 			return err
 		}
 		key := schedulerLeaseKey{
-			jobID: leases[index].Job.ID, attemptID: leases[index].Attempt.ID,
+			runID: leases[index].Dispatch.RunID, attemptID: leases[index].Attempt.ID,
 		}
 		if _, duplicate := batchKeys[key]; duplicate {
 			return ErrSchedulerInvalid
@@ -185,7 +185,7 @@ func (scheduler *FairScheduler) TryEnqueueBatch(
 	for index := range leases {
 		lease := leases[index]
 		key := schedulerLeaseKey{
-			jobID: lease.Job.ID, attemptID: lease.Attempt.ID,
+			runID: lease.Dispatch.RunID, attemptID: lease.Attempt.ID,
 		}
 		scheduler.queues[laneIndexes[index]].push(scheduledLease{
 			lease: lease, enqueuedAt: enqueuedAt,
@@ -199,19 +199,18 @@ func (scheduler *FairScheduler) TryEnqueueBatch(
 	return nil
 }
 
-func validateScheduledLease(lease submissionports.JobLease) (int, error) {
-	if lease.Job.ID == uuid.Nil || lease.Job.SubmissionID == uuid.Nil ||
-		lease.Job.JudgeSpecID == uuid.Nil || lease.Job.Generation < 1 ||
-		lease.Job.State != entity.JobLeased || lease.Attempt.ID == uuid.Nil ||
-		lease.Attempt.JobID != lease.Job.ID ||
-		lease.Attempt.SubmissionID != lease.Job.SubmissionID ||
-		lease.Attempt.Generation != lease.Job.Generation ||
-		lease.Attempt.JudgeSpecID != lease.Job.JudgeSpecID ||
+func validateScheduledLease(lease submissionports.RunLease) (int, error) {
+	if lease.Dispatch.RunID == uuid.Nil || lease.Dispatch.SubmissionID == uuid.Nil ||
+		lease.Dispatch.RunNumber < 1 ||
+		lease.Attempt.ID == uuid.Nil || lease.Attempt.State != entity.AttemptCreated ||
+		lease.Attempt.RunID != lease.Dispatch.RunID ||
+		lease.Attempt.SubmissionID != lease.Dispatch.SubmissionID ||
+		lease.Attempt.RunNumber != lease.Dispatch.RunNumber ||
 		lease.Attempt.WorkerID == uuid.Nil ||
 		lease.Attempt.WorkerBootID == uuid.Nil ||
-		lease.JudgeSpec.ID != lease.Job.JudgeSpecID ||
-		lease.JudgeSpec.SubmissionID != lease.Job.SubmissionID ||
-		lease.JudgeSpec.Generation != lease.Job.Generation ||
+		lease.RunExecution.RunID != lease.Dispatch.RunID ||
+		lease.RunExecution.SubmissionID != lease.Dispatch.SubmissionID ||
+		lease.RunExecution.RunNumber != lease.Dispatch.RunNumber ||
 		lease.LeaseOwner == "" || len(lease.LeaseOwner) > 128 ||
 		len(lease.LeaseToken) != sha256.Size || lease.LeaseUntil.IsZero() ||
 		lease.SubmissionVersion < 1 || lease.CreatedAt.IsZero() {
@@ -225,7 +224,7 @@ func validateScheduledLease(lease submissionports.JobLease) (int, error) {
 		return 0, ErrSchedulerInvalid
 	}
 	for index, lane := range schedulerLanes {
-		if lease.Job.Lane == lane {
+		if lease.Dispatch.Lane == lane {
 			return index, nil
 		}
 	}
@@ -296,7 +295,7 @@ func (scheduler *FairScheduler) OldestAge(now time.Time) time.Duration {
 	return now.Sub(oldest)
 }
 
-type LeaseHandler func(context.Context, submissionports.JobLease)
+type LeaseHandler func(context.Context, submissionports.RunLease)
 
 // Run starts exactly Concurrency workers and blocks until ctx is cancelled.
 // A handler call is synchronous ownership: the raw lease token is wiped as
@@ -338,15 +337,15 @@ func (scheduler *FairScheduler) Run(ctx context.Context, handler LeaseHandler) e
 
 func (scheduler *FairScheduler) take(
 	ctx context.Context,
-) (submissionports.JobLease, error) {
+) (submissionports.RunLease, error) {
 	for {
 		if err := ctx.Err(); err != nil {
-			return submissionports.JobLease{}, err
+			return submissionports.RunLease{}, err
 		}
 		scheduler.mu.Lock()
 		if scheduler.closed {
 			scheduler.mu.Unlock()
-			return submissionports.JobLease{}, ErrSchedulerClosed
+			return submissionports.RunLease{}, ErrSchedulerClosed
 		}
 		if scheduler.depth > 0 {
 			lane := scheduler.nextLaneLocked()
@@ -361,18 +360,18 @@ func (scheduler *FairScheduler) take(
 		scheduler.mu.Unlock()
 		select {
 		case <-ctx.Done():
-			return submissionports.JobLease{}, ctx.Err()
+			return submissionports.RunLease{}, ctx.Err()
 		case <-scheduler.done:
-			return submissionports.JobLease{}, ErrSchedulerClosed
+			return submissionports.RunLease{}, ErrSchedulerClosed
 		case <-scheduler.notify:
 		}
 	}
 }
 
-func (scheduler *FairScheduler) release(lease submissionports.JobLease) {
+func (scheduler *FairScheduler) release(lease submissionports.RunLease) {
 	scheduler.mu.Lock()
 	delete(scheduler.owned, schedulerLeaseKey{
-		jobID: lease.Job.ID, attemptID: lease.Attempt.ID,
+		runID: lease.Dispatch.RunID, attemptID: lease.Attempt.ID,
 	})
 	scheduler.mu.Unlock()
 }
@@ -421,7 +420,7 @@ func (scheduler *FairScheduler) Close() {
 	})
 }
 
-func wipeRawLeaseToken(lease *submissionports.JobLease) {
+func wipeRawLeaseToken(lease *submissionports.RunLease) {
 	if lease == nil {
 		return
 	}
@@ -432,7 +431,7 @@ func wipeRawLeaseToken(lease *submissionports.JobLease) {
 }
 
 var _ interface {
-	TryEnqueueBatch([]submissionports.JobLease) error
+	TryEnqueueBatch([]submissionports.RunLease) error
 	Remaining() int
 	Depth() int
 	OldestAge(time.Time) time.Duration

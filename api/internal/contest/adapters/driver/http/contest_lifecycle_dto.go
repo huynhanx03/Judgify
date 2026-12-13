@@ -42,7 +42,6 @@ type contestDraftRequest struct {
 	RegistrationOpensAt  *time.Time                   `json:"registration_opens_at,omitempty"`
 	RegistrationClosesAt *time.Time                   `json:"registration_closes_at,omitempty"`
 	MaxParticipants      *int                         `json:"max_participants,omitempty" validate:"omitempty,min=1,max=1000000"`
-	FreezeStandingsAt    *time.Time                   `json:"freeze_standings_at,omitempty"`
 	Rated                *bool                        `json:"rated,omitempty"`
 	Problems             []contestDraftProblemRequest `json:"problems" validate:"max=500,dive"`
 }

@@ -20,7 +20,10 @@ func toRankResponse(result *contract.RankResponse) *rankResponse {
 	if result == nil {
 		return nil
 	}
-	return &rankResponse{ID: result.ID.String(), Name: result.Name, MinRating: result.MinRating, Description: result.Description}
+	return &rankResponse{
+		ID: result.ID.String(), Name: result.Name, NameKey: result.Name,
+		MinRating: result.MinRating, Description: result.Description, DescriptionKey: result.Description,
+	}
 }
 
 func toRankResponses(results []*contract.RankResponse) []*rankResponse {
@@ -39,7 +42,7 @@ func toRankPage(result *d.Paginated[*contract.RankResponse]) *d.Paginated[*rankR
 }
 
 func toCreateRankCommand(request *createRankRequest) *contract.CreateRankCommand {
-	return &contract.CreateRankCommand{Name: request.Name, MinRating: request.MinRating, Description: request.Description}
+	return &contract.CreateRankCommand{Name: request.NameKey, MinRating: request.MinRating, Description: request.DescriptionKey}
 }
 
 func toUpdateRankCommand(request *updateRankRequest) (uuid.UUID, *contract.UpdateRankCommand, error) {
@@ -47,5 +50,5 @@ func toUpdateRankCommand(request *updateRankRequest) (uuid.UUID, *contract.Updat
 	if err != nil {
 		return uuid.Nil, nil, fmt.Errorf("parse rank id: %w", err)
 	}
-	return id, &contract.UpdateRankCommand{Name: request.Name, MinRating: request.MinRating, Description: request.Description}, nil
+	return id, &contract.UpdateRankCommand{MinRating: request.MinRating}, nil
 }

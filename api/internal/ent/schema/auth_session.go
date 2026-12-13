@@ -50,14 +50,7 @@ func (AuthSession) Edges() []ent.Edge {
 			Immutable().
 			Required(),
 		edge.To("refresh_tokens", AuthRefreshToken.Type),
-		edge.To("refresh_receipts", AuthRefreshReceipt.Type),
-		edge.To("issuance_receipts", AuthSessionIssuanceReceipt.Type),
 		edge.To("oauth_flows", OAuthFlow.Type),
-		edge.To("oauth_completion_tickets", OAuthCompletionTicket.Type),
-		edge.To("recovery_contact_commands", RecoveryContactCommandReceipt.Type),
-		edge.To("actor_commands", AuthSessionCommandReceipt.Type),
-		edge.To("targeted_commands", AuthSessionCommandReceipt.Type).
-			Annotations(entsql.OnDelete(entsql.NoAction)),
 	}
 }
 

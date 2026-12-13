@@ -18,12 +18,12 @@ type NotificationInboxState struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
 	// Version holds the value of the "version" field.
 	Version int64 `json:"version,omitempty"`
 	// UnreadCount holds the value of the "unread_count" field.
 	UnreadCount int64 `json:"unread_count,omitempty"`
+	// CampaignReadThroughAt holds the value of the "campaign_read_through_at" field.
+	CampaignReadThroughAt *time.Time `json:"campaign_read_through_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt    time.Time `json:"updated_at,omitempty"`
 	selectValues sql.SelectValues
@@ -36,9 +36,9 @@ func (*NotificationInboxState) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case notificationinboxstate.FieldVersion, notificationinboxstate.FieldUnreadCount:
 			values[i] = new(sql.NullInt64)
-		case notificationinboxstate.FieldUpdatedAt:
+		case notificationinboxstate.FieldCampaignReadThroughAt, notificationinboxstate.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case notificationinboxstate.FieldID, notificationinboxstate.FieldTenantID:
+		case notificationinboxstate.FieldID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -61,12 +61,6 @@ func (_m *NotificationInboxState) assignValues(columns []string, values []any) e
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case notificationinboxstate.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
-			}
 		case notificationinboxstate.FieldVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
@@ -78,6 +72,13 @@ func (_m *NotificationInboxState) assignValues(columns []string, values []any) e
 				return fmt.Errorf("unexpected type %T for field unread_count", values[i])
 			} else if value.Valid {
 				_m.UnreadCount = value.Int64
+			}
+		case notificationinboxstate.FieldCampaignReadThroughAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field campaign_read_through_at", values[i])
+			} else if value.Valid {
+				_m.CampaignReadThroughAt = new(time.Time)
+				*_m.CampaignReadThroughAt = value.Time
 			}
 		case notificationinboxstate.FieldUpdatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -121,14 +122,16 @@ func (_m *NotificationInboxState) String() string {
 	var builder strings.Builder
 	builder.WriteString("NotificationInboxState(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
-	builder.WriteString(", ")
 	builder.WriteString("version=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("unread_count=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UnreadCount))
+	builder.WriteString(", ")
+	if v := _m.CampaignReadThroughAt; v != nil {
+		builder.WriteString("campaign_read_through_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteString(", ")
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))

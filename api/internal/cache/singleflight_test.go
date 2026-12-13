@@ -38,6 +38,11 @@ func (store *memoryCacheStore) SetWithTTL(_ context.Context, key string, value a
 
 func (store *memoryCacheStore) Close() {}
 
+func (store *memoryCacheStore) Shutdown(context.Context) error {
+	store.Close()
+	return nil
+}
+
 func (store *memoryCacheStore) SnapshotVersion(_ context.Context, key string) (string, error) {
 	store.mu.Lock()
 	defer store.mu.Unlock()

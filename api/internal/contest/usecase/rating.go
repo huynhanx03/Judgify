@@ -46,13 +46,14 @@ type ratingService struct {
 }
 
 type ratingParticipant struct {
-	userID        uuid.UUID
-	currentRating int
-	rank          int
-	actualRank    float64
-	solvedCount   int
-	penalty       int
-	contestCount  int
+	userID                uuid.UUID
+	currentRating         int
+	rank                  int
+	actualRank            float64
+	score                 int
+	penalty               int
+	lastAcceptedElapsedMS *int64
+	contestCount          int
 }
 
 type ratingBucket struct {
@@ -116,8 +117,9 @@ func (s *ratingService) CalculateRating(ctx context.Context, contestID uuid.UUID
 		for index, participant := range snapshot.Participants {
 			inputs[index] = RatingInput{
 				UserID:                participant.UserID,
-				SolvedCount:           participant.SolvedCount,
+				Score:                 participant.Score,
 				PenaltySeconds:        participant.PenaltySeconds,
+				LastAcceptedElapsedMS: participant.LastAcceptedElapsedMS,
 				PreviousRating:        participant.PreviousRating,
 				PreviousRatedContests: participant.PreviousRatedContests,
 			}
@@ -238,7 +240,7 @@ func ratingSettlementInputChecksum(
 	})
 	hash := sha256.New()
 	_, _ = hash.Write(
-		[]byte("judgify/rating-input/expected-rank-v1\n"),
+		[]byte("judgify/rating-input/expected-score-v2\n"),
 	)
 	_, _ = hash.Write(snapshot.ContestID[:])
 	writeRatingAlgorithmInt64(hash, snapshot.RatingSequence)
@@ -252,12 +254,17 @@ func ratingSettlementInputChecksum(
 		_, _ = hash.Write(participant.UserID[:])
 		writeRatingAlgorithmInt64(
 			hash,
-			int64(participant.SolvedCount),
+			int64(participant.Score),
 		)
 		writeRatingAlgorithmInt64(
 			hash,
 			int64(participant.PenaltySeconds),
 		)
+		acceptedElapsed := int64(-1)
+		if participant.LastAcceptedElapsedMS != nil {
+			acceptedElapsed = *participant.LastAcceptedElapsedMS
+		}
+		writeRatingAlgorithmInt64(hash, acceptedElapsed)
 		writeRatingAlgorithmInt64(
 			hash,
 			int64(participant.PreviousRating),
@@ -301,7 +308,8 @@ func assignActualRanks(participants []ratingParticipant) {
 }
 
 func sameContestResult(a, b ratingParticipant) bool {
-	return a.solvedCount == b.solvedCount && a.penalty == b.penalty
+	return a.score == b.score && a.penalty == b.penalty &&
+		compareAcceptedElapsed(a.lastAcceptedElapsedMS, b.lastAcceptedElapsedMS) == 0
 }
 
 func calculateExpectedRanks(participants []ratingParticipant) []float64 {

@@ -7,7 +7,6 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
 
 	"github.com/huynhanx03/judgify/internal/authctx"
-	entity "github.com/huynhanx03/judgify/internal/identity/domain"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -77,7 +76,7 @@ func (handler *publicProfileHandler) UpdatePrivacy(
 	ctx context.Context,
 	req *updateProfilePrivacyRequest,
 ) (*profilePrivacyMutationReceipt, error) {
-	if handler == nil || handler.service == nil || req == nil {
+	if handler == nil || handler.service == nil || req == nil || req.Public == nil {
 		return nil, invalidProfilePrivacyRequest()
 	}
 	userID, userOK := authctx.UserID(ctx)
@@ -94,12 +93,11 @@ func (handler *publicProfileHandler) UpdatePrivacy(
 		return nil, invalidProfilePrivacyRequest()
 	}
 	result, err := handler.service.UpdatePrivacy(ctx, ports.UpdateProfilePrivacyCommand{
-		UserID:          userID,
-		ActorID:         userID,
-		ActorSessionID:  sessionID,
-		CommandID:       commandID,
-		Visibility:      entity.ProfileVisibility(req.Visibility),
-		ExpectedVersion: req.ExpectedVersion,
+		UserID:         userID,
+		ActorID:        userID,
+		ActorSessionID: sessionID,
+		CommandID:      commandID,
+		Public:         *req.Public,
 	})
 	if err != nil {
 		return nil, err

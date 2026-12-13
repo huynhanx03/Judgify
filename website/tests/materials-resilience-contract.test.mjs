@@ -9,26 +9,26 @@ async function source(relativePath) {
   return readFile(path.join(ROOT, relativePath), "utf8");
 }
 
-test("materials filters degrade independently without interrupting article discovery", async () => {
+test("material tag and difficulty filters load independently from article discovery", async () => {
   const page = await source("modules/materials/materials-page.tsx");
 
-  assert.match(page, /categoryResource = useRetryableResource<MaterialCategory\[\]>/);
+  assert.match(page, /tagsResource = useRetryableResource<Tag\[\]>/);
   assert.match(
     page,
-    /difficultyResource = useRetryableResource<DifficultyResponse\[\]>/,
+    /difficultiesResource = useRetryableResource<DifficultyResponse\[\]>/,
   );
   assert.match(
     page,
-    /categoryResource\.status !== "error" \|\| categories\.length > 0/,
+    /tagsResource\.data\.length > 0 \? \(/,
   );
   assert.match(
     page,
-    /difficultyResource\.status !== "error" \|\| difficulties\.length > 0/,
+    /difficultiesResource\.status !== "error" \|\| difficultiesResource\.data\.length > 0/,
   );
-  assert.match(page, /available=\{difficultyFilterAvailable\}/);
-  assert.doesNotMatch(page, /onRetry=\{categoryResource\.retry\}/);
-  assert.doesNotMatch(page, /onRetry=\{difficultyResource\.retry\}/);
-  assert.match(page, /onRetry=\{articlesFeed\.reload\}/);
+  assert.match(page, /available=\{difficultiesResource\.status !== "error" \|\| difficultiesResource\.data\.length > 0\}/);
+  assert.doesNotMatch(page, /onRetry=\{difficultiesResource\.retry\}/);
+  assert.doesNotMatch(page, /categoryResource|MaterialCategory/);
+  assert.match(page, /onRetry=\{feed\.reload\}/);
   assert.doesNotMatch(page, /Promise\.all\(/);
   assert.doesNotMatch(page, /filterCatalogResource/);
 });
@@ -39,8 +39,9 @@ test("material detail uses canonical routing without inventing a browser identit
     source("services/material.service.ts"),
   ]);
 
-  assert.match(page, /APP_ROUTES\.MATERIAL_DETAIL\(resolution\.canonical_slug\)/);
-  assert.match(page, /recordView\(resolution\.material\.id, controller\.signal\)/);
+  assert.match(page, /materialService\.getPublic\(id, signal\)/);
+  assert.match(page, /recordView\(material\.id, controller\.signal\)/);
+  assert.match(service, /MATERIAL_API\.GET\(entityIDSchema\.parse\(id\)\)/);
   assert.doesNotMatch(page, /(?:localStorage|sessionStorage|viewerIdentity)/);
   assert.match(service, /api<\{ counted: boolean \}, never>/);
   assert.doesNotMatch(service, /viewer_token/);

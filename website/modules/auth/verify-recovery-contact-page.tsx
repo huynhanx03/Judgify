@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   CardContent,
   CardDescription,
@@ -21,36 +23,44 @@ import { AuthSurface } from "@/modules/auth/auth-surface";
 import { APP_ROUTES } from "@/constants/routes";
 import { TEXT } from "@/constants/text";
 import { ApiError } from "@/lib/api/error";
-import { consumeOneTimeTokenFragment } from "@/lib/auth/one-time-token";
+import { consumeOneTimeProofFragment, type OneTimeProof } from "@/lib/auth/one-time-token";
 import { authService } from "@/services/auth.service";
+import type { EntityID } from "@/types/api";
 
 type VerificationState =
   | "preparing"
   | "verifying"
+  | "code_required"
   | "verified"
   | "invalid"
   | "error";
 
 export default function VerifyRecoveryContactPage() {
   const startedRef = useRef(false);
-  const credentialRef = useRef<string | null>(null);
+  const proofRef = useRef<OneTimeProof | null>(null);
   const [state, setState] = useState<VerificationState>("preparing");
+  const [challengeID, setChallengeID] = useState<EntityID | null>(null);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
 
-  const verifyCredential = useCallback(async (credential: string | null) => {
-    if (!credential) {
+  const verifyProof = useCallback(async (proof: OneTimeProof & { code?: string } | null) => {
+    if (!proof) {
       setState("invalid");
       return;
     }
     setState("verifying");
     try {
-      const response = await authService.verifyRecoveryContact(credential);
+      const request = proof.kind === "link"
+        ? { token: proof.token }
+        : { challenge_id: proof.challengeID, code: proof.code ?? "" };
+      const response = await authService.verifyRecoveryContact(request);
       if (
         response.status !== RECOVERY_CONTACT_VERIFICATION_STATUS.VERIFIED
       ) {
         setState("error");
         return;
       }
-      credentialRef.current = null;
+      proofRef.current = null;
       setState("verified");
     } catch (caught) {
       const isRejectedCredential =
@@ -60,7 +70,12 @@ export default function VerifyRecoveryContactPage() {
         caught.status < 500 &&
         caught.status !== 429;
       if (isRejectedCredential) {
-        credentialRef.current = null;
+        if (proof.kind === "email_code") {
+          setCodeError(TEXT.AUTH.VERIFY_RECOVERY_CONTACT_CODE_INVALID);
+          setState("code_required");
+          return;
+        }
+        proofRef.current = null;
         setState("invalid");
         return;
       }
@@ -72,14 +87,30 @@ export default function VerifyRecoveryContactPage() {
     if (startedRef.current) return;
     startedRef.current = true;
 
-    const credential = consumeOneTimeTokenFragment();
-    credentialRef.current = credential;
-    queueMicrotask(() => void verifyCredential(credential));
-  }, [verifyCredential]);
+    const proof = consumeOneTimeProofFragment();
+    proofRef.current = proof;
+    queueMicrotask(() => {
+      if (proof?.kind === "email_code") {
+        setChallengeID(proof.challengeID);
+        setState("code_required");
+        return;
+      }
+      void verifyProof(proof);
+    });
+  }, [verifyProof]);
 
   const retry = () => {
-    const credential = credentialRef.current;
-    if (credential) void verifyCredential(credential);
+    const proof = proofRef.current;
+    if (proof) void verifyProof(proof);
+  };
+
+  const submitCode = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!challengeID || !/^\d{8}$/.test(code)) return;
+    const proof = { kind: "email_code" as const, challengeID, code };
+    proofRef.current = proof;
+    setCodeError(null);
+    void verifyProof(proof);
   };
 
   return (
@@ -113,6 +144,39 @@ export default function VerifyRecoveryContactPage() {
               {TEXT.AUTH.VERIFY_RECOVERY_CONTACT_PREPARING}
             </p>
           </div>
+        ) : state === "code_required" ? (
+          <form onSubmit={submitCode} className="grid gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="recovery-contact-code">
+                {TEXT.AUTH.VERIFY_RECOVERY_CONTACT_CODE_LABEL}
+              </Label>
+              <Input
+                id="recovery-contact-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{8}"
+                maxLength={8}
+                value={code}
+                onChange={(event) => {
+                  setCode(event.target.value.replace(/\D/g, "").slice(0, 8));
+                  setCodeError(null);
+                }}
+                placeholder={TEXT.AUTH.VERIFY_RECOVERY_CONTACT_CODE_PLACEHOLDER}
+                aria-invalid={Boolean(codeError)}
+                aria-describedby={codeError ? "recovery-contact-code-error" : undefined}
+                required
+                autoFocus
+              />
+              {codeError ? (
+                <p id="recovery-contact-code-error" className="text-sm text-destructive" role="alert">
+                  {codeError}
+                </p>
+              ) : null}
+            </div>
+            <Button type="submit" className="h-11 w-full font-semibold" disabled={code.length !== 8}>
+              {TEXT.AUTH.VERIFY_RECOVERY_CONTACT_CODE_SUBMIT}
+            </Button>
+          </form>
         ) : state === "verified" ? (
           <div className="space-y-6">
             <div

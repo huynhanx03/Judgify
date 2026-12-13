@@ -62,21 +62,15 @@ func TestRewardProfileRejectsEffectRevisionEffectiveAfterProfile(t *testing.T) {
 	require.NoError(t, err)
 	profile.Traits[0].EffectRevision = futureEffect
 
-	_, err = NewUserRewardProfileRevision(
-		profile.ID,
+	_, err = NewUserRewardProfile(
 		profile.UserID,
-		profile.Revision,
-		profile.Source,
-		profile.SourceOfferID,
-		profile.CommandID,
-		profile.RequestChecksum,
 		profile.EffectiveAt,
 		profile.Traits,
 	)
 	require.ErrorIs(t, err, ErrInvalidRewardProfile)
 }
 
-func rewardProfileFixture(t *testing.T, at time.Time) UserRewardProfileRevision {
+func rewardProfileFixture(t *testing.T, at time.Time) UserRewardProfile {
 	t.Helper()
 	traits := make([]RewardProfileTrait, 4)
 	for index := range traits {
@@ -98,15 +92,11 @@ func rewardProfileFixture(t *testing.T, at time.Time) UserRewardProfileRevision 
 			EffectRevision: effectRevision,
 		}
 	}
-	profile := UserRewardProfileRevision{
-		ID: uuid.New(), UserID: uuid.New(), Revision: 1,
-		Source: RewardProfileSourceOnboarding, SourceOfferID: uuidPointer(uuid.New()),
-		RequestChecksum: [32]byte{1}, EffectiveAt: at, Traits: traits,
+	profile := UserRewardProfile{
+		UserID: uuid.New(), EffectiveAt: at, Traits: traits,
 	}
 	checksum, err := profile.CalculateChecksum()
 	require.NoError(t, err)
 	profile.AssignmentChecksum = checksum
 	return profile
 }
-
-func uuidPointer(value uuid.UUID) *uuid.UUID { return &value }

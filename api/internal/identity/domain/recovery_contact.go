@@ -27,8 +27,14 @@ type RecoveryContactPurpose string
 const (
 	RecoveryContactPurposeRegistration RecoveryContactPurpose = "registration"
 	RecoveryContactPurposeReplacement  RecoveryContactPurpose = "replacement"
-	RecoveryContactPurposeInvitation   RecoveryContactPurpose = "invitation"
 	RecoveryContactPurposeOAuthLink    RecoveryContactPurpose = "oauth_link"
+)
+
+type RecoveryContactProofFormat string
+
+const (
+	RecoveryContactProofFormatLink      RecoveryContactProofFormat = "link"
+	RecoveryContactProofFormatEmailCode RecoveryContactProofFormat = "email_code"
 )
 
 // RecoveryContactDeliveryState is the deliberately small, provider-neutral

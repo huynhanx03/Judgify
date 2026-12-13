@@ -12,12 +12,10 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffertalent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rarity"
 	"github.com/huynhanx03/judgify/internal/ent/generate/trait"
 	"github.com/huynhanx03/judgify/internal/ent/generate/traiteffectrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofiletrait"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertrait"
 )
 
@@ -38,6 +36,27 @@ func (_u *TraitUpdate) Where(ps ...predicate.Trait) *TraitUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *TraitUpdate) SetUpdatedAt(v time.Time) *TraitUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *TraitUpdate) SetVersion(v int64) *TraitUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *TraitUpdate) SetNillableVersion(v *int64) *TraitUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *TraitUpdate) AddVersion(v int64) *TraitUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -95,20 +114,6 @@ func (_u *TraitUpdate) SetNillableType(v *trait.Type) *TraitUpdate {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *TraitUpdate) SetName(v string) *TraitUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *TraitUpdate) SetNillableName(v *string) *TraitUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetRarityID sets the "rarity_id" field.
 func (_u *TraitUpdate) SetRarityID(v uuid.UUID) *TraitUpdate {
 	_u.mutation.SetRarityID(v)
@@ -120,26 +125,6 @@ func (_u *TraitUpdate) SetNillableRarityID(v *uuid.UUID) *TraitUpdate {
 	if v != nil {
 		_u.SetRarityID(*v)
 	}
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *TraitUpdate) SetDescription(v string) *TraitUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *TraitUpdate) SetNillableDescription(v *string) *TraitUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *TraitUpdate) ClearDescription() *TraitUpdate {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -178,27 +163,6 @@ func (_u *TraitUpdate) SetNillableActive(v *bool) *TraitUpdate {
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *TraitUpdate) SetVersion(v int64) *TraitUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *TraitUpdate) SetNillableVersion(v *int64) *TraitUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *TraitUpdate) AddVersion(v int64) *TraitUpdate {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
 // SetRarity sets the "rarity" edge to the Rarity entity.
 func (_u *TraitUpdate) SetRarity(v *Rarity) *TraitUpdate {
 	return _u.SetRarityID(v.ID)
@@ -219,21 +183,6 @@ func (_u *TraitUpdate) AddUserTraits(v ...*UserTrait) *TraitUpdate {
 	return _u.AddUserTraitIDs(ids...)
 }
 
-// AddOnboardingOfferTalentIDs adds the "onboarding_offer_talents" edge to the OnboardingTraitOfferTalent entity by IDs.
-func (_u *TraitUpdate) AddOnboardingOfferTalentIDs(ids ...int) *TraitUpdate {
-	_u.mutation.AddOnboardingOfferTalentIDs(ids...)
-	return _u
-}
-
-// AddOnboardingOfferTalents adds the "onboarding_offer_talents" edges to the OnboardingTraitOfferTalent entity.
-func (_u *TraitUpdate) AddOnboardingOfferTalents(v ...*OnboardingTraitOfferTalent) *TraitUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddOnboardingOfferTalentIDs(ids...)
-}
-
 // AddEffectRevisionIDs adds the "effect_revisions" edge to the TraitEffectRevision entity by IDs.
 func (_u *TraitUpdate) AddEffectRevisionIDs(ids ...uuid.UUID) *TraitUpdate {
 	_u.mutation.AddEffectRevisionIDs(ids...)
@@ -247,21 +196,6 @@ func (_u *TraitUpdate) AddEffectRevisions(v ...*TraitEffectRevision) *TraitUpdat
 		ids[i] = v[i].ID
 	}
 	return _u.AddEffectRevisionIDs(ids...)
-}
-
-// AddRewardProfileTraitIDs adds the "reward_profile_traits" edge to the UserRewardProfileTrait entity by IDs.
-func (_u *TraitUpdate) AddRewardProfileTraitIDs(ids ...uuid.UUID) *TraitUpdate {
-	_u.mutation.AddRewardProfileTraitIDs(ids...)
-	return _u
-}
-
-// AddRewardProfileTraits adds the "reward_profile_traits" edges to the UserRewardProfileTrait entity.
-func (_u *TraitUpdate) AddRewardProfileTraits(v ...*UserRewardProfileTrait) *TraitUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRewardProfileTraitIDs(ids...)
 }
 
 // Mutation returns the TraitMutation object of the builder.
@@ -296,27 +230,6 @@ func (_u *TraitUpdate) RemoveUserTraits(v ...*UserTrait) *TraitUpdate {
 	return _u.RemoveUserTraitIDs(ids...)
 }
 
-// ClearOnboardingOfferTalents clears all "onboarding_offer_talents" edges to the OnboardingTraitOfferTalent entity.
-func (_u *TraitUpdate) ClearOnboardingOfferTalents() *TraitUpdate {
-	_u.mutation.ClearOnboardingOfferTalents()
-	return _u
-}
-
-// RemoveOnboardingOfferTalentIDs removes the "onboarding_offer_talents" edge to OnboardingTraitOfferTalent entities by IDs.
-func (_u *TraitUpdate) RemoveOnboardingOfferTalentIDs(ids ...int) *TraitUpdate {
-	_u.mutation.RemoveOnboardingOfferTalentIDs(ids...)
-	return _u
-}
-
-// RemoveOnboardingOfferTalents removes "onboarding_offer_talents" edges to OnboardingTraitOfferTalent entities.
-func (_u *TraitUpdate) RemoveOnboardingOfferTalents(v ...*OnboardingTraitOfferTalent) *TraitUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveOnboardingOfferTalentIDs(ids...)
-}
-
 // ClearEffectRevisions clears all "effect_revisions" edges to the TraitEffectRevision entity.
 func (_u *TraitUpdate) ClearEffectRevisions() *TraitUpdate {
 	_u.mutation.ClearEffectRevisions()
@@ -336,27 +249,6 @@ func (_u *TraitUpdate) RemoveEffectRevisions(v ...*TraitEffectRevision) *TraitUp
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveEffectRevisionIDs(ids...)
-}
-
-// ClearRewardProfileTraits clears all "reward_profile_traits" edges to the UserRewardProfileTrait entity.
-func (_u *TraitUpdate) ClearRewardProfileTraits() *TraitUpdate {
-	_u.mutation.ClearRewardProfileTraits()
-	return _u
-}
-
-// RemoveRewardProfileTraitIDs removes the "reward_profile_traits" edge to UserRewardProfileTrait entities by IDs.
-func (_u *TraitUpdate) RemoveRewardProfileTraitIDs(ids ...uuid.UUID) *TraitUpdate {
-	_u.mutation.RemoveRewardProfileTraitIDs(ids...)
-	return _u
-}
-
-// RemoveRewardProfileTraits removes "reward_profile_traits" edges to UserRewardProfileTrait entities.
-func (_u *TraitUpdate) RemoveRewardProfileTraits(v ...*UserRewardProfileTrait) *TraitUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRewardProfileTraitIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -403,29 +295,19 @@ func (_u *TraitUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *TraitUpdate) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := trait.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Trait.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.GetType(); ok {
 		if err := trait.TypeValidator(v); err != nil {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`generate: validator failed for field "Trait.type": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Name(); ok {
-		if err := trait.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Trait.name": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := trait.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Trait.description": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.DisplayOrder(); ok {
 		if err := trait.DisplayOrderValidator(v); err != nil {
 			return &ValidationError{Name: "display_order", err: fmt.Errorf(`generate: validator failed for field "Trait.display_order": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := trait.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Trait.version": %w`, err)}
 		}
 	}
 	if _u.mutation.RarityCleared() && len(_u.mutation.RarityIDs()) > 0 {
@@ -455,6 +337,12 @@ func (_u *TraitUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(trait.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(trait.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(trait.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(trait.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -470,12 +358,6 @@ func (_u *TraitUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(trait.FieldType, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(trait.FieldName, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(trait.FieldDescription, field.TypeString, value)
-	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(trait.FieldDescription, field.TypeString)
 	}
@@ -487,12 +369,6 @@ func (_u *TraitUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(trait.FieldActive, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(trait.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(trait.FieldVersion, field.TypeInt64, value)
 	}
 	if _u.mutation.RarityCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -568,51 +444,6 @@ func (_u *TraitUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.OnboardingOfferTalentsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.OnboardingOfferTalentsTable,
-			Columns: []string{trait.OnboardingOfferTalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedOnboardingOfferTalentsIDs(); len(nodes) > 0 && !_u.mutation.OnboardingOfferTalentsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.OnboardingOfferTalentsTable,
-			Columns: []string{trait.OnboardingOfferTalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.OnboardingOfferTalentsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.OnboardingOfferTalentsTable,
-			Columns: []string{trait.OnboardingOfferTalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _u.mutation.EffectRevisionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -658,51 +489,6 @@ func (_u *TraitUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.RewardProfileTraitsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.RewardProfileTraitsTable,
-			Columns: []string{trait.RewardProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRewardProfileTraitsIDs(); len(nodes) > 0 && !_u.mutation.RewardProfileTraitsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.RewardProfileTraitsTable,
-			Columns: []string{trait.RewardProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RewardProfileTraitsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.RewardProfileTraitsTable,
-			Columns: []string{trait.RewardProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -728,6 +514,27 @@ type TraitUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *TraitUpdateOne) SetUpdatedAt(v time.Time) *TraitUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *TraitUpdateOne) SetVersion(v int64) *TraitUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *TraitUpdateOne) SetNillableVersion(v *int64) *TraitUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *TraitUpdateOne) AddVersion(v int64) *TraitUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -785,20 +592,6 @@ func (_u *TraitUpdateOne) SetNillableType(v *trait.Type) *TraitUpdateOne {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *TraitUpdateOne) SetName(v string) *TraitUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *TraitUpdateOne) SetNillableName(v *string) *TraitUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetRarityID sets the "rarity_id" field.
 func (_u *TraitUpdateOne) SetRarityID(v uuid.UUID) *TraitUpdateOne {
 	_u.mutation.SetRarityID(v)
@@ -810,26 +603,6 @@ func (_u *TraitUpdateOne) SetNillableRarityID(v *uuid.UUID) *TraitUpdateOne {
 	if v != nil {
 		_u.SetRarityID(*v)
 	}
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *TraitUpdateOne) SetDescription(v string) *TraitUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *TraitUpdateOne) SetNillableDescription(v *string) *TraitUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *TraitUpdateOne) ClearDescription() *TraitUpdateOne {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -868,27 +641,6 @@ func (_u *TraitUpdateOne) SetNillableActive(v *bool) *TraitUpdateOne {
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *TraitUpdateOne) SetVersion(v int64) *TraitUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *TraitUpdateOne) SetNillableVersion(v *int64) *TraitUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *TraitUpdateOne) AddVersion(v int64) *TraitUpdateOne {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
 // SetRarity sets the "rarity" edge to the Rarity entity.
 func (_u *TraitUpdateOne) SetRarity(v *Rarity) *TraitUpdateOne {
 	return _u.SetRarityID(v.ID)
@@ -909,21 +661,6 @@ func (_u *TraitUpdateOne) AddUserTraits(v ...*UserTrait) *TraitUpdateOne {
 	return _u.AddUserTraitIDs(ids...)
 }
 
-// AddOnboardingOfferTalentIDs adds the "onboarding_offer_talents" edge to the OnboardingTraitOfferTalent entity by IDs.
-func (_u *TraitUpdateOne) AddOnboardingOfferTalentIDs(ids ...int) *TraitUpdateOne {
-	_u.mutation.AddOnboardingOfferTalentIDs(ids...)
-	return _u
-}
-
-// AddOnboardingOfferTalents adds the "onboarding_offer_talents" edges to the OnboardingTraitOfferTalent entity.
-func (_u *TraitUpdateOne) AddOnboardingOfferTalents(v ...*OnboardingTraitOfferTalent) *TraitUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddOnboardingOfferTalentIDs(ids...)
-}
-
 // AddEffectRevisionIDs adds the "effect_revisions" edge to the TraitEffectRevision entity by IDs.
 func (_u *TraitUpdateOne) AddEffectRevisionIDs(ids ...uuid.UUID) *TraitUpdateOne {
 	_u.mutation.AddEffectRevisionIDs(ids...)
@@ -937,21 +674,6 @@ func (_u *TraitUpdateOne) AddEffectRevisions(v ...*TraitEffectRevision) *TraitUp
 		ids[i] = v[i].ID
 	}
 	return _u.AddEffectRevisionIDs(ids...)
-}
-
-// AddRewardProfileTraitIDs adds the "reward_profile_traits" edge to the UserRewardProfileTrait entity by IDs.
-func (_u *TraitUpdateOne) AddRewardProfileTraitIDs(ids ...uuid.UUID) *TraitUpdateOne {
-	_u.mutation.AddRewardProfileTraitIDs(ids...)
-	return _u
-}
-
-// AddRewardProfileTraits adds the "reward_profile_traits" edges to the UserRewardProfileTrait entity.
-func (_u *TraitUpdateOne) AddRewardProfileTraits(v ...*UserRewardProfileTrait) *TraitUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRewardProfileTraitIDs(ids...)
 }
 
 // Mutation returns the TraitMutation object of the builder.
@@ -986,27 +708,6 @@ func (_u *TraitUpdateOne) RemoveUserTraits(v ...*UserTrait) *TraitUpdateOne {
 	return _u.RemoveUserTraitIDs(ids...)
 }
 
-// ClearOnboardingOfferTalents clears all "onboarding_offer_talents" edges to the OnboardingTraitOfferTalent entity.
-func (_u *TraitUpdateOne) ClearOnboardingOfferTalents() *TraitUpdateOne {
-	_u.mutation.ClearOnboardingOfferTalents()
-	return _u
-}
-
-// RemoveOnboardingOfferTalentIDs removes the "onboarding_offer_talents" edge to OnboardingTraitOfferTalent entities by IDs.
-func (_u *TraitUpdateOne) RemoveOnboardingOfferTalentIDs(ids ...int) *TraitUpdateOne {
-	_u.mutation.RemoveOnboardingOfferTalentIDs(ids...)
-	return _u
-}
-
-// RemoveOnboardingOfferTalents removes "onboarding_offer_talents" edges to OnboardingTraitOfferTalent entities.
-func (_u *TraitUpdateOne) RemoveOnboardingOfferTalents(v ...*OnboardingTraitOfferTalent) *TraitUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveOnboardingOfferTalentIDs(ids...)
-}
-
 // ClearEffectRevisions clears all "effect_revisions" edges to the TraitEffectRevision entity.
 func (_u *TraitUpdateOne) ClearEffectRevisions() *TraitUpdateOne {
 	_u.mutation.ClearEffectRevisions()
@@ -1026,27 +727,6 @@ func (_u *TraitUpdateOne) RemoveEffectRevisions(v ...*TraitEffectRevision) *Trai
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveEffectRevisionIDs(ids...)
-}
-
-// ClearRewardProfileTraits clears all "reward_profile_traits" edges to the UserRewardProfileTrait entity.
-func (_u *TraitUpdateOne) ClearRewardProfileTraits() *TraitUpdateOne {
-	_u.mutation.ClearRewardProfileTraits()
-	return _u
-}
-
-// RemoveRewardProfileTraitIDs removes the "reward_profile_traits" edge to UserRewardProfileTrait entities by IDs.
-func (_u *TraitUpdateOne) RemoveRewardProfileTraitIDs(ids ...uuid.UUID) *TraitUpdateOne {
-	_u.mutation.RemoveRewardProfileTraitIDs(ids...)
-	return _u
-}
-
-// RemoveRewardProfileTraits removes "reward_profile_traits" edges to UserRewardProfileTrait entities.
-func (_u *TraitUpdateOne) RemoveRewardProfileTraits(v ...*UserRewardProfileTrait) *TraitUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRewardProfileTraitIDs(ids...)
 }
 
 // Where appends a list predicates to the TraitUpdate builder.
@@ -1106,29 +786,19 @@ func (_u *TraitUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *TraitUpdateOne) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := trait.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Trait.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.GetType(); ok {
 		if err := trait.TypeValidator(v); err != nil {
 			return &ValidationError{Name: "type", err: fmt.Errorf(`generate: validator failed for field "Trait.type": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Name(); ok {
-		if err := trait.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Trait.name": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := trait.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Trait.description": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.DisplayOrder(); ok {
 		if err := trait.DisplayOrderValidator(v); err != nil {
 			return &ValidationError{Name: "display_order", err: fmt.Errorf(`generate: validator failed for field "Trait.display_order": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := trait.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Trait.version": %w`, err)}
 		}
 	}
 	if _u.mutation.RarityCleared() && len(_u.mutation.RarityIDs()) > 0 {
@@ -1175,6 +845,12 @@ func (_u *TraitUpdateOne) sqlSave(ctx context.Context) (_node *Trait, err error)
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(trait.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(trait.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(trait.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(trait.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -1190,12 +866,6 @@ func (_u *TraitUpdateOne) sqlSave(ctx context.Context) (_node *Trait, err error)
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(trait.FieldType, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(trait.FieldName, field.TypeString, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(trait.FieldDescription, field.TypeString, value)
-	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(trait.FieldDescription, field.TypeString)
 	}
@@ -1207,12 +877,6 @@ func (_u *TraitUpdateOne) sqlSave(ctx context.Context) (_node *Trait, err error)
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(trait.FieldActive, field.TypeBool, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(trait.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(trait.FieldVersion, field.TypeInt64, value)
 	}
 	if _u.mutation.RarityCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1288,51 +952,6 @@ func (_u *TraitUpdateOne) sqlSave(ctx context.Context) (_node *Trait, err error)
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.OnboardingOfferTalentsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.OnboardingOfferTalentsTable,
-			Columns: []string{trait.OnboardingOfferTalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedOnboardingOfferTalentsIDs(); len(nodes) > 0 && !_u.mutation.OnboardingOfferTalentsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.OnboardingOfferTalentsTable,
-			Columns: []string{trait.OnboardingOfferTalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.OnboardingOfferTalentsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.OnboardingOfferTalentsTable,
-			Columns: []string{trait.OnboardingOfferTalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _u.mutation.EffectRevisionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -1371,51 +990,6 @@ func (_u *TraitUpdateOne) sqlSave(ctx context.Context) (_node *Trait, err error)
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(traiteffectrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.RewardProfileTraitsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.RewardProfileTraitsTable,
-			Columns: []string{trait.RewardProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRewardProfileTraitsIDs(); len(nodes) > 0 && !_u.mutation.RewardProfileTraitsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.RewardProfileTraitsTable,
-			Columns: []string{trait.RewardProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RewardProfileTraitsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   trait.RewardProfileTraitsTable,
-			Columns: []string{trait.RewardProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

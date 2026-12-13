@@ -18,17 +18,16 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestannouncement"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestclarification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentcommand"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestdraftproblem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/conteststanding"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contesttransition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratinghistory"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingsequenceslot"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -40,10 +39,9 @@ type ContestQuery struct {
 	order                   []contest.OrderOption
 	inters                  []Interceptor
 	predicates              []predicate.Contest
+	withStatusEntry         *StatusQuery
 	withAuthor              *UserQuery
-	withDraftProblems       *ContestDraftProblemQuery
 	withContestProblems     *ContestProblemQuery
-	withTransitions         *ContestTransitionQuery
 	withRegistrations       *ContestRegistrationQuery
 	withStandings           *ContestStandingQuery
 	withSubmissions         *SubmissionQuery
@@ -52,8 +50,8 @@ type ContestQuery struct {
 	withRatingRuns          *ContestRatingRunQuery
 	withAnnouncements       *ContestAnnouncementQuery
 	withClarifications      *ContestClarificationQuery
+	withContentRevisions    *ContestContentRevisionQuery
 	withContentCommands     *ContestContentCommandQuery
-	withScoringAttempts     *ContestScoringAttemptQuery
 	withProblemResults      *ContestProblemResultQuery
 	modifiers               []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
@@ -92,6 +90,28 @@ func (_q *ContestQuery) Order(o ...contest.OrderOption) *ContestQuery {
 	return _q
 }
 
+// QueryStatusEntry chains the current query on the "status_entry" edge.
+func (_q *ContestQuery) QueryStatusEntry() *StatusQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contest.Table, contest.FieldID, selector),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, contest.StatusEntryTable, contest.StatusEntryColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QueryAuthor chains the current query on the "author" edge.
 func (_q *ContestQuery) QueryAuthor() *UserQuery {
 	query := (&UserClient{config: _q.config}).Query()
@@ -114,28 +134,6 @@ func (_q *ContestQuery) QueryAuthor() *UserQuery {
 	return query
 }
 
-// QueryDraftProblems chains the current query on the "draft_problems" edge.
-func (_q *ContestQuery) QueryDraftProblems() *ContestDraftProblemQuery {
-	query := (&ContestDraftProblemClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contest.Table, contest.FieldID, selector),
-			sqlgraph.To(contestdraftproblem.Table, contestdraftproblem.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, contest.DraftProblemsTable, contest.DraftProblemsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
 // QueryContestProblems chains the current query on the "contest_problems" edge.
 func (_q *ContestQuery) QueryContestProblems() *ContestProblemQuery {
 	query := (&ContestProblemClient{config: _q.config}).Query()
@@ -151,28 +149,6 @@ func (_q *ContestQuery) QueryContestProblems() *ContestProblemQuery {
 			sqlgraph.From(contest.Table, contest.FieldID, selector),
 			sqlgraph.To(contestproblem.Table, contestproblem.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, contest.ContestProblemsTable, contest.ContestProblemsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryTransitions chains the current query on the "transitions" edge.
-func (_q *ContestQuery) QueryTransitions() *ContestTransitionQuery {
-	query := (&ContestTransitionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contest.Table, contest.FieldID, selector),
-			sqlgraph.To(contesttransition.Table, contesttransition.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, contest.TransitionsTable, contest.TransitionsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -356,6 +332,28 @@ func (_q *ContestQuery) QueryClarifications() *ContestClarificationQuery {
 	return query
 }
 
+// QueryContentRevisions chains the current query on the "content_revisions" edge.
+func (_q *ContestQuery) QueryContentRevisions() *ContestContentRevisionQuery {
+	query := (&ContestContentRevisionClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contest.Table, contest.FieldID, selector),
+			sqlgraph.To(contestcontentrevision.Table, contestcontentrevision.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, contest.ContentRevisionsTable, contest.ContentRevisionsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QueryContentCommands chains the current query on the "content_commands" edge.
 func (_q *ContestQuery) QueryContentCommands() *ContestContentCommandQuery {
 	query := (&ContestContentCommandClient{config: _q.config}).Query()
@@ -371,28 +369,6 @@ func (_q *ContestQuery) QueryContentCommands() *ContestContentCommandQuery {
 			sqlgraph.From(contest.Table, contest.FieldID, selector),
 			sqlgraph.To(contestcontentcommand.Table, contestcontentcommand.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, contest.ContentCommandsTable, contest.ContentCommandsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryScoringAttempts chains the current query on the "scoring_attempts" edge.
-func (_q *ContestQuery) QueryScoringAttempts() *ContestScoringAttemptQuery {
-	query := (&ContestScoringAttemptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contest.Table, contest.FieldID, selector),
-			sqlgraph.To(contestscoringattempt.Table, contestscoringattempt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, contest.ScoringAttemptsTable, contest.ScoringAttemptsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -614,10 +590,9 @@ func (_q *ContestQuery) Clone() *ContestQuery {
 		order:                   append([]contest.OrderOption{}, _q.order...),
 		inters:                  append([]Interceptor{}, _q.inters...),
 		predicates:              append([]predicate.Contest{}, _q.predicates...),
+		withStatusEntry:         _q.withStatusEntry.Clone(),
 		withAuthor:              _q.withAuthor.Clone(),
-		withDraftProblems:       _q.withDraftProblems.Clone(),
 		withContestProblems:     _q.withContestProblems.Clone(),
-		withTransitions:         _q.withTransitions.Clone(),
 		withRegistrations:       _q.withRegistrations.Clone(),
 		withStandings:           _q.withStandings.Clone(),
 		withSubmissions:         _q.withSubmissions.Clone(),
@@ -626,14 +601,25 @@ func (_q *ContestQuery) Clone() *ContestQuery {
 		withRatingRuns:          _q.withRatingRuns.Clone(),
 		withAnnouncements:       _q.withAnnouncements.Clone(),
 		withClarifications:      _q.withClarifications.Clone(),
+		withContentRevisions:    _q.withContentRevisions.Clone(),
 		withContentCommands:     _q.withContentCommands.Clone(),
-		withScoringAttempts:     _q.withScoringAttempts.Clone(),
 		withProblemResults:      _q.withProblemResults.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
+}
+
+// WithStatusEntry tells the query-builder to eager-load the nodes that are connected to
+// the "status_entry" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ContestQuery) WithStatusEntry(opts ...func(*StatusQuery)) *ContestQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStatusEntry = query
+	return _q
 }
 
 // WithAuthor tells the query-builder to eager-load the nodes that are connected to
@@ -647,17 +633,6 @@ func (_q *ContestQuery) WithAuthor(opts ...func(*UserQuery)) *ContestQuery {
 	return _q
 }
 
-// WithDraftProblems tells the query-builder to eager-load the nodes that are connected to
-// the "draft_problems" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ContestQuery) WithDraftProblems(opts ...func(*ContestDraftProblemQuery)) *ContestQuery {
-	query := (&ContestDraftProblemClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withDraftProblems = query
-	return _q
-}
-
 // WithContestProblems tells the query-builder to eager-load the nodes that are connected to
 // the "contest_problems" edge. The optional arguments are used to configure the query builder of the edge.
 func (_q *ContestQuery) WithContestProblems(opts ...func(*ContestProblemQuery)) *ContestQuery {
@@ -666,17 +641,6 @@ func (_q *ContestQuery) WithContestProblems(opts ...func(*ContestProblemQuery)) 
 		opt(query)
 	}
 	_q.withContestProblems = query
-	return _q
-}
-
-// WithTransitions tells the query-builder to eager-load the nodes that are connected to
-// the "transitions" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ContestQuery) WithTransitions(opts ...func(*ContestTransitionQuery)) *ContestQuery {
-	query := (&ContestTransitionClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withTransitions = query
 	return _q
 }
 
@@ -768,6 +732,17 @@ func (_q *ContestQuery) WithClarifications(opts ...func(*ContestClarificationQue
 	return _q
 }
 
+// WithContentRevisions tells the query-builder to eager-load the nodes that are connected to
+// the "content_revisions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ContestQuery) WithContentRevisions(opts ...func(*ContestContentRevisionQuery)) *ContestQuery {
+	query := (&ContestContentRevisionClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withContentRevisions = query
+	return _q
+}
+
 // WithContentCommands tells the query-builder to eager-load the nodes that are connected to
 // the "content_commands" edge. The optional arguments are used to configure the query builder of the edge.
 func (_q *ContestQuery) WithContentCommands(opts ...func(*ContestContentCommandQuery)) *ContestQuery {
@@ -776,17 +751,6 @@ func (_q *ContestQuery) WithContentCommands(opts ...func(*ContestContentCommandQ
 		opt(query)
 	}
 	_q.withContentCommands = query
-	return _q
-}
-
-// WithScoringAttempts tells the query-builder to eager-load the nodes that are connected to
-// the "scoring_attempts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ContestQuery) WithScoringAttempts(opts ...func(*ContestScoringAttemptQuery)) *ContestQuery {
-	query := (&ContestScoringAttemptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withScoringAttempts = query
 	return _q
 }
 
@@ -879,11 +843,10 @@ func (_q *ContestQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cont
 	var (
 		nodes       = []*Contest{}
 		_spec       = _q.querySpec()
-		loadedTypes = [15]bool{
+		loadedTypes = [14]bool{
+			_q.withStatusEntry != nil,
 			_q.withAuthor != nil,
-			_q.withDraftProblems != nil,
 			_q.withContestProblems != nil,
-			_q.withTransitions != nil,
 			_q.withRegistrations != nil,
 			_q.withStandings != nil,
 			_q.withSubmissions != nil,
@@ -892,8 +855,8 @@ func (_q *ContestQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cont
 			_q.withRatingRuns != nil,
 			_q.withAnnouncements != nil,
 			_q.withClarifications != nil,
+			_q.withContentRevisions != nil,
 			_q.withContentCommands != nil,
-			_q.withScoringAttempts != nil,
 			_q.withProblemResults != nil,
 		}
 	)
@@ -918,21 +881,15 @@ func (_q *ContestQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cont
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withAuthor; query != nil {
-		if err := _q.loadAuthor(ctx, query, nodes, nil,
-			func(n *Contest, e *User) { n.Edges.Author = e }); err != nil {
+	if query := _q.withStatusEntry; query != nil {
+		if err := _q.loadStatusEntry(ctx, query, nodes, nil,
+			func(n *Contest, e *Status) { n.Edges.StatusEntry = e }); err != nil {
 			return nil, err
 		}
 	}
-	if query := _q.withDraftProblems; query != nil {
-		if err := _q.loadDraftProblems(ctx, query, nodes,
-			func(n *Contest) { n.Edges.DraftProblems = []*ContestDraftProblem{} },
-			func(n *Contest, e *ContestDraftProblem) {
-				n.Edges.DraftProblems = append(n.Edges.DraftProblems, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Contest = n
-				}
-			}); err != nil {
+	if query := _q.withAuthor; query != nil {
+		if err := _q.loadAuthor(ctx, query, nodes, nil,
+			func(n *Contest, e *User) { n.Edges.Author = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -948,24 +905,12 @@ func (_q *ContestQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cont
 			return nil, err
 		}
 	}
-	if query := _q.withTransitions; query != nil {
-		if err := _q.loadTransitions(ctx, query, nodes,
-			func(n *Contest) { n.Edges.Transitions = []*ContestTransition{} },
-			func(n *Contest, e *ContestTransition) {
-				n.Edges.Transitions = append(n.Edges.Transitions, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Contest = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
 	if query := _q.withRegistrations; query != nil {
 		if err := _q.loadRegistrations(ctx, query, nodes,
 			func(n *Contest) { n.Edges.Registrations = []*ContestRegistration{} },
 			func(n *Contest, e *ContestRegistration) {
 				n.Edges.Registrations = append(n.Edges.Registrations, e)
-				if !e.Edges.loadedTypes[0] {
+				if !e.Edges.loadedTypes[1] {
 					e.Edges.Contest = n
 				}
 			}); err != nil {
@@ -1056,11 +1001,11 @@ func (_q *ContestQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cont
 			return nil, err
 		}
 	}
-	if query := _q.withContentCommands; query != nil {
-		if err := _q.loadContentCommands(ctx, query, nodes,
-			func(n *Contest) { n.Edges.ContentCommands = []*ContestContentCommand{} },
-			func(n *Contest, e *ContestContentCommand) {
-				n.Edges.ContentCommands = append(n.Edges.ContentCommands, e)
+	if query := _q.withContentRevisions; query != nil {
+		if err := _q.loadContentRevisions(ctx, query, nodes,
+			func(n *Contest) { n.Edges.ContentRevisions = []*ContestContentRevision{} },
+			func(n *Contest, e *ContestContentRevision) {
+				n.Edges.ContentRevisions = append(n.Edges.ContentRevisions, e)
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.Contest = n
 				}
@@ -1068,11 +1013,11 @@ func (_q *ContestQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cont
 			return nil, err
 		}
 	}
-	if query := _q.withScoringAttempts; query != nil {
-		if err := _q.loadScoringAttempts(ctx, query, nodes,
-			func(n *Contest) { n.Edges.ScoringAttempts = []*ContestScoringAttempt{} },
-			func(n *Contest, e *ContestScoringAttempt) {
-				n.Edges.ScoringAttempts = append(n.Edges.ScoringAttempts, e)
+	if query := _q.withContentCommands; query != nil {
+		if err := _q.loadContentCommands(ctx, query, nodes,
+			func(n *Contest) { n.Edges.ContentCommands = []*ContestContentCommand{} },
+			func(n *Contest, e *ContestContentCommand) {
+				n.Edges.ContentCommands = append(n.Edges.ContentCommands, e)
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.Contest = n
 				}
@@ -1095,6 +1040,35 @@ func (_q *ContestQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Cont
 	return nodes, nil
 }
 
+func (_q *ContestQuery) loadStatusEntry(ctx context.Context, query *StatusQuery, nodes []*Contest, init func(*Contest), assign func(*Contest, *Status)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*Contest)
+	for i := range nodes {
+		fk := nodes[i].StatusID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(status.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "status_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *ContestQuery) loadAuthor(ctx context.Context, query *UserQuery, nodes []*Contest, init func(*Contest), assign func(*Contest, *User)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Contest)
@@ -1124,36 +1098,6 @@ func (_q *ContestQuery) loadAuthor(ctx context.Context, query *UserQuery, nodes 
 	}
 	return nil
 }
-func (_q *ContestQuery) loadDraftProblems(ctx context.Context, query *ContestDraftProblemQuery, nodes []*Contest, init func(*Contest), assign func(*Contest, *ContestDraftProblem)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Contest)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(contestdraftproblem.FieldContestID)
-	}
-	query.Where(predicate.ContestDraftProblem(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(contest.DraftProblemsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ContestID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "contest_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
 func (_q *ContestQuery) loadContestProblems(ctx context.Context, query *ContestProblemQuery, nodes []*Contest, init func(*Contest), assign func(*Contest, *ContestProblem)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Contest)
@@ -1169,36 +1113,6 @@ func (_q *ContestQuery) loadContestProblems(ctx context.Context, query *ContestP
 	}
 	query.Where(predicate.ContestProblem(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(contest.ContestProblemsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ContestID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "contest_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *ContestQuery) loadTransitions(ctx context.Context, query *ContestTransitionQuery, nodes []*Contest, init func(*Contest), assign func(*Contest, *ContestTransition)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Contest)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(contesttransition.FieldContestID)
-	}
-	query.Where(predicate.ContestTransition(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(contest.TransitionsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -1347,6 +1261,7 @@ func (_q *ContestQuery) loadRatingSequenceSlots(ctx context.Context, query *Rati
 			init(nodes[i])
 		}
 	}
+	query.withFKs = true
 	if len(query.ctx.Fields) > 0 {
 		query.ctx.AppendFieldOnce(ratingsequenceslot.FieldContestID)
 	}
@@ -1457,7 +1372,7 @@ func (_q *ContestQuery) loadClarifications(ctx context.Context, query *ContestCl
 	}
 	return nil
 }
-func (_q *ContestQuery) loadContentCommands(ctx context.Context, query *ContestContentCommandQuery, nodes []*Contest, init func(*Contest), assign func(*Contest, *ContestContentCommand)) error {
+func (_q *ContestQuery) loadContentRevisions(ctx context.Context, query *ContestContentRevisionQuery, nodes []*Contest, init func(*Contest), assign func(*Contest, *ContestContentRevision)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Contest)
 	for i := range nodes {
@@ -1468,10 +1383,10 @@ func (_q *ContestQuery) loadContentCommands(ctx context.Context, query *ContestC
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(contestcontentcommand.FieldContestID)
+		query.ctx.AppendFieldOnce(contestcontentrevision.FieldContestID)
 	}
-	query.Where(predicate.ContestContentCommand(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(contest.ContentCommandsColumn), fks...))
+	query.Where(predicate.ContestContentRevision(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(contest.ContentRevisionsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -1487,7 +1402,7 @@ func (_q *ContestQuery) loadContentCommands(ctx context.Context, query *ContestC
 	}
 	return nil
 }
-func (_q *ContestQuery) loadScoringAttempts(ctx context.Context, query *ContestScoringAttemptQuery, nodes []*Contest, init func(*Contest), assign func(*Contest, *ContestScoringAttempt)) error {
+func (_q *ContestQuery) loadContentCommands(ctx context.Context, query *ContestContentCommandQuery, nodes []*Contest, init func(*Contest), assign func(*Contest, *ContestContentCommand)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Contest)
 	for i := range nodes {
@@ -1498,10 +1413,10 @@ func (_q *ContestQuery) loadScoringAttempts(ctx context.Context, query *ContestS
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(contestscoringattempt.FieldContestID)
+		query.ctx.AppendFieldOnce(contestcontentcommand.FieldContestID)
 	}
-	query.Where(predicate.ContestScoringAttempt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(contest.ScoringAttemptsColumn), fks...))
+	query.Where(predicate.ContestContentCommand(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(contest.ContentCommandsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -1575,6 +1490,9 @@ func (_q *ContestQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != contest.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withStatusEntry != nil {
+			_spec.Node.AddColumnOnce(contest.FieldStatusID)
 		}
 		if _q.withAuthor != nil {
 			_spec.Node.AddColumnOnce(contest.FieldAuthorID)

@@ -38,7 +38,6 @@ const catalog = {
     { runtime_key: "go", checker_key: "token", checker_version: "1" },
   ],
   policy: {
-    slug_maximum_bytes: 128,
     title_maximum_bytes: 256,
     statement_maximum_bytes: 262_144,
     reason_maximum_bytes: 1_024,
@@ -47,8 +46,8 @@ const catalog = {
     maximum_groups: 32,
     maximum_tags: 16,
     maximum_runtimes: 8,
-    cpu_time_ms: { default: 1_000, minimum: 1, maximum: 60_000 },
-    wall_time_ms: { default: 2_000, minimum: 1, maximum: 120_000 },
+    cpu_time_limit_ms: { default: 1_000, minimum: 1, maximum: 30_000 },
+    wall_time_limit_ms: { default: 2_000, minimum: 1, maximum: 60_000 },
     memory_limit_kb: { default: 262_144, minimum: 1, maximum: 1_048_576 },
     output_limit_bytes: { default: 1_048_576, minimum: 1, maximum: 16_777_216 },
     process_limit: { default: 32, minimum: 1, maximum: 256 },

@@ -1,8 +1,6 @@
 "use client";
 
-/**
- * Admin user management — invite, resend, authorize, and manage lifecycle.
- */
+/** Admin user management — authorize and manage account lifecycle. */
 
 import { useMemo, useState } from "react";
 import {
@@ -10,7 +8,6 @@ import {
   Loader2,
   PauseCircle,
   PlayCircle,
-  Plus,
   RefreshCw,
   Search,
   Trash2,
@@ -22,13 +19,8 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/page-header";
 import { AdminDataTable, type AdminColumn } from "@/modules/admin/admin-data-table";
 import { EditRoleDialog } from "@/modules/admin/dialogs/edit-role-dialog";
-import {
-  InviteUserDialog,
-  type InviteUserReviewResult,
-} from "@/modules/admin/dialogs/create-user-dialog";
 import { UserRoleReviewDialog } from "@/modules/admin/user-role-review-dialog";
 import { UserLifecycleDialog } from "@/modules/admin/user-lifecycle-dialog";
-import { UserInvitationResendDialog } from "@/modules/admin/user-invitation-resend-dialog";
 import {
   isRecentAuthenticationRequired,
   userService,
@@ -52,12 +44,9 @@ import { useRetryableResource } from "@/hooks/use-retryable-resource";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import type {
   AdminUser,
-  ReviewedUserInvitationCommand,
-  ReviewedUserInvitationResendCommand,
   ReviewedUserLifecycleCommand,
   ReviewedUserRoleCommand,
   Role,
-  UserInvitationCommandInput,
   UserLifecycleAction,
   UserLifecycleCommandInput,
   UserRoleCommandInput,
@@ -124,9 +113,6 @@ export default function AdminUsersPage() {
     AUTHORIZATION_RESOURCE.AUTHORIZATION,
     AUTHORIZATION_ACTION.MANAGE,
   );
-  const canCreateUser =
-    canManageUsers &&
-    can(AUTHORIZATION_RESOURCE.USER, AUTHORIZATION_ACTION.CREATE);
   const canUpdateUser =
     canManageUsers &&
     can(AUTHORIZATION_RESOURCE.USER, AUTHORIZATION_ACTION.UPDATE);
@@ -167,34 +153,6 @@ export default function AdminUsersPage() {
   const [roleReauthenticationRequired, setRoleReauthenticationRequired] =
     useState(false);
   const [roleReviewError, setRoleReviewError] = useState<string | null>(null);
-
-  // Reviewed administrative invitation state
-  const [createOpen, setCreateOpen] = useState(false);
-  const [reviewedInvitation, setReviewedInvitation] =
-    useState<ReviewedUserInvitationCommand | null>(null);
-  const [isReviewingInvitation, setIsReviewingInvitation] = useState(false);
-  const [isApplyingInvitation, setIsApplyingInvitation] = useState(false);
-  const [isReauthenticatingInvitation, setIsReauthenticatingInvitation] =
-    useState(false);
-  const [invitationReauthenticationRequired, setInvitationReauthenticationRequired] =
-    useState(false);
-  const [invitationError, setInvitationError] = useState<string | null>(null);
-
-  // Reviewed invitation resend state. The contact version remains server-owned.
-  const [invitationResendTarget, setInvitationResendTarget] =
-    useState<AdminUser | null>(null);
-  const [reviewedInvitationResend, setReviewedInvitationResend] =
-    useState<ReviewedUserInvitationResendCommand | null>(null);
-  const [isReviewingInvitationResend, setIsReviewingInvitationResend] =
-    useState(false);
-  const [isApplyingInvitationResend, setIsApplyingInvitationResend] =
-    useState(false);
-  const [isReauthenticatingInvitationResend, setIsReauthenticatingInvitationResend] =
-    useState(false);
-  const [invitationResendReauthenticationRequired, setInvitationResendReauthenticationRequired] =
-    useState(false);
-  const [invitationResendError, setInvitationResendError] =
-    useState<string | null>(null);
 
   const usersQuery = useMemo<QueryOptions>(() => {
     const normalizedSearch = debouncedSearch.trim();
@@ -382,7 +340,6 @@ export default function AdminUsersPage() {
                   ...user,
                   status: receipt.user.status,
                   version: receipt.user.version,
-                  suspended_at: receipt.user.suspended_at,
                 }
               : user,
           ),
@@ -601,260 +558,6 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function handleReviewInvitation(
-    input: UserInvitationCommandInput,
-  ): Promise<InviteUserReviewResult> {
-    if (!canCreateUser) return { ok: false, error: new Error("forbidden") };
-    setIsReviewingInvitation(true);
-    setInvitationError(null);
-    try {
-      const reviewed = await userService.previewInvitation(input);
-      setReviewedInvitation(reviewed);
-      return { ok: true };
-    } catch (err) {
-      if (!isProfileSchemaConflict(err) && !invalidProfileValueDefinitionID(err)) {
-        setInvitationError(
-          getErrorMessage(err, ADMIN_TEXT.USERS_INVITATION.PREVIEW_ERROR),
-        );
-      }
-      return { ok: false, error: err };
-    } finally {
-      setIsReviewingInvitation(false);
-    }
-  }
-
-  function closeInvitationDialog(): void {
-    if (reviewedInvitation) {
-      userService.abandonInvitationCommand(reviewedInvitation);
-    }
-    setCreateOpen(false);
-    setReviewedInvitation(null);
-    setInvitationError(null);
-    setInvitationReauthenticationRequired(false);
-  }
-
-  function returnToInvitationDraft(): void {
-    if (reviewedInvitation) {
-      userService.abandonInvitationCommand(reviewedInvitation);
-    }
-    setReviewedInvitation(null);
-    setInvitationError(null);
-    setInvitationReauthenticationRequired(false);
-  }
-
-  async function handleApplyInvitation(currentPassword: string): Promise<void> {
-    const reviewed = reviewedInvitation;
-    if (!reviewed || !canCreateUser) return;
-    if (Date.parse(reviewed.review.expires_at) <= Date.now()) {
-      userService.abandonInvitationCommand(reviewed);
-      setReviewedInvitation(null);
-      setInvitationReauthenticationRequired(false);
-      setInvitationError(ADMIN_TEXT.USERS_INVITATION.EXPIRED);
-      return;
-    }
-
-    setInvitationError(null);
-    if (invitationReauthenticationRequired) {
-      setIsReauthenticatingInvitation(true);
-      try {
-        await authService.reauthenticateRecoveryContact(currentPassword);
-        const refreshed = await session.refresh({ forceRotation: true });
-        if (!refreshed) {
-          throw new TypeError("session refresh did not yield a session");
-        }
-        setInvitationReauthenticationRequired(false);
-      } catch (error) {
-        setInvitationError(
-          getErrorMessage(error, ADMIN_TEXT.USERS_INVITATION.REAUTH_ERROR),
-        );
-        return;
-      } finally {
-        setIsReauthenticatingInvitation(false);
-      }
-    }
-
-    setIsApplyingInvitation(true);
-    try {
-      await userService.applyInvitation(reviewed);
-      const queryWillChange = page !== 1 || debouncedSearch !== "";
-      setSearch("");
-      setPage(1);
-      if (!queryWillChange) usersResource.retry();
-      setCreateOpen(false);
-      setReviewedInvitation(null);
-      setInvitationError(null);
-      setInvitationReauthenticationRequired(false);
-      notify.success(ADMIN_TEXT.USERS_INVITATION.SUCCESS);
-    } catch (error) {
-      if (isRecentAuthenticationRequired(error)) {
-        setInvitationReauthenticationRequired(true);
-        setInvitationError(ADMIN_TEXT.USERS_INVITATION.REAUTH_REQUIRED);
-        return;
-      }
-      if (error instanceof ApiError && error.status === 409) {
-        userService.abandonInvitationCommand(reviewed);
-        setReviewedInvitation(null);
-        setInvitationReauthenticationRequired(false);
-        rolesResource.retry();
-        setInvitationError(ADMIN_TEXT.USERS_INVITATION.CONFLICT);
-        return;
-      }
-      setInvitationError(
-        getErrorMessage(error, ADMIN_TEXT.USERS_INVITATION.APPLY_ERROR),
-      );
-    } finally {
-      setIsApplyingInvitation(false);
-    }
-  }
-
-  function openInvitationResendDialog(target: AdminUser): void {
-    setInvitationResendTarget(target);
-    setReviewedInvitationResend(null);
-    setInvitationResendError(null);
-    setInvitationResendReauthenticationRequired(false);
-  }
-
-  function closeInvitationResendDialog(): void {
-    if (reviewedInvitationResend) {
-      userService.abandonInvitationResendCommand(reviewedInvitationResend);
-    }
-    setInvitationResendTarget(null);
-    setReviewedInvitationResend(null);
-    setInvitationResendError(null);
-    setInvitationResendReauthenticationRequired(false);
-  }
-
-  function returnToInvitationResendDraft(): void {
-    if (reviewedInvitationResend) {
-      userService.abandonInvitationResendCommand(reviewedInvitationResend);
-    }
-    setReviewedInvitationResend(null);
-    setInvitationResendError(null);
-    setInvitationResendReauthenticationRequired(false);
-  }
-
-  async function reloadInvitationResendTarget(userID: string): Promise<void> {
-    try {
-      const response = await userService.find(usersQuery);
-      const refreshed = response.records.find((user) => user.id === userID);
-      setUsers(response.records);
-      setPagination(response.pagination);
-      setInvitationResendTarget(
-        refreshed?.status === "invited" ? refreshed : null,
-      );
-    } catch {
-      usersResource.retry();
-    }
-  }
-
-  async function handleReviewInvitationResend(reason: string): Promise<void> {
-    const target = invitationResendTarget;
-    if (!target || target.status !== "invited" || !canCreateUser) return;
-
-    setIsReviewingInvitationResend(true);
-    setInvitationResendError(null);
-    try {
-      const reviewed = await userService.previewInvitationResend(target, reason);
-      setReviewedInvitationResend(reviewed);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 429) {
-        setInvitationResendError(
-          ADMIN_TEXT.USERS_INVITATION_RESEND.RATE_LIMITED,
-        );
-      } else if (error instanceof ApiError && error.status === 409) {
-        await reloadInvitationResendTarget(target.id);
-        setInvitationResendError(ADMIN_TEXT.USERS_INVITATION_RESEND.CONFLICT);
-      } else {
-        setInvitationResendError(
-          getErrorMessage(
-            error,
-            ADMIN_TEXT.USERS_INVITATION_RESEND.PREVIEW_ERROR,
-          ),
-        );
-      }
-    } finally {
-      setIsReviewingInvitationResend(false);
-    }
-  }
-
-  async function handleApplyInvitationResend(
-    currentPassword: string,
-  ): Promise<void> {
-    const reviewed = reviewedInvitationResend;
-    if (!reviewed || !canCreateUser) return;
-
-    if (Date.parse(reviewed.review.expires_at) <= Date.now()) {
-      userService.abandonInvitationResendCommand(reviewed);
-      setReviewedInvitationResend(null);
-      setInvitationResendReauthenticationRequired(false);
-      setInvitationResendError(ADMIN_TEXT.USERS_INVITATION_RESEND.EXPIRED);
-      return;
-    }
-
-    setInvitationResendError(null);
-    if (invitationResendReauthenticationRequired) {
-      setIsReauthenticatingInvitationResend(true);
-      try {
-        await authService.reauthenticateRecoveryContact(currentPassword);
-        const refreshed = await session.refresh({ forceRotation: true });
-        if (!refreshed) {
-          throw new TypeError("session refresh did not yield a session");
-        }
-        setInvitationResendReauthenticationRequired(false);
-      } catch (error) {
-        setInvitationResendError(
-          getErrorMessage(
-            error,
-            ADMIN_TEXT.USERS_INVITATION_RESEND.REAUTH_ERROR,
-          ),
-        );
-        return;
-      } finally {
-        setIsReauthenticatingInvitationResend(false);
-      }
-    }
-
-    setIsApplyingInvitationResend(true);
-    try {
-      await userService.applyInvitationResend(reviewed);
-      setInvitationResendTarget(null);
-      setReviewedInvitationResend(null);
-      setInvitationResendError(null);
-      setInvitationResendReauthenticationRequired(false);
-      notify.success(ADMIN_TEXT.USERS_INVITATION_RESEND.SUCCESS);
-    } catch (error) {
-      if (isRecentAuthenticationRequired(error)) {
-        setInvitationResendReauthenticationRequired(true);
-        setInvitationResendError(
-          ADMIN_TEXT.USERS_INVITATION_RESEND.REAUTH_REQUIRED,
-        );
-        return;
-      }
-      if (error instanceof ApiError && error.status === 409) {
-        userService.abandonInvitationResendCommand(reviewed);
-        setReviewedInvitationResend(null);
-        setInvitationResendReauthenticationRequired(false);
-        await reloadInvitationResendTarget(reviewed.user_id);
-        setInvitationResendError(ADMIN_TEXT.USERS_INVITATION_RESEND.CONFLICT);
-        return;
-      }
-      if (error instanceof ApiError && error.status === 429) {
-        setInvitationResendError(
-          ADMIN_TEXT.USERS_INVITATION_RESEND.RATE_LIMITED,
-        );
-        return;
-      }
-      setInvitationResendError(
-        getErrorMessage(
-          error,
-          ADMIN_TEXT.USERS_INVITATION_RESEND.APPLY_ERROR,
-        ),
-      );
-    } finally {
-      setIsApplyingInvitationResend(false);
-    }
-  }
-
   const columns: AdminColumn<AdminUser>[] = [
     {
       key: "id",
@@ -882,9 +585,7 @@ export default function AdminUsersPage() {
               ? "border-success/30 bg-success/10 text-success"
               : u.status === "suspended"
                 ? "border-warning/30 bg-warning/10 text-warning"
-                : u.status === "invited"
-                  ? "border-info/30 bg-info/10 text-info"
-                  : "border-destructive/30 bg-destructive/10 text-destructive"
+                : "border-destructive/30 bg-destructive/10 text-destructive"
           }
         >
           {ADMIN_TEXT.USERS_LIFECYCLE.STATUS(u.status)}
@@ -952,27 +653,6 @@ export default function AdminUsersPage() {
               aria-label={ADMIN_TEXT.USERS_EDIT_ROLES_ACTION(u.username)}
             >
               <UserCog className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          ) : null}
-          {canCreateUser && u.status === "invited" ? (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11 text-muted-foreground transition-colors hover:text-info"
-              onClick={() => openInvitationResendDialog(u)}
-              disabled={
-                isReviewingInvitationResend ||
-                isApplyingInvitationResend ||
-                isReauthenticatingInvitationResend ||
-                isReviewingInvitation ||
-                isApplyingInvitation ||
-                isReauthenticatingInvitation
-              }
-              aria-label={ADMIN_TEXT.USERS_INVITATION_RESEND.ACTION(
-                u.username,
-              )}
-            >
-              <RefreshCw className="size-4" aria-hidden="true" />
             </Button>
           ) : null}
           {canUpdateUser && u.id !== currentUser?.id && u.status === "active" ? (
@@ -1064,16 +744,6 @@ export default function AdminUsersPage() {
       <PageHeader
         title={ADMIN_TEXT.USERS_TITLE}
         description={ADMIN_TEXT.USERS_SUBTITLE}
-        actions={canCreateUser ? (
-          <Button
-            className="min-h-11 gap-2 cursor-pointer"
-            onClick={() => setCreateOpen(true)}
-            disabled={!isRoleCatalogReady}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            {ADMIN_TEXT.USERS_CREATE}
-          </Button>
-        ) : undefined}
       />
 
       {canManageUsers && rolesResource.status !== "ready" ? (
@@ -1232,40 +902,6 @@ export default function AdminUsersPage() {
         />
       ) : null}
 
-      {canCreateUser && isRoleCatalogReady ? (
-        <InviteUserDialog
-          open={createOpen}
-          roles={roles}
-          reviewed={reviewedInvitation}
-          isReviewing={isReviewingInvitation}
-          isApplying={isApplyingInvitation}
-          isReauthenticating={isReauthenticatingInvitation}
-          requiresReauthentication={invitationReauthenticationRequired}
-          operationError={invitationError}
-          onReview={handleReviewInvitation}
-          onApply={handleApplyInvitation}
-          onBack={returnToInvitationDraft}
-          onClose={closeInvitationDialog}
-        />
-      ) : null}
-
-      {canCreateUser ? (
-        <UserInvitationResendDialog
-          target={invitationResendTarget}
-          reviewed={reviewedInvitationResend}
-          reviewing={isReviewingInvitationResend}
-          applying={isApplyingInvitationResend}
-          reauthenticating={isReauthenticatingInvitationResend}
-          requiresReauthentication={
-            invitationResendReauthenticationRequired
-          }
-          operationError={invitationResendError}
-          onReview={handleReviewInvitationResend}
-          onApply={handleApplyInvitationResend}
-          onBack={returnToInvitationResendDraft}
-          onClose={closeInvitationResendDialog}
-        />
-      ) : null}
     </div>
   );
 }

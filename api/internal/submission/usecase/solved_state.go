@@ -15,30 +15,29 @@ var ErrInvalidSolvedStatePlan = errors.New(
 	"submission finalization: invalid solved-state plan",
 )
 
-// AcceptedSolveCandidate is the earliest active Accepted judgement selected
+// AcceptedSolveCandidate is the earliest active Accepted runResult selected
 // by persistence in deterministic (submitted_at, submission_id) order.
 type AcceptedSolveCandidate struct {
 	SubmissionID        uuid.UUID
-	JudgementID         uuid.UUID
-	Generation          int64
-	ProblemRevisionID   uuid.UUID
+	RunID               uuid.UUID
+	RunNumber           int64
+	ProblemVersionID    uuid.UUID
 	RewardFacts         json.RawMessage
 	RewardFactsChecksum [32]byte
 	SolvedAt            time.Time
 }
 
 // DesiredSolveSelection converts the database-selected Accepted candidate into
-// the domain target. A nil candidate means no active Accepted judgement.
+// the domain target. A nil candidate means no active Accepted runResult.
 func DesiredSolveSelection(
 	candidate *AcceptedSolveCandidate,
 ) (entity.SolveSelection, error) {
 	if candidate == nil {
 		return entity.SolveSelection{Status: entity.SolveUnsolved}, nil
 	}
-	if candidate.SubmissionID == uuid.Nil ||
-		candidate.JudgementID == uuid.Nil ||
-		candidate.Generation < 1 ||
-		candidate.ProblemRevisionID == uuid.Nil ||
+	if candidate.SubmissionID == uuid.Nil || candidate.RunID == uuid.Nil ||
+		candidate.RunNumber < 1 ||
+		candidate.ProblemVersionID == uuid.Nil ||
 		len(candidate.RewardFacts) == 0 ||
 		len(candidate.RewardFacts) > 64<<10 ||
 		!json.Valid(candidate.RewardFacts) ||
@@ -47,31 +46,31 @@ func DesiredSolveSelection(
 		return entity.SolveSelection{}, ErrInvalidSolvedStatePlan
 	}
 	submissionID := candidate.SubmissionID
-	judgementID := candidate.JudgementID
-	generation := candidate.Generation
-	problemRevisionID := candidate.ProblemRevisionID
+	runID := candidate.RunID
+	runNumber := candidate.RunNumber
+	problemVersionID := candidate.ProblemVersionID
 	rewardChecksum := candidate.RewardFactsChecksum
 	solvedAt := candidate.SolvedAt.UTC()
 	return entity.SolveSelection{
 		Status:              entity.SolveSolved,
 		SubmissionID:        &submissionID,
-		JudgementID:         &judgementID,
-		Generation:          &generation,
-		ProblemRevisionID:   &problemRevisionID,
+		RunID:               &runID,
+		RunNumber:           &runNumber,
+		ProblemVersionID:    &problemVersionID,
 		RewardFacts:         append(json.RawMessage(nil), candidate.RewardFacts...),
 		RewardFactsChecksum: &rewardChecksum,
 		SolvedAt:            &solvedAt,
 	}, nil
 }
 
-// PlanSolvedState appends exactly one contiguous transition when any canonical
+// PlanSolvedState creates one contiguous change when any canonical
 // projection field changes. Grant identity/provenance survive solved→solved
 // pointer movement and are allocated only by unsolved→solved.
 func PlanSolvedState(
 	current entity.UserProblemSolve,
 	desired entity.SolveSelection,
-	metadata entity.SolveTransitionMetadata,
-) (entity.UserProblemSolve, *entity.SolveTransition, bool, error) {
+	metadata entity.SolveChangeMetadata,
+) (entity.UserProblemSolve, *entity.SolveChange, bool, error) {
 	if current.Validate() != nil {
 		return entity.UserProblemSolve{}, nil, false, ErrInvalidSolvedStatePlan
 	}
@@ -82,11 +81,11 @@ func PlanSolvedState(
 	if solveSelectionEqual(current.Selection, normalized) {
 		return current, nil, false, nil
 	}
-	next, transition, err := entity.TransitionSolve(current, normalized, metadata)
+	next, change, err := entity.ChangeSolve(current, normalized, metadata)
 	if err != nil {
 		return entity.UserProblemSolve{}, nil, false, err
 	}
-	return next, &transition, true, nil
+	return next, &change, true, nil
 }
 
 // SolvedStateChanges lets persistence avoid taking the shared reward timeline
@@ -113,8 +112,8 @@ func normalizeDesiredSolve(
 	result := cloneServiceSolveSelection(desired)
 	switch result.Status {
 	case entity.SolveUnsolved:
-		if result.SubmissionID != nil || result.JudgementID != nil ||
-			result.Generation != nil || result.ProblemRevisionID != nil ||
+		if result.SubmissionID != nil || result.RunID != nil ||
+			result.RunNumber != nil || result.ProblemVersionID != nil ||
 			result.RewardFacts != nil || result.RewardFactsChecksum != nil ||
 			result.RewardGrantSourceID != nil || result.RewardProvenance != nil ||
 			result.SolvedAt != nil {
@@ -140,9 +139,9 @@ func cloneServiceSolveSelection(
 ) entity.SolveSelection {
 	result := value
 	result.SubmissionID = cloneServiceUUID(value.SubmissionID)
-	result.JudgementID = cloneServiceUUID(value.JudgementID)
-	result.Generation = cloneServiceInt64(value.Generation)
-	result.ProblemRevisionID = cloneServiceUUID(value.ProblemRevisionID)
+	result.RunID = cloneServiceUUID(value.RunID)
+	result.RunNumber = cloneServiceInt64(value.RunNumber)
+	result.ProblemVersionID = cloneServiceUUID(value.ProblemVersionID)
 	result.RewardFacts = append(json.RawMessage(nil), value.RewardFacts...)
 	result.RewardFactsChecksum = cloneServiceChecksum(
 		value.RewardFactsChecksum,
@@ -163,9 +162,9 @@ func solveSelectionEqual(
 ) bool {
 	return left.Status == right.Status &&
 		serviceUUIDEqual(left.SubmissionID, right.SubmissionID) &&
-		serviceUUIDEqual(left.JudgementID, right.JudgementID) &&
-		serviceInt64Equal(left.Generation, right.Generation) &&
-		serviceUUIDEqual(left.ProblemRevisionID, right.ProblemRevisionID) &&
+		serviceUUIDEqual(left.RunID, right.RunID) &&
+		serviceInt64Equal(left.RunNumber, right.RunNumber) &&
+		serviceUUIDEqual(left.ProblemVersionID, right.ProblemVersionID) &&
 		bytes.Equal(left.RewardFacts, right.RewardFacts) &&
 		serviceChecksumEqual(
 			left.RewardFactsChecksum,

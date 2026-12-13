@@ -141,6 +141,7 @@ func (pointer RenderPointer) Validate() error {
 // returned through requester-owned or explicitly privileged mappings.
 type ContentRevision struct {
 	ID               uuid.UUID
+	ContestID        uuid.UUID
 	OwnerType        ContentOwnerType
 	OwnerID          uuid.UUID
 	Kind             ContentKind
@@ -167,7 +168,8 @@ func (revision ContentRevision) Pointer() RenderPointer {
 }
 
 func (revision ContentRevision) Validate() error {
-	if revision.ID == uuid.Nil || !revision.OwnerType.Valid() || revision.OwnerID == uuid.Nil ||
+	if revision.ID == uuid.Nil || revision.ContestID == uuid.Nil ||
+		!revision.OwnerType.Valid() || revision.OwnerID == uuid.Nil ||
 		!revision.Kind.Valid() || revision.RevisionNumber < 1 || revision.AuthorID == uuid.Nil ||
 		revision.CreatedAt.IsZero() || revision.Pointer().Validate() != nil ||
 		!validAuthoredMarkdown(revision.Markdown, maximumMarkdownBytes(revision.Kind)) {

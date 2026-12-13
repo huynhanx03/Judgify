@@ -26,7 +26,7 @@ type RuntimeProfileCatalog interface {
 // exact contract. No command text is accepted from PostgreSQL.
 func ResolveRuntimeProfile(
 	catalog RuntimeProfileCatalog,
-	plan submissionports.JudgePlan,
+	plan submissionports.RunExecutionPlan,
 ) (problementity.RuntimeProfile, error) {
 	if catalog == nil {
 		return problementity.RuntimeProfile{}, ErrInvalidRuntimeExecution
@@ -51,7 +51,7 @@ func ResolveRuntimeProfile(
 		return problementity.RuntimeProfile{}, ErrInvalidRuntimeExecution
 	}
 	tuple := capability.CapabilityTuple{
-		JudgeSpecProtocol:             plan.JudgeSpecProtocol,
+		RunExecutionProtocol:          plan.RunExecutionProtocol,
 		RuntimeKey:                    profile.Key,
 		RuntimeProfileVersion:         profile.ProfileVersion,
 		CompilerVersion:               profile.CompilerVersion,

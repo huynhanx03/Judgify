@@ -55,11 +55,6 @@ func IDLTE(id uuid.UUID) predicate.SolveRewardCursor {
 	return predicate.SolveRewardCursor(sql.FieldLTE(FieldID, id))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldEQ(FieldTenantID, v))
-}
-
 // SolveID applies equality check predicate on the "solve_id" field. It's identical to SolveIDEQ.
 func SolveID(v uuid.UUID) predicate.SolveRewardCursor {
 	return predicate.SolveRewardCursor(sql.FieldEQ(FieldSolveID, v))
@@ -85,19 +80,14 @@ func ActiveLedgerEntryID(v uuid.UUID) predicate.SolveRewardCursor {
 	return predicate.SolveRewardCursor(sql.FieldEQ(FieldActiveLedgerEntryID, v))
 }
 
-// LastTransitionID applies equality check predicate on the "last_transition_id" field. It's identical to LastTransitionIDEQ.
-func LastTransitionID(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldEQ(FieldLastTransitionID, v))
-}
-
 // LastEventID applies equality check predicate on the "last_event_id" field. It's identical to LastEventIDEQ.
 func LastEventID(v uuid.UUID) predicate.SolveRewardCursor {
 	return predicate.SolveRewardCursor(sql.FieldEQ(FieldLastEventID, v))
 }
 
-// LastTransitionHash applies equality check predicate on the "last_transition_hash" field. It's identical to LastTransitionHashEQ.
-func LastTransitionHash(v []byte) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldEQ(FieldLastTransitionHash, v))
+// LastEventHash applies equality check predicate on the "last_event_hash" field. It's identical to LastEventHashEQ.
+func LastEventHash(v []byte) predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldEQ(FieldLastEventHash, v))
 }
 
 // MissingFromVersion applies equality check predicate on the "missing_from_version" field. It's identical to MissingFromVersionEQ.
@@ -118,46 +108,6 @@ func CreatedAt(v time.Time) predicate.SolveRewardCursor {
 // UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
 func UpdatedAt(v time.Time) predicate.SolveRewardCursor {
 	return predicate.SolveRewardCursor(sql.FieldEQ(FieldUpdatedAt, v))
-}
-
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldEQ(FieldTenantID, v))
-}
-
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldNEQ(FieldTenantID, v))
-}
-
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldIn(FieldTenantID, vs...))
-}
-
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldLTE(FieldTenantID, v))
 }
 
 // SolveIDEQ applies the EQ predicate on the "solve_id" field.
@@ -390,56 +340,6 @@ func ActiveLedgerEntryIDNotNil() predicate.SolveRewardCursor {
 	return predicate.SolveRewardCursor(sql.FieldNotNull(FieldActiveLedgerEntryID))
 }
 
-// LastTransitionIDEQ applies the EQ predicate on the "last_transition_id" field.
-func LastTransitionIDEQ(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldEQ(FieldLastTransitionID, v))
-}
-
-// LastTransitionIDNEQ applies the NEQ predicate on the "last_transition_id" field.
-func LastTransitionIDNEQ(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldNEQ(FieldLastTransitionID, v))
-}
-
-// LastTransitionIDIn applies the In predicate on the "last_transition_id" field.
-func LastTransitionIDIn(vs ...uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldIn(FieldLastTransitionID, vs...))
-}
-
-// LastTransitionIDNotIn applies the NotIn predicate on the "last_transition_id" field.
-func LastTransitionIDNotIn(vs ...uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldNotIn(FieldLastTransitionID, vs...))
-}
-
-// LastTransitionIDGT applies the GT predicate on the "last_transition_id" field.
-func LastTransitionIDGT(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldGT(FieldLastTransitionID, v))
-}
-
-// LastTransitionIDGTE applies the GTE predicate on the "last_transition_id" field.
-func LastTransitionIDGTE(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldGTE(FieldLastTransitionID, v))
-}
-
-// LastTransitionIDLT applies the LT predicate on the "last_transition_id" field.
-func LastTransitionIDLT(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldLT(FieldLastTransitionID, v))
-}
-
-// LastTransitionIDLTE applies the LTE predicate on the "last_transition_id" field.
-func LastTransitionIDLTE(v uuid.UUID) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldLTE(FieldLastTransitionID, v))
-}
-
-// LastTransitionIDIsNil applies the IsNil predicate on the "last_transition_id" field.
-func LastTransitionIDIsNil() predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldIsNull(FieldLastTransitionID))
-}
-
-// LastTransitionIDNotNil applies the NotNil predicate on the "last_transition_id" field.
-func LastTransitionIDNotNil() predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldNotNull(FieldLastTransitionID))
-}
-
 // LastEventIDEQ applies the EQ predicate on the "last_event_id" field.
 func LastEventIDEQ(v uuid.UUID) predicate.SolveRewardCursor {
 	return predicate.SolveRewardCursor(sql.FieldEQ(FieldLastEventID, v))
@@ -490,54 +390,54 @@ func LastEventIDNotNil() predicate.SolveRewardCursor {
 	return predicate.SolveRewardCursor(sql.FieldNotNull(FieldLastEventID))
 }
 
-// LastTransitionHashEQ applies the EQ predicate on the "last_transition_hash" field.
-func LastTransitionHashEQ(v []byte) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldEQ(FieldLastTransitionHash, v))
+// LastEventHashEQ applies the EQ predicate on the "last_event_hash" field.
+func LastEventHashEQ(v []byte) predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldEQ(FieldLastEventHash, v))
 }
 
-// LastTransitionHashNEQ applies the NEQ predicate on the "last_transition_hash" field.
-func LastTransitionHashNEQ(v []byte) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldNEQ(FieldLastTransitionHash, v))
+// LastEventHashNEQ applies the NEQ predicate on the "last_event_hash" field.
+func LastEventHashNEQ(v []byte) predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldNEQ(FieldLastEventHash, v))
 }
 
-// LastTransitionHashIn applies the In predicate on the "last_transition_hash" field.
-func LastTransitionHashIn(vs ...[]byte) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldIn(FieldLastTransitionHash, vs...))
+// LastEventHashIn applies the In predicate on the "last_event_hash" field.
+func LastEventHashIn(vs ...[]byte) predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldIn(FieldLastEventHash, vs...))
 }
 
-// LastTransitionHashNotIn applies the NotIn predicate on the "last_transition_hash" field.
-func LastTransitionHashNotIn(vs ...[]byte) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldNotIn(FieldLastTransitionHash, vs...))
+// LastEventHashNotIn applies the NotIn predicate on the "last_event_hash" field.
+func LastEventHashNotIn(vs ...[]byte) predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldNotIn(FieldLastEventHash, vs...))
 }
 
-// LastTransitionHashGT applies the GT predicate on the "last_transition_hash" field.
-func LastTransitionHashGT(v []byte) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldGT(FieldLastTransitionHash, v))
+// LastEventHashGT applies the GT predicate on the "last_event_hash" field.
+func LastEventHashGT(v []byte) predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldGT(FieldLastEventHash, v))
 }
 
-// LastTransitionHashGTE applies the GTE predicate on the "last_transition_hash" field.
-func LastTransitionHashGTE(v []byte) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldGTE(FieldLastTransitionHash, v))
+// LastEventHashGTE applies the GTE predicate on the "last_event_hash" field.
+func LastEventHashGTE(v []byte) predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldGTE(FieldLastEventHash, v))
 }
 
-// LastTransitionHashLT applies the LT predicate on the "last_transition_hash" field.
-func LastTransitionHashLT(v []byte) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldLT(FieldLastTransitionHash, v))
+// LastEventHashLT applies the LT predicate on the "last_event_hash" field.
+func LastEventHashLT(v []byte) predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldLT(FieldLastEventHash, v))
 }
 
-// LastTransitionHashLTE applies the LTE predicate on the "last_transition_hash" field.
-func LastTransitionHashLTE(v []byte) predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldLTE(FieldLastTransitionHash, v))
+// LastEventHashLTE applies the LTE predicate on the "last_event_hash" field.
+func LastEventHashLTE(v []byte) predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldLTE(FieldLastEventHash, v))
 }
 
-// LastTransitionHashIsNil applies the IsNil predicate on the "last_transition_hash" field.
-func LastTransitionHashIsNil() predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldIsNull(FieldLastTransitionHash))
+// LastEventHashIsNil applies the IsNil predicate on the "last_event_hash" field.
+func LastEventHashIsNil() predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldIsNull(FieldLastEventHash))
 }
 
-// LastTransitionHashNotNil applies the NotNil predicate on the "last_transition_hash" field.
-func LastTransitionHashNotNil() predicate.SolveRewardCursor {
-	return predicate.SolveRewardCursor(sql.FieldNotNull(FieldLastTransitionHash))
+// LastEventHashNotNil applies the NotNil predicate on the "last_event_hash" field.
+func LastEventHashNotNil() predicate.SolveRewardCursor {
+	return predicate.SolveRewardCursor(sql.FieldNotNull(FieldLastEventHash))
 }
 
 // ReconciliationStateEQ applies the EQ predicate on the "reconciliation_state" field.

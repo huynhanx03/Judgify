@@ -275,7 +275,7 @@ export const submissionService = {
   ): Promise<AdminJudgeOperationReceipt> {
     const submissionID = entityIDSchema.parse(id);
     const body: AdminCancelSubmissionRequest = {
-      generation: positiveVersion(request.generation, "submission generation"),
+      run_number: positiveVersion(request.run_number, "submission run number"),
       expected_version: positiveVersion(
         request.expected_version,
         "expected submission version",

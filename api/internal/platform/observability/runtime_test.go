@@ -46,14 +46,14 @@ func TestHandlerCollectsRegisteredRuntimeStateBeforeExposition(t *testing.T) {
 	calls := 0
 	if err := metrics.RegisterCollector("judge-state", CollectorFunc(func(ctx context.Context) error {
 		calls++
-		return metrics.Set(ctx, MetricJudgeOldestReady, 12, nil)
+		return metrics.Set(ctx, MetricJudgeOldestPending, 12, nil)
 	})); err != nil {
 		t.Fatalf("RegisterCollector: %v", err)
 	}
 
 	response := httptest.NewRecorder()
 	metrics.Handler().ServeHTTP(response, httptest.NewRequest("GET", "/metrics", nil))
-	if calls != 1 || !strings.Contains(response.Body.String(), "judgify_judge_oldest_ready_job_seconds 12") {
+	if calls != 1 || !strings.Contains(response.Body.String(), "judgify_judge_oldest_pending_seconds 12") {
 		t.Fatalf("calls=%d body=%q", calls, response.Body.String())
 	}
 	if err := metrics.RegisterCollector("judge-state", CollectorFunc(func(context.Context) error { return nil })); !errors.Is(err, ErrCollectorExists) {

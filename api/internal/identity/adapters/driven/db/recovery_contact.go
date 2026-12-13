@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"math"
 	"time"
@@ -16,11 +17,9 @@ import (
 
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactcommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactverificationtoken"
-	"github.com/huynhanx03/judgify/internal/ent/generate/securityemaildelivery"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
@@ -33,261 +32,17 @@ const (
 	maximumStoredContactCiphertextBytes = 1024
 )
 
+type recoveryCommandReceiptPayload struct {
+	Kind      ports.RecoveryContactCommandKind `json:"kind"`
+	SessionID uuid.UUID                        `json:"session_id"`
+}
+
 type RecoveryContactRepository struct {
 	client *dbent.EntClient
 }
 
 func NewRecoveryContactRepository(client *dbent.EntClient) *RecoveryContactRepository {
 	return &RecoveryContactRepository{client: client}
-}
-
-func (repository *RecoveryContactRepository) GetInvitationResendState(
-	ctx context.Context,
-	userID uuid.UUID,
-) (*ports.AccountInvitationResendState, error) {
-	if repository == nil || repository.client == nil || ctx == nil || userID == uuid.Nil {
-		return nil, ports.ErrAccountInvitationConflict
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	client := repository.client.DB(ctx)
-	owner, err := client.User.Query().Where(
-		user.ID(userID),
-		user.StatusEQ(user.StatusInvited),
-		user.DeletedAtIsNil(),
-	).Select(
-		user.FieldID,
-		user.FieldUsername,
-		user.FieldStatus,
-		user.FieldSecurityVersion,
-	).Only(ctx)
-	if err != nil {
-		if generate.IsNotFound(err) {
-			return nil, ports.ErrAccountInvitationConflict
-		}
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	contact, err := client.UserRecoveryContact.Query().Where(
-		userrecoverycontact.UserID(userID),
-		userrecoverycontact.KindEQ(userrecoverycontact.KindEmail),
-		userrecoverycontact.PurposeEQ(userrecoverycontact.PurposeInvitation),
-		userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-	).Only(ctx)
-	if err != nil {
-		if generate.IsNotFound(err) {
-			return nil, ports.ErrAccountInvitationConflict
-		}
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	token, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ContactID(contact.ID),
-		recoverycontactverificationtoken.ContactVersion(contact.Version),
-		recoverycontactverificationtoken.PurposeEQ(
-			recoverycontactverificationtoken.PurposeInvitation,
-		),
-		recoverycontactverificationtoken.StatusIn(
-			recoverycontactverificationtoken.StatusIssued,
-			recoverycontactverificationtoken.StatusExpired,
-		),
-	).Order(
-		recoverycontactverificationtoken.ByCreatedAt(sql.OrderDesc()),
-		recoverycontactverificationtoken.ByID(sql.OrderDesc()),
-	).First(ctx)
-	if err != nil {
-		if generate.IsNotFound(err) {
-			return nil, ports.ErrAccountInvitationConflict
-		}
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	delivery, err := client.SecurityEmailDelivery.Query().Where(
-		securityemaildelivery.VerificationTokenID(token.ID),
-		securityemaildelivery.KindEQ(securityemaildelivery.KindAccountInvitation),
-	).Only(ctx)
-	if err != nil {
-		// Cleanup may erase a terminal delivery before an administrator
-		// resends an expired invitation. The retained token is the durable
-		// resend cursor; a missing delivery is valid only after token expiry.
-		if !generate.IsNotFound(err) ||
-			token.Status != recoverycontactverificationtoken.StatusExpired {
-			return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-		}
-	}
-	deliveryState := entity.RecoveryContactDeliveryFailed
-	if delivery != nil {
-		switch delivery.Status {
-		case securityemaildelivery.StatusReady, securityemaildelivery.StatusLeased:
-			deliveryState = entity.RecoveryContactDeliveryQueued
-		case securityemaildelivery.StatusSent:
-			deliveryState = entity.RecoveryContactDeliverySent
-		case securityemaildelivery.StatusDead, securityemaildelivery.StatusCancelled:
-			deliveryState = entity.RecoveryContactDeliveryFailed
-		default:
-			return nil, ports.ErrAccountInvitationConflict
-		}
-	}
-	contactEntity := recoveryContactEntity(contact)
-	if contactEntity == nil || owner.SecurityVersion < 1 {
-		return nil, ports.ErrAccountInvitationConflict
-	}
-	return &ports.AccountInvitationResendState{
-		UserID: owner.ID, Username: owner.Username,
-		UserSecurityVersion: uint64(owner.SecurityVersion),
-		Contact:             *contactEntity, LastTokenID: token.ID,
-		LastIssuedAt: token.CreatedAt.UTC(), ExpiresAt: token.ExpiresAt.UTC(),
-		DeliveryState: deliveryState,
-	}, nil
-}
-
-func (repository *RecoveryContactRepository) RotateInvitation(
-	ctx context.Context,
-	command ports.AccountInvitationResendCommand,
-) error {
-	prepared := command.Prepared
-	contact := prepared.Contact
-	if repository == nil || repository.client == nil || ctx == nil ||
-		command.UserID == uuid.Nil || command.ExpectedTokenID == uuid.Nil ||
-		command.ExpectedUserSecurityVersion == 0 ||
-		command.ExpectedUserSecurityVersion > math.MaxInt64 ||
-		command.ExpectedContactVersion == 0 || command.ExpectedContactVersion >= math.MaxInt64 ||
-		contact.ID == uuid.Nil || contact.UserID != command.UserID ||
-		contact.Kind != recoveryContactEmailKind ||
-		contact.Purpose != entity.RecoveryContactPurposeInvitation ||
-		contact.Status != entity.RecoveryContactStatusPending ||
-		contact.Version != command.ExpectedContactVersion+1 ||
-		len(contact.AddressCiphertext) <= 1 ||
-		len(contact.AddressCiphertext) > maximumStoredContactCiphertextBytes ||
-		contact.KeyID == "" || prepared.TokenID == uuid.Nil ||
-		!validKeyedTokenHash(prepared.Token) || prepared.IssuedAt.IsZero() ||
-		!prepared.ExpiresAt.After(prepared.IssuedAt) ||
-		prepared.HourlyWindowStart.IsZero() || prepared.DailyWindowStart.IsZero() ||
-		!prepared.DailyWindowStart.Before(prepared.HourlyWindowStart) ||
-		!prepared.HourlyWindowStart.Before(prepared.IssuedAt) ||
-		prepared.MaximumPerHour < 1 || prepared.MaximumPerHour > 100 ||
-		prepared.MaximumPerDay < prepared.MaximumPerHour || prepared.MaximumPerDay > 1000 ||
-		prepared.Cooldown <= 0 || prepared.Cooldown > time.Hour ||
-		prepared.Delivery.ID == uuid.Nil ||
-		prepared.Delivery.Kind != ports.SecurityEmailKindAccountInvitation ||
-		prepared.Delivery.VerificationTokenID != prepared.TokenID ||
-		!prepared.Delivery.PayloadExpiresAt.Equal(prepared.ExpiresAt) {
-		return ports.ErrAccountInvitationConflict
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if err := requireSecurityEmailTransaction(ctx); err != nil {
-		return err
-	}
-	client := repository.client.DB(ctx)
-	owner, err := client.User.Query().Where(
-		user.ID(command.UserID),
-		user.StatusEQ(user.StatusInvited),
-		user.SecurityVersionEQ(int64(command.ExpectedUserSecurityVersion)),
-		user.DeletedAtIsNil(),
-	).Select(user.FieldID).ForUpdate().Only(ctx)
-	if err != nil || owner == nil {
-		if generate.IsNotFound(err) {
-			return ports.ErrAccountInvitationConflict
-		}
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	current, err := client.UserRecoveryContact.Query().Where(
-		userrecoverycontact.ID(contact.ID),
-		userrecoverycontact.UserID(command.UserID),
-		userrecoverycontact.KindEQ(userrecoverycontact.KindEmail),
-		userrecoverycontact.PurposeEQ(userrecoverycontact.PurposeInvitation),
-		userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-		userrecoverycontact.Version(int64(command.ExpectedContactVersion)),
-	).ForUpdate().Only(ctx)
-	if err != nil || current == nil {
-		if generate.IsNotFound(err) {
-			return ports.ErrAccountInvitationConflict
-		}
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	tokens, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ContactID(current.ID),
-		recoverycontactverificationtoken.PurposeEQ(
-			recoverycontactverificationtoken.PurposeInvitation,
-		),
-		recoverycontactverificationtoken.Or(
-			recoverycontactverificationtoken.CreatedAtGTE(prepared.DailyWindowStart.UTC()),
-			recoverycontactverificationtoken.StatusEQ(
-				recoverycontactverificationtoken.StatusIssued,
-			),
-			recoverycontactverificationtoken.ID(command.ExpectedTokenID),
-		),
-	).Order(
-		recoverycontactverificationtoken.ByCreatedAt(sql.OrderDesc()),
-		recoverycontactverificationtoken.ByID(sql.OrderDesc()),
-	).Limit(prepared.MaximumPerDay + 9).Modify(func(selector *sql.Selector) {
-		selector.ForUpdate()
-	}).All(ctx)
-	if err != nil {
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	if len(tokens) == 0 || tokens[0].ID != command.ExpectedTokenID ||
-		tokens[0].Status != recoverycontactverificationtoken.StatusIssued &&
-			tokens[0].Status != recoverycontactverificationtoken.StatusExpired {
-		return ports.ErrAccountInvitationConflict
-	}
-	if prepared.IssuedAt.Before(tokens[0].CreatedAt.UTC().Add(prepared.Cooldown)) {
-		return ports.ErrRecoveryContactRateLimited
-	}
-	hourly, daily := 0, 0
-	supersedableIDs := make([]uuid.UUID, 0, len(tokens))
-	for _, token := range tokens {
-		createdAt := token.CreatedAt.UTC()
-		if !createdAt.Before(prepared.DailyWindowStart.UTC()) {
-			daily++
-		}
-		if !createdAt.Before(prepared.HourlyWindowStart.UTC()) {
-			hourly++
-		}
-		if token.Status == recoverycontactverificationtoken.StatusIssued ||
-			token.ID == command.ExpectedTokenID &&
-				token.Status == recoverycontactverificationtoken.StatusExpired {
-			supersedableIDs = append(supersedableIDs, token.ID)
-		}
-	}
-	if hourly >= prepared.MaximumPerHour || daily >= prepared.MaximumPerDay {
-		return ports.ErrRecoveryContactRateLimited
-	}
-	if err := supersedeRecoveryVerificationTokens(
-		ctx, client, supersedableIDs, prepared.IssuedAt,
-	); err != nil {
-		return err
-	}
-	updated, err := client.UserRecoveryContact.Update().Where(
-		userrecoverycontact.ID(current.ID),
-		userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-		userrecoverycontact.Version(int64(command.ExpectedContactVersion)),
-	).SetVersion(int64(contact.Version)).
-		SetAddressCiphertext(append([]byte(nil), contact.AddressCiphertext...)).
-		SetKeyID(contact.KeyID).
-		SetUpdatedAt(prepared.IssuedAt.UTC()).
-		Save(ctx)
-	if err != nil {
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	if updated != 1 {
-		return ports.ErrAccountInvitationConflict
-	}
-	if _, err := client.RecoveryContactVerificationToken.Create().
-		SetID(prepared.TokenID).
-		SetContactID(current.ID).
-		SetContactVersion(int64(contact.Version)).
-		SetHashKeyID(prepared.Token.KeyID).
-		SetTokenHash(append([]byte(nil), prepared.Token.Hash...)).
-		SetPurpose(recoverycontactverificationtoken.PurposeInvitation).
-		SetStatus(recoverycontactverificationtoken.StatusIssued).
-		SetExpiresAt(prepared.ExpiresAt.UTC()).
-		SetCreatedAt(prepared.IssuedAt.UTC()).
-		SetUpdatedAt(prepared.IssuedAt.UTC()).
-		Save(ctx); err != nil {
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	return nil
 }
 
 func (repository *RecoveryContactRepository) CreatePending(
@@ -305,13 +60,9 @@ func (repository *RecoveryContactRepository) CreatePending(
 		return err
 	}
 	client := repository.client.DB(ctx)
-	ownerStatus := user.StatusActive
-	if issue.Contact.Purpose == entity.RecoveryContactPurposeInvitation {
-		ownerStatus = user.StatusInvited
-	}
 	owner, err := client.User.Query().Where(
 		user.ID(issue.Contact.UserID),
-		user.StatusEQ(ownerStatus),
+		user.StatusIDEQ(entity.UserStatusActiveID),
 		user.DeletedAtIsNil(),
 	).ForUpdate().Only(ctx)
 	if err != nil {
@@ -353,14 +104,16 @@ func (repository *RecoveryContactRepository) CreatePending(
 		Save(ctx); err != nil {
 		return commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
-	if _, err := client.RecoveryContactVerificationToken.Create().
+	if _, err := client.AuthChallenge.Create().
 		SetID(issue.TokenID).
+		SetPurpose(authchallenge.PurposeRecoveryContactVerification).
 		SetContactID(issue.Contact.ID).
 		SetContactVersion(int64(issue.Contact.Version)).
 		SetHashKeyID(issue.Token.KeyID).
 		SetTokenHash(append([]byte(nil), issue.Token.Hash...)).
-		SetPurpose(recoverycontactverificationtoken.Purpose(issue.Contact.Purpose)).
-		SetStatus(recoverycontactverificationtoken.StatusIssued).
+		SetContactAction(authchallenge.ContactAction(issue.Contact.Purpose)).
+		SetProofFormat(authchallenge.ProofFormat(issue.ProofFormat)).
+		SetStatus(authchallenge.StatusPending).
 		SetExpiresAt(issue.ExpiresAt.UTC()).
 		SetCreatedAt(createdAt).
 		SetUpdatedAt(createdAt).
@@ -393,7 +146,7 @@ func (repository *RecoveryContactRepository) CreateOAuthVerifiedIfAbsent(
 	}
 	client := repository.client.DB(ctx)
 	owner, err := client.User.Query().Where(
-		user.ID(contact.UserID), user.StatusEQ(user.StatusActive), user.DeletedAtIsNil(),
+		user.ID(contact.UserID), user.StatusIDEQ(entity.UserStatusActiveID), user.DeletedAtIsNil(),
 	).ForUpdate().Only(ctx)
 	if err != nil {
 		return false, commonent.MapEntError(err, recoveryContactRepositoryName)
@@ -483,7 +236,7 @@ func (repository *RecoveryContactRepository) GetState(
 	).WithUser(func(query *generate.UserQuery) {
 		query.Select(
 			user.FieldID,
-			user.FieldStatus,
+			user.FieldStatusID,
 			user.FieldSecurityVersion,
 			user.FieldDeletedAt,
 		)
@@ -498,7 +251,7 @@ func (repository *RecoveryContactRepository) GetState(
 	if err != nil {
 		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
-	if owner.ID != userID || owner.Status != user.StatusActive || owner.DeletedAt != nil ||
+	if owner.ID != userID || owner.StatusID != entity.UserStatusActiveID || owner.DeletedAt != nil ||
 		owner.SecurityVersion < 1 || session.UserSecurityVersion != owner.SecurityVersion {
 		return nil, ports.ErrRecoveryContactRejected
 	}
@@ -549,33 +302,45 @@ func (repository *RecoveryContactRepository) GetState(
 	if state.Pending == nil {
 		return state, nil
 	}
-	token, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ContactID(state.Pending.ID),
-		recoverycontactverificationtoken.ContactVersion(int64(state.Pending.Version)),
+	token, err := client.AuthChallenge.Query().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ContactID(state.Pending.ID),
+		authchallenge.ContactVersion(int64(state.Pending.Version)),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
 	).Order(
-		recoverycontactverificationtoken.ByCreatedAt(sql.OrderDesc()),
-		recoverycontactverificationtoken.ByID(sql.OrderDesc()),
+		authchallenge.ByCreatedAt(sql.OrderDesc()),
+		authchallenge.ByID(sql.OrderDesc()),
 	).First(ctx)
 	if err != nil {
 		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
 	state.PendingVerificationExpiresAt = token.ExpiresAt.UTC()
 	state.PendingLastIssuedAt = token.CreatedAt.UTC()
-	delivery, err := client.SecurityEmailDelivery.Query().Where(
-		securityemaildelivery.VerificationTokenID(token.ID),
-	).Order(
-		securityemaildelivery.ByCreatedAt(sql.OrderDesc()),
-		securityemaildelivery.ByID(sql.OrderDesc()),
-	).First(ctx)
+	rows, err := client.OutboxEvent.QueryContext(ctx, `
+		SELECT state FROM outbox_events
+		WHERE aggregate_type = 'auth_challenge' AND aggregate_id = $1
+			AND event_type = 'identity.security_email.recovery_contact_verification.v1'
+		ORDER BY occurred_at DESC, id DESC LIMIT 1`, token.ID)
 	if err != nil {
 		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
-	switch delivery.Status {
-	case securityemaildelivery.StatusReady, securityemaildelivery.StatusLeased:
+	defer func() { _ = rows.Close() }()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
+		}
+		return nil, fmt.Errorf("%s: missing verification outbox event", recoveryContactRepositoryName)
+	}
+	var deliveryState string
+	if err := rows.Scan(&deliveryState); err != nil {
+		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
+	}
+	switch deliveryState {
+	case "pending", "leased":
 		state.PendingDeliveryState = entity.RecoveryContactDeliveryQueued
-	case securityemaildelivery.StatusSent:
+	case "published":
 		state.PendingDeliveryState = entity.RecoveryContactDeliverySent
-	case securityemaildelivery.StatusDead, securityemaildelivery.StatusCancelled:
+	case "dead", "cancelled":
 		state.PendingDeliveryState = entity.RecoveryContactDeliveryFailed
 	default:
 		return nil, fmt.Errorf("%s: invalid delivery state", recoveryContactRepositoryName)
@@ -592,6 +357,115 @@ func (repository *RecoveryContactRepository) VerifyIssued(
 		!validKeyedTokenHashes(candidates) || now.IsZero() {
 		return nil, fmt.Errorf("%s: invalid verification lookup", recoveryContactRepositoryName)
 	}
+	return repository.verifyIssued(
+		ctx,
+		recoveryVerificationCandidatesPredicate(candidates),
+		authchallenge.ProofFormatLink,
+		now,
+	)
+}
+
+func (repository *RecoveryContactRepository) VerificationCodeProof(
+	ctx context.Context,
+	challengeID uuid.UUID,
+	now time.Time,
+) (entity.KeyedTokenHash, error) {
+	if repository == nil || repository.client == nil || ctx == nil ||
+		challengeID == uuid.Nil || now.IsZero() {
+		return entity.KeyedTokenHash{}, fmt.Errorf("%s: invalid verification code lookup", recoveryContactRepositoryName)
+	}
+	if err := ctx.Err(); err != nil {
+		return entity.KeyedTokenHash{}, err
+	}
+	record, err := repository.client.DB(ctx).AuthChallenge.Query().Where(
+		authchallenge.ID(challengeID),
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ProofFormatEQ(authchallenge.ProofFormatEmailCode),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+		authchallenge.ExpiresAtGT(now.UTC()),
+	).Select(
+		authchallenge.FieldHashKeyID,
+		authchallenge.FieldTokenHash,
+	).Only(ctx)
+	if err != nil {
+		if generate.IsNotFound(err) {
+			return entity.KeyedTokenHash{}, ports.ErrRecoveryContactRejected
+		}
+		return entity.KeyedTokenHash{}, commonent.MapEntError(err, recoveryContactRepositoryName)
+	}
+	proof := entity.KeyedTokenHash{
+		KeyID: authChallengeEnum(record.HashKeyID),
+		Hash:  authChallengeBytes(record.TokenHash),
+	}
+	if !validKeyedTokenHash(proof) {
+		return entity.KeyedTokenHash{}, ports.ErrRecoveryContactRejected
+	}
+	return proof, nil
+}
+
+func (repository *RecoveryContactRepository) VerifyIssuedCode(
+	ctx context.Context,
+	challengeID uuid.UUID,
+	proof entity.KeyedTokenHash,
+	now time.Time,
+) (*entity.RecoveryContactVerificationResult, error) {
+	if repository == nil || repository.client == nil || ctx == nil || challengeID == uuid.Nil ||
+		!validKeyedTokenHash(proof) || now.IsZero() {
+		return nil, fmt.Errorf("%s: invalid verification code consume", recoveryContactRepositoryName)
+	}
+	return repository.verifyIssued(
+		ctx,
+		authchallenge.And(
+			authchallenge.ID(challengeID),
+			authchallenge.HashKeyID(proof.KeyID),
+			authchallenge.TokenHashEQ(append([]byte(nil), proof.Hash...)),
+		),
+		authchallenge.ProofFormatEmailCode,
+		now,
+	)
+}
+
+func (repository *RecoveryContactRepository) RecordVerificationCodeFailure(
+	ctx context.Context,
+	challengeID uuid.UUID,
+	at time.Time,
+) (bool, error) {
+	if repository == nil || repository.client == nil || ctx == nil || challengeID == uuid.Nil || at.IsZero() {
+		return false, fmt.Errorf("%s: invalid failed-code update", recoveryContactRepositoryName)
+	}
+	if err := requireSecurityEmailTransaction(ctx); err != nil {
+		return false, err
+	}
+	result, err := repository.client.DB(ctx).AuthChallenge.ExecContext(ctx, `
+		UPDATE auth_challenges
+		SET attempt_count = attempt_count + 1,
+			status = CASE WHEN attempt_count + 1 >= 5 THEN 'exhausted' ELSE status END,
+			exhausted_at = CASE WHEN attempt_count + 1 >= 5 THEN $2 ELSE exhausted_at END,
+			last_attempt_at = $2,
+			updated_at = clock_timestamp()
+		WHERE id = $1 AND purpose = 'recovery_contact_verification'
+			AND proof_format = 'email_code' AND status = 'pending'
+			AND expires_at > $2 AND attempt_count < 5`,
+		challengeID, at.UTC())
+	if err != nil {
+		return false, commonent.MapEntError(err, recoveryContactRepositoryName)
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("%s: read failed-code update result: %w", recoveryContactRepositoryName, err)
+	}
+	return count == 1, nil
+}
+
+func (repository *RecoveryContactRepository) verifyIssued(
+	ctx context.Context,
+	lookup predicate.AuthChallenge,
+	proofFormat authchallenge.ProofFormat,
+	now time.Time,
+) (*entity.RecoveryContactVerificationResult, error) {
+	if repository == nil || repository.client == nil || ctx == nil || now.IsZero() {
+		return nil, fmt.Errorf("%s: invalid verification lookup", recoveryContactRepositoryName)
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -599,11 +473,14 @@ func (repository *RecoveryContactRepository) VerifyIssued(
 		return nil, err
 	}
 	client := repository.client.DB(ctx)
-	tokenPredicate := recoveryVerificationCandidatesPredicate(candidates)
-	snapshot, err := client.RecoveryContactVerificationToken.Query().Where(tokenPredicate).
+	snapshot, err := client.AuthChallenge.Query().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ProofFormatEQ(proofFormat),
+		lookup,
+	).
 		Select(
-			recoverycontactverificationtoken.FieldID,
-			recoverycontactverificationtoken.FieldContactID,
+			authchallenge.FieldID,
+			authchallenge.FieldContactID,
 		).
 		Only(ctx)
 	if err != nil {
@@ -612,8 +489,12 @@ func (repository *RecoveryContactRepository) VerifyIssued(
 		}
 		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
+	challengeContactID := authChallengeUUID(snapshot.ContactID)
+	if challengeContactID == uuid.Nil {
+		return nil, ports.ErrRecoveryContactRejected
+	}
 	contactSnapshot, err := client.UserRecoveryContact.Query().Where(
-		userrecoverycontact.ID(snapshot.ContactID),
+		userrecoverycontact.ID(challengeContactID),
 	).Select(
 		userrecoverycontact.FieldID,
 		userrecoverycontact.FieldUserID,
@@ -640,9 +521,11 @@ func (repository *RecoveryContactRepository) VerifyIssued(
 	if err != nil {
 		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
-	record, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ID(snapshot.ID),
-		tokenPredicate,
+	record, err := client.AuthChallenge.Query().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ProofFormatEQ(proofFormat),
+		authchallenge.ID(snapshot.ID),
+		lookup,
 	).ForUpdate().Only(ctx)
 	if err != nil {
 		if generate.IsNotFound(err) {
@@ -651,16 +534,16 @@ func (repository *RecoveryContactRepository) VerifyIssued(
 		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
 	now = now.UTC()
-	if owner.Status != user.StatusActive || owner.DeletedAt != nil ||
-		record.Status != recoverycontactverificationtoken.StatusIssued ||
-		!record.ExpiresAt.After(now) || record.ContactVersion < 1 {
+	if owner.StatusID != entity.UserStatusActiveID || owner.DeletedAt != nil ||
+		record.Status != authchallenge.StatusPending ||
+		!record.ExpiresAt.After(now) || authChallengeInt64(record.ContactVersion) < 1 {
 		return nil, ports.ErrRecoveryContactRejected
 	}
 
 	var candidate *generate.UserRecoveryContact
 	var current *generate.UserRecoveryContact
 	for _, contact := range contacts {
-		if contact.ID == record.ContactID {
+		if contact.ID == authChallengeUUID(record.ContactID) {
 			candidate = contact
 		}
 		if contact.Status == userrecoverycontact.StatusVerified {
@@ -672,17 +555,18 @@ func (repository *RecoveryContactRepository) VerifyIssued(
 	}
 	if candidate == nil || candidate.UserID != owner.ID ||
 		candidate.Status != userrecoverycontact.StatusPending ||
-		candidate.Version != record.ContactVersion ||
-		string(candidate.Purpose) != string(record.Purpose) {
+		candidate.Version != authChallengeInt64(record.ContactVersion) ||
+		string(candidate.Purpose) != authChallengeEnum(record.ContactAction) {
 		return nil, ports.ErrRecoveryContactRejected
 	}
-	latest, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ContactID(record.ContactID),
-		recoverycontactverificationtoken.ContactVersion(record.ContactVersion),
-		recoverycontactverificationtoken.StatusEQ(recoverycontactverificationtoken.StatusIssued),
+	latest, err := client.AuthChallenge.Query().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ContactID(authChallengeUUID(record.ContactID)),
+		authchallenge.ContactVersion(authChallengeInt64(record.ContactVersion)),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
 	).Order(
-		recoverycontactverificationtoken.ByCreatedAt(sql.OrderDesc()),
-		recoverycontactverificationtoken.ByID(sql.OrderDesc()),
+		authchallenge.ByCreatedAt(sql.OrderDesc()),
+		authchallenge.ByID(sql.OrderDesc()),
 	).First(ctx)
 	if err != nil || latest.ID != record.ID {
 		return nil, ports.ErrRecoveryContactRejected
@@ -719,7 +603,7 @@ func (repository *RecoveryContactRepository) VerifyIssued(
 	updated, err := client.UserRecoveryContact.Update().Where(
 		userrecoverycontact.ID(candidate.ID),
 		userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-		userrecoverycontact.Version(record.ContactVersion),
+		userrecoverycontact.Version(authChallengeInt64(record.ContactVersion)),
 	).SetStatus(userrecoverycontact.StatusVerified).
 		SetVerifiedAt(now).
 		Save(ctx)
@@ -729,11 +613,12 @@ func (repository *RecoveryContactRepository) VerifyIssued(
 	if updated != 1 {
 		return nil, ports.ErrRecoveryContactRejected
 	}
-	updated, err = client.RecoveryContactVerificationToken.Update().Where(
-		recoverycontactverificationtoken.ID(record.ID),
-		recoverycontactverificationtoken.StatusEQ(recoverycontactverificationtoken.StatusIssued),
-		recoverycontactverificationtoken.ExpiresAtGT(now),
-	).SetStatus(recoverycontactverificationtoken.StatusConsumed).
+	updated, err = client.AuthChallenge.Update().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ID(record.ID),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+		authchallenge.ExpiresAtGT(now),
+	).SetStatus(authchallenge.StatusConsumed).
 		SetConsumedAt(now).
 		AddAttemptCount(1).
 		SetLastAttemptAt(now).
@@ -744,380 +629,31 @@ func (repository *RecoveryContactRepository) VerifyIssued(
 	if updated != 1 {
 		return nil, ports.ErrRecoveryContactRejected
 	}
-	if _, err := client.RecoveryContactVerificationToken.Update().Where(
-		recoverycontactverificationtoken.ContactID(record.ContactID),
-		recoverycontactverificationtoken.IDNEQ(record.ID),
-		recoverycontactverificationtoken.StatusEQ(recoverycontactverificationtoken.StatusIssued),
-	).SetStatus(recoverycontactverificationtoken.StatusSuperseded).
+	if _, err := client.AuthChallenge.Update().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ContactID(authChallengeUUID(record.ContactID)),
+		authchallenge.IDNEQ(record.ID),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+	).SetStatus(authchallenge.StatusSuperseded).
 		SetSupersededAt(now).
 		Save(ctx); err != nil {
 		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
-	verificationIDs, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ContactID(record.ContactID),
+	verificationIDs, err := client.AuthChallenge.Query().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ContactID(authChallengeUUID(record.ContactID)),
 	).IDs(ctx)
 	if err != nil {
 		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
-	if len(verificationIDs) > 0 {
-		if _, err := client.SecurityEmailDelivery.Update().Where(
-			securityemaildelivery.VerificationTokenIDIn(verificationIDs...),
-			securityemaildelivery.StatusIn(
-				securityemaildelivery.StatusReady,
-				securityemaildelivery.StatusLeased,
-			),
-		).SetPayloadCiphertext([]byte{0}).
-			SetStatus(securityemaildelivery.StatusCancelled).
-			SetCancelledAt(now).
-			SetCiphertextErasedAt(now).
-			ClearLeaseOwner().
-			ClearLeaseToken().
-			ClearLeasedUntil().
-			Save(ctx); err != nil {
-			return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-		}
+	if err := cancelSecurityEmailEvents(ctx, client, verificationIDs,
+		"identity.security_email.recovery_contact_verification.v1", now); err != nil {
+		return nil, err
 	}
 	return &entity.RecoveryContactVerificationResult{
 		UserID: owner.ID, ContactID: candidate.ID, Purpose: purpose,
 		Version: uint64(candidate.Version),
 	}, nil
-}
-
-func (repository *RecoveryContactRepository) LockInvitation(
-	ctx context.Context,
-	candidates []entity.KeyedTokenHash,
-	now time.Time,
-) (*ports.AccountInvitationAuthority, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		!validKeyedTokenHashes(candidates) || now.IsZero() {
-		return nil, fmt.Errorf("%s: invalid invitation lookup", recoveryContactRepositoryName)
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	if err := requireSecurityEmailTransaction(ctx); err != nil {
-		return nil, err
-	}
-	client := repository.client.DB(ctx)
-	predicate := recoveryVerificationCandidatesPredicate(candidates)
-	snapshot, err := client.RecoveryContactVerificationToken.Query().Where(
-		predicate,
-		recoverycontactverificationtoken.PurposeEQ(
-			recoverycontactverificationtoken.PurposeInvitation,
-		),
-	).Select(
-		recoverycontactverificationtoken.FieldID,
-		recoverycontactverificationtoken.FieldContactID,
-	).Only(ctx)
-	if err != nil {
-		if generate.IsNotFound(err) {
-			return nil, ports.ErrAccountInvitationRejected
-		}
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	contactSnapshot, err := client.UserRecoveryContact.Query().Where(
-		userrecoverycontact.ID(snapshot.ContactID),
-		userrecoverycontact.PurposeEQ(userrecoverycontact.PurposeInvitation),
-	).Select(
-		userrecoverycontact.FieldID,
-		userrecoverycontact.FieldUserID,
-	).Only(ctx)
-	if err != nil {
-		if generate.IsNotFound(err) {
-			return nil, ports.ErrAccountInvitationRejected
-		}
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	owner, err := client.User.Query().Where(
-		user.ID(contactSnapshot.UserID),
-		user.DeletedAtIsNil(),
-	).Select(
-		user.FieldID,
-		user.FieldStatus,
-		user.FieldSecurityVersion,
-		user.FieldDeletedAt,
-	).ForUpdate().Only(ctx)
-	if err != nil {
-		if generate.IsNotFound(err) {
-			return nil, ports.ErrAccountInvitationRejected
-		}
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	contact, err := client.UserRecoveryContact.Query().Where(
-		userrecoverycontact.ID(contactSnapshot.ID),
-		userrecoverycontact.UserID(owner.ID),
-		userrecoverycontact.PurposeEQ(userrecoverycontact.PurposeInvitation),
-	).Select(
-		userrecoverycontact.FieldID,
-		userrecoverycontact.FieldUserID,
-		userrecoverycontact.FieldPurpose,
-		userrecoverycontact.FieldStatus,
-		userrecoverycontact.FieldVersion,
-		userrecoverycontact.FieldVerifiedAt,
-	).ForUpdate().Only(ctx)
-	if err != nil {
-		if generate.IsNotFound(err) {
-			return nil, ports.ErrAccountInvitationRejected
-		}
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	token, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ID(snapshot.ID),
-		predicate,
-		recoverycontactverificationtoken.PurposeEQ(
-			recoverycontactverificationtoken.PurposeInvitation,
-		),
-	).Select(
-		recoverycontactverificationtoken.FieldID,
-		recoverycontactverificationtoken.FieldContactID,
-		recoverycontactverificationtoken.FieldContactVersion,
-		recoverycontactverificationtoken.FieldPurpose,
-		recoverycontactverificationtoken.FieldStatus,
-		recoverycontactverificationtoken.FieldExpiresAt,
-		recoverycontactverificationtoken.FieldConsumedAt,
-	).ForUpdate().Only(ctx)
-	if err != nil {
-		if generate.IsNotFound(err) {
-			return nil, ports.ErrAccountInvitationRejected
-		}
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	if owner.SecurityVersion < 1 || token.ContactID != contact.ID ||
-		token.ContactVersion != contact.Version ||
-		contact.UserID != owner.ID ||
-		contact.Purpose != userrecoverycontact.PurposeInvitation {
-		return nil, ports.ErrAccountInvitationRejected
-	}
-	now = now.UTC()
-	authority := &ports.AccountInvitationAuthority{
-		TokenID: token.ID, ContactID: contact.ID, UserID: owner.ID,
-		ContactVersion:      uint64(contact.Version),
-		UserSecurityVersion: uint64(owner.SecurityVersion),
-	}
-	switch token.Status {
-	case recoverycontactverificationtoken.StatusIssued:
-		if owner.Status != user.StatusInvited ||
-			contact.Status != userrecoverycontact.StatusPending ||
-			!token.ExpiresAt.After(now) || token.ConsumedAt != nil ||
-			contact.VerifiedAt != nil {
-			return nil, ports.ErrAccountInvitationRejected
-		}
-		latest, latestErr := client.RecoveryContactVerificationToken.Query().Where(
-			recoverycontactverificationtoken.ContactID(contact.ID),
-			recoverycontactverificationtoken.ContactVersion(contact.Version),
-			recoverycontactverificationtoken.StatusEQ(
-				recoverycontactverificationtoken.StatusIssued,
-			),
-		).Order(
-			recoverycontactverificationtoken.ByCreatedAt(sql.OrderDesc()),
-			recoverycontactverificationtoken.ByID(sql.OrderDesc()),
-		).Select(recoverycontactverificationtoken.FieldID).First(ctx)
-		if latestErr != nil || latest.ID != token.ID {
-			return nil, ports.ErrAccountInvitationRejected
-		}
-	case recoverycontactverificationtoken.StatusConsumed:
-		if owner.Status != user.StatusActive ||
-			contact.Status != userrecoverycontact.StatusVerified ||
-			contact.VerifiedAt == nil || token.ConsumedAt == nil ||
-			token.ConsumedAt.After(token.ExpiresAt) ||
-			!contact.VerifiedAt.Equal(*token.ConsumedAt) {
-			return nil, ports.ErrAccountInvitationRejected
-		}
-		authority.Accepted = true
-	default:
-		return nil, ports.ErrAccountInvitationRejected
-	}
-	return authority, nil
-}
-
-func (repository *RecoveryContactRepository) AcceptInvitation(
-	ctx context.Context,
-	authority ports.AccountInvitationAuthority,
-	now time.Time,
-) (*entity.User, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		authority.Accepted || authority.TokenID == uuid.Nil ||
-		authority.ContactID == uuid.Nil || authority.UserID == uuid.Nil ||
-		authority.ContactVersion == 0 || authority.ContactVersion > math.MaxInt64 ||
-		authority.UserSecurityVersion == 0 || authority.UserSecurityVersion >= math.MaxInt64 ||
-		now.IsZero() {
-		return nil, ports.ErrAccountInvitationConflict
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	if err := requireSecurityEmailTransaction(ctx); err != nil {
-		return nil, err
-	}
-	client := repository.client.DB(ctx)
-	hasPassword, err := activePasswordCredentialExists(ctx, client, authority.UserID)
-	if err != nil {
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	if !hasPassword {
-		return nil, ports.ErrAccountInvitationConflict
-	}
-	now = now.UTC()
-	updated, err := client.UserRecoveryContact.Update().Where(
-		userrecoverycontact.ID(authority.ContactID),
-		userrecoverycontact.UserID(authority.UserID),
-		userrecoverycontact.PurposeEQ(userrecoverycontact.PurposeInvitation),
-		userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-		userrecoverycontact.Version(int64(authority.ContactVersion)),
-	).SetStatus(userrecoverycontact.StatusVerified).
-		SetVerifiedAt(now).
-		Save(ctx)
-	if err != nil {
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	if updated != 1 {
-		return nil, ports.ErrAccountInvitationConflict
-	}
-	updated, err = client.RecoveryContactVerificationToken.Update().Where(
-		recoverycontactverificationtoken.ID(authority.TokenID),
-		recoverycontactverificationtoken.ContactID(authority.ContactID),
-		recoverycontactverificationtoken.ContactVersion(int64(authority.ContactVersion)),
-		recoverycontactverificationtoken.PurposeEQ(
-			recoverycontactverificationtoken.PurposeInvitation,
-		),
-		recoverycontactverificationtoken.StatusEQ(
-			recoverycontactverificationtoken.StatusIssued,
-		),
-		recoverycontactverificationtoken.ExpiresAtGT(now),
-	).SetStatus(recoverycontactverificationtoken.StatusConsumed).
-		SetConsumedAt(now).
-		AddAttemptCount(1).
-		SetLastAttemptAt(now).
-		Save(ctx)
-	if err != nil {
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	if updated != 1 {
-		return nil, ports.ErrAccountInvitationConflict
-	}
-	owner, err := client.User.UpdateOneID(authority.UserID).Where(
-		user.StatusEQ(user.StatusInvited),
-		user.SecurityVersionEQ(int64(authority.UserSecurityVersion)),
-		user.DeletedAtIsNil(),
-	).SetStatus(user.StatusActive).
-		SetSecurityVersion(int64(authority.UserSecurityVersion + 1)).
-		Save(ctx)
-	if err != nil {
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	if owner == nil || owner.Status != user.StatusActive ||
-		owner.SecurityVersion != int64(authority.UserSecurityVersion+1) {
-		return nil, ports.ErrAccountInvitationConflict
-	}
-	if _, err := client.SecurityEmailDelivery.Update().Where(
-		securityemaildelivery.VerificationTokenID(authority.TokenID),
-		securityemaildelivery.StatusIn(
-			securityemaildelivery.StatusReady,
-			securityemaildelivery.StatusLeased,
-		),
-	).SetPayloadCiphertext([]byte{0}).
-		SetStatus(securityemaildelivery.StatusCancelled).
-		SetCancelledAt(now).
-		SetCiphertextErasedAt(now).
-		ClearLeaseOwner().
-		ClearLeaseToken().
-		ClearLeasedUntil().
-		Save(ctx); err != nil {
-		return nil, commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	return ToUserEntity(owner), nil
-}
-
-func (repository *RecoveryContactRepository) RevokeInvitation(
-	ctx context.Context,
-	userID uuid.UUID,
-	now time.Time,
-) error {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		userID == uuid.Nil || now.IsZero() {
-		return ports.ErrAccountInvitationConflict
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if err := requireSecurityEmailTransaction(ctx); err != nil {
-		return err
-	}
-	client := repository.client.DB(ctx)
-	owner, err := client.User.Query().Where(
-		user.ID(userID),
-		user.StatusEQ(user.StatusInvited),
-		user.DeletedAtIsNil(),
-	).Select(user.FieldID).ForUpdate().Only(ctx)
-	if err != nil || owner == nil {
-		if generate.IsNotFound(err) {
-			return ports.ErrAccountInvitationConflict
-		}
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	contact, err := client.UserRecoveryContact.Query().Where(
-		userrecoverycontact.UserID(userID),
-		userrecoverycontact.PurposeEQ(userrecoverycontact.PurposeInvitation),
-		userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-	).ForUpdate().Only(ctx)
-	if err != nil || contact == nil {
-		if generate.IsNotFound(err) {
-			return ports.ErrAccountInvitationConflict
-		}
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	tokenIDs, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ContactID(contact.ID),
-		recoverycontactverificationtoken.StatusEQ(
-			recoverycontactverificationtoken.StatusIssued,
-		),
-	).ForUpdate().IDs(ctx)
-	if err != nil {
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	now = now.UTC()
-	if len(tokenIDs) > 0 {
-		if _, err := client.RecoveryContactVerificationToken.Update().Where(
-			recoverycontactverificationtoken.IDIn(tokenIDs...),
-			recoverycontactverificationtoken.StatusEQ(
-				recoverycontactverificationtoken.StatusIssued,
-			),
-		).SetStatus(recoverycontactverificationtoken.StatusSuperseded).
-			SetSupersededAt(now).
-			Save(ctx); err != nil {
-			return commonent.MapEntError(err, recoveryContactRepositoryName)
-		}
-		if _, err := client.SecurityEmailDelivery.Update().Where(
-			securityemaildelivery.VerificationTokenIDIn(tokenIDs...),
-			securityemaildelivery.StatusIn(
-				securityemaildelivery.StatusReady,
-				securityemaildelivery.StatusLeased,
-			),
-		).SetPayloadCiphertext([]byte{0}).
-			SetStatus(securityemaildelivery.StatusCancelled).
-			SetCancelledAt(now).
-			SetCiphertextErasedAt(now).
-			ClearLeaseOwner().
-			ClearLeaseToken().
-			ClearLeasedUntil().
-			Save(ctx); err != nil {
-			return commonent.MapEntError(err, recoveryContactRepositoryName)
-		}
-	}
-	updated, err := client.UserRecoveryContact.Update().Where(
-		userrecoverycontact.ID(contact.ID),
-		userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-	).SetStatus(userrecoverycontact.StatusRevoked).
-		SetRevokedAt(now).
-		SetAddressCiphertext([]byte{0}).
-		Save(ctx)
-	if err != nil {
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	if updated != 1 {
-		return ports.ErrAccountInvitationConflict
-	}
-	return nil
 }
 
 func (repository *RecoveryContactRepository) StartReplacement(
@@ -1191,13 +727,14 @@ func (repository *RecoveryContactRepository) ResendPending(
 		!validRecoveryMutationCommand(command.Command) || command.ContactID == uuid.Nil ||
 		command.ExpectedPendingVersion == 0 || command.ExpectedPendingVersion > math.MaxInt64 ||
 		command.TokenID == uuid.Nil || !validKeyedTokenHash(command.Token) ||
+		!validRecoveryContactProofFormat(command.ProofFormat) ||
 		command.IssuedAt.IsZero() || !command.ExpiresAt.After(command.IssuedAt) ||
 		command.HourlyWindowStart.IsZero() || command.DailyWindowStart.IsZero() ||
 		!command.DailyWindowStart.Before(command.HourlyWindowStart) ||
 		!command.HourlyWindowStart.Before(command.Command.Now) ||
 		command.MaximumPerHour < 1 || command.MaximumPerHour > 100 ||
 		command.MaximumPerDay < command.MaximumPerHour || command.MaximumPerDay > 1000 ||
-		command.Cooldown <= 0 || command.Cooldown > time.Hour {
+		command.Cooldown < ports.MinimumSecurityEmailResendCooldown || command.Cooldown > time.Hour {
 		return false, fmt.Errorf("%s: invalid resend command", recoveryContactRepositoryName)
 	}
 	if err := ctx.Err(); err != nil {
@@ -1220,16 +757,18 @@ func (repository *RecoveryContactRepository) ResendPending(
 		pending.Version != int64(command.ExpectedPendingVersion) {
 		return false, ports.ErrRecoveryContactVersionConflict
 	}
-	tokens, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ContactID(command.ContactID),
-		recoverycontactverificationtoken.ContactVersion(int64(command.ExpectedPendingVersion)),
-		recoverycontactverificationtoken.Or(
-			recoverycontactverificationtoken.CreatedAtGTE(command.DailyWindowStart.UTC()),
-			recoverycontactverificationtoken.StatusEQ(recoverycontactverificationtoken.StatusIssued),
+	tokens, err := client.AuthChallenge.Query().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ContactID(command.ContactID),
+		authchallenge.ContactVersion(int64(command.ExpectedPendingVersion)),
+		authchallenge.ContactActionEQ(authchallenge.ContactAction(pending.Purpose)),
+		authchallenge.Or(
+			authchallenge.CreatedAtGTE(command.DailyWindowStart.UTC()),
+			authchallenge.StatusEQ(authchallenge.StatusPending),
 		),
 	).Order(
-		recoverycontactverificationtoken.ByCreatedAt(sql.OrderDesc()),
-		recoverycontactverificationtoken.ByID(sql.OrderDesc()),
+		authchallenge.ByCreatedAt(sql.OrderDesc()),
+		authchallenge.ByID(sql.OrderDesc()),
 	).Limit(command.MaximumPerDay + 9).Modify(func(selector *sql.Selector) {
 		selector.ForUpdate()
 	}).All(ctx)
@@ -1253,7 +792,7 @@ func (repository *RecoveryContactRepository) ResendPending(
 		if !createdAt.Before(command.HourlyWindowStart.UTC()) {
 			hourly++
 		}
-		if token.Status == recoverycontactverificationtoken.StatusIssued {
+		if token.Status == authchallenge.StatusPending {
 			issuedIDs = append(issuedIDs, token.ID)
 		}
 	}
@@ -1263,14 +802,16 @@ func (repository *RecoveryContactRepository) ResendPending(
 	if err := supersedeRecoveryVerificationTokens(ctx, client, issuedIDs, command.Command.Now); err != nil {
 		return false, err
 	}
-	if _, err := client.RecoveryContactVerificationToken.Create().
+	if _, err := client.AuthChallenge.Create().
 		SetID(command.TokenID).
+		SetPurpose(authchallenge.PurposeRecoveryContactVerification).
 		SetContactID(command.ContactID).
 		SetContactVersion(int64(command.ExpectedPendingVersion)).
 		SetHashKeyID(command.Token.KeyID).
 		SetTokenHash(append([]byte(nil), command.Token.Hash...)).
-		SetPurpose(recoverycontactverificationtoken.Purpose(pending.Purpose)).
-		SetStatus(recoverycontactverificationtoken.StatusIssued).
+		SetContactAction(authchallenge.ContactAction(pending.Purpose)).
+		SetProofFormat(authchallenge.ProofFormat(command.ProofFormat)).
+		SetStatus(authchallenge.StatusPending).
 		SetExpiresAt(command.ExpiresAt.UTC()).
 		SetCreatedAt(command.IssuedAt.UTC()).
 		SetUpdatedAt(command.IssuedAt.UTC()).
@@ -1376,7 +917,7 @@ func lockRecoveryMutationAuthority(
 ) (bool, error) {
 	owner, err := client.User.Query().Where(
 		user.ID(command.UserID),
-		user.StatusEQ(user.StatusActive),
+		user.StatusIDEQ(entity.UserStatusActiveID),
 		user.DeletedAtIsNil(),
 	).ForUpdate().Only(ctx)
 	if err != nil {
@@ -1401,19 +942,29 @@ func lockRecoveryMutationAuthority(
 	if owner.SecurityVersion < 1 || session.UserSecurityVersion != owner.SecurityVersion {
 		return false, ports.ErrRecoveryContactRejected
 	}
-	receipt, err := client.RecoveryContactCommandReceipt.Query().Where(
-		recoverycontactcommandreceipt.UserID(command.UserID),
-		recoverycontactcommandreceipt.IdempotencyKey(command.IdempotencyKey),
-	).ForUpdate().Only(ctx)
-	if err == nil {
-		if receipt.SessionID != command.SessionID || string(receipt.Kind) != string(command.Kind) ||
-			!hmac.Equal(receipt.RequestFingerprint, command.RequestFingerprint) {
+	receipt, found, err := findCommandReceipt(
+		ctx,
+		client,
+		commandReceiptRecoveryContact,
+		"user",
+		command.UserID.String(),
+		command.IdempotencyKey,
+		true,
+	)
+	if err != nil {
+		return false, commonent.MapEntError(err, recoveryContactRepositoryName)
+	}
+	if found {
+		if receipt.ResultPayload == nil || receipt.RequestFingerprint == nil {
+			return false, ports.ErrRecoveryContactIdempotencyConflict
+		}
+		var payload recoveryCommandReceiptPayload
+		if err := json.Unmarshal([]byte(receipt.ResultPayload), &payload); err != nil ||
+			payload.SessionID != command.SessionID || payload.Kind != command.Kind ||
+			!hmac.Equal(*receipt.RequestFingerprint, command.RequestFingerprint) {
 			return false, ports.ErrRecoveryContactIdempotencyConflict
 		}
 		return true, nil
-	}
-	if !generate.IsNotFound(err) {
-		return false, commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
 	if session.LastReauthenticatedAt.UTC().Before(command.RecentAfter.UTC()) {
 		return false, ports.ErrRecoveryContactRecentAuthenticationRequired
@@ -1477,9 +1028,10 @@ func retirePendingRecoveryContact(
 	if pending == nil {
 		return fmt.Errorf("%s: nil pending contact", recoveryContactRepositoryName)
 	}
-	tokens, err := client.RecoveryContactVerificationToken.Query().Where(
-		recoverycontactverificationtoken.ContactID(pending.ID),
-	).Order(recoverycontactverificationtoken.ByID()).Limit(257).Modify(func(selector *sql.Selector) {
+	tokens, err := client.AuthChallenge.Query().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.ContactID(pending.ID),
+	).Order(authchallenge.ByID()).Limit(257).Modify(func(selector *sql.Selector) {
 		selector.ForUpdate()
 	}).All(ctx)
 	if err != nil {
@@ -1490,7 +1042,7 @@ func retirePendingRecoveryContact(
 	}
 	issuedIDs := make([]uuid.UUID, 0, len(tokens))
 	for _, token := range tokens {
-		if token.Status == recoverycontactverificationtoken.StatusIssued {
+		if token.Status == authchallenge.StatusPending {
 			issuedIDs = append(issuedIDs, token.ID)
 		}
 	}
@@ -1523,29 +1075,11 @@ func supersedeRecoveryVerificationTokens(
 	if len(tokenIDs) == 0 {
 		return nil
 	}
-	deliveries, err := client.SecurityEmailDelivery.Query().Where(
-		securityemaildelivery.VerificationTokenIDIn(tokenIDs...),
-		securityemaildelivery.StatusIn(securityemaildelivery.StatusReady, securityemaildelivery.StatusLeased),
-	).Order(securityemaildelivery.ByID()).Limit(len(tokenIDs) + 1).Modify(func(selector *sql.Selector) {
-		selector.ForUpdate()
-	}).All(ctx)
-	if err != nil {
-		return commonent.MapEntError(err, recoveryContactRepositoryName)
-	}
-	if len(deliveries) > len(tokenIDs) {
-		return fmt.Errorf("%s: invalid delivery cardinality", recoveryContactRepositoryName)
-	}
-	deliveryIDs := make([]uuid.UUID, 0, len(deliveries))
-	for _, delivery := range deliveries {
-		deliveryIDs = append(deliveryIDs, delivery.ID)
-	}
-	updated, err := client.RecoveryContactVerificationToken.Update().Where(
-		recoverycontactverificationtoken.IDIn(tokenIDs...),
-		recoverycontactverificationtoken.StatusIn(
-			recoverycontactverificationtoken.StatusIssued,
-			recoverycontactverificationtoken.StatusExpired,
-		),
-	).SetStatus(recoverycontactverificationtoken.StatusSuperseded).
+	updated, err := client.AuthChallenge.Update().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+		authchallenge.IDIn(tokenIDs...),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+	).SetStatus(authchallenge.StatusSuperseded).
 		SetSupersededAt(now.UTC()).
 		Save(ctx)
 	if err != nil {
@@ -1554,18 +1088,9 @@ func supersedeRecoveryVerificationTokens(
 	if updated != len(tokenIDs) {
 		return fmt.Errorf("%s: verification token supersession fence failed", recoveryContactRepositoryName)
 	}
-	if len(deliveryIDs) > 0 {
-		if _, err := client.SecurityEmailDelivery.Update().Where(
-			securityemaildelivery.IDIn(deliveryIDs...),
-			securityemaildelivery.StatusIn(securityemaildelivery.StatusReady, securityemaildelivery.StatusLeased),
-		).SetPayloadCiphertext([]byte{0}).
-			SetStatus(securityemaildelivery.StatusCancelled).
-			SetCancelledAt(now.UTC()).
-			SetCiphertextErasedAt(now.UTC()).
-			ClearLeaseOwner().ClearLeaseToken().ClearLeasedUntil().
-			Save(ctx); err != nil {
-			return commonent.MapEntError(err, recoveryContactRepositoryName)
-		}
+	if err := cancelSecurityEmailEvents(ctx, client, tokenIDs,
+		"identity.security_email.recovery_contact_verification.v1", now); err != nil {
+		return err
 	}
 	return nil
 }
@@ -1592,14 +1117,16 @@ func createRecoveryContactIssue(
 		Save(ctx); err != nil {
 		return commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
-	if _, err := client.RecoveryContactVerificationToken.Create().
+	if _, err := client.AuthChallenge.Create().
 		SetID(issue.TokenID).
+		SetPurpose(authchallenge.PurposeRecoveryContactVerification).
 		SetContactID(contact.ID).
 		SetContactVersion(int64(contact.Version)).
 		SetHashKeyID(issue.Token.KeyID).
 		SetTokenHash(append([]byte(nil), issue.Token.Hash...)).
-		SetPurpose(recoverycontactverificationtoken.Purpose(contact.Purpose)).
-		SetStatus(recoverycontactverificationtoken.StatusIssued).
+		SetContactAction(authchallenge.ContactAction(contact.Purpose)).
+		SetProofFormat(authchallenge.ProofFormat(issue.ProofFormat)).
+		SetStatus(authchallenge.StatusPending).
 		SetExpiresAt(issue.ExpiresAt.UTC()).
 		SetCreatedAt(issue.IssuedAt.UTC()).
 		SetUpdatedAt(issue.IssuedAt.UTC()).
@@ -1614,17 +1141,24 @@ func createRecoveryCommandReceipt(
 	client *generate.Client,
 	command ports.RecoveryContactMutationCommand,
 ) error {
-	if _, err := client.RecoveryContactCommandReceipt.Create().
-		SetID(command.ReceiptID).
-		SetUserID(command.UserID).
-		SetSessionID(command.SessionID).
-		SetIdempotencyKey(command.IdempotencyKey).
-		SetKind(recoverycontactcommandreceipt.Kind(command.Kind)).
-		SetRequestFingerprint(append([]byte(nil), command.RequestFingerprint...)).
-		SetExpiresAt(command.ReceiptExpiresAt.UTC()).
-		SetCreatedAt(command.Now.UTC()).
-		SetUpdatedAt(command.Now.UTC()).
-		Save(ctx); err != nil {
+	payload, err := json.Marshal(recoveryCommandReceiptPayload{
+		Kind: command.Kind, SessionID: command.SessionID,
+	})
+	if err != nil {
+		return fmt.Errorf("%s: encode command receipt: %w", recoveryContactRepositoryName, err)
+	}
+	if _, err := createCommandReceipt(ctx, client, commandReceiptInput{
+		id:                 command.ReceiptID,
+		receiptType:        commandReceiptRecoveryContact,
+		scopeType:          "user",
+		scopeID:            command.UserID.String(),
+		idempotencyKey:     command.IdempotencyKey,
+		requestFingerprint: append([]byte(nil), command.RequestFingerprint...),
+		resultPayload:      payload,
+		expiresAt:          &command.ReceiptExpiresAt,
+		createdAt:          command.Now,
+		updatedAt:          command.Now,
+	}); err != nil {
 		return commonent.MapEntError(err, recoveryContactRepositoryName)
 	}
 	return nil
@@ -1659,6 +1193,7 @@ func validReplacementRecoveryIssue(
 		len(contact.AddressCiphertext) <= maximumStoredContactCiphertextBytes &&
 		validSecurityEmailText(contact.KeyID, 128) && len(issue.LookupHash) == sha256.Size &&
 		len(issue.FingerprintHash) == sha256.Size && issue.TokenID != uuid.Nil &&
+		validRecoveryContactProofFormat(issue.ProofFormat) &&
 		validKeyedTokenHash(issue.Token) && !issue.IssuedAt.IsZero() &&
 		issue.ExpiresAt.After(issue.IssuedAt) && contact.CreatedAt.Equal(issue.IssuedAt) &&
 		contact.UpdatedAt.Equal(issue.IssuedAt)
@@ -1668,32 +1203,37 @@ func validRecoveryContactIssue(issue ports.RecoveryContactIssue) bool {
 	contact := issue.Contact
 	return contact.ID != uuid.Nil && contact.UserID != uuid.Nil &&
 		contact.Kind == recoveryContactEmailKind &&
-		(contact.Purpose == entity.RecoveryContactPurposeRegistration ||
-			contact.Purpose == entity.RecoveryContactPurposeInvitation) &&
+		contact.Purpose == entity.RecoveryContactPurposeRegistration &&
 		contact.Status == entity.RecoveryContactStatusPending && contact.Version == 1 &&
 		len(contact.AddressCiphertext) > 1 && len(contact.AddressCiphertext) <= maximumStoredContactCiphertextBytes &&
 		validSecurityEmailText(contact.KeyID, 128) && len(issue.LookupHash) == 32 &&
 		len(issue.FingerprintHash) == 32 && issue.TokenID != uuid.Nil &&
+		validRecoveryContactProofFormat(issue.ProofFormat) &&
 		validKeyedTokenHash(issue.Token) && !issue.IssuedAt.IsZero() &&
 		issue.ExpiresAt.After(issue.IssuedAt) &&
 		contact.CreatedAt.Equal(issue.IssuedAt) && contact.UpdatedAt.Equal(issue.IssuedAt)
 }
 
+func validRecoveryContactProofFormat(value entity.RecoveryContactProofFormat) bool {
+	return value == entity.RecoveryContactProofFormatLink ||
+		value == entity.RecoveryContactProofFormatEmailCode
+}
+
 func recoveryVerificationCandidatesPredicate(
 	candidates []entity.KeyedTokenHash,
-) predicate.RecoveryContactVerificationToken {
-	predicates := make([]predicate.RecoveryContactVerificationToken, 0, len(candidates))
+) predicate.AuthChallenge {
+	predicates := make([]predicate.AuthChallenge, 0, len(candidates))
 	for _, candidate := range candidates {
-		predicates = append(predicates, recoverycontactverificationtoken.And(
-			recoverycontactverificationtoken.HashKeyID(candidate.KeyID),
-			recoverycontactverificationtoken.TokenHashEQ(append([]byte(nil), candidate.Hash...)),
+		predicates = append(predicates, authchallenge.And(
+			authchallenge.HashKeyID(candidate.KeyID),
+			authchallenge.TokenHashEQ(append([]byte(nil), candidate.Hash...)),
 		))
 	}
-	return recoverycontactverificationtoken.Or(predicates...)
+	return authchallenge.Or(predicates...)
 }
 
 var _ ports.RecoveryContactRepository = (*RecoveryContactRepository)(nil)
-var _ ports.AccountInvitationRepository = (*RecoveryContactRepository)(nil)
+var _ ports.RecoveryContactOTPRepository = (*RecoveryContactRepository)(nil)
 var _ ports.RecoveryContactManagementRepository = (*RecoveryContactRepository)(nil)
 var _ ports.RecoveryContactMutationRepository = (*RecoveryContactRepository)(nil)
 var _ ports.RecoveryContactStore = (*RecoveryContactRepository)(nil)

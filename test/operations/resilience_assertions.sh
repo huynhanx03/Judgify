@@ -48,11 +48,11 @@ capture_state() {
 	query "
 		SELECT
 		  (SELECT count(*) FROM submissions)                                        || '|' ||
-		  (SELECT count(*) FROM judge_jobs)                                         || '|' ||
+		  (SELECT count(*) FROM judge_specs)                                        || '|' ||
 		  (SELECT count(*) FROM submission_judgements)                              || '|' ||
-		  (SELECT count(*) FROM outbox_messages WHERE state = 'pending')            || '|' ||
-		  (SELECT count(*) FROM outbox_messages WHERE state = 'dead')               || '|' ||
-		  (SELECT count(*) FROM judge_jobs WHERE state IN ('ready','claimed'))      || '|' ||
+		  (SELECT count(*) FROM outbox_events WHERE state = 'pending')             || '|' ||
+		  (SELECT count(*) FROM outbox_events WHERE state = 'dead')                || '|' ||
+		  (SELECT count(*) FROM submissions WHERE latest_generation_phase IN ('queued','claimed','compiling','running','finalizing')) || '|' ||
 		  (SELECT count(*) FROM progression_ledger_entries)                         || '|' ||
 		  (SELECT count(*) FROM user_reward_profile_revisions)
 	"
@@ -83,11 +83,12 @@ case "$verb" in
 		# amount so a slow recovery is still a pass and a stuck one still fails.
 		deadline=$(( $(date +%s) + ${JUDGIFY_RESILIENCE_CONVERGENCE_SECONDS:-120} ))
 		while :; do
-			pending=$(query "SELECT count(*) FROM outbox_messages WHERE state = 'pending'")
-			inflight=$(query "SELECT count(*) FROM judge_jobs WHERE state IN ('ready','claimed')")
+			pending=$(query "SELECT count(*) FROM outbox_events WHERE state = 'pending'")
+			inflight=$(query "SELECT count(*) FROM submissions WHERE latest_generation_phase IN ('queued','claimed','compiling','running','finalizing')")
 			leases=$(query "
-				SELECT count(*) FROM judge_jobs
-				WHERE state = 'claimed' AND lease_expires_at < now()")
+				SELECT count(*) FROM judge_attempts
+				WHERE state IN ('created','preparing','compiling','running','finalizing')
+				  AND lease_until <= now()")
 			if [ "$pending" -eq 0 ] && [ "$inflight" -eq 0 ] && [ "$leases" -eq 0 ]; then
 				printf '%s\n' "converged: outbox drained, no in-flight jobs, no expired leases"
 				exit 0

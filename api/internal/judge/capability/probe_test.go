@@ -596,7 +596,7 @@ func TestCapabilityRegistryKeepsNAndNMinusOneAsIndependentWholeRows(t *testing.T
 
 	currentTuple := initialCPP17Tuple(t)
 	previousTuple := currentTuple
-	previousTuple.JudgeSpecProtocol = "judge-spec.v0"
+	previousTuple.RunExecutionProtocol = "run-execution.v0"
 	previousTuple.RuntimeProfileVersion = previous.ProfileVersion
 	previousTuple.ImageDigest = previous.ImageDigest
 	previousTuple.ManifestVersion = previous.ManifestVersion
@@ -833,8 +833,8 @@ func probeLaunchProfilesForTest(
 			{CheckerKey: "float", Version: "v1", ImplementationChecksum: probeReleaseDigest("checker-float")},
 		},
 		Capabilities: []problemservice.CapabilityRelease{{
-			JudgeSpecProtocol: "judge-spec.v1",
-			RuntimeKey:        "cpp17", RuntimeProfileVersion: "2026.07.1",
+			RunExecutionProtocol: "run-execution.v1",
+			RuntimeKey:           "cpp17", RuntimeProfileVersion: "2026.07.1",
 			CompilerVersion: "gcc-15.2.0", RuntimeBootstrapVersion: "alpine3.23-musl",
 			CompileCommandID: "cpp17.compile.v1", RunCommandID: "cpp17.run.v1",
 			ImageDigest:     probeReleaseDigest("cpp17-image"),
@@ -877,7 +877,7 @@ func initialCPP17Tuple(t *testing.T) CapabilityTuple {
 	t.Helper()
 	profile := probeRuntimeProfilesForTest(t)[0]
 	tuple := CapabilityTuple{
-		JudgeSpecProtocol:             "judge-spec.v1",
+		RunExecutionProtocol:          "run-execution.v1",
 		RuntimeKey:                    "cpp17",
 		RuntimeProfileVersion:         "2026.07.1",
 		CompilerVersion:               profile.CompilerVersion,

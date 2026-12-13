@@ -9,14 +9,22 @@ import {
 } from "@/lib/cultivation/catalog-schema";
 import type { Paginated, QueryOptions } from "@/types/api";
 import type { LevelResponse } from "@/types/cultivation";
+import {
+  saveCatalogTranslations,
+  type CatalogTranslations,
+} from "@/services/catalog-i18n.service";
 
 type CreateLevelInput = {
-  name: string;
+  name_key: string;
+  description_key?: string;
+  translations: CatalogTranslations;
   min_exp: number;
-  description?: string;
 };
 
-type UpdateLevelInput = Partial<CreateLevelInput>;
+type UpdateLevelInput = {
+  translations: CatalogTranslations;
+  min_exp?: number;
+};
 
 export const levelService = {
   find(
@@ -40,23 +48,35 @@ export const levelService = {
     });
   },
 
-  create(data: CreateLevelInput): Promise<LevelResponse> {
-    return api<LevelResponse, CreateLevelInput>(LEVEL_API.CREATE, {
+  async create(data: CreateLevelInput): Promise<LevelResponse> {
+    const { translations, ...body } = data;
+    const created = await api<LevelResponse, typeof body>(LEVEL_API.CREATE, {
       method: "POST",
-      body: data,
+      body,
       schema: levelSchema,
     });
+    await saveCatalogTranslations("cultivation", {
+      name: created.name_key ?? body.name_key,
+      description: created.description_key ?? body.description_key,
+    }, translations, false);
+    return created;
   },
 
-  update(id: string, data: UpdateLevelInput): Promise<LevelResponse> {
-    return api<LevelResponse, UpdateLevelInput>(
+  async update(id: string, data: UpdateLevelInput): Promise<LevelResponse> {
+    const { translations, ...body } = data;
+    const updated = await api<LevelResponse, typeof body>(
       LEVEL_API.UPDATE(entityIDSchema.parse(id)),
       {
         method: "PUT",
-        body: data,
+        body,
         schema: levelSchema,
       },
     );
+    await saveCatalogTranslations("cultivation", {
+      name: updated.name_key!,
+      description: updated.description_key,
+    }, translations, true);
+    return updated;
   },
 
   async delete(id: string): Promise<void> {

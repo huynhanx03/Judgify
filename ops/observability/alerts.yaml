@@ -24,10 +24,10 @@ alerts:
     threshold: 0.5
     runbook: ops/runbooks/api-availability.md
 
-  - id: judge_queue_age_high
+  - id: judge_dispatch_age_high
     severity: critical
-    metric: judgify_judge_oldest_ready_job_seconds
-    expression: 'max(judgify_judge_oldest_ready_job_seconds) > 120'
+    metric: judgify_judge_oldest_pending_seconds
+    expression: 'max(judgify_judge_oldest_pending_seconds) > 120'
     for: 5m
     threshold: 120
     runbook: ops/runbooks/judge-queue.md
@@ -64,18 +64,18 @@ alerts:
     threshold: 1
     runbook: ops/runbooks/outbox-lag.md
 
-  - id: solve_reward_forge_lag
+  - id: solve_reward_jetstream_lag
     severity: warning
-    metric: judgify_solve_reward_forge_consumer_lag
-    expression: 'max(judgify_solve_reward_forge_consumer_lag) > 500'
+    metric: judgify_jetstream_consumer_messages
+    expression: 'max(judgify_jetstream_consumer_messages{consumer="solve_reward",state="pending"}) > 500'
     for: 10m
     threshold: 500
     runbook: ops/runbooks/outbox-lag.md
 
-  - id: solve_reward_forge_dead
+  - id: jetstream_parking_messages
     severity: critical
-    metric: judgify_solve_reward_forge_dlq_records
-    expression: 'max(judgify_solve_reward_forge_dlq_records) > 0'
+    metric: judgify_jetstream_stream_stats
+    expression: 'max(judgify_jetstream_stream_stats{stream="parking",kind="messages"}) > 0'
     for: 1m
     threshold: 1
     runbook: ops/runbooks/outbox-lag.md

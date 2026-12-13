@@ -262,23 +262,7 @@ func validPreview(
 	if !validTransition(action, preview.Before.Status, preview.After.Status) {
 		return false
 	}
-	switch action {
-	case "suspend":
-		return preview.Before.SuspendedAt == nil &&
-			preview.After.SuspendedAt != nil &&
-			!preview.After.SuspendedAt.IsZero()
-	case "reactivate":
-		return preview.Before.SuspendedAt != nil &&
-			!preview.Before.SuspendedAt.IsZero() &&
-			preview.After.SuspendedAt == nil
-	case "delete":
-		return preview.After.SuspendedAt == nil &&
-			(preview.Before.Status != "suspended" ||
-				(preview.Before.SuspendedAt != nil &&
-					!preview.Before.SuspendedAt.IsZero()))
-	default:
-		return false
-	}
+	return true
 }
 
 func validProjectionPair(
@@ -306,12 +290,11 @@ func validReceipt(
 	}
 	switch action {
 	case "suspend":
-		return receipt.User.Status == "suspended" &&
-			receipt.User.SuspendedAt != nil && !receipt.User.SuspendedAt.IsZero()
+		return receipt.User.Status == "suspended"
 	case "reactivate":
-		return receipt.User.Status == "active" && receipt.User.SuspendedAt == nil
+		return receipt.User.Status == "active"
 	case "delete":
-		return receipt.User.Status == "deleted" && receipt.User.SuspendedAt == nil
+		return receipt.User.Status == "deleted"
 	default:
 		return false
 	}

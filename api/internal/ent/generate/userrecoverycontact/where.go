@@ -66,6 +66,11 @@ func UpdatedAt(v time.Time) predicate.UserRecoveryContact {
 	return predicate.UserRecoveryContact(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.UserRecoveryContact {
+	return predicate.UserRecoveryContact(sql.FieldEQ(FieldVersion, v))
+}
+
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
 func UserID(v uuid.UUID) predicate.UserRecoveryContact {
 	return predicate.UserRecoveryContact(sql.FieldEQ(FieldUserID, v))
@@ -89,11 +94,6 @@ func AddressCiphertext(v []byte) predicate.UserRecoveryContact {
 // KeyID applies equality check predicate on the "key_id" field. It's identical to KeyIDEQ.
 func KeyID(v string) predicate.UserRecoveryContact {
 	return predicate.UserRecoveryContact(sql.FieldEQ(FieldKeyID, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(sql.FieldEQ(FieldVersion, v))
 }
 
 // VerifiedAt applies equality check predicate on the "verified_at" field. It's identical to VerifiedAtEQ.
@@ -194,6 +194,46 @@ func UpdatedAtLT(v time.Time) predicate.UserRecoveryContact {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.UserRecoveryContact {
 	return predicate.UserRecoveryContact(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.UserRecoveryContact {
+	return predicate.UserRecoveryContact(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.UserRecoveryContact {
+	return predicate.UserRecoveryContact(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.UserRecoveryContact {
+	return predicate.UserRecoveryContact(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.UserRecoveryContact {
+	return predicate.UserRecoveryContact(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.UserRecoveryContact {
+	return predicate.UserRecoveryContact(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.UserRecoveryContact {
+	return predicate.UserRecoveryContact(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.UserRecoveryContact {
+	return predicate.UserRecoveryContact(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.UserRecoveryContact {
+	return predicate.UserRecoveryContact(sql.FieldLTE(FieldVersion, v))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.
@@ -461,46 +501,6 @@ func StatusNotIn(vs ...Status) predicate.UserRecoveryContact {
 	return predicate.UserRecoveryContact(sql.FieldNotIn(FieldStatus, vs...))
 }
 
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(sql.FieldLTE(FieldVersion, v))
-}
-
 // VerifiedAtEQ applies the EQ predicate on the "verified_at" field.
 func VerifiedAtEQ(v time.Time) predicate.UserRecoveryContact {
 	return predicate.UserRecoveryContact(sql.FieldEQ(FieldVerifiedAt, v))
@@ -704,44 +704,21 @@ func HasUserWith(preds ...predicate.User) predicate.UserRecoveryContact {
 	})
 }
 
-// HasVerificationTokens applies the HasEdge predicate on the "verification_tokens" edge.
-func HasVerificationTokens() predicate.UserRecoveryContact {
+// HasAuthChallenges applies the HasEdge predicate on the "auth_challenges" edge.
+func HasAuthChallenges() predicate.UserRecoveryContact {
 	return predicate.UserRecoveryContact(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, VerificationTokensTable, VerificationTokensColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, AuthChallengesTable, AuthChallengesColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasVerificationTokensWith applies the HasEdge predicate on the "verification_tokens" edge with a given conditions (other predicates).
-func HasVerificationTokensWith(preds ...predicate.RecoveryContactVerificationToken) predicate.UserRecoveryContact {
+// HasAuthChallengesWith applies the HasEdge predicate on the "auth_challenges" edge with a given conditions (other predicates).
+func HasAuthChallengesWith(preds ...predicate.AuthChallenge) predicate.UserRecoveryContact {
 	return predicate.UserRecoveryContact(func(s *sql.Selector) {
-		step := newVerificationTokensStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasPasswordResetTokens applies the HasEdge predicate on the "password_reset_tokens" edge.
-func HasPasswordResetTokens() predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, PasswordResetTokensTable, PasswordResetTokensColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasPasswordResetTokensWith applies the HasEdge predicate on the "password_reset_tokens" edge with a given conditions (other predicates).
-func HasPasswordResetTokensWith(preds ...predicate.PasswordResetToken) predicate.UserRecoveryContact {
-	return predicate.UserRecoveryContact(func(s *sql.Selector) {
-		step := newPasswordResetTokensStep()
+		step := newAuthChallengesStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

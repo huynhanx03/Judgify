@@ -48,40 +48,36 @@ type ReceiptJanitorConfig struct {
 // ReceiptJanitorStats is a secret-free operational snapshot suitable for a
 // health adapter or metrics collector. It intentionally contains no IDs.
 type ReceiptJanitorStats struct {
-	Running                                     bool
-	LastAttemptAt                               time.Time
-	LastSuccessAt                               time.Time
-	LastDuration                                time.Duration
-	LastSessionIssuanceErased                   int
-	LastRefreshRotationErased                   int
-	LastRecoveryCommandReceiptsDeleted          int
-	LastSessionCommandReceiptsDeleted           int
-	LastVerificationTokensExpired               int
-	LastPasswordResetTokensExpired              int
-	LastSecurityEmailDeliveriesCancelled        int
-	LastPendingRecoveryContactsRevoked          int
-	LastRevokedRecoveryContactsErased           int
-	LastTerminalSecurityEmailDeliveriesDeleted  int
-	LastTerminalVerificationTokensDeleted       int
-	LastTerminalPasswordResetTokensDeleted      int
-	LastTerminalRecoveryContactsDeleted         int
-	LastBatches                                 int
-	LastBoundHit                                bool
-	ConsecutiveFailures                         uint64
-	TotalSessionIssuanceErased                  uint64
-	TotalRefreshRotationErased                  uint64
-	TotalRecoveryCommandReceiptsDeleted         uint64
-	TotalSessionCommandReceiptsDeleted          uint64
-	TotalVerificationTokensExpired              uint64
-	TotalPasswordResetTokensExpired             uint64
-	TotalSecurityEmailDeliveriesCancelled       uint64
-	TotalPendingRecoveryContactsRevoked         uint64
-	TotalRevokedRecoveryContactsErased          uint64
-	TotalTerminalSecurityEmailDeliveriesDeleted uint64
-	TotalTerminalVerificationTokensDeleted      uint64
-	TotalTerminalPasswordResetTokensDeleted     uint64
-	TotalTerminalRecoveryContactsDeleted        uint64
-	LastFailureClassificationCode               string
+	Running                                 bool
+	LastAttemptAt                           time.Time
+	LastSuccessAt                           time.Time
+	LastDuration                            time.Duration
+	LastSessionIssuanceErased               int
+	LastRefreshRotationErased               int
+	LastRecoveryCommandReceiptsDeleted      int
+	LastSessionCommandReceiptsDeleted       int
+	LastAuthChallengesExpired               int
+	LastSecurityEmailEventsCancelled        int
+	LastPendingRecoveryContactsRevoked      int
+	LastRevokedRecoveryContactsErased       int
+	LastTerminalSecurityEmailEventsDeleted  int
+	LastTerminalAuthChallengesDeleted       int
+	LastTerminalRecoveryContactsDeleted     int
+	LastBatches                             int
+	LastBoundHit                            bool
+	ConsecutiveFailures                     uint64
+	TotalSessionIssuanceErased              uint64
+	TotalRefreshRotationErased              uint64
+	TotalRecoveryCommandReceiptsDeleted     uint64
+	TotalSessionCommandReceiptsDeleted      uint64
+	TotalAuthChallengesExpired              uint64
+	TotalSecurityEmailEventsCancelled       uint64
+	TotalPendingRecoveryContactsRevoked     uint64
+	TotalRevokedRecoveryContactsErased      uint64
+	TotalTerminalSecurityEmailEventsDeleted uint64
+	TotalTerminalAuthChallengesDeleted      uint64
+	TotalTerminalRecoveryContactsDeleted    uint64
+	LastFailureClassificationCode           string
 }
 
 // ReceiptJanitor is a lifecycle-owned, single-loop privacy eraser. Run does
@@ -305,14 +301,12 @@ func receiptCleanupLogFields(
 		zap.Int("refresh_rotation_receipts_erased", result.RefreshRotationErased),
 		zap.Int("recovery_command_receipts_deleted", result.RecoveryCommandReceiptsDeleted),
 		zap.Int("session_command_receipts_deleted", result.SessionCommandReceiptsDeleted),
-		zap.Int("verification_tokens_expired", result.VerificationTokensExpired),
-		zap.Int("password_reset_tokens_expired", result.PasswordResetTokensExpired),
-		zap.Int("security_email_deliveries_cancelled", result.SecurityEmailDeliveriesCancelled),
+		zap.Int("auth_challenges_expired", result.AuthChallengesExpired),
+		zap.Int("security_email_events_cancelled", result.SecurityEmailEventsCancelled),
 		zap.Int("pending_recovery_contacts_revoked", result.PendingRecoveryContactsRevoked),
 		zap.Int("revoked_recovery_contacts_erased", result.RevokedRecoveryContactsErased),
-		zap.Int("terminal_security_email_deliveries_deleted", result.TerminalSecurityEmailDeliveriesDeleted),
-		zap.Int("terminal_verification_tokens_deleted", result.TerminalVerificationTokensDeleted),
-		zap.Int("terminal_password_reset_tokens_deleted", result.TerminalPasswordResetTokensDeleted),
+		zap.Int("terminal_security_email_events_deleted", result.TerminalSecurityEmailEventsDeleted),
+		zap.Int("terminal_auth_challenges_deleted", result.TerminalAuthChallengesDeleted),
 		zap.Int("terminal_recovery_contacts_deleted", result.TerminalRecoveryContactsDeleted),
 		zap.Bool("receipt_cleanup_bound_hit", boundHit),
 		zap.Duration("receipt_cleanup_duration", duration),
@@ -335,14 +329,12 @@ func (janitor *ReceiptJanitor) recordCleanup(
 	janitor.stats.LastRefreshRotationErased = result.RefreshRotationErased
 	janitor.stats.LastRecoveryCommandReceiptsDeleted = result.RecoveryCommandReceiptsDeleted
 	janitor.stats.LastSessionCommandReceiptsDeleted = result.SessionCommandReceiptsDeleted
-	janitor.stats.LastVerificationTokensExpired = result.VerificationTokensExpired
-	janitor.stats.LastPasswordResetTokensExpired = result.PasswordResetTokensExpired
-	janitor.stats.LastSecurityEmailDeliveriesCancelled = result.SecurityEmailDeliveriesCancelled
+	janitor.stats.LastAuthChallengesExpired = result.AuthChallengesExpired
+	janitor.stats.LastSecurityEmailEventsCancelled = result.SecurityEmailEventsCancelled
 	janitor.stats.LastPendingRecoveryContactsRevoked = result.PendingRecoveryContactsRevoked
 	janitor.stats.LastRevokedRecoveryContactsErased = result.RevokedRecoveryContactsErased
-	janitor.stats.LastTerminalSecurityEmailDeliveriesDeleted = result.TerminalSecurityEmailDeliveriesDeleted
-	janitor.stats.LastTerminalVerificationTokensDeleted = result.TerminalVerificationTokensDeleted
-	janitor.stats.LastTerminalPasswordResetTokensDeleted = result.TerminalPasswordResetTokensDeleted
+	janitor.stats.LastTerminalSecurityEmailEventsDeleted = result.TerminalSecurityEmailEventsDeleted
+	janitor.stats.LastTerminalAuthChallengesDeleted = result.TerminalAuthChallengesDeleted
 	janitor.stats.LastTerminalRecoveryContactsDeleted = result.TerminalRecoveryContactsDeleted
 	janitor.stats.LastBatches = batches
 	janitor.stats.LastBoundHit = boundHit
@@ -350,14 +342,12 @@ func (janitor *ReceiptJanitor) recordCleanup(
 	janitor.stats.TotalRefreshRotationErased += uint64(max(result.RefreshRotationErased, 0))
 	janitor.stats.TotalRecoveryCommandReceiptsDeleted += uint64(max(result.RecoveryCommandReceiptsDeleted, 0))
 	janitor.stats.TotalSessionCommandReceiptsDeleted += uint64(max(result.SessionCommandReceiptsDeleted, 0))
-	janitor.stats.TotalVerificationTokensExpired += uint64(max(result.VerificationTokensExpired, 0))
-	janitor.stats.TotalPasswordResetTokensExpired += uint64(max(result.PasswordResetTokensExpired, 0))
-	janitor.stats.TotalSecurityEmailDeliveriesCancelled += uint64(max(result.SecurityEmailDeliveriesCancelled, 0))
+	janitor.stats.TotalAuthChallengesExpired += uint64(max(result.AuthChallengesExpired, 0))
+	janitor.stats.TotalSecurityEmailEventsCancelled += uint64(max(result.SecurityEmailEventsCancelled, 0))
 	janitor.stats.TotalPendingRecoveryContactsRevoked += uint64(max(result.PendingRecoveryContactsRevoked, 0))
 	janitor.stats.TotalRevokedRecoveryContactsErased += uint64(max(result.RevokedRecoveryContactsErased, 0))
-	janitor.stats.TotalTerminalSecurityEmailDeliveriesDeleted += uint64(max(result.TerminalSecurityEmailDeliveriesDeleted, 0))
-	janitor.stats.TotalTerminalVerificationTokensDeleted += uint64(max(result.TerminalVerificationTokensDeleted, 0))
-	janitor.stats.TotalTerminalPasswordResetTokensDeleted += uint64(max(result.TerminalPasswordResetTokensDeleted, 0))
+	janitor.stats.TotalTerminalSecurityEmailEventsDeleted += uint64(max(result.TerminalSecurityEmailEventsDeleted, 0))
+	janitor.stats.TotalTerminalAuthChallengesDeleted += uint64(max(result.TerminalAuthChallengesDeleted, 0))
 	janitor.stats.TotalTerminalRecoveryContactsDeleted += uint64(max(result.TerminalRecoveryContactsDeleted, 0))
 	janitor.stats.LastFailureClassificationCode = failureClassification
 	if failureClassification != "" {

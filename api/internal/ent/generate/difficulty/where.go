@@ -66,6 +66,11 @@ func UpdatedAt(v time.Time) predicate.Difficulty {
 	return predicate.Difficulty(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.Difficulty {
+	return predicate.Difficulty(sql.FieldEQ(FieldVersion, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.Difficulty {
 	return predicate.Difficulty(sql.FieldEQ(FieldDeletedAt, v))
@@ -94,11 +99,6 @@ func ExpReward(v int64) predicate.Difficulty {
 // Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
 func Description(v string) predicate.Difficulty {
 	return predicate.Difficulty(sql.FieldEQ(FieldDescription, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.Difficulty {
-	return predicate.Difficulty(sql.FieldEQ(FieldVersion, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -179,6 +179,46 @@ func UpdatedAtLT(v time.Time) predicate.Difficulty {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Difficulty {
 	return predicate.Difficulty(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.Difficulty {
+	return predicate.Difficulty(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.Difficulty {
+	return predicate.Difficulty(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.Difficulty {
+	return predicate.Difficulty(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.Difficulty {
+	return predicate.Difficulty(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.Difficulty {
+	return predicate.Difficulty(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.Difficulty {
+	return predicate.Difficulty(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.Difficulty {
+	return predicate.Difficulty(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.Difficulty {
+	return predicate.Difficulty(sql.FieldLTE(FieldVersion, v))
 }
 
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
@@ -526,69 +566,6 @@ func DescriptionContainsFold(v string) predicate.Difficulty {
 	return predicate.Difficulty(sql.FieldContainsFold(FieldDescription, v))
 }
 
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.Difficulty {
-	return predicate.Difficulty(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.Difficulty {
-	return predicate.Difficulty(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.Difficulty {
-	return predicate.Difficulty(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.Difficulty {
-	return predicate.Difficulty(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.Difficulty {
-	return predicate.Difficulty(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.Difficulty {
-	return predicate.Difficulty(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.Difficulty {
-	return predicate.Difficulty(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.Difficulty {
-	return predicate.Difficulty(sql.FieldLTE(FieldVersion, v))
-}
-
-// HasRevisions applies the HasEdge predicate on the "revisions" edge.
-func HasRevisions() predicate.Difficulty {
-	return predicate.Difficulty(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, RevisionsTable, RevisionsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasRevisionsWith applies the HasEdge predicate on the "revisions" edge with a given conditions (other predicates).
-func HasRevisionsWith(preds ...predicate.DifficultyRevision) predicate.Difficulty {
-	return predicate.Difficulty(func(s *sql.Selector) {
-		step := newRevisionsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // HasProblems applies the HasEdge predicate on the "problems" edge.
 func HasProblems() predicate.Difficulty {
 	return predicate.Difficulty(func(s *sql.Selector) {
@@ -650,29 +627,6 @@ func HasMaterials() predicate.Difficulty {
 func HasMaterialsWith(preds ...predicate.Material) predicate.Difficulty {
 	return predicate.Difficulty(func(s *sql.Selector) {
 		step := newMaterialsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasMaterialRevisions applies the HasEdge predicate on the "material_revisions" edge.
-func HasMaterialRevisions() predicate.Difficulty {
-	return predicate.Difficulty(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, MaterialRevisionsTable, MaterialRevisionsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasMaterialRevisionsWith applies the HasEdge predicate on the "material_revisions" edge with a given conditions (other predicates).
-func HasMaterialRevisionsWith(preds ...predicate.MaterialRevision) predicate.Difficulty {
-	return predicate.Difficulty(func(s *sql.Selector) {
-		step := newMaterialRevisionsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

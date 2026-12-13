@@ -231,6 +231,7 @@ func (handler *contentHandler) FindClarificationRevisions(
 	}
 	result, err := handler.content.FindRevisions(
 		ctx,
+		request.ContestID,
 		entity.ContentOwnerClarification,
 		request.ContentID,
 	)
@@ -253,6 +254,7 @@ func (handler *contentHandler) FindAnnouncementRevisions(
 	}
 	result, err := handler.content.FindRevisions(
 		ctx,
+		request.ContestID,
 		entity.ContentOwnerAnnouncement,
 		request.ContentID,
 	)

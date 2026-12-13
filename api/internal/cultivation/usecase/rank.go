@@ -97,14 +97,8 @@ func (s *rankService) Update(ctx context.Context, id uuid.UUID, command *contrac
 			return platformmutation.Command{}, err
 		}
 		before := rankDocument(e)
-		if command.Name != nil {
-			e.Name = *command.Name
-		}
 		if command.MinRating != nil {
 			e.MinRating = *command.MinRating
-		}
-		if command.Description != nil {
-			e.Description = *command.Description
 		}
 		if err := s.rankRepo.Update(txCtx, e); err != nil {
 			return platformmutation.Command{}, err

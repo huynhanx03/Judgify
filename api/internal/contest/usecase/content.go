@@ -121,6 +121,7 @@ func (service *contentService) CreateAnnouncement(
 		}
 		prepared, err := service.prepareRevision(
 			ctx,
+			contestID,
 			announcementID,
 			actorID,
 			entity.AnnouncementKind,
@@ -239,6 +240,7 @@ func (service *contentService) EditAnnouncement(
 		}
 		prepared, err := service.prepareRevision(
 			ctx,
+			contestID,
 			request.AnnouncementID,
 			actorID,
 			entity.AnnouncementKind,
@@ -498,6 +500,7 @@ func (service *contentService) SubmitClarification(
 		}
 		prepared, err := service.prepareRevision(
 			ctx,
+			contestID,
 			clarificationID,
 			requesterID,
 			entity.ClarificationQuestionKind,
@@ -627,6 +630,7 @@ func (service *contentService) AnswerClarification(
 		}
 		answer, err := service.prepareRevision(
 			ctx,
+			contestID,
 			request.ClarificationID,
 			actorID,
 			entity.ClarificationAnswerKind,
@@ -640,6 +644,7 @@ func (service *contentService) AnswerClarification(
 		if request.PublicSummaryMarkdown != nil {
 			prepared, prepareErr := service.prepareRevision(
 				ctx,
+				contestID,
 				request.ClarificationID,
 				actorID,
 				entity.ClarificationPublicSummaryKind,
@@ -1087,10 +1092,11 @@ func (service *contentService) GetAdminClarification(
 
 func (service *contentService) FindRevisions(
 	ctx context.Context,
+	contestID uuid.UUID,
 	owner entity.ContentOwnerType,
 	ownerID uuid.UUID,
 ) ([]contract.ContentRevisionResponse, error) {
-	values, err := service.dependencies.Repository.FindRevisions(ctx, owner, ownerID)
+	values, err := service.dependencies.Repository.FindRevisions(ctx, contestID, owner, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -1191,6 +1197,7 @@ type preparedContentRevision struct {
 
 func (service *contentService) prepareRevision(
 	ctx context.Context,
+	contestID uuid.UUID,
 	ownerID uuid.UUID,
 	authorID uuid.UUID,
 	kind entity.ContentKind,
@@ -1198,7 +1205,7 @@ func (service *contentService) prepareRevision(
 	markdown string,
 ) (preparedContentRevision, error) {
 	sourceKind, valid := contentSourceKind(kind)
-	if ownerID == uuid.Nil || authorID == uuid.Nil || !valid {
+	if contestID == uuid.Nil || ownerID == uuid.Nil || authorID == uuid.Nil || !valid {
 		return preparedContentRevision{}, ports.ErrInvalidContestContentCommand
 	}
 	revisionID, err := uuid.NewV7()
@@ -1221,6 +1228,7 @@ func (service *contentService) prepareRevision(
 	createdAt := time.Now().UTC()
 	revision := entity.ContentRevision{
 		ID:               revisionID,
+		ContestID:        contestID,
 		OwnerType:        contentOwnerType(kind),
 		OwnerID:          ownerID,
 		Kind:             kind,
@@ -1252,7 +1260,7 @@ func (service *contentService) prepareRevision(
 	artifact.CreatedAt = createdAt
 	source := contentrender.Source{
 		ID:              sourceID,
-		OwnerRevisionID: revisionID,
+		OwnerContentID: revisionID,
 		Kind:            sourceKind,
 		Checksum:        renderRequest.SourceChecksum,
 		CreatedBy:       &authorID,

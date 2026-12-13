@@ -29,6 +29,7 @@ bootstrap-admin:
 
 infra-up:
 	$(INFRA_COMPOSE) up --detach --wait
+	$(INFRA_COMPOSE) --profile setup run --rm nats-init
 
 infra-down:
 	$(INFRA_COMPOSE) down
@@ -120,17 +121,13 @@ docker-build-sandbox:
 
 docker-build: docker-build-api docker-build-worker docker-build-migrate docker-build-website docker-build-sandbox
 
-.PHONY: docker-config verify-topology verify-packaging
+.PHONY: docker-config verify-packaging
 docker-config:
 	$(COMPOSE) \
-		--env-file deploy/env.production.example \
-		--file deploy/compose.production.yml \
+		--file docker/infrastructure/docker-compose.yml \
 		config
 
-verify-topology:
-	scripts/verify/topology_test.sh
-
-verify-packaging: verify-topology docker-config
+verify-packaging: docker-config
 
 # Tests
 .PHONY: test-integration test-unit test-race test-frontend

@@ -20,7 +20,11 @@ func toElementResponse(result *contract.ElementResponse) *elementResponse {
 	if result == nil {
 		return nil
 	}
-	return &elementResponse{ID: result.ID.String(), Name: result.Name, Code: result.Code, Description: result.Description, Version: result.Version}
+	return &elementResponse{
+		ID: result.ID.String(), Name: result.Name, NameKey: result.Name,
+		Code: result.Code, Description: result.Description, DescriptionKey: result.Description,
+		Version: result.Version,
+	}
 }
 
 func toElementResponses(results []*contract.ElementResponse) []*elementResponse {
@@ -39,7 +43,7 @@ func toElementPage(result *d.Paginated[*contract.ElementResponse]) *d.Paginated[
 }
 
 func toCreateElementCommand(request *createElementRequest) *contract.CreateElementCommand {
-	return &contract.CreateElementCommand{Name: request.Name, Code: request.Code, Description: request.Description}
+	return &contract.CreateElementCommand{Name: request.NameKey, Code: request.Code, Description: request.DescriptionKey}
 }
 
 func toUpdateElementCommand(request *updateElementRequest) (uuid.UUID, *contract.UpdateElementCommand, error) {
@@ -47,5 +51,5 @@ func toUpdateElementCommand(request *updateElementRequest) (uuid.UUID, *contract
 	if err != nil {
 		return uuid.Nil, nil, fmt.Errorf("parse element id: %w", err)
 	}
-	return id, &contract.UpdateElementCommand{Name: request.Name, Code: request.Code, Description: request.Description}, nil
+	return id, &contract.UpdateElementCommand{Code: request.Code}, nil
 }

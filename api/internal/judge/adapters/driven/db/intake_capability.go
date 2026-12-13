@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"golang.org/x/sys/unix"
 
 	intake "github.com/huynhanx03/judgify/internal/application/workflow/submissionintake"
@@ -19,6 +21,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	judgecapability "github.com/huynhanx03/judgify/internal/judge/capability"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
+	"github.com/huynhanx03/judgify/internal/status"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 	"github.com/huynhanx03/judgify/pkg/judging"
@@ -112,10 +115,11 @@ func (resolver *SubmissionCapabilityResolver) Resolve(
 	}
 	var result intake.CapabilitySnapshot
 	if err := rows.Scan(
+		&result.ActivatedCapabilityID,
 		&result.ReleaseID,
 		&result.ApprovedReleaseManifestChecksum,
 		&result.Language,
-		&result.JudgeSpecProtocol,
+		&result.RunExecutionProtocol,
 		&result.RuntimeProfileVersion,
 		&result.CompilerVersion,
 		&result.RuntimeBootstrapVersion,
@@ -178,10 +182,11 @@ func (resolver *SubmissionCapabilityResolver) Resolve(
 }
 
 const exactActivatedCapabilitySQL = `
-SELECT activation.release_id,
+SELECT activation.id,
+       activation.release_id,
        activation.approved_release_manifest_checksum,
        profile.language,
-       activation.judge_spec_protocol,
+       activation.run_execution_protocol,
        profile.profile_version,
        profile.compiler_version,
        profile.runtime_bootstrap_version,
@@ -253,9 +258,12 @@ func (resolver *SubmissionCapabilityResolver) readBacklogCapacity(
 	client *generate.Client,
 ) error {
 	rows, err := client.ActivatedJudgeCapability.QueryContext(ctx, `
-SELECT COUNT(*), MIN(created_at), clock_timestamp()
-FROM judge_jobs
-WHERE state IN ('ready', 'retry_wait')`)
+SELECT COUNT(*), MIN(run.created_at), clock_timestamp()
+FROM submission_runs AS run
+WHERE run.status_id = $1
+  AND run.attempt_count < run.max_attempts`,
+		status.SubmissionQueued,
+	)
 	if err != nil {
 		return fmt.Errorf("read judge backlog admission: %w", err)
 	}
@@ -307,11 +315,11 @@ func validCapabilityRequest(request intake.CapabilityRequest) bool {
 
 func validCapabilitySnapshot(snapshot intake.CapabilitySnapshot) bool {
 	language, supported := judging.ParseLanguage(snapshot.Language)
-	return supported &&
+	return snapshot.ActivatedCapabilityID != uuid.Nil && supported &&
 		string(language) == snapshot.Language &&
 		intakeCapabilityIdentifier.MatchString(snapshot.ReleaseID) &&
 		validCapabilityDigest(snapshot.ApprovedReleaseManifestChecksum) &&
-		intakeCapabilityIdentifier.MatchString(snapshot.JudgeSpecProtocol) &&
+		intakeCapabilityIdentifier.MatchString(snapshot.RunExecutionProtocol) &&
 		intakeCapabilityIdentifier.MatchString(snapshot.RuntimeProfileVersion) &&
 		intakeCapabilityIdentifier.MatchString(snapshot.CompilerVersion) &&
 		intakeCapabilityIdentifier.MatchString(snapshot.RuntimeBootstrapVersion) &&
@@ -346,7 +354,7 @@ func capabilitySnapshotMatchesRequest(
 		return false
 	}
 	tuple := judgecapability.CapabilityTuple{
-		JudgeSpecProtocol:             snapshot.JudgeSpecProtocol,
+		RunExecutionProtocol:          snapshot.RunExecutionProtocol,
 		RuntimeKey:                    request.RuntimeKey,
 		RuntimeProfileVersion:         snapshot.RuntimeProfileVersion,
 		CompilerVersion:               snapshot.CompilerVersion,

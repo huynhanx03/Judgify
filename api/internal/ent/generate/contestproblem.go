@@ -15,8 +15,6 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
-	"github.com/huynhanx03/judgify/internal/ent/generate/problemrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testsetrevision"
 )
 
 // ContestProblem is the model entity for the ContestProblem schema.
@@ -24,18 +22,14 @@ type ContestProblem struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
+	// UpdatedAt holds the value of the "updated_at" field.
+	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// ContestID holds the value of the "contest_id" field.
 	ContestID uuid.UUID `json:"contest_id,omitempty"`
 	// ProblemID holds the value of the "problem_id" field.
 	ProblemID uuid.UUID `json:"problem_id,omitempty"`
-	// ProblemRevisionID holds the value of the "problem_revision_id" field.
-	ProblemRevisionID uuid.UUID `json:"problem_revision_id,omitempty"`
-	// TestsetRevisionID holds the value of the "testset_revision_id" field.
-	TestsetRevisionID uuid.UUID `json:"testset_revision_id,omitempty"`
 	// DisplayOrder holds the value of the "display_order" field.
 	DisplayOrder int `json:"display_order,omitempty"`
 	// Alias holds the value of the "alias" field.
@@ -46,16 +40,22 @@ type ContestProblem struct {
 	PenaltyPolicy jsontext.Value `json:"penalty_policy,omitempty"`
 	// VisibleBeforeStart holds the value of the "visible_before_start" field.
 	VisibleBeforeStart bool `json:"visible_before_start,omitempty"`
+	// ProblemVersionID holds the value of the "problem_version_id" field.
+	ProblemVersionID *uuid.UUID `json:"problem_version_id,omitempty"`
+	// TestsetRevisionID holds the value of the "testset_revision_id" field.
+	TestsetRevisionID *uuid.UUID `json:"testset_revision_id,omitempty"`
+	// ProblemSnapshot holds the value of the "problem_snapshot" field.
+	ProblemSnapshot jsontext.Value `json:"problem_snapshot,omitempty"`
 	// CheckerKey holds the value of the "checker_key" field.
-	CheckerKey string `json:"checker_key,omitempty"`
+	CheckerKey *string `json:"checker_key,omitempty"`
 	// CheckerVersion holds the value of the "checker_version" field.
-	CheckerVersion string `json:"checker_version,omitempty"`
+	CheckerVersion *string `json:"checker_version,omitempty"`
 	// CheckerConfig holds the value of the "checker_config" field.
 	CheckerConfig jsontext.Value `json:"checker_config,omitempty"`
 	// AllowedRuntimeKeys holds the value of the "allowed_runtime_keys" field.
 	AllowedRuntimeKeys []string `json:"allowed_runtime_keys,omitempty"`
 	// SnapshotChecksum holds the value of the "snapshot_checksum" field.
-	SnapshotChecksum []byte `json:"snapshot_checksum,omitempty"`
+	SnapshotChecksum *[]byte `json:"snapshot_checksum,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ContestProblemQuery when eager-loading is set.
 	Edges        ContestProblemEdges `json:"edges"`
@@ -68,19 +68,13 @@ type ContestProblemEdges struct {
 	Contest *Contest `json:"contest,omitempty"`
 	// Problem holds the value of the problem edge.
 	Problem *Problem `json:"problem,omitempty"`
-	// ProblemRevision holds the value of the problem_revision edge.
-	ProblemRevision *ProblemRevision `json:"problem_revision,omitempty"`
-	// TestsetRevision holds the value of the testset_revision edge.
-	TestsetRevision *TestsetRevision `json:"testset_revision,omitempty"`
 	// Clarifications holds the value of the clarifications edge.
 	Clarifications []*ContestClarification `json:"clarifications,omitempty"`
-	// ScoringAttempts holds the value of the scoring_attempts edge.
-	ScoringAttempts []*ContestScoringAttempt `json:"scoring_attempts,omitempty"`
 	// ScoringResults holds the value of the scoring_results edge.
 	ScoringResults []*ContestProblemResult `json:"scoring_results,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [7]bool
+	loadedTypes [4]bool
 }
 
 // ContestOrErr returns the Contest value or an error if the edge
@@ -105,50 +99,19 @@ func (e ContestProblemEdges) ProblemOrErr() (*Problem, error) {
 	return nil, &NotLoadedError{edge: "problem"}
 }
 
-// ProblemRevisionOrErr returns the ProblemRevision value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e ContestProblemEdges) ProblemRevisionOrErr() (*ProblemRevision, error) {
-	if e.ProblemRevision != nil {
-		return e.ProblemRevision, nil
-	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: problemrevision.Label}
-	}
-	return nil, &NotLoadedError{edge: "problem_revision"}
-}
-
-// TestsetRevisionOrErr returns the TestsetRevision value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e ContestProblemEdges) TestsetRevisionOrErr() (*TestsetRevision, error) {
-	if e.TestsetRevision != nil {
-		return e.TestsetRevision, nil
-	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: testsetrevision.Label}
-	}
-	return nil, &NotLoadedError{edge: "testset_revision"}
-}
-
 // ClarificationsOrErr returns the Clarifications value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestProblemEdges) ClarificationsOrErr() ([]*ContestClarification, error) {
-	if e.loadedTypes[4] {
+	if e.loadedTypes[2] {
 		return e.Clarifications, nil
 	}
 	return nil, &NotLoadedError{edge: "clarifications"}
 }
 
-// ScoringAttemptsOrErr returns the ScoringAttempts value or an error if the edge
-// was not loaded in eager-loading.
-func (e ContestProblemEdges) ScoringAttemptsOrErr() ([]*ContestScoringAttempt, error) {
-	if e.loadedTypes[5] {
-		return e.ScoringAttempts, nil
-	}
-	return nil, &NotLoadedError{edge: "scoring_attempts"}
-}
-
 // ScoringResultsOrErr returns the ScoringResults value or an error if the edge
 // was not loaded in eager-loading.
 func (e ContestProblemEdges) ScoringResultsOrErr() ([]*ContestProblemResult, error) {
-	if e.loadedTypes[6] {
+	if e.loadedTypes[3] {
 		return e.ScoringResults, nil
 	}
 	return nil, &NotLoadedError{edge: "scoring_results"}
@@ -159,7 +122,9 @@ func (*ContestProblem) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case contestproblem.FieldPenaltyPolicy, contestproblem.FieldCheckerConfig, contestproblem.FieldAllowedRuntimeKeys, contestproblem.FieldSnapshotChecksum:
+		case contestproblem.FieldProblemVersionID, contestproblem.FieldTestsetRevisionID:
+			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
+		case contestproblem.FieldPenaltyPolicy, contestproblem.FieldProblemSnapshot, contestproblem.FieldCheckerConfig, contestproblem.FieldAllowedRuntimeKeys, contestproblem.FieldSnapshotChecksum:
 			values[i] = new([]byte)
 		case contestproblem.FieldVisibleBeforeStart:
 			values[i] = new(sql.NullBool)
@@ -167,9 +132,9 @@ func (*ContestProblem) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case contestproblem.FieldAlias, contestproblem.FieldCheckerKey, contestproblem.FieldCheckerVersion:
 			values[i] = new(sql.NullString)
-		case contestproblem.FieldCreatedAt:
+		case contestproblem.FieldCreatedAt, contestproblem.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case contestproblem.FieldID, contestproblem.FieldTenantID, contestproblem.FieldContestID, contestproblem.FieldProblemID, contestproblem.FieldProblemRevisionID, contestproblem.FieldTestsetRevisionID:
+		case contestproblem.FieldID, contestproblem.FieldContestID, contestproblem.FieldProblemID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -192,17 +157,17 @@ func (_m *ContestProblem) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case contestproblem.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
-			}
 		case contestproblem.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
+			}
+		case contestproblem.FieldUpdatedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
+			} else if value.Valid {
+				_m.UpdatedAt = value.Time
 			}
 		case contestproblem.FieldContestID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -215,18 +180,6 @@ func (_m *ContestProblem) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field problem_id", values[i])
 			} else if value != nil {
 				_m.ProblemID = *value
-			}
-		case contestproblem.FieldProblemRevisionID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field problem_revision_id", values[i])
-			} else if value != nil {
-				_m.ProblemRevisionID = *value
-			}
-		case contestproblem.FieldTestsetRevisionID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field testset_revision_id", values[i])
-			} else if value != nil {
-				_m.TestsetRevisionID = *value
 			}
 		case contestproblem.FieldDisplayOrder:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -261,17 +214,41 @@ func (_m *ContestProblem) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.VisibleBeforeStart = value.Bool
 			}
+		case contestproblem.FieldProblemVersionID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field problem_version_id", values[i])
+			} else if value.Valid {
+				_m.ProblemVersionID = new(uuid.UUID)
+				*_m.ProblemVersionID = *value.S.(*uuid.UUID)
+			}
+		case contestproblem.FieldTestsetRevisionID:
+			if value, ok := values[i].(*sql.NullScanner); !ok {
+				return fmt.Errorf("unexpected type %T for field testset_revision_id", values[i])
+			} else if value.Valid {
+				_m.TestsetRevisionID = new(uuid.UUID)
+				*_m.TestsetRevisionID = *value.S.(*uuid.UUID)
+			}
+		case contestproblem.FieldProblemSnapshot:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field problem_snapshot", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.ProblemSnapshot); err != nil {
+					return fmt.Errorf("unmarshal field problem_snapshot: %w", err)
+				}
+			}
 		case contestproblem.FieldCheckerKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field checker_key", values[i])
 			} else if value.Valid {
-				_m.CheckerKey = value.String
+				_m.CheckerKey = new(string)
+				*_m.CheckerKey = value.String
 			}
 		case contestproblem.FieldCheckerVersion:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field checker_version", values[i])
 			} else if value.Valid {
-				_m.CheckerVersion = value.String
+				_m.CheckerVersion = new(string)
+				*_m.CheckerVersion = value.String
 			}
 		case contestproblem.FieldCheckerConfig:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -293,7 +270,7 @@ func (_m *ContestProblem) assignValues(columns []string, values []any) error {
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field snapshot_checksum", values[i])
 			} else if value != nil {
-				_m.SnapshotChecksum = *value
+				_m.SnapshotChecksum = value
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -318,24 +295,9 @@ func (_m *ContestProblem) QueryProblem() *ProblemQuery {
 	return NewContestProblemClient(_m.config).QueryProblem(_m)
 }
 
-// QueryProblemRevision queries the "problem_revision" edge of the ContestProblem entity.
-func (_m *ContestProblem) QueryProblemRevision() *ProblemRevisionQuery {
-	return NewContestProblemClient(_m.config).QueryProblemRevision(_m)
-}
-
-// QueryTestsetRevision queries the "testset_revision" edge of the ContestProblem entity.
-func (_m *ContestProblem) QueryTestsetRevision() *TestsetRevisionQuery {
-	return NewContestProblemClient(_m.config).QueryTestsetRevision(_m)
-}
-
 // QueryClarifications queries the "clarifications" edge of the ContestProblem entity.
 func (_m *ContestProblem) QueryClarifications() *ContestClarificationQuery {
 	return NewContestProblemClient(_m.config).QueryClarifications(_m)
-}
-
-// QueryScoringAttempts queries the "scoring_attempts" edge of the ContestProblem entity.
-func (_m *ContestProblem) QueryScoringAttempts() *ContestScoringAttemptQuery {
-	return NewContestProblemClient(_m.config).QueryScoringAttempts(_m)
 }
 
 // QueryScoringResults queries the "scoring_results" edge of the ContestProblem entity.
@@ -366,23 +328,17 @@ func (_m *ContestProblem) String() string {
 	var builder strings.Builder
 	builder.WriteString("ContestProblem(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
-	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
+	builder.WriteString(", ")
+	builder.WriteString("updated_at=")
+	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
 	builder.WriteString("contest_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ContestID))
 	builder.WriteString(", ")
 	builder.WriteString("problem_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ProblemID))
-	builder.WriteString(", ")
-	builder.WriteString("problem_revision_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.ProblemRevisionID))
-	builder.WriteString(", ")
-	builder.WriteString("testset_revision_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TestsetRevisionID))
 	builder.WriteString(", ")
 	builder.WriteString("display_order=")
 	builder.WriteString(fmt.Sprintf("%v", _m.DisplayOrder))
@@ -401,11 +357,28 @@ func (_m *ContestProblem) String() string {
 	builder.WriteString("visible_before_start=")
 	builder.WriteString(fmt.Sprintf("%v", _m.VisibleBeforeStart))
 	builder.WriteString(", ")
-	builder.WriteString("checker_key=")
-	builder.WriteString(_m.CheckerKey)
+	if v := _m.ProblemVersionID; v != nil {
+		builder.WriteString("problem_version_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteString(", ")
-	builder.WriteString("checker_version=")
-	builder.WriteString(_m.CheckerVersion)
+	if v := _m.TestsetRevisionID; v != nil {
+		builder.WriteString("testset_revision_id=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("problem_snapshot=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ProblemSnapshot))
+	builder.WriteString(", ")
+	if v := _m.CheckerKey; v != nil {
+		builder.WriteString("checker_key=")
+		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.CheckerVersion; v != nil {
+		builder.WriteString("checker_version=")
+		builder.WriteString(*v)
+	}
 	builder.WriteString(", ")
 	builder.WriteString("checker_config=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CheckerConfig))
@@ -413,8 +386,10 @@ func (_m *ContestProblem) String() string {
 	builder.WriteString("allowed_runtime_keys=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AllowedRuntimeKeys))
 	builder.WriteString(", ")
-	builder.WriteString("snapshot_checksum=")
-	builder.WriteString(fmt.Sprintf("%v", _m.SnapshotChecksum))
+	if v := _m.SnapshotChecksum; v != nil {
+		builder.WriteString("snapshot_checksum=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

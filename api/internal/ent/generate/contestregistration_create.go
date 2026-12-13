@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistrationtransition"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -55,9 +55,17 @@ func (_c *ContestRegistrationCreate) SetNillableUpdatedAt(v *time.Time) *Contest
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *ContestRegistrationCreate) SetTenantID(v uuid.UUID) *ContestRegistrationCreate {
-	_c.mutation.SetTenantID(v)
+// SetVersion sets the "version" field.
+func (_c *ContestRegistrationCreate) SetVersion(v int64) *ContestRegistrationCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *ContestRegistrationCreate) SetNillableVersion(v *int64) *ContestRegistrationCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
 	return _c
 }
 
@@ -73,16 +81,16 @@ func (_c *ContestRegistrationCreate) SetUserID(v uuid.UUID) *ContestRegistration
 	return _c
 }
 
-// SetStatus sets the "status" field.
-func (_c *ContestRegistrationCreate) SetStatus(v contestregistration.Status) *ContestRegistrationCreate {
-	_c.mutation.SetStatus(v)
+// SetStatusID sets the "status_id" field.
+func (_c *ContestRegistrationCreate) SetStatusID(v int) *ContestRegistrationCreate {
+	_c.mutation.SetStatusID(v)
 	return _c
 }
 
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *ContestRegistrationCreate) SetNillableStatus(v *contestregistration.Status) *ContestRegistrationCreate {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_c *ContestRegistrationCreate) SetNillableStatusID(v *int) *ContestRegistrationCreate {
 	if v != nil {
-		_c.SetStatus(*v)
+		_c.SetStatusID(*v)
 	}
 	return _c
 }
@@ -90,20 +98,6 @@ func (_c *ContestRegistrationCreate) SetNillableStatus(v *contestregistration.St
 // SetSource sets the "source" field.
 func (_c *ContestRegistrationCreate) SetSource(v contestregistration.Source) *ContestRegistrationCreate {
 	_c.mutation.SetSource(v)
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *ContestRegistrationCreate) SetVersion(v int64) *ContestRegistrationCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *ContestRegistrationCreate) SetNillableVersion(v *int64) *ContestRegistrationCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
 	return _c
 }
 
@@ -191,6 +185,17 @@ func (_c *ContestRegistrationCreate) SetNillableID(v *uuid.UUID) *ContestRegistr
 	return _c
 }
 
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_c *ContestRegistrationCreate) SetStatusEntryID(id int) *ContestRegistrationCreate {
+	_c.mutation.SetStatusEntryID(id)
+	return _c
+}
+
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_c *ContestRegistrationCreate) SetStatusEntry(v *Status) *ContestRegistrationCreate {
+	return _c.SetStatusEntryID(v.ID)
+}
+
 // SetContest sets the "contest" edge to the Contest entity.
 func (_c *ContestRegistrationCreate) SetContest(v *Contest) *ContestRegistrationCreate {
 	return _c.SetContestID(v.ID)
@@ -201,21 +206,6 @@ func (_c *ContestRegistrationCreate) SetUser(v *User) *ContestRegistrationCreate
 	return _c.SetUserID(v.ID)
 }
 
-// AddTransitionIDs adds the "transitions" edge to the ContestRegistrationTransition entity by IDs.
-func (_c *ContestRegistrationCreate) AddTransitionIDs(ids ...uuid.UUID) *ContestRegistrationCreate {
-	_c.mutation.AddTransitionIDs(ids...)
-	return _c
-}
-
-// AddTransitions adds the "transitions" edges to the ContestRegistrationTransition entity.
-func (_c *ContestRegistrationCreate) AddTransitions(v ...*ContestRegistrationTransition) *ContestRegistrationCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddTransitionIDs(ids...)
-}
-
 // Mutation returns the ContestRegistrationMutation object of the builder.
 func (_c *ContestRegistrationCreate) Mutation() *ContestRegistrationMutation {
 	return _c.mutation
@@ -223,7 +213,9 @@ func (_c *ContestRegistrationCreate) Mutation() *ContestRegistrationMutation {
 
 // Save creates the ContestRegistration in the database.
 func (_c *ContestRegistrationCreate) Save(ctx context.Context) (*ContestRegistration, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -250,31 +242,41 @@ func (_c *ContestRegistrationCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *ContestRegistrationCreate) defaults() {
+func (_c *ContestRegistrationCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if contestregistration.DefaultCreatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestregistration.DefaultCreatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestregistration.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if contestregistration.DefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestregistration.DefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestregistration.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		v := contestregistration.DefaultStatus
-		_c.mutation.SetStatus(v)
 	}
 	if _, ok := _c.mutation.Version(); !ok {
 		v := contestregistration.DefaultVersion
 		_c.mutation.SetVersion(v)
+	}
+	if _, ok := _c.mutation.StatusID(); !ok {
+		v := contestregistration.DefaultStatusID
+		_c.mutation.SetStatusID(v)
 	}
 	if _, ok := _c.mutation.OfficialSubmissionCount(); !ok {
 		v := contestregistration.DefaultOfficialSubmissionCount
 		_c.mutation.SetOfficialSubmissionCount(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if contestregistration.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized contestregistration.DefaultID (forgotten import generate/runtime?)")
+		}
 		v := contestregistration.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -285,8 +287,13 @@ func (_c *ContestRegistrationCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "ContestRegistration.updated_at"`)}
 	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "ContestRegistration.tenant_id"`)}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "ContestRegistration.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := contestregistration.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestRegistration.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.ContestID(); !ok {
 		return &ValidationError{Name: "contest_id", err: errors.New(`generate: missing required field "ContestRegistration.contest_id"`)}
@@ -294,12 +301,12 @@ func (_c *ContestRegistrationCreate) check() error {
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "ContestRegistration.user_id"`)}
 	}
-	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`generate: missing required field "ContestRegistration.status"`)}
+	if _, ok := _c.mutation.StatusID(); !ok {
+		return &ValidationError{Name: "status_id", err: errors.New(`generate: missing required field "ContestRegistration.status_id"`)}
 	}
-	if v, ok := _c.mutation.Status(); ok {
-		if err := contestregistration.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "ContestRegistration.status": %w`, err)}
+	if v, ok := _c.mutation.StatusID(); ok {
+		if err := contestregistration.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "ContestRegistration.status_id": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Source(); !ok {
@@ -308,14 +315,6 @@ func (_c *ContestRegistrationCreate) check() error {
 	if v, ok := _c.mutation.Source(); ok {
 		if err := contestregistration.SourceValidator(v); err != nil {
 			return &ValidationError{Name: "source", err: fmt.Errorf(`generate: validator failed for field "ContestRegistration.source": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "ContestRegistration.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := contestregistration.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestRegistration.version": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.OfficialSubmissionCount(); !ok {
@@ -330,6 +329,9 @@ func (_c *ContestRegistrationCreate) check() error {
 		if err := contestregistration.ReasonValidator(v); err != nil {
 			return &ValidationError{Name: "reason", err: fmt.Errorf(`generate: validator failed for field "ContestRegistration.reason": %w`, err)}
 		}
+	}
+	if len(_c.mutation.StatusEntryIDs()) == 0 {
+		return &ValidationError{Name: "status_entry", err: errors.New(`generate: missing required edge "ContestRegistration.status_entry"`)}
 	}
 	if len(_c.mutation.ContestIDs()) == 0 {
 		return &ValidationError{Name: "contest", err: errors.New(`generate: missing required edge "ContestRegistration.contest"`)}
@@ -381,21 +383,13 @@ func (_c *ContestRegistrationCreate) createSpec() (*ContestRegistration, *sqlgra
 		_spec.SetField(contestregistration.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(contestregistration.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
-	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(contestregistration.FieldStatus, field.TypeEnum, value)
-		_node.Status = value
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(contestregistration.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
 	}
 	if value, ok := _c.mutation.Source(); ok {
 		_spec.SetField(contestregistration.FieldSource, field.TypeEnum, value)
 		_node.Source = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(contestregistration.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	if value, ok := _c.mutation.OfficialSubmissionCount(); ok {
 		_spec.SetField(contestregistration.FieldOfficialSubmissionCount, field.TypeInt64, value)
@@ -416,6 +410,23 @@ func (_c *ContestRegistrationCreate) createSpec() (*ContestRegistration, *sqlgra
 	if value, ok := _c.mutation.Reason(); ok {
 		_spec.SetField(contestregistration.FieldReason, field.TypeString, value)
 		_node.Reason = &value
+	}
+	if nodes := _c.mutation.StatusEntryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   contestregistration.StatusEntryTable,
+			Columns: []string{contestregistration.StatusEntryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.StatusID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ContestIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -449,22 +460,6 @@ func (_c *ContestRegistrationCreate) createSpec() (*ContestRegistration, *sqlgra
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.UserID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.TransitionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contestregistration.TransitionsTable,
-			Columns: []string{contestregistration.TransitionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestregistrationtransition.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -531,6 +526,24 @@ func (u *ContestRegistrationUpsert) UpdateUpdatedAt() *ContestRegistrationUpsert
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *ContestRegistrationUpsert) SetVersion(v int64) *ContestRegistrationUpsert {
+	u.Set(contestregistration.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestRegistrationUpsert) UpdateVersion() *ContestRegistrationUpsert {
+	u.SetExcluded(contestregistration.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestRegistrationUpsert) AddVersion(v int64) *ContestRegistrationUpsert {
+	u.Add(contestregistration.FieldVersion, v)
+	return u
+}
+
 // SetContestID sets the "contest_id" field.
 func (u *ContestRegistrationUpsert) SetContestID(v uuid.UUID) *ContestRegistrationUpsert {
 	u.Set(contestregistration.FieldContestID, v)
@@ -555,15 +568,15 @@ func (u *ContestRegistrationUpsert) UpdateUserID() *ContestRegistrationUpsert {
 	return u
 }
 
-// SetStatus sets the "status" field.
-func (u *ContestRegistrationUpsert) SetStatus(v contestregistration.Status) *ContestRegistrationUpsert {
-	u.Set(contestregistration.FieldStatus, v)
+// SetStatusID sets the "status_id" field.
+func (u *ContestRegistrationUpsert) SetStatusID(v int) *ContestRegistrationUpsert {
+	u.Set(contestregistration.FieldStatusID, v)
 	return u
 }
 
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *ContestRegistrationUpsert) UpdateStatus() *ContestRegistrationUpsert {
-	u.SetExcluded(contestregistration.FieldStatus)
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *ContestRegistrationUpsert) UpdateStatusID() *ContestRegistrationUpsert {
+	u.SetExcluded(contestregistration.FieldStatusID)
 	return u
 }
 
@@ -576,24 +589,6 @@ func (u *ContestRegistrationUpsert) SetSource(v contestregistration.Source) *Con
 // UpdateSource sets the "source" field to the value that was provided on create.
 func (u *ContestRegistrationUpsert) UpdateSource() *ContestRegistrationUpsert {
 	u.SetExcluded(contestregistration.FieldSource)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestRegistrationUpsert) SetVersion(v int64) *ContestRegistrationUpsert {
-	u.Set(contestregistration.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestRegistrationUpsert) UpdateVersion() *ContestRegistrationUpsert {
-	u.SetExcluded(contestregistration.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestRegistrationUpsert) AddVersion(v int64) *ContestRegistrationUpsert {
-	u.Add(contestregistration.FieldVersion, v)
 	return u
 }
 
@@ -707,9 +702,6 @@ func (u *ContestRegistrationUpsertOne) UpdateNewValues() *ContestRegistrationUps
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(contestregistration.FieldCreatedAt)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(contestregistration.FieldTenantID)
-		}
 	}))
 	return u
 }
@@ -755,6 +747,27 @@ func (u *ContestRegistrationUpsertOne) UpdateUpdatedAt() *ContestRegistrationUps
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *ContestRegistrationUpsertOne) SetVersion(v int64) *ContestRegistrationUpsertOne {
+	return u.Update(func(s *ContestRegistrationUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestRegistrationUpsertOne) AddVersion(v int64) *ContestRegistrationUpsertOne {
+	return u.Update(func(s *ContestRegistrationUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestRegistrationUpsertOne) UpdateVersion() *ContestRegistrationUpsertOne {
+	return u.Update(func(s *ContestRegistrationUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetContestID sets the "contest_id" field.
 func (u *ContestRegistrationUpsertOne) SetContestID(v uuid.UUID) *ContestRegistrationUpsertOne {
 	return u.Update(func(s *ContestRegistrationUpsert) {
@@ -783,17 +796,17 @@ func (u *ContestRegistrationUpsertOne) UpdateUserID() *ContestRegistrationUpsert
 	})
 }
 
-// SetStatus sets the "status" field.
-func (u *ContestRegistrationUpsertOne) SetStatus(v contestregistration.Status) *ContestRegistrationUpsertOne {
+// SetStatusID sets the "status_id" field.
+func (u *ContestRegistrationUpsertOne) SetStatusID(v int) *ContestRegistrationUpsertOne {
 	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.SetStatus(v)
+		s.SetStatusID(v)
 	})
 }
 
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *ContestRegistrationUpsertOne) UpdateStatus() *ContestRegistrationUpsertOne {
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *ContestRegistrationUpsertOne) UpdateStatusID() *ContestRegistrationUpsertOne {
 	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.UpdateStatus()
+		s.UpdateStatusID()
 	})
 }
 
@@ -808,27 +821,6 @@ func (u *ContestRegistrationUpsertOne) SetSource(v contestregistration.Source) *
 func (u *ContestRegistrationUpsertOne) UpdateSource() *ContestRegistrationUpsertOne {
 	return u.Update(func(s *ContestRegistrationUpsert) {
 		s.UpdateSource()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestRegistrationUpsertOne) SetVersion(v int64) *ContestRegistrationUpsertOne {
-	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestRegistrationUpsertOne) AddVersion(v int64) *ContestRegistrationUpsertOne {
-	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestRegistrationUpsertOne) UpdateVersion() *ContestRegistrationUpsertOne {
-	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -1123,9 +1115,6 @@ func (u *ContestRegistrationUpsertBulk) UpdateNewValues() *ContestRegistrationUp
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(contestregistration.FieldCreatedAt)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(contestregistration.FieldTenantID)
-			}
 		}
 	}))
 	return u
@@ -1172,6 +1161,27 @@ func (u *ContestRegistrationUpsertBulk) UpdateUpdatedAt() *ContestRegistrationUp
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *ContestRegistrationUpsertBulk) SetVersion(v int64) *ContestRegistrationUpsertBulk {
+	return u.Update(func(s *ContestRegistrationUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestRegistrationUpsertBulk) AddVersion(v int64) *ContestRegistrationUpsertBulk {
+	return u.Update(func(s *ContestRegistrationUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestRegistrationUpsertBulk) UpdateVersion() *ContestRegistrationUpsertBulk {
+	return u.Update(func(s *ContestRegistrationUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetContestID sets the "contest_id" field.
 func (u *ContestRegistrationUpsertBulk) SetContestID(v uuid.UUID) *ContestRegistrationUpsertBulk {
 	return u.Update(func(s *ContestRegistrationUpsert) {
@@ -1200,17 +1210,17 @@ func (u *ContestRegistrationUpsertBulk) UpdateUserID() *ContestRegistrationUpser
 	})
 }
 
-// SetStatus sets the "status" field.
-func (u *ContestRegistrationUpsertBulk) SetStatus(v contestregistration.Status) *ContestRegistrationUpsertBulk {
+// SetStatusID sets the "status_id" field.
+func (u *ContestRegistrationUpsertBulk) SetStatusID(v int) *ContestRegistrationUpsertBulk {
 	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.SetStatus(v)
+		s.SetStatusID(v)
 	})
 }
 
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *ContestRegistrationUpsertBulk) UpdateStatus() *ContestRegistrationUpsertBulk {
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *ContestRegistrationUpsertBulk) UpdateStatusID() *ContestRegistrationUpsertBulk {
 	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.UpdateStatus()
+		s.UpdateStatusID()
 	})
 }
 
@@ -1225,27 +1235,6 @@ func (u *ContestRegistrationUpsertBulk) SetSource(v contestregistration.Source) 
 func (u *ContestRegistrationUpsertBulk) UpdateSource() *ContestRegistrationUpsertBulk {
 	return u.Update(func(s *ContestRegistrationUpsert) {
 		s.UpdateSource()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestRegistrationUpsertBulk) SetVersion(v int64) *ContestRegistrationUpsertBulk {
-	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestRegistrationUpsertBulk) AddVersion(v int64) *ContestRegistrationUpsertBulk {
-	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestRegistrationUpsertBulk) UpdateVersion() *ContestRegistrationUpsertBulk {
-	return u.Update(func(s *ContestRegistrationUpsert) {
-		s.UpdateVersion()
 	})
 }
 

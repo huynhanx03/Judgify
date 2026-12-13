@@ -48,12 +48,6 @@ const (
 	EdgeReplacedTokens = "replaced_tokens"
 	// EdgeReplacement holds the string denoting the replacement edge name in mutations.
 	EdgeReplacement = "replacement"
-	// EdgePresentedReceipts holds the string denoting the presented_receipts edge name in mutations.
-	EdgePresentedReceipts = "presented_receipts"
-	// EdgeReplacementReceipts holds the string denoting the replacement_receipts edge name in mutations.
-	EdgeReplacementReceipts = "replacement_receipts"
-	// EdgeIssuanceReceipts holds the string denoting the issuance_receipts edge name in mutations.
-	EdgeIssuanceReceipts = "issuance_receipts"
 	// Table holds the table name of the authrefreshtoken in the database.
 	Table = "auth_refresh_tokens"
 	// SessionTable is the table that holds the session relation/edge.
@@ -79,27 +73,6 @@ const (
 	ReplacementTable = "auth_refresh_tokens"
 	// ReplacementColumn is the table column denoting the replacement relation/edge.
 	ReplacementColumn = "replaced_by_id"
-	// PresentedReceiptsTable is the table that holds the presented_receipts relation/edge.
-	PresentedReceiptsTable = "auth_refresh_receipts"
-	// PresentedReceiptsInverseTable is the table name for the AuthRefreshReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authrefreshreceipt" package.
-	PresentedReceiptsInverseTable = "auth_refresh_receipts"
-	// PresentedReceiptsColumn is the table column denoting the presented_receipts relation/edge.
-	PresentedReceiptsColumn = "presented_token_id"
-	// ReplacementReceiptsTable is the table that holds the replacement_receipts relation/edge.
-	ReplacementReceiptsTable = "auth_refresh_receipts"
-	// ReplacementReceiptsInverseTable is the table name for the AuthRefreshReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authrefreshreceipt" package.
-	ReplacementReceiptsInverseTable = "auth_refresh_receipts"
-	// ReplacementReceiptsColumn is the table column denoting the replacement_receipts relation/edge.
-	ReplacementReceiptsColumn = "replacement_token_id"
-	// IssuanceReceiptsTable is the table that holds the issuance_receipts relation/edge.
-	IssuanceReceiptsTable = "auth_session_issuance_receipts"
-	// IssuanceReceiptsInverseTable is the table name for the AuthSessionIssuanceReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authsessionissuancereceipt" package.
-	IssuanceReceiptsInverseTable = "auth_session_issuance_receipts"
-	// IssuanceReceiptsColumn is the table column denoting the issuance_receipts relation/edge.
-	IssuanceReceiptsColumn = "refresh_token_id"
 )
 
 // Columns holds all SQL columns for authrefreshtoken fields.
@@ -274,48 +247,6 @@ func ByReplacementField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newReplacementStep(), sql.OrderByField(field, opts...))
 	}
 }
-
-// ByPresentedReceiptsCount orders the results by presented_receipts count.
-func ByPresentedReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newPresentedReceiptsStep(), opts...)
-	}
-}
-
-// ByPresentedReceipts orders the results by presented_receipts terms.
-func ByPresentedReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newPresentedReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByReplacementReceiptsCount orders the results by replacement_receipts count.
-func ByReplacementReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newReplacementReceiptsStep(), opts...)
-	}
-}
-
-// ByReplacementReceipts orders the results by replacement_receipts terms.
-func ByReplacementReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newReplacementReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByIssuanceReceiptsCount orders the results by issuance_receipts count.
-func ByIssuanceReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newIssuanceReceiptsStep(), opts...)
-	}
-}
-
-// ByIssuanceReceipts orders the results by issuance_receipts terms.
-func ByIssuanceReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newIssuanceReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
 func newSessionStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -349,26 +280,5 @@ func newReplacementStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(Table, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, false, ReplacementTable, ReplacementColumn),
-	)
-}
-func newPresentedReceiptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(PresentedReceiptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, PresentedReceiptsTable, PresentedReceiptsColumn),
-	)
-}
-func newReplacementReceiptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ReplacementReceiptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ReplacementReceiptsTable, ReplacementReceiptsColumn),
-	)
-}
-func newIssuanceReceiptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(IssuanceReceiptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, IssuanceReceiptsTable, IssuanceReceiptsColumn),
 	)
 }

@@ -16,6 +16,8 @@ func ToCredentialEntity(m *generate.Credential) *entity.Credential {
 		UserID:         m.UserID,
 		Type:           m.Type,
 		CredentialData: m.CredentialData,
+		Version:        m.Version,
+		Active:         m.Active,
 		CreatedAt:      m.CreatedAt,
 		UpdatedAt:      m.UpdatedAt,
 	}
@@ -31,6 +33,8 @@ func ToCredentialModel(e *entity.Credential) *generate.Credential {
 		UserID:         e.UserID,
 		Type:           e.Type,
 		CredentialData: e.CredentialData,
+		Version:        e.Version,
+		Active:         e.Active,
 		CreatedAt:      e.CreatedAt,
 		UpdatedAt:      e.UpdatedAt,
 	}

@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  EVENT_NOTIFICATION_ARCHIVED_V1,
   EVENT_NOTIFICATION_CREATED_V1,
   EVENT_NOTIFICATION_READ_V1,
   notificationsTopic,
@@ -59,7 +58,6 @@ interface NotificationContextValue {
   loadMore(): Promise<void>;
   markRead(id: string): Promise<void>;
   markAllRead(): Promise<void>;
-  archive(id: string): Promise<void>;
   loadPreferences(options?: { force?: boolean }): Promise<void>;
   updatePreference(
     category: NotificationCategory,
@@ -89,12 +87,13 @@ function replaceNotification(
   if (items[index].version > next.version) return [...items];
   const copy = [...items];
   const current = items[index];
-  copy[index] =
-    next.content_kind === "campaign" &&
-    !next.campaign_title &&
-    current.campaign_title
-      ? { ...next, campaign_title: current.campaign_title }
-      : next;
+  copy[index] = next.kind === 1
+    ? {
+        ...next,
+        title: next.title ?? current.title,
+        sanitized_html: next.sanitized_html ?? current.sanitized_html,
+      }
+    : next;
   return copy;
 }
 
@@ -213,7 +212,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   const applyMutation = useCallback(
-    (response: NotificationMutationResponse, kind: "read" | "read-all" | "archive") => {
+    (response: NotificationMutationResponse, kind: "read" | "read-all") => {
       if (response.inbox_version < inboxVersionRef.current) return;
       inboxVersionRef.current = response.inbox_version;
       setInboxVersion(response.inbox_version);
@@ -231,9 +230,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         const notification = response.notification;
         if (notification) {
           setItems((current) =>
-            kind === "archive"
-              ? current.filter((item) => item.id !== notification.id)
-              : replaceNotification(current, notification),
+            replaceNotification(current, notification),
           );
         }
       }
@@ -246,7 +243,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     async (
       id: string,
       command: () => Promise<NotificationMutationResponse>,
-      kind: "read" | "archive",
+      kind: "read",
     ): Promise<void> => {
       if (pendingNotificationIDs.has(id)) return;
       setPendingNotificationIDs((current) => new Set(current).add(id));
@@ -266,12 +263,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const markRead = useCallback(
     (id: string) =>
       runNotificationMutation(id, () => notificationService.markRead(id), "read"),
-    [runNotificationMutation],
-  );
-
-  const archive = useCallback(
-    (id: string) =>
-      runNotificationMutation(id, () => notificationService.archive(id), "archive"),
     [runNotificationMutation],
   );
 
@@ -428,11 +419,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       setInboxVersion(payload.inbox_version);
       setUnreadCount(payload.unread_count);
       const notification = payload.notification;
-      if (envelope.type === EVENT_NOTIFICATION_ARCHIVED_V1 && notification) {
-        setItems((current) =>
-          current.filter((item) => item.id !== notification.id),
-        );
-      } else if (notification) {
+      if (notification) {
         setItems((current) => replaceNotification(current, notification));
       }
       scheduleReconciliation();
@@ -442,10 +429,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       onLiveEvent,
     );
     const removeRead = subscribe(EVENT_NOTIFICATION_READ_V1, onLiveEvent);
-    const removeArchived = subscribe(
-      EVENT_NOTIFICATION_ARCHIVED_V1,
-      onLiveEvent,
-    );
     const removeResync = onResyncRequired(scheduleReconciliation);
     const removeState = onStateChange((connectionState) => {
       if (connectionState === "open") scheduleReconciliation();
@@ -454,7 +437,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     return () => {
       removeCreated();
       removeRead();
-      removeArchived();
       removeResync();
       removeState();
       releaseTopic();
@@ -513,12 +495,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       loadMore,
       markRead,
       markAllRead,
-      archive,
       loadPreferences,
       updatePreference,
     }),
     [
-      archive,
       error,
       inboxVersion,
       isLoadingMore,

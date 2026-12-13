@@ -9,12 +9,17 @@ async function source(relativePath) {
   return readFile(path.join(ROOT, relativePath), "utf8");
 }
 
-test("ranking responses cross one bounded runtime boundary", async () => {
+test("daily ranking validates one of seven boards and at most ten ordered entries", async () => {
   const service = await source("services/ranking.service.ts");
-  assert.match(service, /rankingPageSchema/);
-  assert.match(service, /rankingLimitSchema\.parse\(limit\)/);
+  const schema = await source("lib/cultivation/ranking-schema.ts");
+  assert.match(service, /dailyRankingSchema/);
+  assert.match(service, /RANKING_API\.FIND/);
+  assert.match(schema, /minimum: 1, maximum: 7/);
+  assert.match(schema, /maximum: 10/);
+  assert.match(schema, /ranking\.items\.some/);
+  assert.match(schema, /position !== index \+ 1/);
   assert.match(service, /auth:\s*["']none["']/);
   assert.match(service, /signal/);
-  assert.match(service, /payload\.next_cursor === cursor/);
   assert.match(service, /from ["']@\/lib\/api\/client["']/);
+  assert.doesNotMatch(`${service}\n${schema}`, /cursor|rankingLimitSchema/);
 });

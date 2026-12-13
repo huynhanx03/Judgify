@@ -110,8 +110,7 @@ var contestVersionETagPattern = regexp.MustCompile(
 
 const contestIdempotencyReplayHeader = "Idempotency-Replayed"
 
-// PublishAccepted is the canonical lifecycle command boundary. The retired
-// Publish method remains source-compatible but is no longer registered live.
+// PublishAccepted publishes a contest through the audited lifecycle command.
 func (h *contestHandler) PublishAccepted(c *gin.Context) {
 	h.transitionAccepted(c, entity.ContestUpcoming)
 }

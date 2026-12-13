@@ -8,7 +8,6 @@ import (
 )
 
 type PublicProfileAttributeResponse struct {
-	Key         string
 	DataType    string
 	Label       string
 	Description string
@@ -25,9 +24,7 @@ type PublicProfileResponse struct {
 }
 
 type ProfilePrivacyResponse struct {
-	Visibility string
-	Version    int64
-	UpdatedAt  string
+	Public bool
 }
 
 type ProfilePrivacyMutationReceipt struct {

@@ -31,14 +31,6 @@ export interface TraitEffectInfo {
   flat_bonus?: number
 }
 
-export interface ProfileRewardInfo {
-  id: EntityID
-  revision: number
-  checksum: string
-  source: "onboarding" | "administrative"
-  effective_at: ISODateTime
-}
-
 export interface ElementExp {
   code: string
   name: string
@@ -66,7 +58,6 @@ export interface RankInfo {
 export interface CultivationInfo {
   total_exp: number
   rating: number
-  reward_profile: ProfileRewardInfo
   level: LevelInfo
   rank: RankInfo
   root_bone: TraitInfo
@@ -143,10 +134,9 @@ export type ProfileAttributeValidation = Record<string, unknown>
 
 export interface ProfileAttribute {
   definition_id: EntityID
-  definition_revision_id: EntityID
-  key: string
+  definition_version: number
   kind: "system" | "custom"
-  required_on_onboarding: boolean
+  required: boolean
   data_type: ProfileAttributeDataType
   label: string
   description: string
@@ -166,7 +156,7 @@ export interface ProfileAttributesResponse {
 
 interface ProfileAttributeMutationBase {
   definition_id: EntityID
-  expected_definition_revision_id: EntityID
+  expected_definition_version: number
   expected_value_version: number
 }
 

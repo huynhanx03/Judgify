@@ -329,29 +329,6 @@ func HasTraitWith(preds ...predicate.Trait) predicate.TraitEffectRevision {
 	})
 }
 
-// HasProfileTraits applies the HasEdge predicate on the "profile_traits" edge.
-func HasProfileTraits() predicate.TraitEffectRevision {
-	return predicate.TraitEffectRevision(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ProfileTraitsTable, ProfileTraitsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasProfileTraitsWith applies the HasEdge predicate on the "profile_traits" edge with a given conditions (other predicates).
-func HasProfileTraitsWith(preds ...predicate.UserRewardProfileTrait) predicate.TraitEffectRevision {
-	return predicate.TraitEffectRevision(func(s *sql.Selector) {
-		step := newProfileTraitsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.TraitEffectRevision) predicate.TraitEffectRevision {
 	return predicate.TraitEffectRevision(sql.AndPredicates(predicates...))

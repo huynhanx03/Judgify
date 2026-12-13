@@ -29,11 +29,10 @@ type Container struct {
 	NotificationCampaign *CampaignContainer
 	Operation            *operation.Components
 	OperationHTTP        *operationhttp.Handler
-	OperationRunner      *operation.Runner
+	OperationKinds       []string
 	Realtime             *realtimeDi.RealtimeContainer
 	DebugLevel           *debuglevel.HTTPHandler
 	DebugWindow          *commonobservability.DebugWindow
 	I18nManager          *commoni18n.Manager
-	I18nClients          []*commoni18n.Client
 	I18nHandler          *i18ngin.Handler
 }

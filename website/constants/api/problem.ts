@@ -11,9 +11,10 @@ export const PROBLEM_API = {
     `/admin/problems/${encodeURIComponent(id)}/authoring`,
   ADMIN_AUTHORING_CATALOG: "/admin/problems/authoring/catalog",
   CREATE: "/problems",
-  DRAFT: (id: EntityID) => `/problems/${encodeURIComponent(id)}/drafts`,
-  PUBLISH: (id: EntityID) => `/problems/${encodeURIComponent(id)}/publish`,
+  SAVE: (id: EntityID) => `/problems/${encodeURIComponent(id)}`,
   ARCHIVE: (id: EntityID) => `/problems/${encodeURIComponent(id)}/archive`,
+  RESTORE: (id: EntityID) => `/problems/${encodeURIComponent(id)}/restore`,
+  ROLLBACK: (id: EntityID) => `/problems/${encodeURIComponent(id)}/rollback`,
 } as const;
 
 /** Tag endpoints (Problem module). */

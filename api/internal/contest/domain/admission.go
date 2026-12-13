@@ -149,7 +149,7 @@ func ValidateParticipationPolicy(contest Contest) error {
 		contest.StandingsProjectionVersion < 1 ||
 		contest.NextSubmissionSequence < 1 ||
 		contest.RatingAlgorithmVersion !=
-			RatingAlgorithmExpectedRankV1 {
+			RatingAlgorithmExpectedScoreV2 {
 		return ErrContestPolicy
 	}
 	if contest.ParticipantLimit != nil && *contest.ParticipantLimit <= 0 {
@@ -160,10 +160,6 @@ func ValidateParticipationPolicy(contest Contest) error {
 		return ErrContestPolicy
 	}
 	if contest.ParticipantLimit == nil && contest.MaxParticipants < 0 {
-		return ErrContestPolicy
-	}
-	if contest.FreezeStandingsAt != nil &&
-		(contest.FreezeStandingsAt.Before(contest.StartTime) || !contest.FreezeStandingsAt.Before(contest.EndTime)) {
 		return ErrContestPolicy
 	}
 	switch contest.RegistrationMode {
@@ -189,7 +185,7 @@ type ContestProblem struct {
 	ID                 uuid.UUID
 	ContestID          uuid.UUID
 	ProblemID          uuid.UUID
-	ProblemRevisionID  uuid.UUID
+	ProblemVersionID   uuid.UUID
 	TestsetRevisionID  uuid.UUID
 	DisplayOrder       int
 	Alias              string
@@ -206,7 +202,7 @@ type ContestProblem struct {
 
 func (problem ContestProblem) Validate() error {
 	if problem.ID == uuid.Nil || problem.ContestID == uuid.Nil || problem.ProblemID == uuid.Nil ||
-		problem.ProblemRevisionID == uuid.Nil || problem.TestsetRevisionID == uuid.Nil ||
+		problem.ProblemVersionID == uuid.Nil || problem.TestsetRevisionID == uuid.Nil ||
 		problem.DisplayOrder < 1 || !contestAliasPattern.MatchString(problem.Alias) ||
 		strings.TrimSpace(problem.CheckerKey) == "" || strings.TrimSpace(problem.CheckerVersion) == "" ||
 		len(problem.AllowedRuntimeKeys) == 0 || problem.SnapshotChecksum == ([32]byte{}) ||
@@ -240,23 +236,17 @@ type ContestTransition struct {
 	OccurredAt     time.Time
 }
 
-// ContestRegistrationTransition is immutable registration command evidence.
-// Reasons are sensitive operator data and are intentionally absent from public
-// event payloads.
-type ContestRegistrationTransition struct {
-	ID                  uuid.UUID
+// ImplicitRegistrationChange is the registration effect committed with an
+// open-contest submission. The enclosing command writes its audit and event.
+type ImplicitRegistrationChange struct {
 	ContestID           uuid.UUID
 	RegistrationID      uuid.UUID
 	UserID              uuid.UUID
-	CommandID           uuid.UUID
-	CommandHash         [32]byte
 	RegistrationVersion int64
-	Mutation            string
 	FromStatus          string
 	ToStatus            RegistrationStatus
 	Source              RegistrationSource
 	ActorUserID         *uuid.UUID
 	ActorSessionID      *uuid.UUID
-	Reason              *string
 	OccurredAt          time.Time
 }

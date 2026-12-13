@@ -160,13 +160,8 @@ export const contestService = {
       CONTEST_API.ADMIN_STANDINGS(contestID),
       { signal, schema: standingsSnapshotSchema },
     );
-    if (
-      snapshot.contest_id !== contestID ||
-      snapshot.view !== "official"
-    ) {
-      throw new TypeError(
-        "admin standings response visibility mismatch",
-      );
+    if (snapshot.contest_id !== contestID) {
+      throw new TypeError("admin standings response identity mismatch");
     }
     return snapshot;
   },

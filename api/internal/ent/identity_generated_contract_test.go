@@ -6,65 +6,55 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinitionrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactverificationtoken"
-	"github.com/huynhanx03/judgify/internal/ent/generate/securityemaildelivery"
-	"github.com/huynhanx03/judgify/internal/ent/generate/user"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
+	"github.com/huynhanx03/judgify/internal/ent/generate/outboxevent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userattributevalue"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
 )
 
-func TestGeneratedIdentityEnumsPreserveInvitationAndPrivateProfileContracts(t *testing.T) {
+func TestGeneratedSecurityEnumsKeepPurposesClosed(t *testing.T) {
 	t.Parallel()
 
-	require.Equal(t, user.StatusActive, user.DefaultStatus)
-	require.NoError(t, user.StatusValidator(user.StatusInvited))
-	require.NoError(t, user.StatusValidator(user.StatusActive))
-	require.NoError(t, user.StatusValidator(user.StatusSuspended))
-	require.NoError(t, user.StatusValidator(user.StatusDeleted))
-	require.Error(t, user.StatusValidator(user.Status("pending")))
-
-	require.Equal(t, user.ProfileVisibilityPrivate, user.DefaultProfileVisibility)
-	require.NoError(t, user.ProfileVisibilityValidator(user.ProfileVisibilityPrivate))
-	require.NoError(t, user.ProfileVisibilityValidator(user.ProfileVisibilityPublic))
-	require.Error(t, user.ProfileVisibilityValidator(user.ProfileVisibility("admin")))
-
-	require.NoError(t, securityemaildelivery.KindValidator(
-		securityemaildelivery.KindAccountInvitation,
-	))
-	require.NoError(t, recoverycontactverificationtoken.PurposeValidator(
-		recoverycontactverificationtoken.PurposeInvitation,
-	))
-	require.NoError(t, userrecoverycontact.PurposeValidator(
-		userrecoverycontact.PurposeInvitation,
-	))
+	require.NoError(t, authchallenge.PurposeValidator(authchallenge.PurposeMfaLogin))
+	require.NoError(t, authchallenge.PurposeValidator(authchallenge.PurposePasswordReset))
+	require.NoError(t, authchallenge.PurposeValidator(authchallenge.PurposeRecoveryContactVerification))
+	require.Error(t, authchallenge.PurposeValidator(authchallenge.Purpose("invitation")))
+	require.NoError(t, outboxevent.StateValidator(outboxevent.StateCancelled))
+	require.NoError(t, userrecoverycontact.PurposeValidator(userrecoverycontact.PurposeRegistration))
+	require.NoError(t, userrecoverycontact.PurposeValidator(userrecoverycontact.PurposeReplacement))
+	require.Error(t, userrecoverycontact.PurposeValidator(userrecoverycontact.Purpose("invitation")))
 }
 
-func TestGeneratedProfileSchemaKeepsMetadataRevisionedAndValueProvenanceExplicit(t *testing.T) {
+func TestGeneratedProfileSchemaUsesFlatDefinitionsAndValues(t *testing.T) {
 	t.Parallel()
 
-	for _, legacyColumn := range []string{"data_type", "description", "visibility"} {
-		require.NotContains(t, attributedefinition.Columns, legacyColumn)
-	}
-	for _, revisionColumn := range []string{
-		"definition_id",
-		"revision",
+	for _, definitionColumn := range []string{
+		"id",
 		"data_type",
 		"label",
 		"description",
 		"visibility",
 		"validation",
+		"version",
+		"required",
 	} {
-		require.Contains(t, attributedefinitionrevision.Columns, revisionColumn)
+		require.Contains(t, attributedefinition.Columns, definitionColumn)
 	}
-	for _, provenanceColumn := range []string{
-		"attribute_id",
+	require.NotContains(t, attributedefinition.Columns, "key")
+	for _, removedColumn := range []string{
+		"tenant_id",
 		"definition_revision_id",
 		"source_revision_id",
-		"canonical_value",
+		"source_value_version",
+	} {
+		require.NotContains(t, userattributevalue.Columns, removedColumn)
+	}
+	for _, valueColumn := range []string{
+		"user_id",
+		"attribute_id",
 		"value",
 		"version",
 	} {
-		require.Contains(t, userattributevalue.Columns, provenanceColumn)
+		require.Contains(t, userattributevalue.Columns, valueColumn)
 	}
 }

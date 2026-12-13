@@ -15,6 +15,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/runtimeprofile"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 )
 
 // RuntimeProfileCreate is the builder for creating a RuntimeProfile entity.
@@ -157,6 +158,21 @@ func (_c *RuntimeProfileCreate) SetNillableID(v *uuid.UUID) *RuntimeProfileCreat
 		_c.SetID(*v)
 	}
 	return _c
+}
+
+// AddSubmissionRunIDs adds the "submission_runs" edge to the SubmissionRun entity by IDs.
+func (_c *RuntimeProfileCreate) AddSubmissionRunIDs(ids ...uuid.UUID) *RuntimeProfileCreate {
+	_c.mutation.AddSubmissionRunIDs(ids...)
+	return _c
+}
+
+// AddSubmissionRuns adds the "submission_runs" edges to the SubmissionRun entity.
+func (_c *RuntimeProfileCreate) AddSubmissionRuns(v ...*SubmissionRun) *RuntimeProfileCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddSubmissionRunIDs(ids...)
 }
 
 // Mutation returns the RuntimeProfileMutation object of the builder.
@@ -421,6 +437,22 @@ func (_c *RuntimeProfileCreate) createSpec() (*RuntimeProfile, *sqlgraph.CreateS
 	if value, ok := _c.mutation.Active(); ok {
 		_spec.SetField(runtimeprofile.FieldActive, field.TypeBool, value)
 		_node.Active = value
+	}
+	if nodes := _c.mutation.SubmissionRunsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   runtimeprofile.SubmissionRunsTable,
+			Columns: []string{runtimeprofile.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
 }

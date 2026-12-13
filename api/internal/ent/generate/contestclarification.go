@@ -25,8 +25,8 @@ type ContestClarification struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// ContestID holds the value of the "contest_id" field.
 	ContestID uuid.UUID `json:"contest_id,omitempty"`
 	// RequesterID holds the value of the "requester_id" field.
@@ -79,8 +79,6 @@ type ContestClarification struct {
 	CurrentAnswerNormalizedSourceChecksum *[]byte `json:"current_answer_normalized_source_checksum,omitempty"`
 	// CurrentAnswerRenderArtifactID holds the value of the "current_answer_render_artifact_id" field.
 	CurrentAnswerRenderArtifactID *uuid.UUID `json:"current_answer_render_artifact_id,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// AnsweredAt holds the value of the "answered_at" field.
 	AnsweredAt *time.Time `json:"answered_at,omitempty"`
 	// ClosedAt holds the value of the "closed_at" field.
@@ -154,7 +152,7 @@ func (*ContestClarification) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case contestclarification.FieldCreatedAt, contestclarification.FieldUpdatedAt, contestclarification.FieldAnsweredAt, contestclarification.FieldClosedAt, contestclarification.FieldWithdrawnAt:
 			values[i] = new(sql.NullTime)
-		case contestclarification.FieldID, contestclarification.FieldTenantID, contestclarification.FieldContestID, contestclarification.FieldRequesterID, contestclarification.FieldQuestionRevisionID, contestclarification.FieldQuestionRenderSourceID, contestclarification.FieldQuestionRenderArtifactID:
+		case contestclarification.FieldID, contestclarification.FieldContestID, contestclarification.FieldRequesterID, contestclarification.FieldQuestionRevisionID, contestclarification.FieldQuestionRenderSourceID, contestclarification.FieldQuestionRenderArtifactID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -189,11 +187,11 @@ func (_m *ContestClarification) assignValues(columns []string, values []any) err
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case contestclarification.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
+		case contestclarification.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
 			}
 		case contestclarification.FieldContestID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -364,12 +362,6 @@ func (_m *ContestClarification) assignValues(columns []string, values []any) err
 				_m.CurrentAnswerRenderArtifactID = new(uuid.UUID)
 				*_m.CurrentAnswerRenderArtifactID = *value.S.(*uuid.UUID)
 			}
-		case contestclarification.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		case contestclarification.FieldAnsweredAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field answered_at", values[i])
@@ -448,8 +440,8 @@ func (_m *ContestClarification) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("contest_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ContestID))
@@ -558,9 +550,6 @@ func (_m *ContestClarification) String() string {
 		builder.WriteString("current_answer_render_artifact_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	if v := _m.AnsweredAt; v != nil {
 		builder.WriteString("answered_at=")

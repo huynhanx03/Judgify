@@ -21,14 +21,13 @@ var (
 	ErrFinalizationUnavailable = errors.New("submission finalization: unavailable")
 )
 
-type JudgeTestResult struct {
-	JudgeSpecID        uuid.UUID
+type RunTestResult struct {
+	RunID              uuid.UUID
 	TestsetRevisionID  uuid.UUID
 	TestcaseRevisionID uuid.UUID
 	GroupID            uuid.UUID
 	GroupIndex         int
-	// CaseOrder is immutable order inside the testcase's group and is bound
-	// to testcase_revisions.order_index by an exact composite foreign key.
+	// CaseOrder is the immutable order inside the testcase's manifest group.
 	CaseOrder int
 	// ExecutionOrder is the attempt-global deterministic execution sequence.
 	ExecutionOrder     int
@@ -48,34 +47,34 @@ type JudgeTestResult struct {
 }
 
 type FinalizationRequest struct {
-	Lease                     JobLease
+	Lease                     RunLease
 	ExpectedSubmissionVersion int64
-	// Judgement carries the worker's bounded result and claimed immutable
-	// provenance. Persistence rechecks every copied fact against judge_specs
+	// RunResult carries the worker's bounded result and claimed immutable
+	// provenance. Persistence rechecks every copied fact against the pinned run
 	// and replaces CompletedAt/OriginCID with database-owned values.
-	Judgement   entity.Judgement
-	TestResults []JudgeTestResult
+	RunResult   entity.RunResult
+	TestResults []RunTestResult
 }
 
-type FatalGenerationRequest struct {
-	Lease                     JobLease
+type FatalRunNumberRequest struct {
+	Lease                     RunLease
 	ExpectedSubmissionVersion int64
-	Judgement                 entity.Judgement
+	RunResult                 entity.RunResult
 	Failure                   InfrastructureFailure
 }
 
 type FinalizationResult struct {
 	SubmissionID         uuid.UUID
-	JudgementID          uuid.UUID
+	RunID                uuid.UUID
 	AggregateVersion     int64
 	ActiveVerdictChanged bool
-	SolveTransitionID    *uuid.UUID
+	SolveEventID         *uuid.UUID
 	FinalizedAt          time.Time
 	IdempotentReplay     bool
 	State                entity.SubmissionState
 }
 
-// SubmissionFinalizer persists attempt results, immutable judgement, active
+// SubmissionFinalizer persists attempt results, immutable runResult, active
 // state, solve projection/transition, job state, and outbox rows atomically.
 type SubmissionFinalizer interface {
 	FinalizeContestantEvaluation(
@@ -84,55 +83,45 @@ type SubmissionFinalizer interface {
 	) (FinalizationResult, error)
 	FinalizeSystemError(
 		ctx context.Context,
-		request FatalGenerationRequest,
+		request FatalRunNumberRequest,
 	) (FinalizationResult, error)
 }
 
-// SolveTransitionReader is a bounded immutable catch-up port for downstream
-// consumers that observe an aggregate-version gap.
-type SolveTransitionReader interface {
-	ReadAfter(
-		ctx context.Context,
-		solveID uuid.UUID,
-		afterVersion int64,
-		limit int,
-	) ([]entity.SolveTransition, error)
-}
-
 var (
-	ErrClaimDenied        = errors.New("submission jobs: claim denied")
-	ErrWorkerBootLost     = errors.New("submission jobs: worker boot lost")
-	ErrLeaseLost          = errors.New("submission jobs: lease lost")
-	ErrLeaseCancelled     = errors.New("submission jobs: generation cancelled")
-	ErrJudgePlanIntegrity = errors.New("submission jobs: judge plan integrity failure")
-	ErrJudgeCaseIntegrity = errors.New("submission jobs: judge case integrity failure")
+	ErrClaimDenied           = errors.New("submission jobs: claim denied")
+	ErrWorkerBootLost        = errors.New("submission jobs: worker boot lost")
+	ErrLeaseLost             = errors.New("submission jobs: lease lost")
+	ErrLeaseCancelled        = errors.New("submission jobs: run cancelled")
+	ErrRunExecutionIntegrity = errors.New("submission jobs: judge plan integrity failure")
+	ErrRunCaseIntegrity      = errors.New("submission jobs: judge case integrity failure")
 )
 
-// JudgePlan is the checksum-verified execution contract loaded only after a
+// RunExecutionPlan is the checksum-verified execution contract loaded only after a
 // durable claim. It contains no mutable Problem repository handles.
-type JudgePlan struct {
-	JobID             uuid.UUID
-	SubmissionID      uuid.UUID
-	JudgeSpecID       uuid.UUID
-	Generation        int64
-	UserID            uuid.UUID
-	ProblemID         uuid.UUID
-	ProblemRevisionID uuid.UUID
-	TestsetRevisionID uuid.UUID
-	Language          string
-	JudgeSpecProtocol string
-	Release           ReleaseSnapshot
-	Runtime           RuntimeSnapshot
-	Checker           CheckerSnapshot
-	RewardFacts       json.RawMessage
-	Limits            JudgeLimits
-	SourceCode        string
-	SourceSHA256      [32]byte
-	SpecChecksum      [32]byte
-	RewardChecksum    [32]byte
-	TestsetChecksum   [32]byte
-	Tests             []JudgeTestSpec
-	OriginCID         string
+type RunExecutionPlan struct {
+	SubmissionID         uuid.UUID
+	RunID                uuid.UUID
+	RunNumber            int64
+	UserID               uuid.UUID
+	ProblemID            uuid.UUID
+	ProblemVersionID     uuid.UUID
+	TestsetRevisionID    uuid.UUID
+	Language             string
+	RunExecutionProtocol string
+	Release              ReleaseSnapshot
+	Runtime              RuntimeSnapshot
+	Checker              CheckerSnapshot
+	RewardFacts          json.RawMessage
+	Limits               RunLimits
+	SourceCode           string
+	SourceSHA256         [32]byte
+	SpecChecksum         [32]byte
+	RewardChecksum       [32]byte
+	TestsetChecksum      [32]byte
+	TestPackageSHA256    [32]byte
+	TestCount            int
+	Tests                []RunTestSpec
+	OriginCID            string
 }
 
 // ReleaseSnapshot binds an execution plan to the reviewed release approval
@@ -165,7 +154,7 @@ type CheckerSnapshot struct {
 	Config                 json.RawMessage
 }
 
-type JudgeLimits struct {
+type RunLimits struct {
 	CPUTimeMilliseconds          int
 	WallTimeMilliseconds         int
 	MemoryKilobytes              int
@@ -176,7 +165,7 @@ type JudgeLimits struct {
 	TotalAttemptWallMilliseconds int
 }
 
-type JudgeTestSpec struct {
+type RunTestSpec struct {
 	RevisionID     uuid.UUID
 	TestCaseID     uuid.UUID
 	GroupID        uuid.UUID
@@ -212,16 +201,18 @@ type JudgeCasePayload struct {
 	Expected           JudgeAssetSnapshot
 }
 
-// JudgeSpecClaim is the complete immutable compatibility and provenance row
+// RunExecutionSnapshot is the complete immutable compatibility and provenance row
 // selected by the claim transaction. No list or version range is represented.
-type JudgeSpecClaim struct {
-	ID                            uuid.UUID
+type RunExecutionSnapshot struct {
+	RunID                         uuid.UUID
 	SubmissionID                  uuid.UUID
-	Generation                    int64
+	RunNumber                     int64
 	UserID                        uuid.UUID
-	ProblemRevisionID             uuid.UUID
+	ProblemVersionID              uuid.UUID
 	TestsetRevisionID             uuid.UUID
-	JudgeSpecProtocol             string
+	TestPackageSHA256             []byte
+	TestCount                     int
+	RunExecutionProtocol          string
 	RuntimeKey                    string
 	RuntimeProfileVersion         string
 	CompilerVersion               string
@@ -242,10 +233,10 @@ type JudgeSpecClaim struct {
 	RewardSnapshotChecksum        []byte
 }
 
-// JudgeSpecReader verifies the active lease and every referenced checksum.
+// RunExecutionReader verifies the active lease and every referenced checksum.
 // leaseToken is an opaque in-memory capability.
-type JudgeSpecReader interface {
-	ReadJudgePlan(ctx context.Context, lease JobLease) (JudgePlan, error)
+type RunExecutionReader interface {
+	ReadRunExecutionPlan(ctx context.Context, lease RunLease) (RunExecutionPlan, error)
 }
 
 // JudgeCaseReader resolves exactly one case from the immutable judge spec
@@ -254,12 +245,13 @@ type JudgeSpecReader interface {
 type JudgeCaseReader interface {
 	ReadJudgeCase(
 		ctx context.Context,
-		lease JobLease,
+		lease RunLease,
 		testcaseRevisionID uuid.UUID,
 	) (JudgeCasePayload, error)
 }
 
-type JobClaimRequest struct {
+type RunClaimRequest struct {
+	RunID               uuid.UUID
 	WorkerID            uuid.UUID
 	WorkerBootID        uuid.UUID
 	LeaseOwner          string
@@ -270,11 +262,11 @@ type JobClaimRequest struct {
 	PerUserRunningLimit int
 }
 
-type JobLease struct {
+type RunLease struct {
 	TenantID          uuid.UUID
-	Job               entity.JudgeJob
-	Attempt           entity.JudgeAttempt
-	JudgeSpec         JudgeSpecClaim
+	Dispatch          entity.RunDispatch
+	Attempt           entity.RunAttempt
+	RunExecution      RunExecutionSnapshot
 	LeaseOwner        string
 	LeaseToken        []byte
 	LeaseUntil        time.Time
@@ -289,7 +281,7 @@ type WorkerBootHeartbeat struct {
 }
 
 type LeaseHeartbeat struct {
-	JobID        uuid.UUID
+	RunID        uuid.UUID
 	AttemptID    uuid.UUID
 	WorkerID     uuid.UUID
 	WorkerBootID uuid.UUID
@@ -311,10 +303,10 @@ type ReapResult struct {
 	Cancelled int
 }
 
-// JudgeJobRepository is the sole durable scheduling authority. Raw token
+// RunExecutionRepository is the sole durable scheduling authority. Raw token
 // bytes may be compared in constant time but must never be persisted or logged.
-type JudgeJobRepository interface {
-	Claim(ctx context.Context, request JobClaimRequest) ([]JobLease, error)
+type RunExecutionRepository interface {
+	Claim(ctx context.Context, request RunClaimRequest) ([]RunLease, error)
 	HeartbeatWorkerBoot(ctx context.Context, heartbeat WorkerBootHeartbeat) error
 	Heartbeat(
 		ctx context.Context,
@@ -324,14 +316,14 @@ type JudgeJobRepository interface {
 	// AcknowledgeCancellation closes a deliberately cancelled in-flight lease
 	// after its worker has stopped local execution. It is fenced by the lease
 	// capability, idempotent for the same attempt, and releases capacity once.
-	AcknowledgeCancellation(ctx context.Context, lease JobLease) error
+	AcknowledgeCancellation(ctx context.Context, lease RunLease) error
 	TransitionPhase(
 		ctx context.Context,
-		lease JobLease,
+		lease RunLease,
 		expectedSubmissionVersion int64,
 		next entity.Phase,
 	) (entity.SubmissionState, error)
-	RecordRetry(ctx context.Context, lease JobLease, failure InfrastructureFailure) error
+	RecordRetry(ctx context.Context, lease RunLease, failure InfrastructureFailure) error
 }
 
 type InfrastructureFailure struct {
@@ -352,7 +344,7 @@ type InfrastructureIncident struct {
 
 var (
 	// ErrOperationConflict is returned when an optimistic operational command
-	// no longer matches the durable submission generation it observed.
+	// no longer matches the durable submission run_number it observed.
 	ErrOperationConflict = errors.New("submission operations: state conflict")
 	// ErrOperationUnavailable keeps HTTP adapters from treating a missing
 	// operation composition as an accidental successful no-op.
@@ -445,7 +437,7 @@ type OperationActor struct {
 	SessionID *uuid.UUID
 }
 
-// RejudgeCommand asks for one next immutable generation. The idempotency key
+// RejudgeCommand asks for one next immutable run_number. The idempotency key
 // is deliberately a UUID, distinct from submission intake's opaque header,
 // so the database can derive stable command identities without a mutable
 // receipt table.
@@ -456,11 +448,11 @@ type RejudgeCommand struct {
 	IdempotencyKey  uuid.UUID
 }
 
-// CancelCommand closes exactly the observed generation. A cancellation never
-// erases a previously active contestant judgement.
+// CancelCommand closes exactly the observed run_number. A cancellation never
+// erases a previously active contestant runResult.
 type CancelCommand struct {
 	SubmissionID    uuid.UUID
-	Generation      int64
+	RunNumber       int64
 	ExpectedVersion int64
 	Reason          string
 }
@@ -469,11 +461,11 @@ type CancelCommand struct {
 // not source, leases, hidden cases, or worker topology.
 type OperationResult struct {
 	SubmissionID     uuid.UUID
-	Generation       int64
+	RunNumber        int64
 	AggregateVersion int64
 	Phase            entity.Phase
 	Outcome          string
-	JobID            *uuid.UUID
+	RunID            *uuid.UUID
 	IdempotentReplay bool
 }
 

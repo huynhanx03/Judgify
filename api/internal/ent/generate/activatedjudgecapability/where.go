@@ -91,9 +91,9 @@ func Reason(v string) predicate.ActivatedJudgeCapability {
 	return predicate.ActivatedJudgeCapability(sql.FieldEQ(FieldReason, v))
 }
 
-// JudgeSpecProtocol applies equality check predicate on the "judge_spec_protocol" field. It's identical to JudgeSpecProtocolEQ.
-func JudgeSpecProtocol(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldEQ(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocol applies equality check predicate on the "run_execution_protocol" field. It's identical to RunExecutionProtocolEQ.
+func RunExecutionProtocol(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldEQ(FieldRunExecutionProtocol, v))
 }
 
 // RuntimeKey applies equality check predicate on the "runtime_key" field. It's identical to RuntimeKeyEQ.
@@ -571,69 +571,69 @@ func ReasonContainsFold(v string) predicate.ActivatedJudgeCapability {
 	return predicate.ActivatedJudgeCapability(sql.FieldContainsFold(FieldReason, v))
 }
 
-// JudgeSpecProtocolEQ applies the EQ predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolEQ(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldEQ(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolEQ applies the EQ predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolEQ(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldEQ(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolNEQ applies the NEQ predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolNEQ(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldNEQ(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolNEQ applies the NEQ predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolNEQ(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldNEQ(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolIn applies the In predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolIn(vs ...string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldIn(FieldJudgeSpecProtocol, vs...))
+// RunExecutionProtocolIn applies the In predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolIn(vs ...string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldIn(FieldRunExecutionProtocol, vs...))
 }
 
-// JudgeSpecProtocolNotIn applies the NotIn predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolNotIn(vs ...string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldNotIn(FieldJudgeSpecProtocol, vs...))
+// RunExecutionProtocolNotIn applies the NotIn predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolNotIn(vs ...string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldNotIn(FieldRunExecutionProtocol, vs...))
 }
 
-// JudgeSpecProtocolGT applies the GT predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolGT(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldGT(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolGT applies the GT predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolGT(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldGT(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolGTE applies the GTE predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolGTE(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldGTE(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolGTE applies the GTE predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolGTE(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldGTE(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolLT applies the LT predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolLT(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldLT(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolLT applies the LT predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolLT(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldLT(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolLTE applies the LTE predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolLTE(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldLTE(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolLTE applies the LTE predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolLTE(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldLTE(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolContains applies the Contains predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolContains(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldContains(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolContains applies the Contains predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolContains(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldContains(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolHasPrefix applies the HasPrefix predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolHasPrefix(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldHasPrefix(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolHasPrefix applies the HasPrefix predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolHasPrefix(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldHasPrefix(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolHasSuffix applies the HasSuffix predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolHasSuffix(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldHasSuffix(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolHasSuffix applies the HasSuffix predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolHasSuffix(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldHasSuffix(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolEqualFold applies the EqualFold predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolEqualFold(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldEqualFold(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolEqualFold applies the EqualFold predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolEqualFold(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldEqualFold(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolContainsFold applies the ContainsFold predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolContainsFold(v string) predicate.ActivatedJudgeCapability {
-	return predicate.ActivatedJudgeCapability(sql.FieldContainsFold(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolContainsFold applies the ContainsFold predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolContainsFold(v string) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(sql.FieldContainsFold(FieldRunExecutionProtocol, v))
 }
 
 // RuntimeKeyEQ applies the EQ predicate on the "runtime_key" field.
@@ -2076,6 +2076,29 @@ func HasProofEvidence() predicate.ActivatedJudgeCapability {
 func HasProofEvidenceWith(preds ...predicate.JudgeWorkerCapability) predicate.ActivatedJudgeCapability {
 	return predicate.ActivatedJudgeCapability(func(s *sql.Selector) {
 		step := newProofEvidenceStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasSubmissionRuns applies the HasEdge predicate on the "submission_runs" edge.
+func HasSubmissionRuns() predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SubmissionRunsTable, SubmissionRunsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSubmissionRunsWith applies the HasEdge predicate on the "submission_runs" edge with a given conditions (other predicates).
+func HasSubmissionRunsWith(preds ...predicate.SubmissionRun) predicate.ActivatedJudgeCapability {
+	return predicate.ActivatedJudgeCapability(func(s *sql.Selector) {
+		step := newSubmissionRunsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

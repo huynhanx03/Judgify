@@ -33,7 +33,7 @@ var (
 
 type TraitOffer struct {
 	ID                uuid.UUID
-	PreSessionID      uuid.UUID
+	UserID            uuid.UUID
 	IdempotencyKey    uuid.UUID
 	Sequence          int64
 	CatalogRevisionID uuid.UUID
@@ -46,12 +46,11 @@ type TraitOffer struct {
 	Remaining         int
 	IssuedAt          time.Time
 	ExpiresAt         time.Time
-	ConsumedByUserID  *uuid.UUID
 	ConsumedAt        *time.Time
 }
 
 func (offer TraitOffer) Valid() bool {
-	if offer.ID == uuid.Nil || offer.PreSessionID == uuid.Nil ||
+	if offer.ID == uuid.Nil || offer.UserID == uuid.Nil ||
 		offer.IdempotencyKey == uuid.Nil || offer.Sequence < 1 ||
 		offer.CatalogRevisionID == uuid.Nil ||
 		offer.CatalogChecksum == ([sha256.Size]byte{}) ||
@@ -76,10 +75,9 @@ func (offer TraitOffer) Valid() bool {
 	}
 	switch offer.Status {
 	case TraitOfferConsumed:
-		return offer.ConsumedByUserID != nil && *offer.ConsumedByUserID != uuid.Nil &&
-			offer.ConsumedAt != nil && !offer.ConsumedAt.IsZero()
+		return offer.ConsumedAt != nil && !offer.ConsumedAt.IsZero()
 	case TraitOfferIssued, TraitOfferExpired, TraitOfferSuperseded:
-		return offer.ConsumedByUserID == nil && offer.ConsumedAt == nil
+		return offer.ConsumedAt == nil
 	default:
 		return false
 	}
@@ -94,7 +92,7 @@ func validOfferedCatalogTrait(value CatalogTrait) bool {
 }
 
 // TraitOfferChecksum returns the canonical digest that binds an offer to the
-// exact pre-session, catalog revision, ordered trait revisions, and lifetime.
+// owning user, catalog revision, ordered trait revisions, and lifetime.
 // Keeping this canonicalization in the domain prevents adapters from drifting
 // to incompatible evidence formats.
 func TraitOfferChecksum(offer TraitOffer) ([sha256.Size]byte, error) {
@@ -115,7 +113,7 @@ func TraitOfferChecksum(offer TraitOffer) ([sha256.Size]byte, error) {
 	payload, err := json.Marshal(struct {
 		Domain            string          `json:"domain"`
 		ID                uuid.UUID       `json:"id"`
-		PreSessionID      uuid.UUID       `json:"pre_session_id"`
+		UserID            uuid.UUID       `json:"user_id"`
 		IdempotencyKey    uuid.UUID       `json:"idempotency_key"`
 		Sequence          int64           `json:"sequence"`
 		CatalogRevisionID uuid.UUID       `json:"catalog_revision_id"`
@@ -127,7 +125,7 @@ func TraitOfferChecksum(offer TraitOffer) ([sha256.Size]byte, error) {
 		ExpiresAt         time.Time       `json:"expires_at"`
 	}{
 		Domain: traitOfferChecksumDomain, ID: offer.ID,
-		PreSessionID: offer.PreSessionID, IdempotencyKey: offer.IdempotencyKey,
+		UserID: offer.UserID, IdempotencyKey: offer.IdempotencyKey,
 		Sequence: offer.Sequence, CatalogRevisionID: offer.CatalogRevisionID,
 		CatalogChecksum: offer.CatalogChecksum, AlgorithmVersion: offer.AlgorithmVersion,
 		Root: traitIdentity{

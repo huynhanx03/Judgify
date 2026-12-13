@@ -9,11 +9,11 @@ import (
 
 func TestToUpdateElementCommandParsesHTTPID(t *testing.T) {
 	id := uuid.New()
-	name := "Fire"
+	code := "fire"
 
-	actualID, command, err := toUpdateElementCommand(&updateElementRequest{ID: id.String(), Name: &name})
+	actualID, command, err := toUpdateElementCommand(&updateElementRequest{ID: id.String(), Code: &code})
 
 	require.NoError(t, err)
 	require.Equal(t, id, actualID)
-	require.Equal(t, &name, command.Name)
+	require.Equal(t, &code, command.Code)
 }

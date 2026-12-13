@@ -4,12 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
 	grpcserver "github.com/huynhanx03/go-common/pkg/common/grpc/server"
 	"github.com/huynhanx03/go-common/pkg/common/lifecycle"
+	commonworkflow "github.com/huynhanx03/go-common/pkg/workflow/temporal"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+	temporalclient "go.temporal.io/sdk/client"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 
@@ -17,7 +18,6 @@ import (
 	"github.com/huynhanx03/judgify/internal/infrastructure/bootstrap"
 	"github.com/huynhanx03/judgify/internal/infrastructure/composition"
 	"github.com/huynhanx03/judgify/internal/infrastructure/eventdelivery"
-	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/platform/observability"
 	"github.com/huynhanx03/judgify/internal/platform/processhealth"
 	"github.com/huynhanx03/judgify/internal/platform/tracing"
@@ -25,16 +25,19 @@ import (
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
-// BuildAPI composes API-only dependencies. It never constructs Forge, Docker,
+// BuildAPI composes API-only dependencies. It never constructs NATS, Docker,
 // a judge worker, or starts any component.
 func BuildAPI(ctx context.Context, process *bootstrap.Process) (components []lifecycle.Component, buildErr error) {
 	if ctx == nil || process == nil {
 		return nil, fmt.Errorf("compose API: invalid dependencies")
 	}
+	if process.Config.Temporal.Address == "" {
+		return nil, fmt.Errorf("compose API: Temporal address is required")
+	}
 	owned := make([]lifecycle.Component, 0, 18)
 	defer func() {
 		if buildErr != nil {
-			buildErr = errors.Join(buildErr, shutdownAPIComposition(owned...))
+			components = owned
 		}
 	}()
 	if err := process.LoadKeys(); err != nil {
@@ -65,7 +68,9 @@ func BuildAPI(ctx context.Context, process *bootstrap.Process) (components []lif
 	if err != nil {
 		return nil, fmt.Errorf("compose API tracing: %w", err)
 	}
-	owned = append(owned, traceProvider)
+	if err := process.RegisterCleanup("api-tracing", traceProvider.Shutdown); err != nil {
+		return nil, fmt.Errorf("register API tracing cleanup: %w", errors.Join(err, traceProvider.Shutdown(ctx)))
+	}
 	database, err := process.OpenDatabase()
 	if err != nil {
 		return nil, err
@@ -95,19 +100,17 @@ func BuildAPI(ctx context.Context, process *bootstrap.Process) (components []lif
 		return nil, fmt.Errorf("compose API domains: %w", err)
 	}
 	owned = append(owned,
-		container.Contest.Orchestrator,
 		container.Realtime.TicketStore,
 		container.Realtime.HubLifecycle,
 		container.Realtime.AuthorizationTailer,
-		container.OperationRunner,
 		container.Identity.SecurityEmailDispatcher,
 		container.Identity.ReceiptJanitor,
 		container.Identity.AuthorizationRuntime,
 		container.Identity.SessionAuthenticator,
-		container.DebugWindow,
 	)
-	i18nClient := localization.NewClientLifecycle(container.I18nClients...)
-	owned = append(owned, i18nClient)
+	if err := process.RegisterCleanup("debug-window", container.DebugWindow.Shutdown); err != nil {
+		return nil, fmt.Errorf("register API debug window cleanup: %w", errors.Join(err, container.DebugWindow.Shutdown(ctx)))
+	}
 	if err := container.Cultivation.TraitOfferService.RefreshCatalog(ctx); err != nil {
 		return nil, fmt.Errorf("compose onboarding trait catalog: %w", err)
 	}
@@ -119,11 +122,31 @@ func BuildAPI(ctx context.Context, process *bootstrap.Process) (components []lif
 		return nil, err
 	}
 	owned = append(owned, scheduler)
+	var temporalSDK temporalclient.Client
+	if process.Config.Temporal.Address != "" {
+		temporal, dialErr := commonworkflow.Dial(
+			ctx,
+			process.Logger,
+			process.Config.Temporal,
+			commonworkflow.WithTracing(traceProvider.TracerProvider()),
+		)
+		if dialErr != nil {
+			return nil, fmt.Errorf("connect API Temporal client: %w", dialErr)
+		}
+		if cleanupErr := process.RegisterCleanup("api-temporal", temporal.Shutdown); cleanupErr != nil {
+			return nil, errors.Join(
+				fmt.Errorf("register API Temporal cleanup: %w", cleanupErr),
+				temporal.Shutdown(context.WithoutCancel(ctx)),
+			)
+		}
+		temporalSDK = temporal.SDK()
+	}
 	eventDelivery, err := eventdelivery.New(
 		container,
 		database,
 		process.Config.Outbox,
 		process.Logger,
+		temporalSDK,
 	)
 	if err != nil {
 		return nil, err
@@ -133,7 +156,7 @@ func BuildAPI(ctx context.Context, process *bootstrap.Process) (components []lif
 	if !ok {
 		return nil, fmt.Errorf("compose API authorization metrics: runtime unavailable")
 	}
-	if err := metrics.RegisterDurableAPICollectors(pool, container.OperationRunner.Kinds()); err != nil {
+	if err := metrics.RegisterDurableAPICollectors(pool, container.OperationKinds); err != nil {
 		return nil, fmt.Errorf("compose API durable metrics: %w", err)
 	}
 	if err := metrics.RegisterAuthorizationCollector(authorization); err != nil {
@@ -153,7 +176,6 @@ func BuildAPI(ctx context.Context, process *bootstrap.Process) (components []lif
 		RealtimeAuthorizationTailer: container.Realtime.AuthorizationTailerHealth,
 		SecurityEmail:               container.Identity.SecurityEmailHealth,
 		ReceiptJanitor:              container.Identity.ReceiptJanitor,
-		OperationRunner:             container.OperationRunner,
 		DebugWindow:                 container.DebugWindow,
 	}, metrics)
 	if err != nil {
@@ -208,88 +230,53 @@ func BuildAPI(ctx context.Context, process *bootstrap.Process) (components []lif
 	}
 	owned = append(owned, authzServer)
 	return orderedAPIComponents(
-		container.Contest.Orchestrator,
 		scheduler,
 		healthControl,
 		container.Realtime.TicketStore,
 		container.Realtime.HubLifecycle,
 		container.Realtime.AuthorizationTailer,
 		eventDelivery,
-		container.OperationRunner,
 		container.Identity.SecurityEmailDispatcher,
 		container.Identity.ReceiptJanitor,
 		container.Identity.AuthorizationRuntime,
 		container.Identity.SessionAuthenticator,
-		container.DebugWindow,
 		probeServer,
-		traceProvider,
 		authzServer,
-		i18nClient,
 		server,
 	), nil
-}
-
-const apiCompositionCleanupTimeout = 5 * time.Second
-
-// shutdownAPIComposition releases inert components built before the lifecycle
-// starts, in reverse construction order and within one bounded cleanup window.
-func shutdownAPIComposition(components ...lifecycle.Component) error {
-	ctx, cancel := context.WithTimeout(
-		context.Background(),
-		apiCompositionCleanupTimeout,
-	)
-	defer cancel()
-	var cleanupErr error
-	for index := len(components) - 1; index >= 0; index-- {
-		component := components[index]
-		if component != nil {
-			cleanupErr = errors.Join(cleanupErr, component.Shutdown(ctx))
-		}
-	}
-	return cleanupErr
 }
 
 // orderedAPIComponents expresses admission dependencies directly. The shared
 // lifecycle shuts components down in reverse registration order, so the HTTP
 // server stops accepting requests before the session touch writer drains.
 func orderedAPIComponents(
-	orchestrator lifecycle.Component,
 	scheduler lifecycle.Component,
 	healthControl lifecycle.Component,
 	realtimeTickets lifecycle.Component,
 	realtimeHub lifecycle.Component,
 	realtimeAuthorizationTailer lifecycle.Component,
 	eventDelivery lifecycle.Component,
-	operationRunner lifecycle.Component,
 	securityEmail lifecycle.Component,
 	receiptJanitor lifecycle.Component,
 	authorizationRuntime lifecycle.Component,
 	sessionAuthenticator lifecycle.Component,
-	debugWindow lifecycle.Component,
 	probeServer lifecycle.Component,
-	traceProvider lifecycle.Component,
 	authzServer lifecycle.Component,
-	i18nClient lifecycle.Component,
 	server lifecycle.Component,
 ) []lifecycle.Component {
 	return []lifecycle.Component{
-		orchestrator,
 		scheduler,
 		healthControl,
 		realtimeTickets,
 		realtimeHub,
 		realtimeAuthorizationTailer,
 		eventDelivery,
-		operationRunner,
 		securityEmail,
 		receiptJanitor,
 		authorizationRuntime,
 		sessionAuthenticator,
-		debugWindow,
 		probeServer,
-		traceProvider,
 		authzServer,
-		i18nClient,
 		server,
 	}
 }

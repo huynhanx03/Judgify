@@ -7,7 +7,6 @@ import (
 	"github.com/google/uuid"
 
 	"entgo.io/ent"
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -34,25 +33,16 @@ func (OperationBatch) Fields() []ent.Field {
 		field.Int64("sequence").Positive().Immutable(),
 		field.UUID("lease_token", uuid.UUID{}).Immutable(),
 		field.JSON("input_checkpoint", json.RawMessage{}).
-			SchemaType(map[string]string{
-				dialect.Postgres: "jsonb",
-				dialect.SQLite:   "json",
-			}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.JSON("output_checkpoint", json.RawMessage{}).
-			SchemaType(map[string]string{
-				dialect.Postgres: "jsonb",
-				dialect.SQLite:   "json",
-			}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.Int64("processed_count").NonNegative().Immutable(),
 		field.Int64("succeeded_count").NonNegative().Immutable(),
 		field.Int64("failed_count").NonNegative().Immutable(),
 		field.JSON("failure_summary", json.RawMessage{}).
-			SchemaType(map[string]string{
-				dialect.Postgres: "jsonb",
-				dialect.SQLite:   "json",
-			}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.Time("started_at").Immutable(),
 		field.Time("completed_at").

@@ -32,8 +32,9 @@ export function onboardingProfileAttributes(
 ): ProfileAttribute[] {
   return schema.fields.map((field) => ({
     ...field,
+    definition_version: 1,
     kind: "custom",
-    required_on_onboarding: true,
+    required: true,
     user_editable: true,
     has_value: false,
     value_version: 0,
@@ -53,18 +54,17 @@ export function reconcileOnboardingProfileDrafts(
   suggestions: readonly ProfileValueSuggestion[],
 ): ProfileAttributeDrafts {
   const attributes = onboardingProfileAttributes(schema);
-  const previousByKey = new Map(
-    previousSchema?.fields.map((field) => [field.key, field]) ?? [],
+  const previousDefinitionIDs = new Set(
+    previousSchema?.fields.map((field) => field.definition_id) ?? [],
   );
-  const suggestionsByKey = new Map(
-    suggestions.map((suggestion) => [suggestion.key, suggestion.value]),
+  const suggestionsByDefinitionID = new Map(
+    suggestions.map((suggestion) => [suggestion.definition_id, suggestion.value]),
   );
   const next = emptyOnboardingProfileDrafts(schema);
 
   for (const attribute of attributes) {
-    const previousField = previousByKey.get(attribute.key);
-    const previousDraft = previousField
-      ? currentDrafts[previousField.definition_id]
+    const previousDraft = previousDefinitionIDs.has(attribute.definition_id)
+      ? currentDrafts[attribute.definition_id]
       : undefined;
     if (
       previousDraft !== undefined &&
@@ -74,7 +74,7 @@ export function reconcileOnboardingProfileDrafts(
       continue;
     }
 
-    const suggestion = suggestionsByKey.get(attribute.key);
+    const suggestion = suggestionsByDefinitionID.get(attribute.definition_id);
     if (suggestion === undefined) continue;
     const suggestionDraft = draftValue(suggestion);
     if (draftIsCompatible(attribute, suggestionDraft)) {
@@ -106,8 +106,6 @@ export function planOnboardingProfileEvidence(
               mutation.definition_id,
               {
                 definition_id: mutation.definition_id,
-                definition_revision_id:
-                  mutation.expected_definition_revision_id,
                 value: mutation.value,
               },
             ] as const,
@@ -125,7 +123,6 @@ export function planOnboardingProfileEvidence(
   return {
     ok: true,
     evidence: {
-      profile_schema_revision: schema.revision,
       profile_schema_checksum: schema.checksum,
       profile_values: [...valuesByDefinition.values()].sort((left, right) =>
         left.definition_id.localeCompare(right.definition_id),

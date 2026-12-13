@@ -14,13 +14,13 @@ import { ApiError } from "@/lib/api/error";
 import { APP_ROUTES } from "@/constants/routes";
 import { useAuth } from "@/contexts/auth-context";
 import { AdminAccessState } from "@/modules/admin/admin-access-state";
-import type { Problem, ProblemAuthoringDraft } from "@/types/problem";
+import type { Problem, ProblemAuthoringState } from "@/types/problem";
 import { ADMIN_TEXT } from "@/constants/admin-text";
 import { tryEntityID } from "@/lib/api/contracts";
 import { useRetryableResource } from "@/hooks/use-retryable-resource";
 
 type ProblemSource =
-  | { kind: "draft"; value: ProblemAuthoringDraft }
+  | { kind: "authoring"; value: ProblemAuthoringState }
   | { kind: "aggregate"; value: Problem };
 
 export default function AdminEditProblemPage() {
@@ -37,8 +37,8 @@ export default function AdminEditProblemPage() {
       if (!id) throw new TypeError("problem ID is required");
       try {
         return {
-          kind: "draft",
-          value: await problemService.getAuthoringDraft(id, signal),
+          kind: "authoring",
+          value: await problemService.getAuthoringState(id, signal),
         };
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 404) throw error;
@@ -53,7 +53,7 @@ export default function AdminEditProblemPage() {
   const forbidden = loadError instanceof ApiError && loadError.status === 403;
   const notFound = loadError instanceof ApiError && loadError.status === 404;
   const source = problemResource.data;
-  const draft = source?.kind === "draft" ? source.value : null;
+  const authoring = source?.kind === "authoring" ? source.value : null;
   const problem = source?.kind === "aggregate" ? source.value : null;
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export default function AdminEditProblemPage() {
     problemResource.status === "idle" ||
     problemResource.status === "loading" ||
     (problemResource.status === "ready" &&
-      draft?.problem_id !== id &&
+      authoring?.problem_id !== id &&
       problem?.id !== id)
   ) {
     return (
@@ -99,12 +99,12 @@ export default function AdminEditProblemPage() {
     );
   }
 
-  if (!draft && !problem) return null;
+  if (!authoring && !problem) return null;
 
   return (
     <ProblemForm
-      key={`${id}:${draft?.version ?? problem?.version ?? 0}`}
-      draft={draft}
+      key={`${id}:${authoring?.version ?? problem?.version ?? 0}`}
+      authoring={authoring}
       initialProblem={problem}
     />
   );

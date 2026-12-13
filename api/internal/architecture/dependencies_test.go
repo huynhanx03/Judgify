@@ -19,11 +19,11 @@ func TestRootCatalogsUseOneFilePerDomain(t *testing.T) {
 	expected := map[string][]string{
 		"ports": {
 			"identity.go", "problem.go", "submission.go", "contest.go",
-			"cultivation.go", "material.go", "notification.go", "judge.go", "platform.go",
+			"cultivation.go", "material.go", "notification.go", "judge.go", "platform.go", "test_package.go",
 		},
 		"constant": {
 			"identity.go", "problem.go", "submission.go", "contest.go",
-			"cultivation.go", "material.go", "notification.go", "judge.go", "platform.go",
+			"cultivation.go", "notification.go", "judge.go", "platform.go", "attribute_status.go", "user_status.go",
 		},
 	}
 	for catalog, files := range expected {
@@ -253,7 +253,6 @@ func TestMigratedApplicationContractsDoNotCarryHTTPMetadata(t *testing.T) {
 		filepath.Join(root, "internal", "problem", "contract", "tag.go"),
 		filepath.Join(root, "internal", "problem", "contract", "test_case.go"),
 		filepath.Join(root, "internal", "problem", "contract", "problem.go"),
-		filepath.Join(root, "internal", "material", "contract", "material_category.go"),
 		filepath.Join(root, "internal", "cultivation", "contract", "element.go"),
 		filepath.Join(root, "internal", "cultivation", "contract", "level.go"),
 		filepath.Join(root, "internal", "cultivation", "contract", "rank.go"),
@@ -277,7 +276,6 @@ func TestMigratedApplicationContractsDoNotCarryHTTPMetadata(t *testing.T) {
 		filepath.Join(root, "internal", "identity", "contract", "attribute_definition.go"),
 		filepath.Join(root, "internal", "identity", "contract", "user.go"),
 		filepath.Join(root, "internal", "identity", "contract", "profile_schema.go"),
-		filepath.Join(root, "internal", "identity", "contract", "user_invitation.go"),
 	}
 	for _, path := range contracts {
 		content, err := os.ReadFile(path)

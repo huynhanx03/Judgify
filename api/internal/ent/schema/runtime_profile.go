@@ -8,6 +8,7 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
+	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
@@ -94,7 +95,7 @@ func (RuntimeProfile) Fields() []ent.Field {
 			SchemaType(map[string]string{dialect.Postgres: "character varying(71)"}).
 			Immutable(),
 		field.JSON("artifact_manifest", json.RawMessage{}).
-			SchemaType(map[string]string{dialect.Postgres: "jsonb", dialect.SQLite: "json"}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.Bool("active").Default(false),
 	}
@@ -106,6 +107,10 @@ func (RuntimeProfile) Indexes() []ent.Index {
 		index.Fields("runtime_key", "active", "profile_version"),
 		index.Fields("sandbox_image_digest"),
 	}
+}
+
+func (RuntimeProfile) Edges() []ent.Edge {
+	return []ent.Edge{edge.To("submission_runs", SubmissionRun.Type)}
 }
 
 func (RuntimeProfile) Annotations() []entschema.Annotation {

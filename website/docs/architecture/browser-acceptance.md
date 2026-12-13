@@ -11,7 +11,7 @@ and reduced-motion checks.
 ## Real-service rule
 
 Browser tests run against a deployed or locally started Judgify API, database,
-Forge worker, and WebSocket endpoint. They do not use `page.route`, HAR replay,
+JetStream-backed judge worker, and WebSocket endpoint. They do not use `page.route`, HAR replay,
 MSW, synthetic DTOs, or a mock server. Dynamic route values point at disposable
 seeded records. Credentials belong to disposable users and are provided only as
 masked environment secrets.
@@ -26,7 +26,7 @@ JUDGIFY_E2E_ADMIN_USERNAME
 JUDGIFY_E2E_ADMIN_PASSWORD
 JUDGIFY_E2E_PUBLIC_PROBLEM_ID
 JUDGIFY_E2E_PUBLIC_CONTEST_ID
-JUDGIFY_E2E_PUBLIC_MATERIAL_SLUG
+JUDGIFY_E2E_PUBLIC_MATERIAL_ID
 JUDGIFY_E2E_PUBLIC_USERNAME
 JUDGIFY_E2E_ADMIN_PROBLEM_ID
 JUDGIFY_E2E_ADMIN_CONTEST_ID

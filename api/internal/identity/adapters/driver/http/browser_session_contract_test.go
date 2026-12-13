@@ -253,6 +253,7 @@ func TestSessionMeReturnsBoundedCanonicalProjection(t *testing.T) {
 				ID: userID.String(), Username: "jerry", FirstName: "Jerry", LastName: "Nguyen",
 			},
 		},
+		OnboardingRequired: func(context.Context, uuid.UUID) (bool, error) { return false, nil },
 	}
 	router := gin.New()
 	router.Use(func(c *gin.Context) {
@@ -279,6 +280,13 @@ type sessionAuthorizationStub struct {
 }
 
 func (stub sessionAuthorizationStub) Catalog(context.Context) (*authorizationCatalogResponse, error) {
+	return nil, nil
+}
+
+func (stub sessionAuthorizationStub) ReplaceCatalog(
+	context.Context,
+	*authorizationCatalogReplaceRequest,
+) (*authorizationCatalogResponse, error) {
 	return nil, nil
 }
 

@@ -2,7 +2,6 @@ package http
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	authmiddleware "github.com/huynhanx03/judgify/internal/platform/authmiddleware"
 	"net/http"
@@ -17,10 +16,8 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
-	commonhandler "github.com/huynhanx03/go-common/pkg/common/http/handler"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
 	"github.com/huynhanx03/go-common/pkg/security/authorization"
-	"github.com/huynhanx03/judgify/internal/platform/correlation"
 
 	"github.com/huynhanx03/judgify/internal/ports"
 	problemmocks "github.com/huynhanx03/judgify/internal/testutil/mocks"
@@ -61,75 +58,6 @@ func TestPublicProblemSamplesDoNotRequireAuthorization(t *testing.T) {
 	router.ServeHTTP(response, request)
 
 	require.Equal(t, http.StatusOK, response.Code)
-}
-
-func TestCreateProblemSlugConflictReturnsSafeStructured409WithCID(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	controller := gomock.NewController(t)
-	service := problemmocks.NewMockProblemService(controller)
-	userID := uuid.New()
-	sessionID := uuid.New()
-	cid := "problem-create-conflict"
-	service.EXPECT().
-		Create(gomock.Any(), userID, gomock.Any()).
-		Return(nil, apperr.New(
-			apperr.CodeConflict,
-			"problem slug is already in use",
-			errors.Join(
-				ports.ErrProblemSlugConflict,
-				errors.New(`duplicate key violates "problems_slug_key"`),
-			),
-		).WithDetails(map[string]any{
-			"field":  "slug",
-			"reason": "already_exists",
-		}))
-
-	router := gin.New()
-	router.POST("/problems", commonhandler.Wrap(NewProblemHandler(service).Create))
-	request := httptest.NewRequest(
-		http.MethodPost,
-		"/problems",
-		strings.NewReader(`{
-			"slug":"two-sum",
-			"title":"Two Sum",
-			"description":"Find a pair",
-			"difficulty_id":"`+uuid.NewString()+`"
-		}`),
-	)
-	request.Header.Set("Content-Type", "application/json")
-	now := time.Now().UTC()
-	principal := authentication.Principal{
-		Authenticated:      true,
-		Subject:            userID.String(),
-		UserID:             userID.String(),
-		SessionID:          sessionID.String(),
-		TokenID:            uuid.NewString(),
-		AuthenticatedAt:    now.Add(-time.Minute),
-		SecurityVersion:    1,
-		AuthenticatedUntil: now.Add(time.Hour),
-	}
-	ctx := authentication.WithPrincipal(request.Context(), principal)
-	ctx = correlation.WithContext(ctx, cid)
-	request = request.WithContext(ctx)
-	response := httptest.NewRecorder()
-
-	router.ServeHTTP(response, request)
-
-	require.Equal(t, http.StatusConflict, response.Code)
-	var body struct {
-		Code    int            `json:"code"`
-		Message string         `json:"message"`
-		Data    map[string]any `json:"data"`
-		CID     string         `json:"cid"`
-	}
-	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
-	require.Equal(t, apperr.CodeConflict, body.Code)
-	require.Equal(t, "problem slug is already in use", body.Message)
-	require.Equal(t, "slug", body.Data["field"])
-	require.Equal(t, "already_exists", body.Data["reason"])
-	require.Equal(t, cid, body.CID)
-	require.NotContains(t, response.Body.String(), "duplicate key")
-	require.NotContains(t, response.Body.String(), "problems_slug_key")
 }
 
 func TestAuthoringHTTPErrorClassifiesCatalogDriftAndCheckerInput(t *testing.T) {
@@ -282,12 +210,14 @@ func TestAdminProblemReadsRequireReadCapability(t *testing.T) {
 func TestProblemAuthoringCommandsRequireUpdateCapability(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	for _, requestSpec := range []struct {
-		path string
-		body string
+		method string
+		path   string
+		body   string
 	}{
-		{path: "/problems/" + uuid.NewString() + "/drafts", body: `{}`},
-		{path: "/problems/" + uuid.NewString() + "/publish", body: `{}`},
-		{path: "/problems/" + uuid.NewString() + "/archive", body: `{}`},
+		{method: http.MethodPut, path: "/problems/" + uuid.NewString(), body: `{}`},
+		{method: http.MethodPost, path: "/problems/" + uuid.NewString() + "/archive", body: `{}`},
+		{method: http.MethodPost, path: "/problems/" + uuid.NewString() + "/restore", body: `{}`},
+		{method: http.MethodPost, path: "/problems/" + uuid.NewString() + "/rollback", body: `{}`},
 	} {
 		authorizer := &recordingAuthorizer{decision: authorization.Decision{Allowed: false}}
 		router := gin.New()
@@ -298,7 +228,7 @@ func TestProblemAuthoringCommandsRequireUpdateCapability(t *testing.T) {
 		})
 		group := &ProblemHandlerGroup{ProblemHandler: NewProblemHandler(nil), TestCaseHandler: testCaseHandlerStub{}, TagHandler: NewTagHandler(nil), DifficultyHandler: NewDifficultyHandler(nil)}
 		group.RegisterProtected(router.Group(""), authmiddleware.NewAuthorizationChecker(authorizer))
-		request := httptest.NewRequest(http.MethodPost, requestSpec.path, strings.NewReader(requestSpec.body))
+		request := httptest.NewRequest(requestSpec.method, requestSpec.path, strings.NewReader(requestSpec.body))
 		request.Header.Set("Content-Type", "application/json")
 		response := httptest.NewRecorder()
 		router.ServeHTTP(response, request)

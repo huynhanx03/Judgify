@@ -69,9 +69,7 @@ func TestCreateContestPersistsOneValidatedAggregate(t *testing.T) {
 			require.Equal(t, "A", problems[0].Alias)
 			require.Equal(t, 2, problems[1].DisplayOrder)
 			contest.ID = testutil.ID(100)
-			problems[0].ProblemSlug = "two-sum"
 			problems[0].ProblemTitle = "Two Sum"
-			problems[1].ProblemSlug = "sort"
 			problems[1].ProblemTitle = "Sort"
 			return nil
 		},
@@ -84,7 +82,6 @@ func TestCreateContestPersistsOneValidatedAggregate(t *testing.T) {
 	require.Equal(t, string(entity.ContestDraft), response.Status)
 	require.Equal(t, 2, response.ProblemCount)
 	require.Len(t, response.DraftProblems, 2)
-	require.Equal(t, "two-sum", response.DraftProblems[0].ProblemSlug)
 }
 
 func TestCreateContestRejectsInvalidWindowBeforePersistence(t *testing.T) {
@@ -127,7 +124,6 @@ func TestGetPublicContestReturnsFrozenProblemsAndCallerRegistration(t *testing.T
 			{
 				ContestProblemID:   testutil.ID(11),
 				ProblemID:          testutil.ID(10),
-				ProblemSlug:        "two-sum",
 				ProblemTitle:       "Two Sum",
 				DisplayOrder:       1,
 				Alias:              "A",
@@ -213,7 +209,7 @@ func TestAdminDraftReadsIncludeOrderedDraftProjection(t *testing.T) {
 		ID: contestID, Title: "Private draft", State: entity.ContestDraft,
 	}
 	draftProblems := []entity.ContestDraftProblem{{
-		ProblemID: testutil.ID(10), ProblemSlug: "two-sum",
+		ProblemID:    testutil.ID(10),
 		ProblemTitle: "Two Sum", DisplayOrder: 1, Alias: "A",
 	}}
 	repository.EXPECT().Get(ctx, contestID).Return(draft, nil)

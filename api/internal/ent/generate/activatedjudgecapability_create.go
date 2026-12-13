@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/activatedjudgecapability"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeworkercapability"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 )
 
 // ActivatedJudgeCapabilityCreate is the builder for creating a ActivatedJudgeCapability entity.
@@ -83,9 +84,9 @@ func (_c *ActivatedJudgeCapabilityCreate) SetReason(v string) *ActivatedJudgeCap
 	return _c
 }
 
-// SetJudgeSpecProtocol sets the "judge_spec_protocol" field.
-func (_c *ActivatedJudgeCapabilityCreate) SetJudgeSpecProtocol(v string) *ActivatedJudgeCapabilityCreate {
-	_c.mutation.SetJudgeSpecProtocol(v)
+// SetRunExecutionProtocol sets the "run_execution_protocol" field.
+func (_c *ActivatedJudgeCapabilityCreate) SetRunExecutionProtocol(v string) *ActivatedJudgeCapabilityCreate {
+	_c.mutation.SetRunExecutionProtocol(v)
 	return _c
 }
 
@@ -298,6 +299,21 @@ func (_c *ActivatedJudgeCapabilityCreate) SetProofEvidence(v *JudgeWorkerCapabil
 	return _c.SetProofEvidenceID(v.ID)
 }
 
+// AddSubmissionRunIDs adds the "submission_runs" edge to the SubmissionRun entity by IDs.
+func (_c *ActivatedJudgeCapabilityCreate) AddSubmissionRunIDs(ids ...uuid.UUID) *ActivatedJudgeCapabilityCreate {
+	_c.mutation.AddSubmissionRunIDs(ids...)
+	return _c
+}
+
+// AddSubmissionRuns adds the "submission_runs" edges to the SubmissionRun entity.
+func (_c *ActivatedJudgeCapabilityCreate) AddSubmissionRuns(v ...*SubmissionRun) *ActivatedJudgeCapabilityCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddSubmissionRunIDs(ids...)
+}
+
 // Mutation returns the ActivatedJudgeCapabilityMutation object of the builder.
 func (_c *ActivatedJudgeCapabilityCreate) Mutation() *ActivatedJudgeCapabilityMutation {
 	return _c.mutation
@@ -389,12 +405,12 @@ func (_c *ActivatedJudgeCapabilityCreate) check() error {
 			return &ValidationError{Name: "reason", err: fmt.Errorf(`generate: validator failed for field "ActivatedJudgeCapability.reason": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.JudgeSpecProtocol(); !ok {
-		return &ValidationError{Name: "judge_spec_protocol", err: errors.New(`generate: missing required field "ActivatedJudgeCapability.judge_spec_protocol"`)}
+	if _, ok := _c.mutation.RunExecutionProtocol(); !ok {
+		return &ValidationError{Name: "run_execution_protocol", err: errors.New(`generate: missing required field "ActivatedJudgeCapability.run_execution_protocol"`)}
 	}
-	if v, ok := _c.mutation.JudgeSpecProtocol(); ok {
-		if err := activatedjudgecapability.JudgeSpecProtocolValidator(v); err != nil {
-			return &ValidationError{Name: "judge_spec_protocol", err: fmt.Errorf(`generate: validator failed for field "ActivatedJudgeCapability.judge_spec_protocol": %w`, err)}
+	if v, ok := _c.mutation.RunExecutionProtocol(); ok {
+		if err := activatedjudgecapability.RunExecutionProtocolValidator(v); err != nil {
+			return &ValidationError{Name: "run_execution_protocol", err: fmt.Errorf(`generate: validator failed for field "ActivatedJudgeCapability.run_execution_protocol": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.RuntimeKey(); !ok {
@@ -617,9 +633,9 @@ func (_c *ActivatedJudgeCapabilityCreate) createSpec() (*ActivatedJudgeCapabilit
 		_spec.SetField(activatedjudgecapability.FieldReason, field.TypeString, value)
 		_node.Reason = value
 	}
-	if value, ok := _c.mutation.JudgeSpecProtocol(); ok {
-		_spec.SetField(activatedjudgecapability.FieldJudgeSpecProtocol, field.TypeString, value)
-		_node.JudgeSpecProtocol = value
+	if value, ok := _c.mutation.RunExecutionProtocol(); ok {
+		_spec.SetField(activatedjudgecapability.FieldRunExecutionProtocol, field.TypeString, value)
+		_node.RunExecutionProtocol = value
 	}
 	if value, ok := _c.mutation.RuntimeKey(); ok {
 		_spec.SetField(activatedjudgecapability.FieldRuntimeKey, field.TypeString, value)
@@ -732,6 +748,22 @@ func (_c *ActivatedJudgeCapabilityCreate) createSpec() (*ActivatedJudgeCapabilit
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ProofEvidenceID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := _c.mutation.SubmissionRunsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   activatedjudgecapability.SubmissionRunsTable,
+			Columns: []string{activatedjudgecapability.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -917,8 +949,8 @@ func (u *ActivatedJudgeCapabilityUpsertOne) UpdateNewValues() *ActivatedJudgeCap
 		if _, exists := u.create.mutation.Reason(); exists {
 			s.SetIgnore(activatedjudgecapability.FieldReason)
 		}
-		if _, exists := u.create.mutation.JudgeSpecProtocol(); exists {
-			s.SetIgnore(activatedjudgecapability.FieldJudgeSpecProtocol)
+		if _, exists := u.create.mutation.RunExecutionProtocol(); exists {
+			s.SetIgnore(activatedjudgecapability.FieldRunExecutionProtocol)
 		}
 		if _, exists := u.create.mutation.RuntimeKey(); exists {
 			s.SetIgnore(activatedjudgecapability.FieldRuntimeKey)
@@ -1324,8 +1356,8 @@ func (u *ActivatedJudgeCapabilityUpsertBulk) UpdateNewValues() *ActivatedJudgeCa
 			if _, exists := b.mutation.Reason(); exists {
 				s.SetIgnore(activatedjudgecapability.FieldReason)
 			}
-			if _, exists := b.mutation.JudgeSpecProtocol(); exists {
-				s.SetIgnore(activatedjudgecapability.FieldJudgeSpecProtocol)
+			if _, exists := b.mutation.RunExecutionProtocol(); exists {
+				s.SetIgnore(activatedjudgecapability.FieldRunExecutionProtocol)
 			}
 			if _, exists := b.mutation.RuntimeKey(); exists {
 				s.SetIgnore(activatedjudgecapability.FieldRuntimeKey)

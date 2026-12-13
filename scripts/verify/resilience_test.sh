@@ -36,6 +36,17 @@ case "${1##*/}" in
 esac
 STUB
 
+cat >"$bin/timeout" <<'STUB'
+#!/bin/sh
+set -eu
+[ "$#" -ge 5 ] || exit 64
+[ "$1" = "--signal=TERM" ] || exit 64
+[ "$2" = "--kill-after=5s" ] || exit 64
+[ "$3" = "5s" ] || exit 64
+shift 3
+exec "$@"
+STUB
+
 cat >"$bin/chaos-driver" <<'STUB'
 #!/bin/sh
 set -eu
@@ -48,7 +59,7 @@ set -eu
 printf '%s\n' "$*" >>"$JUDGIFY_TEST_ASSERTION_LOG"
 STUB
 
-chmod 700 "$bin/node" "$bin/chaos-driver" "$bin/assertion-driver"
+chmod 700 "$bin/node" "$bin/timeout" "$bin/chaos-driver" "$bin/assertion-driver"
 
 PATH="$bin:$PATH" \
 JUDGIFY_LOAD_ACK=LOAD_ONLY_JUDGIFY_TEST \

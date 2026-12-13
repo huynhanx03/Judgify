@@ -66,6 +66,11 @@ func UpdatedAt(v time.Time) predicate.Contest {
 	return predicate.Contest(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.Contest {
+	return predicate.Contest(sql.FieldEQ(FieldVersion, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.Contest {
 	return predicate.Contest(sql.FieldEQ(FieldDeletedAt, v))
@@ -101,9 +106,9 @@ func EndTime(v time.Time) predicate.Contest {
 	return predicate.Contest(sql.FieldEQ(FieldEndTime, v))
 }
 
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.Contest {
-	return predicate.Contest(sql.FieldEQ(FieldVersion, v))
+// StatusID applies equality check predicate on the "status_id" field. It's identical to StatusIDEQ.
+func StatusID(v int) predicate.Contest {
+	return predicate.Contest(sql.FieldEQ(FieldStatusID, v))
 }
 
 // AuthorID applies equality check predicate on the "author_id" field. It's identical to AuthorIDEQ.
@@ -139,11 +144,6 @@ func ScoringPolicyVersion(v int64) predicate.Contest {
 // StandingsProjectionVersion applies equality check predicate on the "standings_projection_version" field. It's identical to StandingsProjectionVersionEQ.
 func StandingsProjectionVersion(v int64) predicate.Contest {
 	return predicate.Contest(sql.FieldEQ(FieldStandingsProjectionVersion, v))
-}
-
-// FreezeStandingsAt applies equality check predicate on the "freeze_standings_at" field. It's identical to FreezeStandingsAtEQ.
-func FreezeStandingsAt(v time.Time) predicate.Contest {
-	return predicate.Contest(sql.FieldEQ(FieldFreezeStandingsAt, v))
 }
 
 // Rated applies equality check predicate on the "rated" field. It's identical to RatedEQ.
@@ -259,6 +259,46 @@ func UpdatedAtLT(v time.Time) predicate.Contest {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.Contest {
 	return predicate.Contest(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.Contest {
+	return predicate.Contest(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.Contest {
+	return predicate.Contest(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.Contest {
+	return predicate.Contest(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.Contest {
+	return predicate.Contest(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.Contest {
+	return predicate.Contest(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.Contest {
+	return predicate.Contest(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.Contest {
+	return predicate.Contest(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.Contest {
+	return predicate.Contest(sql.FieldLTE(FieldVersion, v))
 }
 
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
@@ -646,64 +686,24 @@ func EndTimeLTE(v time.Time) predicate.Contest {
 	return predicate.Contest(sql.FieldLTE(FieldEndTime, v))
 }
 
-// StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v Status) predicate.Contest {
-	return predicate.Contest(sql.FieldEQ(FieldStatus, v))
+// StatusIDEQ applies the EQ predicate on the "status_id" field.
+func StatusIDEQ(v int) predicate.Contest {
+	return predicate.Contest(sql.FieldEQ(FieldStatusID, v))
 }
 
-// StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v Status) predicate.Contest {
-	return predicate.Contest(sql.FieldNEQ(FieldStatus, v))
+// StatusIDNEQ applies the NEQ predicate on the "status_id" field.
+func StatusIDNEQ(v int) predicate.Contest {
+	return predicate.Contest(sql.FieldNEQ(FieldStatusID, v))
 }
 
-// StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...Status) predicate.Contest {
-	return predicate.Contest(sql.FieldIn(FieldStatus, vs...))
+// StatusIDIn applies the In predicate on the "status_id" field.
+func StatusIDIn(vs ...int) predicate.Contest {
+	return predicate.Contest(sql.FieldIn(FieldStatusID, vs...))
 }
 
-// StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...Status) predicate.Contest {
-	return predicate.Contest(sql.FieldNotIn(FieldStatus, vs...))
-}
-
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.Contest {
-	return predicate.Contest(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.Contest {
-	return predicate.Contest(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.Contest {
-	return predicate.Contest(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.Contest {
-	return predicate.Contest(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.Contest {
-	return predicate.Contest(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.Contest {
-	return predicate.Contest(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.Contest {
-	return predicate.Contest(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.Contest {
-	return predicate.Contest(sql.FieldLTE(FieldVersion, v))
+// StatusIDNotIn applies the NotIn predicate on the "status_id" field.
+func StatusIDNotIn(vs ...int) predicate.Contest {
+	return predicate.Contest(sql.FieldNotIn(FieldStatusID, vs...))
 }
 
 // AuthorIDEQ applies the EQ predicate on the "author_id" field.
@@ -1036,56 +1036,6 @@ func StandingsProjectionVersionLTE(v int64) predicate.Contest {
 	return predicate.Contest(sql.FieldLTE(FieldStandingsProjectionVersion, v))
 }
 
-// FreezeStandingsAtEQ applies the EQ predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtEQ(v time.Time) predicate.Contest {
-	return predicate.Contest(sql.FieldEQ(FieldFreezeStandingsAt, v))
-}
-
-// FreezeStandingsAtNEQ applies the NEQ predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtNEQ(v time.Time) predicate.Contest {
-	return predicate.Contest(sql.FieldNEQ(FieldFreezeStandingsAt, v))
-}
-
-// FreezeStandingsAtIn applies the In predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtIn(vs ...time.Time) predicate.Contest {
-	return predicate.Contest(sql.FieldIn(FieldFreezeStandingsAt, vs...))
-}
-
-// FreezeStandingsAtNotIn applies the NotIn predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtNotIn(vs ...time.Time) predicate.Contest {
-	return predicate.Contest(sql.FieldNotIn(FieldFreezeStandingsAt, vs...))
-}
-
-// FreezeStandingsAtGT applies the GT predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtGT(v time.Time) predicate.Contest {
-	return predicate.Contest(sql.FieldGT(FieldFreezeStandingsAt, v))
-}
-
-// FreezeStandingsAtGTE applies the GTE predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtGTE(v time.Time) predicate.Contest {
-	return predicate.Contest(sql.FieldGTE(FieldFreezeStandingsAt, v))
-}
-
-// FreezeStandingsAtLT applies the LT predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtLT(v time.Time) predicate.Contest {
-	return predicate.Contest(sql.FieldLT(FieldFreezeStandingsAt, v))
-}
-
-// FreezeStandingsAtLTE applies the LTE predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtLTE(v time.Time) predicate.Contest {
-	return predicate.Contest(sql.FieldLTE(FieldFreezeStandingsAt, v))
-}
-
-// FreezeStandingsAtIsNil applies the IsNil predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtIsNil() predicate.Contest {
-	return predicate.Contest(sql.FieldIsNull(FieldFreezeStandingsAt))
-}
-
-// FreezeStandingsAtNotNil applies the NotNil predicate on the "freeze_standings_at" field.
-func FreezeStandingsAtNotNil() predicate.Contest {
-	return predicate.Contest(sql.FieldNotNull(FieldFreezeStandingsAt))
-}
-
 // RatedEQ applies the EQ predicate on the "rated" field.
 func RatedEQ(v bool) predicate.Contest {
 	return predicate.Contest(sql.FieldEQ(FieldRated, v))
@@ -1411,6 +1361,29 @@ func RatingCompletedAtNotNil() predicate.Contest {
 	return predicate.Contest(sql.FieldNotNull(FieldRatingCompletedAt))
 }
 
+// HasStatusEntry applies the HasEdge predicate on the "status_entry" edge.
+func HasStatusEntry() predicate.Contest {
+	return predicate.Contest(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasStatusEntryWith applies the HasEdge predicate on the "status_entry" edge with a given conditions (other predicates).
+func HasStatusEntryWith(preds ...predicate.Status) predicate.Contest {
+	return predicate.Contest(func(s *sql.Selector) {
+		step := newStatusEntryStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasAuthor applies the HasEdge predicate on the "author" edge.
 func HasAuthor() predicate.Contest {
 	return predicate.Contest(func(s *sql.Selector) {
@@ -1434,29 +1407,6 @@ func HasAuthorWith(preds ...predicate.User) predicate.Contest {
 	})
 }
 
-// HasDraftProblems applies the HasEdge predicate on the "draft_problems" edge.
-func HasDraftProblems() predicate.Contest {
-	return predicate.Contest(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, DraftProblemsTable, DraftProblemsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasDraftProblemsWith applies the HasEdge predicate on the "draft_problems" edge with a given conditions (other predicates).
-func HasDraftProblemsWith(preds ...predicate.ContestDraftProblem) predicate.Contest {
-	return predicate.Contest(func(s *sql.Selector) {
-		step := newDraftProblemsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // HasContestProblems applies the HasEdge predicate on the "contest_problems" edge.
 func HasContestProblems() predicate.Contest {
 	return predicate.Contest(func(s *sql.Selector) {
@@ -1472,29 +1422,6 @@ func HasContestProblems() predicate.Contest {
 func HasContestProblemsWith(preds ...predicate.ContestProblem) predicate.Contest {
 	return predicate.Contest(func(s *sql.Selector) {
 		step := newContestProblemsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasTransitions applies the HasEdge predicate on the "transitions" edge.
-func HasTransitions() predicate.Contest {
-	return predicate.Contest(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, TransitionsTable, TransitionsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasTransitionsWith applies the HasEdge predicate on the "transitions" edge with a given conditions (other predicates).
-func HasTransitionsWith(preds ...predicate.ContestTransition) predicate.Contest {
-	return predicate.Contest(func(s *sql.Selector) {
-		step := newTransitionsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -1687,6 +1614,29 @@ func HasClarificationsWith(preds ...predicate.ContestClarification) predicate.Co
 	})
 }
 
+// HasContentRevisions applies the HasEdge predicate on the "content_revisions" edge.
+func HasContentRevisions() predicate.Contest {
+	return predicate.Contest(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, ContentRevisionsTable, ContentRevisionsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasContentRevisionsWith applies the HasEdge predicate on the "content_revisions" edge with a given conditions (other predicates).
+func HasContentRevisionsWith(preds ...predicate.ContestContentRevision) predicate.Contest {
+	return predicate.Contest(func(s *sql.Selector) {
+		step := newContentRevisionsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasContentCommands applies the HasEdge predicate on the "content_commands" edge.
 func HasContentCommands() predicate.Contest {
 	return predicate.Contest(func(s *sql.Selector) {
@@ -1702,29 +1652,6 @@ func HasContentCommands() predicate.Contest {
 func HasContentCommandsWith(preds ...predicate.ContestContentCommand) predicate.Contest {
 	return predicate.Contest(func(s *sql.Selector) {
 		step := newContentCommandsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasScoringAttempts applies the HasEdge predicate on the "scoring_attempts" edge.
-func HasScoringAttempts() predicate.Contest {
-	return predicate.Contest(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ScoringAttemptsTable, ScoringAttemptsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasScoringAttemptsWith applies the HasEdge predicate on the "scoring_attempts" edge with a given conditions (other predicates).
-func HasScoringAttemptsWith(preds ...predicate.ContestScoringAttempt) predicate.Contest {
-	return predicate.Contest(func(s *sql.Selector) {
-		step := newScoringAttemptsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

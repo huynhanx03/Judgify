@@ -3,6 +3,8 @@
 package generate
 
 import (
+	"encoding/json"
+	"encoding/json/jsontext"
 	"fmt"
 	"strings"
 	"time"
@@ -11,7 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinitionrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 )
 
 // AttributeDefinition is the model entity for the AttributeDefinition schema.
@@ -23,26 +25,32 @@ type AttributeDefinition struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
 	DeletedBy *string `json:"deleted_by,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
-	// Key holds the value of the "key" field.
-	Key string `json:"key,omitempty"`
 	// Kind holds the value of the "kind" field.
 	Kind attributedefinition.Kind `json:"kind,omitempty"`
-	// RequiredOnOnboarding holds the value of the "required_on_onboarding" field.
-	RequiredOnOnboarding bool `json:"required_on_onboarding,omitempty"`
-	// Status holds the value of the "status" field.
-	Status attributedefinition.Status `json:"status,omitempty"`
-	// DraftRevisionID holds the value of the "draft_revision_id" field.
-	DraftRevisionID *uuid.UUID `json:"draft_revision_id,omitempty"`
-	// ActiveRevisionID holds the value of the "active_revision_id" field.
-	ActiveRevisionID *uuid.UUID `json:"active_revision_id,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
+	// Required holds the value of the "required" field.
+	Required bool `json:"required,omitempty"`
+	// StatusID holds the value of the "status_id" field.
+	StatusID int `json:"status_id,omitempty"`
+	// DataType holds the value of the "data_type" field.
+	DataType attributedefinition.DataType `json:"data_type,omitempty"`
+	// Label holds the value of the "label" field.
+	Label string `json:"label,omitempty"`
+	// Description holds the value of the "description" field.
+	Description string `json:"description,omitempty"`
+	// Visibility holds the value of the "visibility" field.
+	Visibility attributedefinition.Visibility `json:"visibility,omitempty"`
+	// UserEditable holds the value of the "user_editable" field.
+	UserEditable bool `json:"user_editable,omitempty"`
+	// DisplayOrder holds the value of the "display_order" field.
+	DisplayOrder int `json:"display_order,omitempty"`
+	// Validation holds the value of the "validation" field.
+	Validation jsontext.Value `json:"validation,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the AttributeDefinitionQuery when eager-loading is set.
 	Edges        AttributeDefinitionEdges `json:"edges"`
@@ -51,57 +59,33 @@ type AttributeDefinition struct {
 
 // AttributeDefinitionEdges holds the relations/edges for other nodes in the graph.
 type AttributeDefinitionEdges struct {
+	// Status holds the value of the status edge.
+	Status *Status `json:"status,omitempty"`
 	// Values holds the value of the values edge.
 	Values []*UserAttributeValue `json:"values,omitempty"`
-	// Revisions holds the value of the revisions edge.
-	Revisions []*AttributeDefinitionRevision `json:"revisions,omitempty"`
-	// DraftRevision holds the value of the draft_revision edge.
-	DraftRevision *AttributeDefinitionRevision `json:"draft_revision,omitempty"`
-	// ActiveRevision holds the value of the active_revision edge.
-	ActiveRevision *AttributeDefinitionRevision `json:"active_revision,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [2]bool
+}
+
+// StatusOrErr returns the Status value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e AttributeDefinitionEdges) StatusOrErr() (*Status, error) {
+	if e.Status != nil {
+		return e.Status, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: status.Label}
+	}
+	return nil, &NotLoadedError{edge: "status"}
 }
 
 // ValuesOrErr returns the Values value or an error if the edge
 // was not loaded in eager-loading.
 func (e AttributeDefinitionEdges) ValuesOrErr() ([]*UserAttributeValue, error) {
-	if e.loadedTypes[0] {
+	if e.loadedTypes[1] {
 		return e.Values, nil
 	}
 	return nil, &NotLoadedError{edge: "values"}
-}
-
-// RevisionsOrErr returns the Revisions value or an error if the edge
-// was not loaded in eager-loading.
-func (e AttributeDefinitionEdges) RevisionsOrErr() ([]*AttributeDefinitionRevision, error) {
-	if e.loadedTypes[1] {
-		return e.Revisions, nil
-	}
-	return nil, &NotLoadedError{edge: "revisions"}
-}
-
-// DraftRevisionOrErr returns the DraftRevision value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e AttributeDefinitionEdges) DraftRevisionOrErr() (*AttributeDefinitionRevision, error) {
-	if e.DraftRevision != nil {
-		return e.DraftRevision, nil
-	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: attributedefinitionrevision.Label}
-	}
-	return nil, &NotLoadedError{edge: "draft_revision"}
-}
-
-// ActiveRevisionOrErr returns the ActiveRevision value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e AttributeDefinitionEdges) ActiveRevisionOrErr() (*AttributeDefinitionRevision, error) {
-	if e.ActiveRevision != nil {
-		return e.ActiveRevision, nil
-	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: attributedefinitionrevision.Label}
-	}
-	return nil, &NotLoadedError{edge: "active_revision"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -109,17 +93,17 @@ func (*AttributeDefinition) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case attributedefinition.FieldDraftRevisionID, attributedefinition.FieldActiveRevisionID:
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case attributedefinition.FieldRequiredOnOnboarding:
+		case attributedefinition.FieldValidation:
+			values[i] = new([]byte)
+		case attributedefinition.FieldRequired, attributedefinition.FieldUserEditable:
 			values[i] = new(sql.NullBool)
-		case attributedefinition.FieldVersion:
+		case attributedefinition.FieldVersion, attributedefinition.FieldStatusID, attributedefinition.FieldDisplayOrder:
 			values[i] = new(sql.NullInt64)
-		case attributedefinition.FieldDeletedBy, attributedefinition.FieldKey, attributedefinition.FieldKind, attributedefinition.FieldStatus:
+		case attributedefinition.FieldDeletedBy, attributedefinition.FieldKind, attributedefinition.FieldDataType, attributedefinition.FieldLabel, attributedefinition.FieldDescription, attributedefinition.FieldVisibility:
 			values[i] = new(sql.NullString)
 		case attributedefinition.FieldCreatedAt, attributedefinition.FieldUpdatedAt, attributedefinition.FieldDeletedAt:
 			values[i] = new(sql.NullTime)
-		case attributedefinition.FieldID, attributedefinition.FieldTenantID:
+		case attributedefinition.FieldID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -154,6 +138,12 @@ func (_m *AttributeDefinition) assignValues(columns []string, values []any) erro
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case attributedefinition.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
+			}
 		case attributedefinition.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
@@ -168,55 +158,67 @@ func (_m *AttributeDefinition) assignValues(columns []string, values []any) erro
 				_m.DeletedBy = new(string)
 				*_m.DeletedBy = value.String
 			}
-		case attributedefinition.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
-			}
-		case attributedefinition.FieldKey:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field key", values[i])
-			} else if value.Valid {
-				_m.Key = value.String
-			}
 		case attributedefinition.FieldKind:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field kind", values[i])
 			} else if value.Valid {
 				_m.Kind = attributedefinition.Kind(value.String)
 			}
-		case attributedefinition.FieldRequiredOnOnboarding:
+		case attributedefinition.FieldRequired:
 			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field required_on_onboarding", values[i])
+				return fmt.Errorf("unexpected type %T for field required", values[i])
 			} else if value.Valid {
-				_m.RequiredOnOnboarding = value.Bool
+				_m.Required = value.Bool
 			}
-		case attributedefinition.FieldStatus:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field status", values[i])
-			} else if value.Valid {
-				_m.Status = attributedefinition.Status(value.String)
-			}
-		case attributedefinition.FieldDraftRevisionID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field draft_revision_id", values[i])
-			} else if value.Valid {
-				_m.DraftRevisionID = new(uuid.UUID)
-				*_m.DraftRevisionID = *value.S.(*uuid.UUID)
-			}
-		case attributedefinition.FieldActiveRevisionID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field active_revision_id", values[i])
-			} else if value.Valid {
-				_m.ActiveRevisionID = new(uuid.UUID)
-				*_m.ActiveRevisionID = *value.S.(*uuid.UUID)
-			}
-		case attributedefinition.FieldVersion:
+		case attributedefinition.FieldStatusID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
+				return fmt.Errorf("unexpected type %T for field status_id", values[i])
 			} else if value.Valid {
-				_m.Version = value.Int64
+				_m.StatusID = int(value.Int64)
+			}
+		case attributedefinition.FieldDataType:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field data_type", values[i])
+			} else if value.Valid {
+				_m.DataType = attributedefinition.DataType(value.String)
+			}
+		case attributedefinition.FieldLabel:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field label", values[i])
+			} else if value.Valid {
+				_m.Label = value.String
+			}
+		case attributedefinition.FieldDescription:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field description", values[i])
+			} else if value.Valid {
+				_m.Description = value.String
+			}
+		case attributedefinition.FieldVisibility:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field visibility", values[i])
+			} else if value.Valid {
+				_m.Visibility = attributedefinition.Visibility(value.String)
+			}
+		case attributedefinition.FieldUserEditable:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field user_editable", values[i])
+			} else if value.Valid {
+				_m.UserEditable = value.Bool
+			}
+		case attributedefinition.FieldDisplayOrder:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field display_order", values[i])
+			} else if value.Valid {
+				_m.DisplayOrder = int(value.Int64)
+			}
+		case attributedefinition.FieldValidation:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field validation", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.Validation); err != nil {
+					return fmt.Errorf("unmarshal field validation: %w", err)
+				}
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -231,24 +233,14 @@ func (_m *AttributeDefinition) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
+// QueryStatus queries the "status" edge of the AttributeDefinition entity.
+func (_m *AttributeDefinition) QueryStatus() *StatusQuery {
+	return NewAttributeDefinitionClient(_m.config).QueryStatus(_m)
+}
+
 // QueryValues queries the "values" edge of the AttributeDefinition entity.
 func (_m *AttributeDefinition) QueryValues() *UserAttributeValueQuery {
 	return NewAttributeDefinitionClient(_m.config).QueryValues(_m)
-}
-
-// QueryRevisions queries the "revisions" edge of the AttributeDefinition entity.
-func (_m *AttributeDefinition) QueryRevisions() *AttributeDefinitionRevisionQuery {
-	return NewAttributeDefinitionClient(_m.config).QueryRevisions(_m)
-}
-
-// QueryDraftRevision queries the "draft_revision" edge of the AttributeDefinition entity.
-func (_m *AttributeDefinition) QueryDraftRevision() *AttributeDefinitionRevisionQuery {
-	return NewAttributeDefinitionClient(_m.config).QueryDraftRevision(_m)
-}
-
-// QueryActiveRevision queries the "active_revision" edge of the AttributeDefinition entity.
-func (_m *AttributeDefinition) QueryActiveRevision() *AttributeDefinitionRevisionQuery {
-	return NewAttributeDefinitionClient(_m.config).QueryActiveRevision(_m)
 }
 
 // Update returns a builder for updating this AttributeDefinition.
@@ -280,6 +272,9 @@ func (_m *AttributeDefinition) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
@@ -290,33 +285,35 @@ func (_m *AttributeDefinition) String() string {
 		builder.WriteString(*v)
 	}
 	builder.WriteString(", ")
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
-	builder.WriteString(", ")
-	builder.WriteString("key=")
-	builder.WriteString(_m.Key)
-	builder.WriteString(", ")
 	builder.WriteString("kind=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Kind))
 	builder.WriteString(", ")
-	builder.WriteString("required_on_onboarding=")
-	builder.WriteString(fmt.Sprintf("%v", _m.RequiredOnOnboarding))
+	builder.WriteString("required=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Required))
 	builder.WriteString(", ")
-	builder.WriteString("status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString("status_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StatusID))
 	builder.WriteString(", ")
-	if v := _m.DraftRevisionID; v != nil {
-		builder.WriteString("draft_revision_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
+	builder.WriteString("data_type=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DataType))
 	builder.WriteString(", ")
-	if v := _m.ActiveRevisionID; v != nil {
-		builder.WriteString("active_revision_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
+	builder.WriteString("label=")
+	builder.WriteString(_m.Label)
 	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString("description=")
+	builder.WriteString(_m.Description)
+	builder.WriteString(", ")
+	builder.WriteString("visibility=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Visibility))
+	builder.WriteString(", ")
+	builder.WriteString("user_editable=")
+	builder.WriteString(fmt.Sprintf("%v", _m.UserEditable))
+	builder.WriteString(", ")
+	builder.WriteString("display_order=")
+	builder.WriteString(fmt.Sprintf("%v", _m.DisplayOrder))
+	builder.WriteString(", ")
+	builder.WriteString("validation=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Validation))
 	builder.WriteByte(')')
 	return builder.String()
 }

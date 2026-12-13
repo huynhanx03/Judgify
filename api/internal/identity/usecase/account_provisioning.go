@@ -10,9 +10,8 @@ import (
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
-// persistPreparedAccount is the single transaction-bound write order shared
-// by public registration and administrative invitation. A nil credential is
-// legal only for a non-authenticating invited account.
+// persistPreparedAccount writes a fully-authenticating account and its
+// initial authorization state in one transaction.
 func persistPreparedAccount(
 	ctx context.Context,
 	userRepository ports.UserRepository,
@@ -21,14 +20,13 @@ func persistPreparedAccount(
 	authorization ports.AuthorizationService,
 	user *entity.User,
 	credential *entity.Credential,
-	mutations []ports.RevisionedUserAttributeValueMutation,
+	mutations []ports.UserAttributeValueMutation,
 	roles []string,
 ) error {
 	if ctx == nil || ctx.Err() != nil || userRepository == nil ||
 		credentialRepository == nil || authorization == nil || user == nil ||
-		user.ID == uuid.Nil || len(roles) == 0 ||
-		(credential == nil && user.SecurityStatus != entity.UserSecurityStatusInvited) ||
-		(credential != nil && credential.UserID != user.ID) {
+		user.ID == uuid.Nil || len(roles) == 0 || credential == nil ||
+		credential.UserID != user.ID {
 		return apperr.New(apperr.CodeInternalServer, "invalid prepared account", nil)
 	}
 	if err := userRepository.Create(ctx, user); err != nil {

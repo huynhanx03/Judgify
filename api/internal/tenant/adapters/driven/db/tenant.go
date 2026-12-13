@@ -12,16 +12,15 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/casbinrule"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantinvitation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantmembership"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationinvitation"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationmembership"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
+	identitydomain "github.com/huynhanx03/judgify/internal/identity/domain"
 	"github.com/huynhanx03/judgify/internal/platform/audit"
-	identityports "github.com/huynhanx03/judgify/internal/ports"
 	"github.com/huynhanx03/judgify/internal/tenant/contract"
 	"github.com/huynhanx03/judgify/internal/tenant/domain"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
-	"github.com/huynhanx03/judgify/pkg/permissions"
 )
 
 var ErrTenantOwnerRequired = errors.New("tenant: owner role required")
@@ -35,18 +34,22 @@ func NewTenantRepository(database *ent.EntClient) *TenantRepository {
 func (r *TenantRepository) FindForUser(ctx context.Context, userID uuid.UUID) ([]contract.TenantView, error) {
 	views := make([]contract.TenantView, 0)
 	err := r.database.WithPrincipalRead(ctx, userID, func(client *generate.Client) error {
-		memberships, err := client.TenantMembership.Query().
-			Where(tenantmembership.UserIDEQ(userID), tenantmembership.StatusEQ(tenantmembership.StatusActive)).
-			WithTenant().All(ctx)
+		memberships, err := client.OrganizationMembership.Query().
+			Where(
+				organizationmembership.UserIDEQ(userID),
+				organizationmembership.StatusEQ(organizationmembership.StatusActive),
+				organizationmembership.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant)),
+			).
+			WithOrganization().All(ctx)
 		if err != nil {
 			return fmt.Errorf("list tenant memberships: %w", err)
 		}
 		views = make([]contract.TenantView, 0, len(memberships))
 		for _, membership := range memberships {
-			if membership.Edges.Tenant == nil {
+			if membership.Edges.Organization == nil {
 				return fmt.Errorf("tenant membership is missing tenant edge")
 			}
-			entity := membership.Edges.Tenant
+			entity := membership.Edges.Organization
 			role := "member"
 			isOwner, err := client.CasbinRule.Query().
 				Where(casbinrule.PtypeEQ("g"), casbinrule.V0EQ(userSubject(userID)), casbinrule.V1EQ("role:owner"), casbinrule.V2EQ(tenantDomain(entity.ID))).
@@ -70,7 +73,7 @@ func (r *TenantRepository) FindForUser(ctx context.Context, userID uuid.UUID) ([
 func (r *TenantRepository) CreateForOwner(ctx context.Context, ownerID uuid.UUID, name, slug string) (view contract.TenantView, err error) {
 	err = r.database.DoInTx(ctx, func(txctx context.Context) error {
 		id := uuid.New()
-		created, createErr := r.database.DB(txctx).Tenant.Create().SetID(id).SetName(name).SetSlug(slug).Save(txctx)
+		created, createErr := r.database.DB(txctx).Organization.Create().SetID(id).SetType(organization.TypeTenant).SetName(name).SetSlug(slug).Save(txctx)
 		if createErr != nil {
 			return fmt.Errorf("create tenant: %w", createErr)
 		}
@@ -83,49 +86,17 @@ func (r *TenantRepository) CreateForOwner(ctx context.Context, ownerID uuid.UUID
 		if createErr = cultivationdb.InstallDefaultRewardRule(tenantCtx, r.database, id); createErr != nil {
 			return fmt.Errorf("create tenant default reward rule: %w", createErr)
 		}
-		if _, createErr = client.TenantMembership.Create().
-			SetTenantID(id).SetUserID(ownerID).SetJoinedAt(time.Now().UTC()).Save(tenantCtx); createErr != nil {
+		if _, createErr = client.OrganizationMembership.Create().
+			SetOrganizationID(id).SetUserID(ownerID).SetJoinedAt(time.Now().UTC()).Save(tenantCtx); createErr != nil {
 			return fmt.Errorf("create owner membership: %w", createErr)
-		}
-		profileSchemaID := uuid.New()
-		if createErr = client.ProfileSchemaState.Create().
-			SetID(profileSchemaID).
-			SetKey(identityports.ProfileSchemaStateKey).
-			SetRevision(1).
-			Exec(tenantCtx); createErr != nil {
-			return fmt.Errorf("create tenant profile schema state: %w", createErr)
-		}
-		rankingStateID := uuid.New()
-		if createErr = client.CultivationRankingState.Create().
-			SetID(rankingStateID).
-			SetKey("global").
-			SetRevision(0).
-			Exec(tenantCtx); createErr != nil {
-			return fmt.Errorf("create tenant cultivation ranking state: %w", createErr)
-		}
-		for _, role := range []struct{ key, name string }{{"owner", "Tông chủ"}, {"member", "Đệ tử"}} {
-			if _, createErr = client.TenantRole.Create().SetTenantID(id).SetKey(role.key).SetName(role.name).SetIsSystem(true).Save(tenantCtx); createErr != nil {
-				return fmt.Errorf("create tenant role: %w", createErr)
-			}
 		}
 		domainID := tenantDomain(id)
 		if _, createErr = client.CasbinRule.Create().
 			SetPtype("g").SetV0(userSubject(ownerID)).SetV1("role:owner").SetV2(domainID).Save(tenantCtx); createErr != nil {
 			return fmt.Errorf("assign tenant owner role: %w", createErr)
 		}
-		for _, resource := range permissions.Catalog() {
-			for _, action := range resource.Actions {
-				if _, createErr = client.CasbinRule.Create().
-					SetPtype("p").SetV0("role:owner").SetV1(domainID).SetV2(resource.Key).SetV3(action).Save(tenantCtx); createErr != nil {
-					return fmt.Errorf("seed tenant owner policy: %w", createErr)
-				}
-				if action == permissions.PermissionScopeRead {
-					if _, createErr = client.CasbinRule.Create().
-						SetPtype("p").SetV0("role:member").SetV1(domainID).SetV2(resource.Key).SetV3(action).Save(tenantCtx); createErr != nil {
-						return fmt.Errorf("seed tenant member policy: %w", createErr)
-					}
-				}
-			}
+		if createErr = seedRolePolicies(tenantCtx, client, id); createErr != nil {
+			return fmt.Errorf("seed tenant authorization policies: %w", createErr)
 		}
 		tenantAuditID, auditErr := audit.NewRepository().Append(tenantCtx, audit.Entry{
 			ActorUserID: &ownerID,
@@ -150,7 +121,7 @@ func (r *TenantRepository) CreateForOwner(ctx context.Context, ownerID uuid.UUID
 
 func (r *TenantRepository) RenameAsOwner(ctx context.Context, tenantID, ownerID uuid.UUID, name string, now time.Time) (view contract.TenantView, err error) {
 	err = r.database.DoInTx(ctx, func(txctx context.Context) error {
-		current, queryErr := r.database.DB(txctx).Tenant.Query().Where(tenant.IDEQ(tenantID), tenant.StatusEQ(tenant.StatusActive)).Only(txctx)
+		current, queryErr := r.database.DB(txctx).Organization.Query().Where(organization.IDEQ(tenantID), organization.TypeEQ(organization.TypeTenant), organization.StatusEQ(organization.StatusActive)).Only(txctx)
 		if queryErr != nil {
 			return fmt.Errorf("load tenant: %w", queryErr)
 		}
@@ -163,8 +134,8 @@ func (r *TenantRepository) RenameAsOwner(ctx context.Context, tenantID, ownerID 
 		if !isOwner {
 			return ErrTenantOwnerRequired
 		}
-		isActiveMember, queryErr := r.database.DB(txctx).TenantMembership.Query().
-			Where(tenantmembership.TenantIDEQ(tenantID), tenantmembership.UserIDEQ(ownerID), tenantmembership.StatusEQ(tenantmembership.StatusActive)).
+		isActiveMember, queryErr := r.database.DB(txctx).OrganizationMembership.Query().
+			Where(organizationmembership.OrganizationIDEQ(tenantID), organizationmembership.UserIDEQ(ownerID), organizationmembership.StatusEQ(organizationmembership.StatusActive)).
 			Exist(txctx)
 		if queryErr != nil {
 			return fmt.Errorf("check tenant membership: %w", queryErr)
@@ -179,8 +150,8 @@ func (r *TenantRepository) RenameAsOwner(ctx context.Context, tenantID, ownerID 
 		if !domain.CanRename(now, current.NameChangedAt) {
 			return domain.ErrRenameCooldown
 		}
-		updated, updateErr := r.database.DB(txctx).Tenant.UpdateOneID(tenantID).
-			Where(tenant.Or(tenant.NameChangedAtIsNil(), tenant.NameChangedAtLTE(now.Add(-domain.RenameCooldown)))).
+		updated, updateErr := r.database.DB(txctx).Organization.UpdateOneID(tenantID).
+			Where(organization.Or(organization.NameChangedAtIsNil(), organization.NameChangedAtLTE(now.Add(-domain.RenameCooldown)))).
 			SetName(name).SetNameChangedAt(now).Save(txctx)
 		if updateErr != nil {
 			if generate.IsNotFound(updateErr) {
@@ -205,7 +176,7 @@ func (r *TenantRepository) RenameAsOwner(ctx context.Context, tenantID, ownerID 
 	return view, err
 }
 
-func toView(entity *generate.Tenant, role string, now time.Time) contract.TenantView {
+func toView(entity *generate.Organization, role string, now time.Time) contract.TenantView {
 	var next *time.Time
 	if entity.NameChangedAt != nil {
 		value := entity.NameChangedAt.Add(domain.RenameCooldown)
@@ -223,21 +194,32 @@ func (r *TenantRepository) InviteAsOwner(ctx context.Context, tenantID, ownerID 
 		if err := requireOwner(txctx, client, tenantID, ownerID); err != nil {
 			return err
 		}
-		invitee, err := client.User.Query().Where(user.UsernameEQ(username), user.StatusEQ(user.StatusActive)).Only(txctx)
+		invitee, err := client.User.Query().Where(user.UsernameEQ(username), user.StatusIDEQ(identitydomain.UserStatusActiveID)).Only(txctx)
 		if err != nil {
 			return fmt.Errorf("load invitation account: %w", err)
 		}
 		if invitee.ID == ownerID {
 			return fmt.Errorf("cannot invite self")
 		}
-		active, err := client.TenantMembership.Query().Where(tenantmembership.TenantIDEQ(tenantID), tenantmembership.UserIDEQ(invitee.ID), tenantmembership.StatusEQ(tenantmembership.StatusActive)).Exist(txctx)
+		active, err := client.OrganizationMembership.Query().Where(organizationmembership.OrganizationIDEQ(tenantID), organizationmembership.UserIDEQ(invitee.ID), organizationmembership.StatusEQ(organizationmembership.StatusActive)).Exist(txctx)
 		if err != nil {
 			return fmt.Errorf("check existing membership: %w", err)
 		}
 		if active {
 			return fmt.Errorf("account is already a member")
 		}
-		pending, err := client.TenantInvitation.Query().Where(tenantinvitation.TenantIDEQ(tenantID), tenantinvitation.InvitedUserIDEQ(invitee.ID), tenantinvitation.StatusEQ(tenantinvitation.StatusPending), tenantinvitation.ExpiresAtGT(now)).Exist(txctx)
+		if _, err := client.OrganizationInvitation.Update().
+			Where(
+				organizationinvitation.OrganizationIDEQ(tenantID),
+				organizationinvitation.InvitedUserIDEQ(invitee.ID),
+				organizationinvitation.StatusEQ(organizationinvitation.StatusPending),
+				organizationinvitation.ExpiresAtLTE(now),
+			).
+			SetStatus(organizationinvitation.StatusExpired).
+			Save(txctx); err != nil {
+			return fmt.Errorf("expire old tenant invitations: %w", err)
+		}
+		pending, err := client.OrganizationInvitation.Query().Where(organizationinvitation.OrganizationIDEQ(tenantID), organizationinvitation.InvitedUserIDEQ(invitee.ID), organizationinvitation.StatusEQ(organizationinvitation.StatusPending), organizationinvitation.ExpiresAtGT(now)).Exist(txctx)
 		if err != nil {
 			return fmt.Errorf("check pending invitation: %w", err)
 		}
@@ -245,14 +227,14 @@ func (r *TenantRepository) InviteAsOwner(ctx context.Context, tenantID, ownerID 
 			return fmt.Errorf("account already has a pending invitation")
 		}
 		expiresAt := now.Add(7 * 24 * time.Hour)
-		invitation, err := client.TenantInvitation.Create().SetTenantID(tenantID).SetInvitedUserID(invitee.ID).SetInvitedBy(ownerID).SetExpiresAt(expiresAt).Save(txctx)
+		invitation, err := client.OrganizationInvitation.Create().SetOrganizationID(tenantID).SetInvitedUserID(invitee.ID).SetInvitedBy(ownerID).SetExpiresAt(expiresAt).Save(txctx)
 		if err != nil {
 			return fmt.Errorf("create tenant invitation: %w", err)
 		}
 		if _, err := audit.NewRepository().Append(txctx, audit.Entry{ActorUserID: &ownerID, Action: "tenant.invitation.create", Resource: "tenant_invitation", ResourceID: invitation.ID.String(), Reason: "tenant owner invited an existing account", Before: map[string]any{}, After: map[string]any{"tenant_id": tenantID.String(), "invited_user_id": invitee.ID.String(), "expires_at": expiresAt.Format(time.RFC3339Nano)}}); err != nil {
 			return fmt.Errorf("audit tenant invitation: %w", err)
 		}
-		tenantEntity, err := client.Tenant.Get(txctx, tenantID)
+		tenantEntity, err := client.Organization.Get(txctx, tenantID)
 		if err != nil {
 			return fmt.Errorf("load invitation tenant: %w", err)
 		}
@@ -265,16 +247,21 @@ func (r *TenantRepository) InviteAsOwner(ctx context.Context, tenantID, ownerID 
 func (r *TenantRepository) FindPendingInvitationsForUser(ctx context.Context, userID uuid.UUID, now time.Time) ([]contract.InvitationView, error) {
 	views := make([]contract.InvitationView, 0)
 	err := r.database.WithPrincipalRead(ctx, userID, func(client *generate.Client) error {
-		items, err := client.TenantInvitation.Query().Where(tenantinvitation.InvitedUserIDEQ(userID), tenantinvitation.StatusEQ(tenantinvitation.StatusPending), tenantinvitation.ExpiresAtGT(now)).WithTenant().WithInvitee().All(ctx)
+		items, err := client.OrganizationInvitation.Query().Where(
+			organizationinvitation.InvitedUserIDEQ(userID),
+			organizationinvitation.StatusEQ(organizationinvitation.StatusPending),
+			organizationinvitation.ExpiresAtGT(now),
+			organizationinvitation.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant)),
+		).WithOrganization().WithInvitee().All(ctx)
 		if err != nil {
 			return fmt.Errorf("list pending tenant invitations: %w", err)
 		}
 		views = make([]contract.InvitationView, 0, len(items))
 		for _, item := range items {
-			if item.Edges.Tenant == nil || item.Edges.Invitee == nil {
+			if item.Edges.Organization == nil || item.Edges.Invitee == nil {
 				return fmt.Errorf("tenant invitation has missing edge")
 			}
-			views = append(views, contract.InvitationView{ID: item.ID, TenantID: item.TenantID, TenantName: item.Edges.Tenant.Name, Username: item.Edges.Invitee.Username, ExpiresAt: item.ExpiresAt})
+			views = append(views, contract.InvitationView{ID: item.ID, TenantID: item.OrganizationID, TenantName: item.Edges.Organization.Name, Username: item.Edges.Invitee.Username, ExpiresAt: item.ExpiresAt})
 		}
 		return nil
 	})
@@ -291,56 +278,62 @@ func (r *TenantRepository) AcceptInvitation(ctx context.Context, invitationID, u
 		if err != nil {
 			return fmt.Errorf("lock account for invitation acceptance: %w", err)
 		}
-		if lockedUser.Status != user.StatusActive {
+		if lockedUser.StatusID != identitydomain.UserStatusActiveID {
 			return fmt.Errorf("invited account is not active")
 		}
-		invitation, err := client.TenantInvitation.Query().Where(tenantinvitation.IDEQ(invitationID), tenantinvitation.InvitedUserIDEQ(userID), tenantinvitation.StatusEQ(tenantinvitation.StatusPending), tenantinvitation.ExpiresAtGT(now)).WithTenant().Only(txctx)
+		invitation, err := client.OrganizationInvitation.Query().Where(
+			organizationinvitation.IDEQ(invitationID),
+			organizationinvitation.InvitedUserIDEQ(userID),
+			organizationinvitation.StatusEQ(organizationinvitation.StatusPending),
+			organizationinvitation.ExpiresAtGT(now),
+			organizationinvitation.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant)),
+		).WithOrganization().Only(txctx)
 		if err != nil {
 			return fmt.Errorf("load pending tenant invitation: %w", err)
 		}
-		if invitation.Edges.Tenant == nil || invitation.Edges.Tenant.Status != tenant.StatusActive {
+		if invitation.Edges.Organization == nil || invitation.Edges.Organization.Status != organization.StatusActive {
 			return fmt.Errorf("invitation tenant is unavailable")
 		}
-		invitationScope, err := tenantctx.Tenant(invitation.TenantID)
+		invitationScope, err := tenantctx.Tenant(invitation.OrganizationID)
 		if err != nil {
 			return fmt.Errorf("create invitation tenant scope: %w", err)
 		}
 		txctx = tenantctx.WithContext(txctx, invitationScope)
 		client = r.database.DB(txctx)
-		membership, err := client.TenantMembership.Query().Where(tenantmembership.TenantIDEQ(invitation.TenantID), tenantmembership.UserIDEQ(userID)).Only(txctx)
+		membership, err := client.OrganizationMembership.Query().Where(organizationmembership.OrganizationIDEQ(invitation.OrganizationID), organizationmembership.UserIDEQ(userID)).Only(txctx)
 		if err != nil && !generate.IsNotFound(err) {
 			return fmt.Errorf("load tenant membership: %w", err)
 		}
 		if generate.IsNotFound(err) {
-			if _, err = client.TenantMembership.Create().SetTenantID(invitation.TenantID).SetUserID(userID).SetJoinedAt(now).Save(txctx); err != nil {
+			if _, err = client.OrganizationMembership.Create().SetOrganizationID(invitation.OrganizationID).SetUserID(userID).SetJoinedAt(now).Save(txctx); err != nil {
 				return fmt.Errorf("create tenant membership: %w", err)
 			}
-		} else if membership.Status != tenantmembership.StatusActive {
-			if _, err = client.TenantMembership.UpdateOneID(membership.ID).SetStatus(tenantmembership.StatusActive).SetJoinedAt(now).ClearLeftAt().Save(txctx); err != nil {
+		} else if membership.Status != organizationmembership.StatusActive {
+			if _, err = client.OrganizationMembership.UpdateOneID(membership.ID).SetStatus(organizationmembership.StatusActive).SetJoinedAt(now).ClearLeftAt().Save(txctx); err != nil {
 				return fmt.Errorf("reactivate tenant membership: %w", err)
 			}
 		}
-		if err = client.CasbinRule.Create().SetPtype("g").SetV0(userSubject(userID)).SetV1("role:member").SetV2(tenantDomain(invitation.TenantID)).Exec(txctx); err != nil {
+		if err = client.CasbinRule.Create().SetPtype("g").SetV0(userSubject(userID)).SetV1("role:member").SetV2(tenantDomain(invitation.OrganizationID)).Exec(txctx); err != nil {
 			return fmt.Errorf("assign tenant member role: %w", err)
 		}
-		if _, err = client.TenantInvitation.UpdateOneID(invitation.ID).Where(tenantinvitation.StatusEQ(tenantinvitation.StatusPending), tenantinvitation.ExpiresAtGT(now)).SetStatus(tenantinvitation.StatusAccepted).SetRespondedAt(now).Save(txctx); err != nil {
+		if _, err = client.OrganizationInvitation.UpdateOneID(invitation.ID).Where(organizationinvitation.StatusEQ(organizationinvitation.StatusPending), organizationinvitation.ExpiresAtGT(now)).SetStatus(organizationinvitation.StatusAccepted).SetRespondedAt(now).Save(txctx); err != nil {
 			return fmt.Errorf("accept tenant invitation: %w", err)
 		}
-		auditID, err := audit.NewRepository().Append(txctx, audit.Entry{ActorUserID: &userID, Action: "tenant.membership.join", Resource: "tenant", ResourceID: invitation.TenantID.String(), Reason: "accepted tenant invitation", Before: map[string]any{}, After: map[string]any{"tenant_id": invitation.TenantID.String(), "user_id": userID.String(), "role": "member"}})
+		auditID, err := audit.NewRepository().Append(txctx, audit.Entry{ActorUserID: &userID, Action: "tenant.membership.join", Resource: "tenant", ResourceID: invitation.OrganizationID.String(), Reason: "accepted tenant invitation", Before: map[string]any{}, After: map[string]any{"tenant_id": invitation.OrganizationID.String(), "user_id": userID.String(), "role": "member"}})
 		if err != nil {
 			return fmt.Errorf("audit tenant membership: %w", err)
 		}
-		if err = advanceTenantAuthorization(txctx, client, userID, invitation.TenantID, "member", auditID); err != nil {
+		if err = advanceTenantAuthorization(txctx, client, userID, invitation.OrganizationID, "member", auditID); err != nil {
 			return fmt.Errorf("publish tenant authorization revision: %w", err)
 		}
-		view = toView(invitation.Edges.Tenant, "member", now)
+		view = toView(invitation.Edges.Organization, "member", now)
 		return nil
 	})
 	return view, err
 }
 
 func requireOwner(ctx context.Context, client *generate.Client, tenantID, ownerID uuid.UUID) error {
-	active, err := client.Tenant.Query().Where(tenant.IDEQ(tenantID), tenant.StatusEQ(tenant.StatusActive)).Exist(ctx)
+	active, err := client.Organization.Query().Where(organization.IDEQ(tenantID), organization.TypeEQ(organization.TypeTenant), organization.StatusEQ(organization.StatusActive)).Exist(ctx)
 	if err != nil {
 		return fmt.Errorf("check active tenant: %w", err)
 	}
@@ -354,10 +347,10 @@ func requireOwner(ctx context.Context, client *generate.Client, tenantID, ownerI
 	if !isOwner {
 		return ErrTenantOwnerRequired
 	}
-	activeMember, err := client.TenantMembership.Query().Where(
-		tenantmembership.TenantIDEQ(tenantID),
-		tenantmembership.UserIDEQ(ownerID),
-		tenantmembership.StatusEQ(tenantmembership.StatusActive),
+	activeMember, err := client.OrganizationMembership.Query().Where(
+		organizationmembership.OrganizationIDEQ(tenantID),
+		organizationmembership.UserIDEQ(ownerID),
+		organizationmembership.StatusEQ(organizationmembership.StatusActive),
 	).Exist(ctx)
 	if err != nil {
 		return fmt.Errorf("check active tenant owner membership: %w", err)
@@ -374,7 +367,7 @@ func (r *TenantRepository) LeaveAsMember(ctx context.Context, tenantID, userID u
 		if _, err := client.User.Query().Where(user.IDEQ(userID)).ForUpdate().Only(txctx); err != nil {
 			return fmt.Errorf("lock account for tenant leave: %w", err)
 		}
-		membership, err := client.TenantMembership.Query().Where(tenantmembership.TenantIDEQ(tenantID), tenantmembership.UserIDEQ(userID), tenantmembership.StatusEQ(tenantmembership.StatusActive)).Only(txctx)
+		membership, err := client.OrganizationMembership.Query().Where(organizationmembership.OrganizationIDEQ(tenantID), organizationmembership.UserIDEQ(userID), organizationmembership.StatusEQ(organizationmembership.StatusActive), organizationmembership.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant))).Only(txctx)
 		if err != nil {
 			return domain.ErrMemberNotFound
 		}
@@ -385,14 +378,14 @@ func (r *TenantRepository) LeaveAsMember(ctx context.Context, tenantID, userID u
 		if isOwner {
 			return domain.ErrOwnerCannotLeave
 		}
-		activeCount, err := client.TenantMembership.Query().Where(tenantmembership.UserIDEQ(userID), tenantmembership.StatusEQ(tenantmembership.StatusActive), tenantmembership.HasTenantWith(tenant.StatusEQ(tenant.StatusActive))).Count(txctx)
+		activeCount, err := client.OrganizationMembership.Query().Where(organizationmembership.UserIDEQ(userID), organizationmembership.StatusEQ(organizationmembership.StatusActive), organizationmembership.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant), organization.StatusEQ(organization.StatusActive))).Count(txctx)
 		if err != nil {
 			return fmt.Errorf("count active account memberships: %w", err)
 		}
 		if activeCount <= 1 {
 			return domain.ErrLastMembership
 		}
-		if _, err := client.TenantMembership.UpdateOneID(membership.ID).SetStatus(tenantmembership.StatusLeft).SetLeftAt(now).Save(txctx); err != nil {
+		if _, err := client.OrganizationMembership.UpdateOneID(membership.ID).SetStatus(organizationmembership.StatusLeft).SetLeftAt(now).Save(txctx); err != nil {
 			return fmt.Errorf("leave tenant membership: %w", err)
 		}
 		if _, err := client.CasbinRule.Delete().Where(casbinrule.PtypeEQ("g"), casbinrule.V0EQ(userSubject(userID)), casbinrule.V2EQ(tenantDomain(tenantID))).Exec(txctx); err != nil {
@@ -418,7 +411,7 @@ func (r *TenantRepository) RemoveMemberAsOwner(ctx context.Context, tenantID, ow
 		if memberID == ownerID {
 			return domain.ErrOwnerCannotLeave
 		}
-		membership, err := client.TenantMembership.Query().Where(tenantmembership.TenantIDEQ(tenantID), tenantmembership.UserIDEQ(memberID), tenantmembership.StatusEQ(tenantmembership.StatusActive)).Only(txctx)
+		membership, err := client.OrganizationMembership.Query().Where(organizationmembership.OrganizationIDEQ(tenantID), organizationmembership.UserIDEQ(memberID), organizationmembership.StatusEQ(organizationmembership.StatusActive), organizationmembership.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant))).Only(txctx)
 		if err != nil {
 			return domain.ErrMemberNotFound
 		}
@@ -429,14 +422,14 @@ func (r *TenantRepository) RemoveMemberAsOwner(ctx context.Context, tenantID, ow
 		if isOwner {
 			return domain.ErrOwnerCannotLeave
 		}
-		activeCount, err := client.TenantMembership.Query().Where(tenantmembership.UserIDEQ(memberID), tenantmembership.StatusEQ(tenantmembership.StatusActive), tenantmembership.HasTenantWith(tenant.StatusEQ(tenant.StatusActive))).Count(txctx)
+		activeCount, err := client.OrganizationMembership.Query().Where(organizationmembership.UserIDEQ(memberID), organizationmembership.StatusEQ(organizationmembership.StatusActive), organizationmembership.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant), organization.StatusEQ(organization.StatusActive))).Count(txctx)
 		if err != nil {
 			return fmt.Errorf("count active member tenants: %w", err)
 		}
 		if activeCount <= 1 {
 			return domain.ErrLastMembership
 		}
-		if _, err := client.TenantMembership.UpdateOneID(membership.ID).SetStatus(tenantmembership.StatusLeft).SetLeftAt(now).Save(txctx); err != nil {
+		if _, err := client.OrganizationMembership.UpdateOneID(membership.ID).SetStatus(organizationmembership.StatusLeft).SetLeftAt(now).Save(txctx); err != nil {
 			return fmt.Errorf("remove tenant membership: %w", err)
 		}
 		if _, err := client.CasbinRule.Delete().Where(casbinrule.PtypeEQ("g"), casbinrule.V0EQ(userSubject(memberID)), casbinrule.V2EQ(tenantDomain(tenantID))).Exec(txctx); err != nil {
@@ -455,7 +448,7 @@ func (r *TenantRepository) FindMembersForOwner(ctx context.Context, tenantID, ow
 	if err := requireOwner(ctx, client, tenantID, ownerID); err != nil {
 		return nil, err
 	}
-	memberships, err := client.TenantMembership.Query().Where(tenantmembership.TenantIDEQ(tenantID), tenantmembership.StatusEQ(tenantmembership.StatusActive)).WithUser().All(ctx)
+	memberships, err := client.OrganizationMembership.Query().Where(organizationmembership.OrganizationIDEQ(tenantID), organizationmembership.StatusEQ(organizationmembership.StatusActive), organizationmembership.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant))).WithUser().All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list tenant members: %w", err)
 	}
@@ -480,7 +473,7 @@ func (r *TenantRepository) FindMembersForOwner(ctx context.Context, tenantID, ow
 func (r *TenantRepository) TransferOwnership(ctx context.Context, tenantID, ownerID, nextOwnerID uuid.UUID) error {
 	return r.database.DoInTx(ctx, func(txctx context.Context) error {
 		client := r.database.DB(txctx)
-		if _, err := client.Tenant.Query().Where(tenant.IDEQ(tenantID)).ForUpdate().Only(txctx); err != nil {
+		if _, err := client.Organization.Query().Where(organization.IDEQ(tenantID), organization.TypeEQ(organization.TypeTenant)).ForUpdate().Only(txctx); err != nil {
 			return fmt.Errorf("lock tenant for ownership transfer: %w", err)
 		}
 		firstUserID, secondUserID := ownerID, nextOwnerID
@@ -498,7 +491,7 @@ func (r *TenantRepository) TransferOwnership(ctx context.Context, tenantID, owne
 		if ownerID == nextOwnerID {
 			return domain.ErrOwnerCannotLeave
 		}
-		activeMember, err := client.TenantMembership.Query().Where(tenantmembership.TenantIDEQ(tenantID), tenantmembership.UserIDEQ(nextOwnerID), tenantmembership.StatusEQ(tenantmembership.StatusActive)).Exist(txctx)
+		activeMember, err := client.OrganizationMembership.Query().Where(organizationmembership.OrganizationIDEQ(tenantID), organizationmembership.UserIDEQ(nextOwnerID), organizationmembership.StatusEQ(organizationmembership.StatusActive), organizationmembership.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant))).Exist(txctx)
 		if err != nil {
 			return fmt.Errorf("check next owner membership: %w", err)
 		}

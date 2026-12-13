@@ -18,23 +18,24 @@ type ProblemDifficulty struct {
 
 // Problem represents a programming problem.
 type Problem struct {
-	ID              uuid.UUID          `json:"id"`
-	TenantID        uuid.UUID          `json:"tenant_id"`
-	Slug            string             `json:"slug"`
-	Lifecycle       Lifecycle          `json:"lifecycle"`
-	Version         int64              `json:"version"`
-	Title           string             `json:"title"`
-	Description     string             `json:"description"`
-	DifficultyID    uuid.UUID          `json:"difficulty_id"`
-	Difficulty      *ProblemDifficulty `json:"-"`
-	TimeLimitMs     int                `json:"time_limit_ms"`
-	MemoryLimitKb   int                `json:"memory_limit_kb"`
-	AuthorID        uuid.UUID          `json:"author_id"`
-	IsPublished     bool               `json:"is_published"`
-	SubmissionCount int                `json:"submission_count"`
-	AcceptedCount   int                `json:"accepted_count"`
-	IsSolved        *bool              `json:"is_solved,omitempty"`
-	Tags            []Tag              `json:"-"`
-	CreatedAt       time.Time          `json:"created_at"`
-	UpdatedAt       time.Time          `json:"updated_at"`
+	ID               uuid.UUID          `json:"id"`
+	TenantID         uuid.UUID          `json:"tenant_id"`
+	Version          int64              `json:"version"`
+	Status           int                `json:"status"`
+	Title            string             `json:"title"`
+	Description      string             `json:"description"`
+	DifficultyID     uuid.UUID          `json:"difficulty_id"`
+	Difficulty       *ProblemDifficulty `json:"-"`
+	CPUTimeLimitMs   int                `json:"cpu_time_limit_ms"`
+	WallTimeLimitMs  int                `json:"wall_time_limit_ms"`
+	MemoryLimitKb    int                `json:"memory_limit_kb"`
+	OutputLimitBytes int                `json:"output_limit_bytes"`
+	ProcessLimit     int                `json:"process_limit"`
+	AuthorID         uuid.UUID          `json:"author_id"`
+	SubmissionCount  int64              `json:"submission_count"`
+	AcceptedCount    int64              `json:"accepted_count"`
+	IsSolved         *bool              `json:"is_solved,omitempty"`
+	Tags             []Tag              `json:"-"`
+	CreatedAt        time.Time          `json:"created_at"`
+	UpdatedAt        time.Time          `json:"updated_at"`
 }

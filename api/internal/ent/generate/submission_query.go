@@ -15,27 +15,25 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
 // SubmissionQuery is the builder for querying Submission entities.
 type SubmissionQuery struct {
 	config
-	ctx                           *QueryContext
-	order                         []submission.OrderOption
-	inters                        []Interceptor
-	predicates                    []predicate.Submission
-	withProblem                   *ProblemQuery
-	withUser                      *UserQuery
-	withContest                   *ContestQuery
-	withContestScoringAttempt     *ContestScoringAttemptQuery
-	withLastContestProblemResults *ContestProblemResultQuery
-	modifiers                     []func(*sql.Selector)
+	ctx         *QueryContext
+	order       []submission.OrderOption
+	inters      []Interceptor
+	predicates  []predicate.Submission
+	withProblem *ProblemQuery
+	withUser    *UserQuery
+	withContest *ContestQuery
+	withRuns    *SubmissionRunQuery
+	modifiers   []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -138,9 +136,9 @@ func (_q *SubmissionQuery) QueryContest() *ContestQuery {
 	return query
 }
 
-// QueryContestScoringAttempt chains the current query on the "contest_scoring_attempt" edge.
-func (_q *SubmissionQuery) QueryContestScoringAttempt() *ContestScoringAttemptQuery {
-	query := (&ContestScoringAttemptClient{config: _q.config}).Query()
+// QueryRuns chains the current query on the "runs" edge.
+func (_q *SubmissionQuery) QueryRuns() *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -151,30 +149,8 @@ func (_q *SubmissionQuery) QueryContestScoringAttempt() *ContestScoringAttemptQu
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(submission.Table, submission.FieldID, selector),
-			sqlgraph.To(contestscoringattempt.Table, contestscoringattempt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, submission.ContestScoringAttemptTable, submission.ContestScoringAttemptColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryLastContestProblemResults chains the current query on the "last_contest_problem_results" edge.
-func (_q *SubmissionQuery) QueryLastContestProblemResults() *ContestProblemResultQuery {
-	query := (&ContestProblemResultClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(submission.Table, submission.FieldID, selector),
-			sqlgraph.To(contestproblemresult.Table, contestproblemresult.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, submission.LastContestProblemResultsTable, submission.LastContestProblemResultsColumn),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, submission.RunsTable, submission.RunsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -369,16 +345,15 @@ func (_q *SubmissionQuery) Clone() *SubmissionQuery {
 		return nil
 	}
 	return &SubmissionQuery{
-		config:                        _q.config,
-		ctx:                           _q.ctx.Clone(),
-		order:                         append([]submission.OrderOption{}, _q.order...),
-		inters:                        append([]Interceptor{}, _q.inters...),
-		predicates:                    append([]predicate.Submission{}, _q.predicates...),
-		withProblem:                   _q.withProblem.Clone(),
-		withUser:                      _q.withUser.Clone(),
-		withContest:                   _q.withContest.Clone(),
-		withContestScoringAttempt:     _q.withContestScoringAttempt.Clone(),
-		withLastContestProblemResults: _q.withLastContestProblemResults.Clone(),
+		config:      _q.config,
+		ctx:         _q.ctx.Clone(),
+		order:       append([]submission.OrderOption{}, _q.order...),
+		inters:      append([]Interceptor{}, _q.inters...),
+		predicates:  append([]predicate.Submission{}, _q.predicates...),
+		withProblem: _q.withProblem.Clone(),
+		withUser:    _q.withUser.Clone(),
+		withContest: _q.withContest.Clone(),
+		withRuns:    _q.withRuns.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -419,25 +394,14 @@ func (_q *SubmissionQuery) WithContest(opts ...func(*ContestQuery)) *SubmissionQ
 	return _q
 }
 
-// WithContestScoringAttempt tells the query-builder to eager-load the nodes that are connected to
-// the "contest_scoring_attempt" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *SubmissionQuery) WithContestScoringAttempt(opts ...func(*ContestScoringAttemptQuery)) *SubmissionQuery {
-	query := (&ContestScoringAttemptClient{config: _q.config}).Query()
+// WithRuns tells the query-builder to eager-load the nodes that are connected to
+// the "runs" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *SubmissionQuery) WithRuns(opts ...func(*SubmissionRunQuery)) *SubmissionQuery {
+	query := (&SubmissionRunClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withContestScoringAttempt = query
-	return _q
-}
-
-// WithLastContestProblemResults tells the query-builder to eager-load the nodes that are connected to
-// the "last_contest_problem_results" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *SubmissionQuery) WithLastContestProblemResults(opts ...func(*ContestProblemResultQuery)) *SubmissionQuery {
-	query := (&ContestProblemResultClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withLastContestProblemResults = query
+	_q.withRuns = query
 	return _q
 }
 
@@ -519,12 +483,11 @@ func (_q *SubmissionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*S
 	var (
 		nodes       = []*Submission{}
 		_spec       = _q.querySpec()
-		loadedTypes = [5]bool{
+		loadedTypes = [4]bool{
 			_q.withProblem != nil,
 			_q.withUser != nil,
 			_q.withContest != nil,
-			_q.withContestScoringAttempt != nil,
-			_q.withLastContestProblemResults != nil,
+			_q.withRuns != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -566,24 +529,13 @@ func (_q *SubmissionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*S
 			return nil, err
 		}
 	}
-	if query := _q.withContestScoringAttempt; query != nil {
-		if err := _q.loadContestScoringAttempt(ctx, query, nodes, nil,
-			func(n *Submission, e *ContestScoringAttempt) {
-				n.Edges.ContestScoringAttempt = e
-				if !e.Edges.loadedTypes[4] {
+	if query := _q.withRuns; query != nil {
+		if err := _q.loadRuns(ctx, query, nodes,
+			func(n *Submission) { n.Edges.Runs = []*SubmissionRun{} },
+			func(n *Submission, e *SubmissionRun) {
+				n.Edges.Runs = append(n.Edges.Runs, e)
+				if !e.Edges.loadedTypes[0] {
 					e.Edges.Submission = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withLastContestProblemResults; query != nil {
-		if err := _q.loadLastContestProblemResults(ctx, query, nodes,
-			func(n *Submission) { n.Edges.LastContestProblemResults = []*ContestProblemResult{} },
-			func(n *Submission, e *ContestProblemResult) {
-				n.Edges.LastContestProblemResults = append(n.Edges.LastContestProblemResults, e)
-				if !e.Edges.loadedTypes[4] {
-					e.Edges.LastScoringSubmission = n
 				}
 			}); err != nil {
 			return nil, err
@@ -682,34 +634,7 @@ func (_q *SubmissionQuery) loadContest(ctx context.Context, query *ContestQuery,
 	}
 	return nil
 }
-func (_q *SubmissionQuery) loadContestScoringAttempt(ctx context.Context, query *ContestScoringAttemptQuery, nodes []*Submission, init func(*Submission), assign func(*Submission, *ContestScoringAttempt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Submission)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(contestscoringattempt.FieldSubmissionID)
-	}
-	query.Where(predicate.ContestScoringAttempt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(submission.ContestScoringAttemptColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.SubmissionID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "submission_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *SubmissionQuery) loadLastContestProblemResults(ctx context.Context, query *ContestProblemResultQuery, nodes []*Submission, init func(*Submission), assign func(*Submission, *ContestProblemResult)) error {
+func (_q *SubmissionQuery) loadRuns(ctx context.Context, query *SubmissionRunQuery, nodes []*Submission, init func(*Submission), assign func(*Submission, *SubmissionRun)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Submission)
 	for i := range nodes {
@@ -720,23 +645,20 @@ func (_q *SubmissionQuery) loadLastContestProblemResults(ctx context.Context, qu
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(contestproblemresult.FieldLastScoringSubmissionID)
+		query.ctx.AppendFieldOnce(submissionrun.FieldSubmissionID)
 	}
-	query.Where(predicate.ContestProblemResult(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(submission.LastContestProblemResultsColumn), fks...))
+	query.Where(predicate.SubmissionRun(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(submission.RunsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.LastScoringSubmissionID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "last_scoring_submission_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
+		fk := n.SubmissionID
+		node, ok := nodeids[fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "last_scoring_submission_id" returned %v for node %v`, *fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "submission_id" returned %v for node %v`, fk, n.ID)
 		}
 		assign(node, n)
 	}

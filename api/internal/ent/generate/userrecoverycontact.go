@@ -24,6 +24,8 @@ type UserRecoveryContact struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// Kind holds the value of the "kind" field.
@@ -40,8 +42,6 @@ type UserRecoveryContact struct {
 	KeyID string `json:"key_id,omitempty"`
 	// Status holds the value of the "status" field.
 	Status userrecoverycontact.Status `json:"status,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// VerifiedAt holds the value of the "verified_at" field.
 	VerifiedAt *time.Time `json:"verified_at,omitempty"`
 	// RevokedAt holds the value of the "revoked_at" field.
@@ -60,15 +60,13 @@ type UserRecoveryContact struct {
 type UserRecoveryContactEdges struct {
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
-	// VerificationTokens holds the value of the verification_tokens edge.
-	VerificationTokens []*RecoveryContactVerificationToken `json:"verification_tokens,omitempty"`
-	// PasswordResetTokens holds the value of the password_reset_tokens edge.
-	PasswordResetTokens []*PasswordResetToken `json:"password_reset_tokens,omitempty"`
+	// AuthChallenges holds the value of the auth_challenges edge.
+	AuthChallenges []*AuthChallenge `json:"auth_challenges,omitempty"`
 	// SourceFederatedIdentity holds the value of the source_federated_identity edge.
 	SourceFederatedIdentity *FederatedIdentity `json:"source_federated_identity,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [3]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -82,22 +80,13 @@ func (e UserRecoveryContactEdges) UserOrErr() (*User, error) {
 	return nil, &NotLoadedError{edge: "user"}
 }
 
-// VerificationTokensOrErr returns the VerificationTokens value or an error if the edge
+// AuthChallengesOrErr returns the AuthChallenges value or an error if the edge
 // was not loaded in eager-loading.
-func (e UserRecoveryContactEdges) VerificationTokensOrErr() ([]*RecoveryContactVerificationToken, error) {
+func (e UserRecoveryContactEdges) AuthChallengesOrErr() ([]*AuthChallenge, error) {
 	if e.loadedTypes[1] {
-		return e.VerificationTokens, nil
+		return e.AuthChallenges, nil
 	}
-	return nil, &NotLoadedError{edge: "verification_tokens"}
-}
-
-// PasswordResetTokensOrErr returns the PasswordResetTokens value or an error if the edge
-// was not loaded in eager-loading.
-func (e UserRecoveryContactEdges) PasswordResetTokensOrErr() ([]*PasswordResetToken, error) {
-	if e.loadedTypes[2] {
-		return e.PasswordResetTokens, nil
-	}
-	return nil, &NotLoadedError{edge: "password_reset_tokens"}
+	return nil, &NotLoadedError{edge: "auth_challenges"}
 }
 
 // SourceFederatedIdentityOrErr returns the SourceFederatedIdentity value or an error if the edge
@@ -105,7 +94,7 @@ func (e UserRecoveryContactEdges) PasswordResetTokensOrErr() ([]*PasswordResetTo
 func (e UserRecoveryContactEdges) SourceFederatedIdentityOrErr() (*FederatedIdentity, error) {
 	if e.SourceFederatedIdentity != nil {
 		return e.SourceFederatedIdentity, nil
-	} else if e.loadedTypes[3] {
+	} else if e.loadedTypes[2] {
 		return nil, &NotFoundError{label: federatedidentity.Label}
 	}
 	return nil, &NotLoadedError{edge: "source_federated_identity"}
@@ -161,6 +150,12 @@ func (_m *UserRecoveryContact) assignValues(columns []string, values []any) erro
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case userrecoverycontact.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
+			}
 		case userrecoverycontact.FieldUserID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
@@ -209,12 +204,6 @@ func (_m *UserRecoveryContact) assignValues(columns []string, values []any) erro
 			} else if value.Valid {
 				_m.Status = userrecoverycontact.Status(value.String)
 			}
-		case userrecoverycontact.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		case userrecoverycontact.FieldVerifiedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field verified_at", values[i])
@@ -261,14 +250,9 @@ func (_m *UserRecoveryContact) QueryUser() *UserQuery {
 	return NewUserRecoveryContactClient(_m.config).QueryUser(_m)
 }
 
-// QueryVerificationTokens queries the "verification_tokens" edge of the UserRecoveryContact entity.
-func (_m *UserRecoveryContact) QueryVerificationTokens() *RecoveryContactVerificationTokenQuery {
-	return NewUserRecoveryContactClient(_m.config).QueryVerificationTokens(_m)
-}
-
-// QueryPasswordResetTokens queries the "password_reset_tokens" edge of the UserRecoveryContact entity.
-func (_m *UserRecoveryContact) QueryPasswordResetTokens() *PasswordResetTokenQuery {
-	return NewUserRecoveryContactClient(_m.config).QueryPasswordResetTokens(_m)
+// QueryAuthChallenges queries the "auth_challenges" edge of the UserRecoveryContact entity.
+func (_m *UserRecoveryContact) QueryAuthChallenges() *AuthChallengeQuery {
+	return NewUserRecoveryContactClient(_m.config).QueryAuthChallenges(_m)
 }
 
 // QuerySourceFederatedIdentity queries the "source_federated_identity" edge of the UserRecoveryContact entity.
@@ -305,6 +289,9 @@ func (_m *UserRecoveryContact) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
 	builder.WriteString(", ")
@@ -325,9 +312,6 @@ func (_m *UserRecoveryContact) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	if v := _m.VerifiedAt; v != nil {
 		builder.WriteString("verified_at=")

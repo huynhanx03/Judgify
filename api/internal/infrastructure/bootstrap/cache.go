@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/huynhanx03/go-common/pkg/common/cache"
@@ -30,7 +31,7 @@ func (process *Process) OpenCache() (*cache.Cache, error) {
 	}
 	shared, err := cache.New(cache.Config{L1: l1, Logger: process.Logger})
 	if err != nil {
-		l1.Close()
+		_ = l1.Shutdown(context.Background())
 		return nil, fmt.Errorf("open shared cache: %w", err)
 	}
 	process.cache = shared

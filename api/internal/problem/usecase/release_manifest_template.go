@@ -11,7 +11,7 @@ import (
 )
 
 // ReleaseManifestTemplate returns the executable identities owned by this
-// source revision. Artifact and image identities are deliberately supplied by
+// source version. Artifact and image identities are deliberately supplied by
 // the release pipeline; an operator cannot use this function to activate a
 // runtime by configuration alone.
 func ReleaseManifestTemplate(releaseID string) (ApprovedReleaseManifest, error) {

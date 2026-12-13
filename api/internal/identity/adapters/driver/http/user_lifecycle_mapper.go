@@ -21,7 +21,7 @@ func toUserLifecycleCommand(value *userLifecycleCommandRequest) (*dto.UserLifecy
 }
 
 func toUserLifecycleProjectionResponse(value dto.UserLifecycleProjection) userLifecycleProjectionResponse {
-	return userLifecycleProjectionResponse{ID: value.ID.String(), Username: value.Username, Status: value.Status, Version: value.Version, SuspendedAt: value.SuspendedAt}
+	return userLifecycleProjectionResponse{ID: value.ID.String(), Username: value.Username, Status: value.Status, Version: value.Version}
 }
 func toUserLifecyclePreviewResponse(value *dto.UserLifecyclePreviewResponse) *userLifecyclePreviewResponse {
 	if value == nil {

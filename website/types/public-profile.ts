@@ -13,7 +13,6 @@ export type PublicProfileAttributeDataType =
 export type PublicProfileAttributeValue = string | number | boolean
 
 export interface PublicProfileAttribute {
-  key: string
   data_type: PublicProfileAttributeDataType
   label: string
   description: string
@@ -26,17 +25,12 @@ export interface PublicProfile {
   attributes: PublicProfileAttribute[]
 }
 
-export type ProfileVisibility = "private" | "public"
-
 export interface ProfilePrivacy {
-  visibility: ProfileVisibility
-  version: number
-  updated_at: ISODateTime
+	public: boolean
 }
 
 export interface UpdateProfilePrivacyInput {
-  visibility: ProfileVisibility
-  expected_version: number
+	public: boolean
 }
 
 export interface ProfilePrivacyMutationReceipt {

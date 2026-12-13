@@ -7,52 +7,52 @@ import (
 	"github.com/google/uuid"
 )
 
-func TestJudgeSpecChecksumIsDeterministicAcrossJSONFormatting(t *testing.T) {
-	input := validJudgeSpecChecksumInputForTest()
-	first, err := ComputeJudgeSpecChecksum(input)
+func TestRunExecutionChecksumIsDeterministicAcrossJSONFormatting(t *testing.T) {
+	input := validRunExecutionChecksumInputForTest()
+	first, err := ComputeRunExecutionChecksum(input)
 	if err != nil {
-		t.Fatalf("ComputeJudgeSpecChecksum() error = %v", err)
+		t.Fatalf("ComputeRunExecutionChecksum() error = %v", err)
 	}
 	input.ArtifactManifest = json.RawMessage(
 		`[ { "executable": true, "path": "main" } ]`,
 	)
 	input.CheckerConfig = json.RawMessage(`{ "epsilon": 0.001 }`)
 	input.RewardSnapshot = json.RawMessage(`{ "base_exp": 100 }`)
-	second, err := ComputeJudgeSpecChecksum(input)
+	second, err := ComputeRunExecutionChecksum(input)
 	if err != nil {
-		t.Fatalf("ComputeJudgeSpecChecksum() reformatted error = %v", err)
+		t.Fatalf("ComputeRunExecutionChecksum() reformatted error = %v", err)
 	}
 	if first != second {
 		t.Fatalf("canonical checksum changed: %x != %x", first, second)
 	}
 }
 
-func TestJudgeSpecChecksumBindsEveryExecutionIdentity(t *testing.T) {
-	original := validJudgeSpecChecksumInputForTest()
-	want, err := ComputeJudgeSpecChecksum(original)
+func TestRunExecutionChecksumBindsEveryExecutionIdentity(t *testing.T) {
+	original := validRunExecutionChecksumInputForTest()
+	want, err := ComputeRunExecutionChecksum(original)
 	if err != nil {
-		t.Fatalf("ComputeJudgeSpecChecksum() error = %v", err)
+		t.Fatalf("ComputeRunExecutionChecksum() error = %v", err)
 	}
 	mutations := []struct {
 		name   string
-		mutate func(*JudgeSpecChecksumInput)
+		mutate func(*RunExecutionChecksumInput)
 	}{
-		{"runtime", func(value *JudgeSpecChecksumInput) { value.RuntimeKey = "go.next" }},
-		{"profile", func(value *JudgeSpecChecksumInput) { value.RuntimeProfileVersion = "2026.07.2" }},
-		{"image", func(value *JudgeSpecChecksumInput) {
+		{"runtime", func(value *RunExecutionChecksumInput) { value.RuntimeKey = "go.next" }},
+		{"profile", func(value *RunExecutionChecksumInput) { value.RuntimeProfileVersion = "2026.07.2" }},
+		{"image", func(value *RunExecutionChecksumInput) {
 			value.SandboxImageDigest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 		}},
-		{"checker", func(value *JudgeSpecChecksumInput) { value.CheckerVersion = "v2" }},
-		{"release approval", func(value *JudgeSpecChecksumInput) {
+		{"checker", func(value *RunExecutionChecksumInput) { value.CheckerVersion = "v2" }},
+		{"release approval", func(value *RunExecutionChecksumInput) {
 			value.ApprovedReleaseManifestChecksum = "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
 		}},
-		{"checker implementation", func(value *JudgeSpecChecksumInput) {
+		{"checker implementation", func(value *RunExecutionChecksumInput) {
 			value.CheckerImplementationChecksum = "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
 		}},
-		{"limits", func(value *JudgeSpecChecksumInput) { value.WallTimeMilliseconds++ }},
-		{"source", func(value *JudgeSpecChecksumInput) { value.SourceSHA256[1]++ }},
-		{"problem revision", func(value *JudgeSpecChecksumInput) { value.ProblemRevisionID = uuid.New() }},
-		{"manifest", func(value *JudgeSpecChecksumInput) {
+		{"limits", func(value *RunExecutionChecksumInput) { value.WallTimeMilliseconds++ }},
+		{"source", func(value *RunExecutionChecksumInput) { value.SourceSHA256[1]++ }},
+		{"problem revision", func(value *RunExecutionChecksumInput) { value.ProblemVersionID = uuid.New() }},
+		{"manifest", func(value *RunExecutionChecksumInput) {
 			value.ArtifactManifest = json.RawMessage(`[{"path":"other","executable":true}]`)
 		}},
 	}
@@ -60,9 +60,9 @@ func TestJudgeSpecChecksumBindsEveryExecutionIdentity(t *testing.T) {
 		t.Run(mutation.name, func(t *testing.T) {
 			changed := original
 			mutation.mutate(&changed)
-			got, err := ComputeJudgeSpecChecksum(changed)
+			got, err := ComputeRunExecutionChecksum(changed)
 			if err != nil {
-				t.Fatalf("ComputeJudgeSpecChecksum() error = %v", err)
+				t.Fatalf("ComputeRunExecutionChecksum() error = %v", err)
 			}
 			if got == want {
 				t.Fatal("execution identity mutation did not change checksum")
@@ -71,65 +71,67 @@ func TestJudgeSpecChecksumBindsEveryExecutionIdentity(t *testing.T) {
 	}
 }
 
-func TestJudgeSpecChecksumRejectsMalformedOrTrailingJSON(t *testing.T) {
+func TestRunExecutionChecksumRejectsMalformedOrTrailingJSON(t *testing.T) {
 	for _, value := range []json.RawMessage{
 		json.RawMessage(``),
 		json.RawMessage(`[]`),
 		json.RawMessage(`[{"path":"main"}] trailing`),
 		json.RawMessage(`{"path":"main"}`),
 	} {
-		input := validJudgeSpecChecksumInputForTest()
+		input := validRunExecutionChecksumInputForTest()
 		input.ArtifactManifest = value
-		if _, err := ComputeJudgeSpecChecksum(input); err == nil {
+		if _, err := ComputeRunExecutionChecksum(input); err == nil {
 			t.Fatalf("artifact manifest %q unexpectedly accepted", value)
 		}
 	}
 }
 
-func TestJudgeSpecChecksumRejectsMalformedIdentifiersAndDigests(t *testing.T) {
+func TestRunExecutionChecksumRejectsMalformedIdentifiersAndDigests(t *testing.T) {
 	t.Parallel()
 	tests := []struct {
 		name   string
-		mutate func(*JudgeSpecChecksumInput)
+		mutate func(*RunExecutionChecksumInput)
 	}{
-		{name: "runtime identifier", mutate: func(value *JudgeSpecChecksumInput) {
+		{name: "runtime identifier", mutate: func(value *RunExecutionChecksumInput) {
 			value.RuntimeKey = "Go latest"
 		}},
-		{name: "release identifier", mutate: func(value *JudgeSpecChecksumInput) {
+		{name: "release identifier", mutate: func(value *RunExecutionChecksumInput) {
 			value.ReleaseID = " release"
 		}},
-		{name: "image digest", mutate: func(value *JudgeSpecChecksumInput) {
+		{name: "image digest", mutate: func(value *RunExecutionChecksumInput) {
 			value.SandboxImageDigest = "sha256:1234"
 		}},
-		{name: "approval digest", mutate: func(value *JudgeSpecChecksumInput) {
+		{name: "approval digest", mutate: func(value *RunExecutionChecksumInput) {
 			value.ApprovedReleaseManifestChecksum = "sha256:xyz"
 		}},
-		{name: "checker implementation digest", mutate: func(value *JudgeSpecChecksumInput) {
+		{name: "checker implementation digest", mutate: func(value *RunExecutionChecksumInput) {
 			value.CheckerImplementationChecksum = "sha256:1234"
 		}},
-		{name: "profile digest", mutate: func(value *JudgeSpecChecksumInput) {
+		{name: "profile digest", mutate: func(value *RunExecutionChecksumInput) {
 			value.CapabilityProfileHash = "sha256:1234"
 		}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			input := validJudgeSpecChecksumInputForTest()
+			input := validRunExecutionChecksumInputForTest()
 			test.mutate(&input)
-			if _, err := ComputeJudgeSpecChecksum(input); err == nil {
+			if _, err := ComputeRunExecutionChecksum(input); err == nil {
 				t.Fatal("malformed immutable execution identity was accepted")
 			}
 		})
 	}
 }
 
-func validJudgeSpecChecksumInputForTest() JudgeSpecChecksumInput {
-	return JudgeSpecChecksumInput{
+func validRunExecutionChecksumInputForTest() RunExecutionChecksumInput {
+	return RunExecutionChecksumInput{
 		SubmissionID:                    uuid.New(),
 		UserID:                          uuid.New(),
 		ProblemID:                       uuid.New(),
-		Generation:                      1,
-		ProblemRevisionID:               uuid.New(),
+		RunNumber:                       1,
+		ProblemVersionID:                uuid.New(),
 		TestsetRevisionID:               uuid.New(),
+		TestPackageSHA256:               [32]byte{3},
+		TestCount:                       2,
 		Language:                        "go",
 		RuntimeKey:                      "go",
 		RuntimeProfileVersion:           "2026.07.1",
@@ -160,6 +162,6 @@ func validJudgeSpecChecksumInputForTest() JudgeSpecChecksumInput {
 		CompileWallMilliseconds:         10000,
 		TotalWallMilliseconds:           30000,
 		SourceSHA256:                    [32]byte{2},
-		JudgeSpecProtocol:               "judge-spec.v1",
+		RunExecutionProtocol:            "run-execution.v1",
 	}
 }

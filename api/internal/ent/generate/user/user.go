@@ -3,7 +3,6 @@
 package user
 
 import (
-	"fmt"
 	"time"
 
 	"entgo.io/ent"
@@ -27,22 +26,18 @@ const (
 	FieldDeletedBy = "deleted_by"
 	// FieldUsername holds the string denoting the username field in the database.
 	FieldUsername = "username"
-	// FieldStatus holds the string denoting the status field in the database.
-	FieldStatus = "status"
+	// FieldStatusID holds the string denoting the status_id field in the database.
+	FieldStatusID = "status_id"
 	// FieldSecurityVersion holds the string denoting the security_version field in the database.
 	FieldSecurityVersion = "security_version"
-	// FieldProfileVisibility holds the string denoting the profile_visibility field in the database.
-	FieldProfileVisibility = "profile_visibility"
-	// FieldProfileVisibilityVersion holds the string denoting the profile_visibility_version field in the database.
-	FieldProfileVisibilityVersion = "profile_visibility_version"
-	// FieldProfileVisibilityUpdatedAt holds the string denoting the profile_visibility_updated_at field in the database.
-	FieldProfileVisibilityUpdatedAt = "profile_visibility_updated_at"
-	// FieldSuspendedAt holds the string denoting the suspended_at field in the database.
-	FieldSuspendedAt = "suspended_at"
-	// FieldSuspensionReason holds the string denoting the suspension_reason field in the database.
-	FieldSuspensionReason = "suspension_reason"
+	// FieldProfilePublic holds the string denoting the profile_public field in the database.
+	FieldProfilePublic = "profile_public"
+	// EdgeStatusEntry holds the string denoting the status_entry edge name in mutations.
+	EdgeStatusEntry = "status_entry"
 	// EdgeCredentials holds the string denoting the credentials edge name in mutations.
 	EdgeCredentials = "credentials"
+	// EdgeAuthChallenges holds the string denoting the auth_challenges edge name in mutations.
+	EdgeAuthChallenges = "auth_challenges"
 	// EdgeAttributes holds the string denoting the attributes edge name in mutations.
 	EdgeAttributes = "attributes"
 	// EdgeFederatedIdentities holds the string denoting the federated_identities edge name in mutations.
@@ -51,18 +46,10 @@ const (
 	EdgeAuthSessions = "auth_sessions"
 	// EdgeRecoveryContacts holds the string denoting the recovery_contacts edge name in mutations.
 	EdgeRecoveryContacts = "recovery_contacts"
-	// EdgeRecoveryContactCommands holds the string denoting the recovery_contact_commands edge name in mutations.
-	EdgeRecoveryContactCommands = "recovery_contact_commands"
-	// EdgePasswordResetTokens holds the string denoting the password_reset_tokens edge name in mutations.
-	EdgePasswordResetTokens = "password_reset_tokens"
-	// EdgeSessionIssuanceReceipts holds the string denoting the session_issuance_receipts edge name in mutations.
-	EdgeSessionIssuanceReceipts = "session_issuance_receipts"
-	// EdgeConsumedTraitOffers holds the string denoting the consumed_trait_offers edge name in mutations.
-	EdgeConsumedTraitOffers = "consumed_trait_offers"
-	// EdgeSessionCommands holds the string denoting the session_commands edge name in mutations.
-	EdgeSessionCommands = "session_commands"
-	// EdgeOauthCompletionTickets holds the string denoting the oauth_completion_tickets edge name in mutations.
-	EdgeOauthCompletionTickets = "oauth_completion_tickets"
+	// EdgeTraitOffers holds the string denoting the trait_offers edge name in mutations.
+	EdgeTraitOffers = "trait_offers"
+	// EdgeOauthFlows holds the string denoting the oauth_flows edge name in mutations.
+	EdgeOauthFlows = "oauth_flows"
 	// EdgeAuthorizationUpdates holds the string denoting the authorization_updates edge name in mutations.
 	EdgeAuthorizationUpdates = "authorization_updates"
 	// EdgeProblems holds the string denoting the problems edge name in mutations.
@@ -71,16 +58,12 @@ const (
 	EdgeSubmissions = "submissions"
 	// EdgeUserTraits holds the string denoting the user_traits edge name in mutations.
 	EdgeUserTraits = "user_traits"
-	// EdgeRewardProfileRevisions holds the string denoting the reward_profile_revisions edge name in mutations.
-	EdgeRewardProfileRevisions = "reward_profile_revisions"
 	// EdgeUserElementExps holds the string denoting the user_element_exps edge name in mutations.
 	EdgeUserElementExps = "user_element_exps"
 	// EdgeUserStats holds the string denoting the user_stats edge name in mutations.
 	EdgeUserStats = "user_stats"
-	// EdgeCultivationRankingProjection holds the string denoting the cultivation_ranking_projection edge name in mutations.
-	EdgeCultivationRankingProjection = "cultivation_ranking_projection"
-	// EdgeSolvedProblems holds the string denoting the solved_problems edge name in mutations.
-	EdgeSolvedProblems = "solved_problems"
+	// EdgeDailyRankings holds the string denoting the daily_rankings edge name in mutations.
+	EdgeDailyRankings = "daily_rankings"
 	// EdgeDifficultyStats holds the string denoting the difficulty_stats edge name in mutations.
 	EdgeDifficultyStats = "difficulty_stats"
 	// EdgeTagStats holds the string denoting the tag_stats edge name in mutations.
@@ -97,40 +80,43 @@ const (
 	EdgeContestRatingResults = "contest_rating_results"
 	// EdgeContestUserRatings holds the string denoting the contest_user_ratings edge name in mutations.
 	EdgeContestUserRatings = "contest_user_ratings"
-	// EdgeContestScoringAttempts holds the string denoting the contest_scoring_attempts edge name in mutations.
-	EdgeContestScoringAttempts = "contest_scoring_attempts"
 	// EdgeContestProblemResults holds the string denoting the contest_problem_results edge name in mutations.
 	EdgeContestProblemResults = "contest_problem_results"
 	// EdgeMaterials holds the string denoting the materials edge name in mutations.
 	EdgeMaterials = "materials"
-	// EdgeMaterialRevisions holds the string denoting the material_revisions edge name in mutations.
-	EdgeMaterialRevisions = "material_revisions"
+	// EdgeCreatedMaterialVersions holds the string denoting the created_material_versions edge name in mutations.
+	EdgeCreatedMaterialVersions = "created_material_versions"
 	// EdgeNotifications holds the string denoting the notifications edge name in mutations.
 	EdgeNotifications = "notifications"
 	// EdgeNotificationPreferences holds the string denoting the notification_preferences edge name in mutations.
 	EdgeNotificationPreferences = "notification_preferences"
 	// EdgeCreatedNotificationCampaigns holds the string denoting the created_notification_campaigns edge name in mutations.
 	EdgeCreatedNotificationCampaigns = "created_notification_campaigns"
-	// EdgeNotificationCampaignRevisions holds the string denoting the notification_campaign_revisions edge name in mutations.
-	EdgeNotificationCampaignRevisions = "notification_campaign_revisions"
-	// EdgeExplicitNotificationCampaignRevisions holds the string denoting the explicit_notification_campaign_revisions edge name in mutations.
-	EdgeExplicitNotificationCampaignRevisions = "explicit_notification_campaign_revisions"
-	// EdgeNotificationCampaignDeliveries holds the string denoting the notification_campaign_deliveries edge name in mutations.
-	EdgeNotificationCampaignDeliveries = "notification_campaign_deliveries"
+	// EdgeNotificationCampaignVersions holds the string denoting the notification_campaign_versions edge name in mutations.
+	EdgeNotificationCampaignVersions = "notification_campaign_versions"
+	// EdgeNotificationCampaignInteractions holds the string denoting the notification_campaign_interactions edge name in mutations.
+	EdgeNotificationCampaignInteractions = "notification_campaign_interactions"
 	// EdgeContestContentRevisions holds the string denoting the contest_content_revisions edge name in mutations.
 	EdgeContestContentRevisions = "contest_content_revisions"
 	// EdgeContestClarifications holds the string denoting the contest_clarifications edge name in mutations.
 	EdgeContestClarifications = "contest_clarifications"
 	// EdgeContestContentCommands holds the string denoting the contest_content_commands edge name in mutations.
 	EdgeContestContentCommands = "contest_content_commands"
-	// EdgeTenantMemberships holds the string denoting the tenant_memberships edge name in mutations.
-	EdgeTenantMemberships = "tenant_memberships"
-	// EdgeTenantInvitations holds the string denoting the tenant_invitations edge name in mutations.
-	EdgeTenantInvitations = "tenant_invitations"
-	// EdgeSentTenantInvitations holds the string denoting the sent_tenant_invitations edge name in mutations.
-	EdgeSentTenantInvitations = "sent_tenant_invitations"
+	// EdgeOrganizationMemberships holds the string denoting the organization_memberships edge name in mutations.
+	EdgeOrganizationMemberships = "organization_memberships"
+	// EdgeOrganizationInvitations holds the string denoting the organization_invitations edge name in mutations.
+	EdgeOrganizationInvitations = "organization_invitations"
+	// EdgeSentOrganizationInvitations holds the string denoting the sent_organization_invitations edge name in mutations.
+	EdgeSentOrganizationInvitations = "sent_organization_invitations"
 	// Table holds the table name of the user in the database.
 	Table = "users"
+	// StatusEntryTable is the table that holds the status_entry relation/edge.
+	StatusEntryTable = "users"
+	// StatusEntryInverseTable is the table name for the Status entity.
+	// It exists in this package in order to avoid circular dependency with the "status" package.
+	StatusEntryInverseTable = "status"
+	// StatusEntryColumn is the table column denoting the status_entry relation/edge.
+	StatusEntryColumn = "status_id"
 	// CredentialsTable is the table that holds the credentials relation/edge.
 	CredentialsTable = "credentials"
 	// CredentialsInverseTable is the table name for the Credential entity.
@@ -138,6 +124,13 @@ const (
 	CredentialsInverseTable = "credentials"
 	// CredentialsColumn is the table column denoting the credentials relation/edge.
 	CredentialsColumn = "user_id"
+	// AuthChallengesTable is the table that holds the auth_challenges relation/edge.
+	AuthChallengesTable = "auth_challenges"
+	// AuthChallengesInverseTable is the table name for the AuthChallenge entity.
+	// It exists in this package in order to avoid circular dependency with the "authchallenge" package.
+	AuthChallengesInverseTable = "auth_challenges"
+	// AuthChallengesColumn is the table column denoting the auth_challenges relation/edge.
+	AuthChallengesColumn = "user_id"
 	// AttributesTable is the table that holds the attributes relation/edge.
 	AttributesTable = "user_attribute_values"
 	// AttributesInverseTable is the table name for the UserAttributeValue entity.
@@ -166,48 +159,20 @@ const (
 	RecoveryContactsInverseTable = "user_recovery_contacts"
 	// RecoveryContactsColumn is the table column denoting the recovery_contacts relation/edge.
 	RecoveryContactsColumn = "user_id"
-	// RecoveryContactCommandsTable is the table that holds the recovery_contact_commands relation/edge.
-	RecoveryContactCommandsTable = "recovery_contact_command_receipts"
-	// RecoveryContactCommandsInverseTable is the table name for the RecoveryContactCommandReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "recoverycontactcommandreceipt" package.
-	RecoveryContactCommandsInverseTable = "recovery_contact_command_receipts"
-	// RecoveryContactCommandsColumn is the table column denoting the recovery_contact_commands relation/edge.
-	RecoveryContactCommandsColumn = "user_id"
-	// PasswordResetTokensTable is the table that holds the password_reset_tokens relation/edge.
-	PasswordResetTokensTable = "password_reset_tokens"
-	// PasswordResetTokensInverseTable is the table name for the PasswordResetToken entity.
-	// It exists in this package in order to avoid circular dependency with the "passwordresettoken" package.
-	PasswordResetTokensInverseTable = "password_reset_tokens"
-	// PasswordResetTokensColumn is the table column denoting the password_reset_tokens relation/edge.
-	PasswordResetTokensColumn = "user_id"
-	// SessionIssuanceReceiptsTable is the table that holds the session_issuance_receipts relation/edge.
-	SessionIssuanceReceiptsTable = "auth_session_issuance_receipts"
-	// SessionIssuanceReceiptsInverseTable is the table name for the AuthSessionIssuanceReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authsessionissuancereceipt" package.
-	SessionIssuanceReceiptsInverseTable = "auth_session_issuance_receipts"
-	// SessionIssuanceReceiptsColumn is the table column denoting the session_issuance_receipts relation/edge.
-	SessionIssuanceReceiptsColumn = "user_id"
-	// ConsumedTraitOffersTable is the table that holds the consumed_trait_offers relation/edge.
-	ConsumedTraitOffersTable = "onboarding_trait_offers"
-	// ConsumedTraitOffersInverseTable is the table name for the OnboardingTraitOffer entity.
+	// TraitOffersTable is the table that holds the trait_offers relation/edge.
+	TraitOffersTable = "onboarding_trait_offers"
+	// TraitOffersInverseTable is the table name for the OnboardingTraitOffer entity.
 	// It exists in this package in order to avoid circular dependency with the "onboardingtraitoffer" package.
-	ConsumedTraitOffersInverseTable = "onboarding_trait_offers"
-	// ConsumedTraitOffersColumn is the table column denoting the consumed_trait_offers relation/edge.
-	ConsumedTraitOffersColumn = "consumed_by_user_id"
-	// SessionCommandsTable is the table that holds the session_commands relation/edge.
-	SessionCommandsTable = "auth_session_command_receipts"
-	// SessionCommandsInverseTable is the table name for the AuthSessionCommandReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authsessioncommandreceipt" package.
-	SessionCommandsInverseTable = "auth_session_command_receipts"
-	// SessionCommandsColumn is the table column denoting the session_commands relation/edge.
-	SessionCommandsColumn = "user_id"
-	// OauthCompletionTicketsTable is the table that holds the oauth_completion_tickets relation/edge.
-	OauthCompletionTicketsTable = "oauth_completion_tickets"
-	// OauthCompletionTicketsInverseTable is the table name for the OAuthCompletionTicket entity.
-	// It exists in this package in order to avoid circular dependency with the "oauthcompletionticket" package.
-	OauthCompletionTicketsInverseTable = "oauth_completion_tickets"
-	// OauthCompletionTicketsColumn is the table column denoting the oauth_completion_tickets relation/edge.
-	OauthCompletionTicketsColumn = "bound_user_id"
+	TraitOffersInverseTable = "onboarding_trait_offers"
+	// TraitOffersColumn is the table column denoting the trait_offers relation/edge.
+	TraitOffersColumn = "user_id"
+	// OauthFlowsTable is the table that holds the oauth_flows relation/edge.
+	OauthFlowsTable = "oauth_flows"
+	// OauthFlowsInverseTable is the table name for the OAuthFlow entity.
+	// It exists in this package in order to avoid circular dependency with the "oauthflow" package.
+	OauthFlowsInverseTable = "oauth_flows"
+	// OauthFlowsColumn is the table column denoting the oauth_flows relation/edge.
+	OauthFlowsColumn = "bound_user_id"
 	// AuthorizationUpdatesTable is the table that holds the authorization_updates relation/edge.
 	AuthorizationUpdatesTable = "authorization_states"
 	// AuthorizationUpdatesInverseTable is the table name for the AuthorizationState entity.
@@ -236,13 +201,6 @@ const (
 	UserTraitsInverseTable = "user_traits"
 	// UserTraitsColumn is the table column denoting the user_traits relation/edge.
 	UserTraitsColumn = "user_id"
-	// RewardProfileRevisionsTable is the table that holds the reward_profile_revisions relation/edge.
-	RewardProfileRevisionsTable = "user_reward_profile_revisions"
-	// RewardProfileRevisionsInverseTable is the table name for the UserRewardProfileRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "userrewardprofilerevision" package.
-	RewardProfileRevisionsInverseTable = "user_reward_profile_revisions"
-	// RewardProfileRevisionsColumn is the table column denoting the reward_profile_revisions relation/edge.
-	RewardProfileRevisionsColumn = "user_id"
 	// UserElementExpsTable is the table that holds the user_element_exps relation/edge.
 	UserElementExpsTable = "user_element_exps"
 	// UserElementExpsInverseTable is the table name for the UserElementExp entity.
@@ -257,20 +215,13 @@ const (
 	UserStatsInverseTable = "user_stats"
 	// UserStatsColumn is the table column denoting the user_stats relation/edge.
 	UserStatsColumn = "user_id"
-	// CultivationRankingProjectionTable is the table that holds the cultivation_ranking_projection relation/edge.
-	CultivationRankingProjectionTable = "cultivation_ranking_projections"
-	// CultivationRankingProjectionInverseTable is the table name for the CultivationRankingProjection entity.
-	// It exists in this package in order to avoid circular dependency with the "cultivationrankingprojection" package.
-	CultivationRankingProjectionInverseTable = "cultivation_ranking_projections"
-	// CultivationRankingProjectionColumn is the table column denoting the cultivation_ranking_projection relation/edge.
-	CultivationRankingProjectionColumn = "user_id"
-	// SolvedProblemsTable is the table that holds the solved_problems relation/edge.
-	SolvedProblemsTable = "user_solved_problems"
-	// SolvedProblemsInverseTable is the table name for the UserSolvedProblem entity.
-	// It exists in this package in order to avoid circular dependency with the "usersolvedproblem" package.
-	SolvedProblemsInverseTable = "user_solved_problems"
-	// SolvedProblemsColumn is the table column denoting the solved_problems relation/edge.
-	SolvedProblemsColumn = "user_id"
+	// DailyRankingsTable is the table that holds the daily_rankings relation/edge.
+	DailyRankingsTable = "ranking_entries"
+	// DailyRankingsInverseTable is the table name for the RankingEntry entity.
+	// It exists in this package in order to avoid circular dependency with the "rankingentry" package.
+	DailyRankingsInverseTable = "ranking_entries"
+	// DailyRankingsColumn is the table column denoting the daily_rankings relation/edge.
+	DailyRankingsColumn = "user_id"
 	// DifficultyStatsTable is the table that holds the difficulty_stats relation/edge.
 	DifficultyStatsTable = "user_difficulty_stats"
 	// DifficultyStatsInverseTable is the table name for the UserDifficultyStats entity.
@@ -327,13 +278,6 @@ const (
 	ContestUserRatingsInverseTable = "contest_user_ratings"
 	// ContestUserRatingsColumn is the table column denoting the contest_user_ratings relation/edge.
 	ContestUserRatingsColumn = "user_id"
-	// ContestScoringAttemptsTable is the table that holds the contest_scoring_attempts relation/edge.
-	ContestScoringAttemptsTable = "contest_scoring_attempts"
-	// ContestScoringAttemptsInverseTable is the table name for the ContestScoringAttempt entity.
-	// It exists in this package in order to avoid circular dependency with the "contestscoringattempt" package.
-	ContestScoringAttemptsInverseTable = "contest_scoring_attempts"
-	// ContestScoringAttemptsColumn is the table column denoting the contest_scoring_attempts relation/edge.
-	ContestScoringAttemptsColumn = "user_id"
 	// ContestProblemResultsTable is the table that holds the contest_problem_results relation/edge.
 	ContestProblemResultsTable = "contest_problem_results"
 	// ContestProblemResultsInverseTable is the table name for the ContestProblemResult entity.
@@ -348,13 +292,13 @@ const (
 	MaterialsInverseTable = "materials"
 	// MaterialsColumn is the table column denoting the materials relation/edge.
 	MaterialsColumn = "author_id"
-	// MaterialRevisionsTable is the table that holds the material_revisions relation/edge.
-	MaterialRevisionsTable = "material_revisions"
-	// MaterialRevisionsInverseTable is the table name for the MaterialRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "materialrevision" package.
-	MaterialRevisionsInverseTable = "material_revisions"
-	// MaterialRevisionsColumn is the table column denoting the material_revisions relation/edge.
-	MaterialRevisionsColumn = "author_id"
+	// CreatedMaterialVersionsTable is the table that holds the created_material_versions relation/edge.
+	CreatedMaterialVersionsTable = "material_versions"
+	// CreatedMaterialVersionsInverseTable is the table name for the MaterialVersion entity.
+	// It exists in this package in order to avoid circular dependency with the "materialversion" package.
+	CreatedMaterialVersionsInverseTable = "material_versions"
+	// CreatedMaterialVersionsColumn is the table column denoting the created_material_versions relation/edge.
+	CreatedMaterialVersionsColumn = "created_by"
 	// NotificationsTable is the table that holds the notifications relation/edge.
 	NotificationsTable = "notifications"
 	// NotificationsInverseTable is the table name for the Notification entity.
@@ -376,27 +320,20 @@ const (
 	CreatedNotificationCampaignsInverseTable = "notification_campaigns"
 	// CreatedNotificationCampaignsColumn is the table column denoting the created_notification_campaigns relation/edge.
 	CreatedNotificationCampaignsColumn = "created_by"
-	// NotificationCampaignRevisionsTable is the table that holds the notification_campaign_revisions relation/edge.
-	NotificationCampaignRevisionsTable = "notification_campaign_revisions"
-	// NotificationCampaignRevisionsInverseTable is the table name for the NotificationCampaignRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "notificationcampaignrevision" package.
-	NotificationCampaignRevisionsInverseTable = "notification_campaign_revisions"
-	// NotificationCampaignRevisionsColumn is the table column denoting the notification_campaign_revisions relation/edge.
-	NotificationCampaignRevisionsColumn = "author_id"
-	// ExplicitNotificationCampaignRevisionsTable is the table that holds the explicit_notification_campaign_revisions relation/edge.
-	ExplicitNotificationCampaignRevisionsTable = "notification_campaign_explicit_users"
-	// ExplicitNotificationCampaignRevisionsInverseTable is the table name for the NotificationCampaignExplicitUser entity.
-	// It exists in this package in order to avoid circular dependency with the "notificationcampaignexplicituser" package.
-	ExplicitNotificationCampaignRevisionsInverseTable = "notification_campaign_explicit_users"
-	// ExplicitNotificationCampaignRevisionsColumn is the table column denoting the explicit_notification_campaign_revisions relation/edge.
-	ExplicitNotificationCampaignRevisionsColumn = "user_id"
-	// NotificationCampaignDeliveriesTable is the table that holds the notification_campaign_deliveries relation/edge.
-	NotificationCampaignDeliveriesTable = "notification_campaign_recipients"
-	// NotificationCampaignDeliveriesInverseTable is the table name for the NotificationCampaignRecipient entity.
-	// It exists in this package in order to avoid circular dependency with the "notificationcampaignrecipient" package.
-	NotificationCampaignDeliveriesInverseTable = "notification_campaign_recipients"
-	// NotificationCampaignDeliveriesColumn is the table column denoting the notification_campaign_deliveries relation/edge.
-	NotificationCampaignDeliveriesColumn = "user_id"
+	// NotificationCampaignVersionsTable is the table that holds the notification_campaign_versions relation/edge.
+	NotificationCampaignVersionsTable = "notification_campaign_versions"
+	// NotificationCampaignVersionsInverseTable is the table name for the NotificationCampaignVersion entity.
+	// It exists in this package in order to avoid circular dependency with the "notificationcampaignversion" package.
+	NotificationCampaignVersionsInverseTable = "notification_campaign_versions"
+	// NotificationCampaignVersionsColumn is the table column denoting the notification_campaign_versions relation/edge.
+	NotificationCampaignVersionsColumn = "author_id"
+	// NotificationCampaignInteractionsTable is the table that holds the notification_campaign_interactions relation/edge.
+	NotificationCampaignInteractionsTable = "notification_campaign_interactions"
+	// NotificationCampaignInteractionsInverseTable is the table name for the NotificationCampaignInteraction entity.
+	// It exists in this package in order to avoid circular dependency with the "notificationcampaigninteraction" package.
+	NotificationCampaignInteractionsInverseTable = "notification_campaign_interactions"
+	// NotificationCampaignInteractionsColumn is the table column denoting the notification_campaign_interactions relation/edge.
+	NotificationCampaignInteractionsColumn = "user_id"
 	// ContestContentRevisionsTable is the table that holds the contest_content_revisions relation/edge.
 	ContestContentRevisionsTable = "contest_content_revisions"
 	// ContestContentRevisionsInverseTable is the table name for the ContestContentRevision entity.
@@ -418,27 +355,27 @@ const (
 	ContestContentCommandsInverseTable = "contest_content_commands"
 	// ContestContentCommandsColumn is the table column denoting the contest_content_commands relation/edge.
 	ContestContentCommandsColumn = "actor_user_id"
-	// TenantMembershipsTable is the table that holds the tenant_memberships relation/edge.
-	TenantMembershipsTable = "tenant_memberships"
-	// TenantMembershipsInverseTable is the table name for the TenantMembership entity.
-	// It exists in this package in order to avoid circular dependency with the "tenantmembership" package.
-	TenantMembershipsInverseTable = "tenant_memberships"
-	// TenantMembershipsColumn is the table column denoting the tenant_memberships relation/edge.
-	TenantMembershipsColumn = "user_id"
-	// TenantInvitationsTable is the table that holds the tenant_invitations relation/edge.
-	TenantInvitationsTable = "tenant_invitations"
-	// TenantInvitationsInverseTable is the table name for the TenantInvitation entity.
-	// It exists in this package in order to avoid circular dependency with the "tenantinvitation" package.
-	TenantInvitationsInverseTable = "tenant_invitations"
-	// TenantInvitationsColumn is the table column denoting the tenant_invitations relation/edge.
-	TenantInvitationsColumn = "invited_user_id"
-	// SentTenantInvitationsTable is the table that holds the sent_tenant_invitations relation/edge.
-	SentTenantInvitationsTable = "tenant_invitations"
-	// SentTenantInvitationsInverseTable is the table name for the TenantInvitation entity.
-	// It exists in this package in order to avoid circular dependency with the "tenantinvitation" package.
-	SentTenantInvitationsInverseTable = "tenant_invitations"
-	// SentTenantInvitationsColumn is the table column denoting the sent_tenant_invitations relation/edge.
-	SentTenantInvitationsColumn = "invited_by"
+	// OrganizationMembershipsTable is the table that holds the organization_memberships relation/edge.
+	OrganizationMembershipsTable = "organization_memberships"
+	// OrganizationMembershipsInverseTable is the table name for the OrganizationMembership entity.
+	// It exists in this package in order to avoid circular dependency with the "organizationmembership" package.
+	OrganizationMembershipsInverseTable = "organization_memberships"
+	// OrganizationMembershipsColumn is the table column denoting the organization_memberships relation/edge.
+	OrganizationMembershipsColumn = "user_id"
+	// OrganizationInvitationsTable is the table that holds the organization_invitations relation/edge.
+	OrganizationInvitationsTable = "organization_invitations"
+	// OrganizationInvitationsInverseTable is the table name for the OrganizationInvitation entity.
+	// It exists in this package in order to avoid circular dependency with the "organizationinvitation" package.
+	OrganizationInvitationsInverseTable = "organization_invitations"
+	// OrganizationInvitationsColumn is the table column denoting the organization_invitations relation/edge.
+	OrganizationInvitationsColumn = "invited_user_id"
+	// SentOrganizationInvitationsTable is the table that holds the sent_organization_invitations relation/edge.
+	SentOrganizationInvitationsTable = "organization_invitations"
+	// SentOrganizationInvitationsInverseTable is the table name for the OrganizationInvitation entity.
+	// It exists in this package in order to avoid circular dependency with the "organizationinvitation" package.
+	SentOrganizationInvitationsInverseTable = "organization_invitations"
+	// SentOrganizationInvitationsColumn is the table column denoting the sent_organization_invitations relation/edge.
+	SentOrganizationInvitationsColumn = "invited_by"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -449,13 +386,9 @@ var Columns = []string{
 	FieldDeletedAt,
 	FieldDeletedBy,
 	FieldUsername,
-	FieldStatus,
+	FieldStatusID,
 	FieldSecurityVersion,
-	FieldProfileVisibility,
-	FieldProfileVisibilityVersion,
-	FieldProfileVisibilityUpdatedAt,
-	FieldSuspendedAt,
-	FieldSuspensionReason,
+	FieldProfilePublic,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -484,75 +417,19 @@ var (
 	UpdateDefaultUpdatedAt func() time.Time
 	// UsernameValidator is a validator for the "username" field. It is called by the builders before save.
 	UsernameValidator func(string) error
+	// DefaultStatusID holds the default value on creation for the "status_id" field.
+	DefaultStatusID int
+	// StatusIDValidator is a validator for the "status_id" field. It is called by the builders before save.
+	StatusIDValidator func(int) error
 	// DefaultSecurityVersion holds the default value on creation for the "security_version" field.
 	DefaultSecurityVersion int64
 	// SecurityVersionValidator is a validator for the "security_version" field. It is called by the builders before save.
 	SecurityVersionValidator func(int64) error
-	// DefaultProfileVisibilityVersion holds the default value on creation for the "profile_visibility_version" field.
-	DefaultProfileVisibilityVersion int64
-	// ProfileVisibilityVersionValidator is a validator for the "profile_visibility_version" field. It is called by the builders before save.
-	ProfileVisibilityVersionValidator func(int64) error
-	// DefaultProfileVisibilityUpdatedAt holds the default value on creation for the "profile_visibility_updated_at" field.
-	DefaultProfileVisibilityUpdatedAt func() time.Time
-	// SuspensionReasonValidator is a validator for the "suspension_reason" field. It is called by the builders before save.
-	SuspensionReasonValidator func(string) error
+	// DefaultProfilePublic holds the default value on creation for the "profile_public" field.
+	DefaultProfilePublic bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
-
-// Status defines the type for the "status" enum field.
-type Status string
-
-// StatusActive is the default value of the Status enum.
-const DefaultStatus = StatusActive
-
-// Status values.
-const (
-	StatusInvited   Status = "invited"
-	StatusActive    Status = "active"
-	StatusSuspended Status = "suspended"
-	StatusDeleted   Status = "deleted"
-)
-
-func (s Status) String() string {
-	return string(s)
-}
-
-// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
-func StatusValidator(s Status) error {
-	switch s {
-	case StatusInvited, StatusActive, StatusSuspended, StatusDeleted:
-		return nil
-	default:
-		return fmt.Errorf("user: invalid enum value for status field: %q", s)
-	}
-}
-
-// ProfileVisibility defines the type for the "profile_visibility" enum field.
-type ProfileVisibility string
-
-// ProfileVisibilityPrivate is the default value of the ProfileVisibility enum.
-const DefaultProfileVisibility = ProfileVisibilityPrivate
-
-// ProfileVisibility values.
-const (
-	ProfileVisibilityPrivate ProfileVisibility = "private"
-	ProfileVisibilityPublic  ProfileVisibility = "public"
-)
-
-func (pv ProfileVisibility) String() string {
-	return string(pv)
-}
-
-// ProfileVisibilityValidator is a validator for the "profile_visibility" field enum values. It is called by the builders before save.
-func ProfileVisibilityValidator(pv ProfileVisibility) error {
-	switch pv {
-	case ProfileVisibilityPrivate, ProfileVisibilityPublic:
-		return nil
-	default:
-		return fmt.Errorf("user: invalid enum value for profile_visibility field: %q", pv)
-	}
-}
 
 // OrderOption defines the ordering options for the User queries.
 type OrderOption func(*sql.Selector)
@@ -587,9 +464,9 @@ func ByUsername(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUsername, opts...).ToFunc()
 }
 
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+// ByStatusID orders the results by the status_id field.
+func ByStatusID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatusID, opts...).ToFunc()
 }
 
 // BySecurityVersion orders the results by the security_version field.
@@ -597,29 +474,16 @@ func BySecurityVersion(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSecurityVersion, opts...).ToFunc()
 }
 
-// ByProfileVisibility orders the results by the profile_visibility field.
-func ByProfileVisibility(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldProfileVisibility, opts...).ToFunc()
+// ByProfilePublic orders the results by the profile_public field.
+func ByProfilePublic(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProfilePublic, opts...).ToFunc()
 }
 
-// ByProfileVisibilityVersion orders the results by the profile_visibility_version field.
-func ByProfileVisibilityVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldProfileVisibilityVersion, opts...).ToFunc()
-}
-
-// ByProfileVisibilityUpdatedAt orders the results by the profile_visibility_updated_at field.
-func ByProfileVisibilityUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldProfileVisibilityUpdatedAt, opts...).ToFunc()
-}
-
-// BySuspendedAt orders the results by the suspended_at field.
-func BySuspendedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSuspendedAt, opts...).ToFunc()
-}
-
-// BySuspensionReason orders the results by the suspension_reason field.
-func BySuspensionReason(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSuspensionReason, opts...).ToFunc()
+// ByStatusEntryField orders the results by status_entry field.
+func ByStatusEntryField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newStatusEntryStep(), sql.OrderByField(field, opts...))
+	}
 }
 
 // ByCredentialsCount orders the results by credentials count.
@@ -633,6 +497,20 @@ func ByCredentialsCount(opts ...sql.OrderTermOption) OrderOption {
 func ByCredentials(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newCredentialsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
+// ByAuthChallengesCount orders the results by auth_challenges count.
+func ByAuthChallengesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newAuthChallengesStep(), opts...)
+	}
+}
+
+// ByAuthChallenges orders the results by auth_challenges terms.
+func ByAuthChallenges(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAuthChallengesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -692,87 +570,31 @@ func ByRecoveryContacts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption 
 	}
 }
 
-// ByRecoveryContactCommandsCount orders the results by recovery_contact_commands count.
-func ByRecoveryContactCommandsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByTraitOffersCount orders the results by trait_offers count.
+func ByTraitOffersCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newRecoveryContactCommandsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newTraitOffersStep(), opts...)
 	}
 }
 
-// ByRecoveryContactCommands orders the results by recovery_contact_commands terms.
-func ByRecoveryContactCommands(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByTraitOffers orders the results by trait_offers terms.
+func ByTraitOffers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newRecoveryContactCommandsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newTraitOffersStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
-// ByPasswordResetTokensCount orders the results by password_reset_tokens count.
-func ByPasswordResetTokensCount(opts ...sql.OrderTermOption) OrderOption {
+// ByOauthFlowsCount orders the results by oauth_flows count.
+func ByOauthFlowsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newPasswordResetTokensStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newOauthFlowsStep(), opts...)
 	}
 }
 
-// ByPasswordResetTokens orders the results by password_reset_tokens terms.
-func ByPasswordResetTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByOauthFlows orders the results by oauth_flows terms.
+func ByOauthFlows(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newPasswordResetTokensStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// BySessionIssuanceReceiptsCount orders the results by session_issuance_receipts count.
-func BySessionIssuanceReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newSessionIssuanceReceiptsStep(), opts...)
-	}
-}
-
-// BySessionIssuanceReceipts orders the results by session_issuance_receipts terms.
-func BySessionIssuanceReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newSessionIssuanceReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByConsumedTraitOffersCount orders the results by consumed_trait_offers count.
-func ByConsumedTraitOffersCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newConsumedTraitOffersStep(), opts...)
-	}
-}
-
-// ByConsumedTraitOffers orders the results by consumed_trait_offers terms.
-func ByConsumedTraitOffers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newConsumedTraitOffersStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// BySessionCommandsCount orders the results by session_commands count.
-func BySessionCommandsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newSessionCommandsStep(), opts...)
-	}
-}
-
-// BySessionCommands orders the results by session_commands terms.
-func BySessionCommands(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newSessionCommandsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByOauthCompletionTicketsCount orders the results by oauth_completion_tickets count.
-func ByOauthCompletionTicketsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newOauthCompletionTicketsStep(), opts...)
-	}
-}
-
-// ByOauthCompletionTickets orders the results by oauth_completion_tickets terms.
-func ByOauthCompletionTickets(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newOauthCompletionTicketsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newOauthFlowsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -832,20 +654,6 @@ func ByUserTraits(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByRewardProfileRevisionsCount orders the results by reward_profile_revisions count.
-func ByRewardProfileRevisionsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newRewardProfileRevisionsStep(), opts...)
-	}
-}
-
-// ByRewardProfileRevisions orders the results by reward_profile_revisions terms.
-func ByRewardProfileRevisions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newRewardProfileRevisionsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
 // ByUserElementExpsCount orders the results by user_element_exps count.
 func ByUserElementExpsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -874,31 +682,17 @@ func ByUserStats(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByCultivationRankingProjectionCount orders the results by cultivation_ranking_projection count.
-func ByCultivationRankingProjectionCount(opts ...sql.OrderTermOption) OrderOption {
+// ByDailyRankingsCount orders the results by daily_rankings count.
+func ByDailyRankingsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newCultivationRankingProjectionStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newDailyRankingsStep(), opts...)
 	}
 }
 
-// ByCultivationRankingProjection orders the results by cultivation_ranking_projection terms.
-func ByCultivationRankingProjection(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByDailyRankings orders the results by daily_rankings terms.
+func ByDailyRankings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newCultivationRankingProjectionStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// BySolvedProblemsCount orders the results by solved_problems count.
-func BySolvedProblemsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newSolvedProblemsStep(), opts...)
-	}
-}
-
-// BySolvedProblems orders the results by solved_problems terms.
-func BySolvedProblems(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newSolvedProblemsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newDailyRankingsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -1014,20 +808,6 @@ func ByContestUserRatings(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOptio
 	}
 }
 
-// ByContestScoringAttemptsCount orders the results by contest_scoring_attempts count.
-func ByContestScoringAttemptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newContestScoringAttemptsStep(), opts...)
-	}
-}
-
-// ByContestScoringAttempts orders the results by contest_scoring_attempts terms.
-func ByContestScoringAttempts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newContestScoringAttemptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
 // ByContestProblemResultsCount orders the results by contest_problem_results count.
 func ByContestProblemResultsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -1056,17 +836,17 @@ func ByMaterials(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByMaterialRevisionsCount orders the results by material_revisions count.
-func ByMaterialRevisionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByCreatedMaterialVersionsCount orders the results by created_material_versions count.
+func ByCreatedMaterialVersionsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newMaterialRevisionsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newCreatedMaterialVersionsStep(), opts...)
 	}
 }
 
-// ByMaterialRevisions orders the results by material_revisions terms.
-func ByMaterialRevisions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByCreatedMaterialVersions orders the results by created_material_versions terms.
+func ByCreatedMaterialVersions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newMaterialRevisionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newCreatedMaterialVersionsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -1112,45 +892,31 @@ func ByCreatedNotificationCampaigns(term sql.OrderTerm, terms ...sql.OrderTerm) 
 	}
 }
 
-// ByNotificationCampaignRevisionsCount orders the results by notification_campaign_revisions count.
-func ByNotificationCampaignRevisionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByNotificationCampaignVersionsCount orders the results by notification_campaign_versions count.
+func ByNotificationCampaignVersionsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newNotificationCampaignRevisionsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newNotificationCampaignVersionsStep(), opts...)
 	}
 }
 
-// ByNotificationCampaignRevisions orders the results by notification_campaign_revisions terms.
-func ByNotificationCampaignRevisions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByNotificationCampaignVersions orders the results by notification_campaign_versions terms.
+func ByNotificationCampaignVersions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newNotificationCampaignRevisionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newNotificationCampaignVersionsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
-// ByExplicitNotificationCampaignRevisionsCount orders the results by explicit_notification_campaign_revisions count.
-func ByExplicitNotificationCampaignRevisionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByNotificationCampaignInteractionsCount orders the results by notification_campaign_interactions count.
+func ByNotificationCampaignInteractionsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newExplicitNotificationCampaignRevisionsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newNotificationCampaignInteractionsStep(), opts...)
 	}
 }
 
-// ByExplicitNotificationCampaignRevisions orders the results by explicit_notification_campaign_revisions terms.
-func ByExplicitNotificationCampaignRevisions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByNotificationCampaignInteractions orders the results by notification_campaign_interactions terms.
+func ByNotificationCampaignInteractions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newExplicitNotificationCampaignRevisionsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByNotificationCampaignDeliveriesCount orders the results by notification_campaign_deliveries count.
-func ByNotificationCampaignDeliveriesCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newNotificationCampaignDeliveriesStep(), opts...)
-	}
-}
-
-// ByNotificationCampaignDeliveries orders the results by notification_campaign_deliveries terms.
-func ByNotificationCampaignDeliveries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newNotificationCampaignDeliveriesStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newNotificationCampaignInteractionsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -1196,52 +962,66 @@ func ByContestContentCommands(term sql.OrderTerm, terms ...sql.OrderTerm) OrderO
 	}
 }
 
-// ByTenantMembershipsCount orders the results by tenant_memberships count.
-func ByTenantMembershipsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByOrganizationMembershipsCount orders the results by organization_memberships count.
+func ByOrganizationMembershipsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newTenantMembershipsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newOrganizationMembershipsStep(), opts...)
 	}
 }
 
-// ByTenantMemberships orders the results by tenant_memberships terms.
-func ByTenantMemberships(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByOrganizationMemberships orders the results by organization_memberships terms.
+func ByOrganizationMemberships(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newTenantMembershipsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newOrganizationMembershipsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
-// ByTenantInvitationsCount orders the results by tenant_invitations count.
-func ByTenantInvitationsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByOrganizationInvitationsCount orders the results by organization_invitations count.
+func ByOrganizationInvitationsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newTenantInvitationsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newOrganizationInvitationsStep(), opts...)
 	}
 }
 
-// ByTenantInvitations orders the results by tenant_invitations terms.
-func ByTenantInvitations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByOrganizationInvitations orders the results by organization_invitations terms.
+func ByOrganizationInvitations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newTenantInvitationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newOrganizationInvitationsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
-// BySentTenantInvitationsCount orders the results by sent_tenant_invitations count.
-func BySentTenantInvitationsCount(opts ...sql.OrderTermOption) OrderOption {
+// BySentOrganizationInvitationsCount orders the results by sent_organization_invitations count.
+func BySentOrganizationInvitationsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newSentTenantInvitationsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newSentOrganizationInvitationsStep(), opts...)
 	}
 }
 
-// BySentTenantInvitations orders the results by sent_tenant_invitations terms.
-func BySentTenantInvitations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// BySentOrganizationInvitations orders the results by sent_organization_invitations terms.
+func BySentOrganizationInvitations(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newSentTenantInvitationsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newSentOrganizationInvitationsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
+}
+func newStatusEntryStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(StatusEntryInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
+	)
 }
 func newCredentialsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(CredentialsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, CredentialsTable, CredentialsColumn),
+	)
+}
+func newAuthChallengesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AuthChallengesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AuthChallengesTable, AuthChallengesColumn),
 	)
 }
 func newAttributesStep() *sqlgraph.Step {
@@ -1272,46 +1052,18 @@ func newRecoveryContactsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, RecoveryContactsTable, RecoveryContactsColumn),
 	)
 }
-func newRecoveryContactCommandsStep() *sqlgraph.Step {
+func newTraitOffersStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(RecoveryContactCommandsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, RecoveryContactCommandsTable, RecoveryContactCommandsColumn),
+		sqlgraph.To(TraitOffersInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, TraitOffersTable, TraitOffersColumn),
 	)
 }
-func newPasswordResetTokensStep() *sqlgraph.Step {
+func newOauthFlowsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(PasswordResetTokensInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, PasswordResetTokensTable, PasswordResetTokensColumn),
-	)
-}
-func newSessionIssuanceReceiptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(SessionIssuanceReceiptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, SessionIssuanceReceiptsTable, SessionIssuanceReceiptsColumn),
-	)
-}
-func newConsumedTraitOffersStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ConsumedTraitOffersInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ConsumedTraitOffersTable, ConsumedTraitOffersColumn),
-	)
-}
-func newSessionCommandsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(SessionCommandsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, SessionCommandsTable, SessionCommandsColumn),
-	)
-}
-func newOauthCompletionTicketsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(OauthCompletionTicketsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, OauthCompletionTicketsTable, OauthCompletionTicketsColumn),
+		sqlgraph.To(OauthFlowsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, OauthFlowsTable, OauthFlowsColumn),
 	)
 }
 func newAuthorizationUpdatesStep() *sqlgraph.Step {
@@ -1342,13 +1094,6 @@ func newUserTraitsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, UserTraitsTable, UserTraitsColumn),
 	)
 }
-func newRewardProfileRevisionsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(RewardProfileRevisionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, RewardProfileRevisionsTable, RewardProfileRevisionsColumn),
-	)
-}
 func newUserElementExpsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -1363,18 +1108,11 @@ func newUserStatsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, UserStatsTable, UserStatsColumn),
 	)
 }
-func newCultivationRankingProjectionStep() *sqlgraph.Step {
+func newDailyRankingsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(CultivationRankingProjectionInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, CultivationRankingProjectionTable, CultivationRankingProjectionColumn),
-	)
-}
-func newSolvedProblemsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(SolvedProblemsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, SolvedProblemsTable, SolvedProblemsColumn),
+		sqlgraph.To(DailyRankingsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, DailyRankingsTable, DailyRankingsColumn),
 	)
 }
 func newDifficultyStatsStep() *sqlgraph.Step {
@@ -1433,13 +1171,6 @@ func newContestUserRatingsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, ContestUserRatingsTable, ContestUserRatingsColumn),
 	)
 }
-func newContestScoringAttemptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ContestScoringAttemptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ContestScoringAttemptsTable, ContestScoringAttemptsColumn),
-	)
-}
 func newContestProblemResultsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -1454,11 +1185,11 @@ func newMaterialsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, MaterialsTable, MaterialsColumn),
 	)
 }
-func newMaterialRevisionsStep() *sqlgraph.Step {
+func newCreatedMaterialVersionsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(MaterialRevisionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, MaterialRevisionsTable, MaterialRevisionsColumn),
+		sqlgraph.To(CreatedMaterialVersionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CreatedMaterialVersionsTable, CreatedMaterialVersionsColumn),
 	)
 }
 func newNotificationsStep() *sqlgraph.Step {
@@ -1482,25 +1213,18 @@ func newCreatedNotificationCampaignsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, CreatedNotificationCampaignsTable, CreatedNotificationCampaignsColumn),
 	)
 }
-func newNotificationCampaignRevisionsStep() *sqlgraph.Step {
+func newNotificationCampaignVersionsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(NotificationCampaignRevisionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, NotificationCampaignRevisionsTable, NotificationCampaignRevisionsColumn),
+		sqlgraph.To(NotificationCampaignVersionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, NotificationCampaignVersionsTable, NotificationCampaignVersionsColumn),
 	)
 }
-func newExplicitNotificationCampaignRevisionsStep() *sqlgraph.Step {
+func newNotificationCampaignInteractionsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ExplicitNotificationCampaignRevisionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ExplicitNotificationCampaignRevisionsTable, ExplicitNotificationCampaignRevisionsColumn),
-	)
-}
-func newNotificationCampaignDeliveriesStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(NotificationCampaignDeliveriesInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, NotificationCampaignDeliveriesTable, NotificationCampaignDeliveriesColumn),
+		sqlgraph.To(NotificationCampaignInteractionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, NotificationCampaignInteractionsTable, NotificationCampaignInteractionsColumn),
 	)
 }
 func newContestContentRevisionsStep() *sqlgraph.Step {
@@ -1524,24 +1248,24 @@ func newContestContentCommandsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, ContestContentCommandsTable, ContestContentCommandsColumn),
 	)
 }
-func newTenantMembershipsStep() *sqlgraph.Step {
+func newOrganizationMembershipsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(TenantMembershipsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, TenantMembershipsTable, TenantMembershipsColumn),
+		sqlgraph.To(OrganizationMembershipsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, OrganizationMembershipsTable, OrganizationMembershipsColumn),
 	)
 }
-func newTenantInvitationsStep() *sqlgraph.Step {
+func newOrganizationInvitationsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(TenantInvitationsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, TenantInvitationsTable, TenantInvitationsColumn),
+		sqlgraph.To(OrganizationInvitationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, OrganizationInvitationsTable, OrganizationInvitationsColumn),
 	)
 }
-func newSentTenantInvitationsStep() *sqlgraph.Step {
+func newSentOrganizationInvitationsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(SentTenantInvitationsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, SentTenantInvitationsTable, SentTenantInvitationsColumn),
+		sqlgraph.To(SentOrganizationInvitationsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SentOrganizationInvitationsTable, SentOrganizationInvitationsColumn),
 	)
 }

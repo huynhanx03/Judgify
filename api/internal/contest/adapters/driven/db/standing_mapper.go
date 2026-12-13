@@ -11,30 +11,16 @@ func ToStandingEntity(m *generate.ContestStanding) *entity.ContestStanding {
 		return nil
 	}
 	e := &entity.ContestStanding{
-		ID:                        m.ID,
-		ContestID:                 m.ContestID,
-		UserID:                    m.UserID,
-		SolvedCount:               m.SolvedCount,
-		Penalty:                   m.Penalty,
-		LastAcceptedElapsedMS:     m.LastAcceptedElapsedMs,
-		Version:                   m.Version,
-		FrozenSolvedCount:         m.FrozenSolvedCount,
-		FrozenPenalty:             m.FrozenPenalty,
-		FrozenPendingAttemptCount: m.FrozenPendingAttempts,
-		FrozenLastAcceptedMS:      m.FrozenLastAcceptedElapsedMs,
-		FrozenVersion:             m.FrozenVersion,
+		ID:                    m.ID,
+		ContestID:             m.ContestID,
+		UserID:                m.UserID,
+		Score:                 m.Score,
+		PenaltySeconds:        m.PenaltySeconds,
+		LastAcceptedElapsedMS: m.LastAcceptedElapsedMs,
+		Version:               m.Version,
 	}
 	if user, err := m.Edges.UserOrErr(); err == nil && user != nil {
 		e.Username = user.Username
-	}
-	if m.ProblemResults != nil {
-		e.ProblemResults = m.ProblemResults
-	}
-	if m.FrozenProblemResults != nil {
-		e.FrozenProblemResults = m.FrozenProblemResults
-	}
-	if m.FrozenPendingProblemAttempts != nil {
-		e.FrozenPendingByProblem = m.FrozenPendingProblemAttempts
 	}
 	return e
 }

@@ -66,9 +66,9 @@ func UpdatedAt(v time.Time) predicate.ContestRegistration {
 	return predicate.ContestRegistration(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldEQ(FieldTenantID, v))
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldEQ(FieldVersion, v))
 }
 
 // ContestID applies equality check predicate on the "contest_id" field. It's identical to ContestIDEQ.
@@ -81,9 +81,9 @@ func UserID(v uuid.UUID) predicate.ContestRegistration {
 	return predicate.ContestRegistration(sql.FieldEQ(FieldUserID, v))
 }
 
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldEQ(FieldVersion, v))
+// StatusID applies equality check predicate on the "status_id" field. It's identical to StatusIDEQ.
+func StatusID(v int) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldEQ(FieldStatusID, v))
 }
 
 // OfficialSubmissionCount applies equality check predicate on the "official_submission_count" field. It's identical to OfficialSubmissionCountEQ.
@@ -191,44 +191,44 @@ func UpdatedAtLTE(v time.Time) predicate.ContestRegistration {
 	return predicate.ContestRegistration(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldEQ(FieldTenantID, v))
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldEQ(FieldVersion, v))
 }
 
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldNEQ(FieldTenantID, v))
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldNEQ(FieldVersion, v))
 }
 
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldIn(FieldTenantID, vs...))
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldIn(FieldVersion, vs...))
 }
 
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldNotIn(FieldTenantID, vs...))
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldNotIn(FieldVersion, vs...))
 }
 
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldGT(FieldTenantID, v))
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldGT(FieldVersion, v))
 }
 
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldGTE(FieldTenantID, v))
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldGTE(FieldVersion, v))
 }
 
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldLT(FieldTenantID, v))
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldLT(FieldVersion, v))
 }
 
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldLTE(FieldTenantID, v))
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldLTE(FieldVersion, v))
 }
 
 // ContestIDEQ applies the EQ predicate on the "contest_id" field.
@@ -271,24 +271,24 @@ func UserIDNotIn(vs ...uuid.UUID) predicate.ContestRegistration {
 	return predicate.ContestRegistration(sql.FieldNotIn(FieldUserID, vs...))
 }
 
-// StatusEQ applies the EQ predicate on the "status" field.
-func StatusEQ(v Status) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldEQ(FieldStatus, v))
+// StatusIDEQ applies the EQ predicate on the "status_id" field.
+func StatusIDEQ(v int) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldEQ(FieldStatusID, v))
 }
 
-// StatusNEQ applies the NEQ predicate on the "status" field.
-func StatusNEQ(v Status) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldNEQ(FieldStatus, v))
+// StatusIDNEQ applies the NEQ predicate on the "status_id" field.
+func StatusIDNEQ(v int) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldNEQ(FieldStatusID, v))
 }
 
-// StatusIn applies the In predicate on the "status" field.
-func StatusIn(vs ...Status) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldIn(FieldStatus, vs...))
+// StatusIDIn applies the In predicate on the "status_id" field.
+func StatusIDIn(vs ...int) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldIn(FieldStatusID, vs...))
 }
 
-// StatusNotIn applies the NotIn predicate on the "status" field.
-func StatusNotIn(vs ...Status) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldNotIn(FieldStatus, vs...))
+// StatusIDNotIn applies the NotIn predicate on the "status_id" field.
+func StatusIDNotIn(vs ...int) predicate.ContestRegistration {
+	return predicate.ContestRegistration(sql.FieldNotIn(FieldStatusID, vs...))
 }
 
 // SourceEQ applies the EQ predicate on the "source" field.
@@ -309,46 +309,6 @@ func SourceIn(vs ...Source) predicate.ContestRegistration {
 // SourceNotIn applies the NotIn predicate on the "source" field.
 func SourceNotIn(vs ...Source) predicate.ContestRegistration {
 	return predicate.ContestRegistration(sql.FieldNotIn(FieldSource, vs...))
-}
-
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.ContestRegistration {
-	return predicate.ContestRegistration(sql.FieldLTE(FieldVersion, v))
 }
 
 // OfficialSubmissionCountEQ applies the EQ predicate on the "official_submission_count" field.
@@ -616,6 +576,29 @@ func ReasonContainsFold(v string) predicate.ContestRegistration {
 	return predicate.ContestRegistration(sql.FieldContainsFold(FieldReason, v))
 }
 
+// HasStatusEntry applies the HasEdge predicate on the "status_entry" edge.
+func HasStatusEntry() predicate.ContestRegistration {
+	return predicate.ContestRegistration(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasStatusEntryWith applies the HasEdge predicate on the "status_entry" edge with a given conditions (other predicates).
+func HasStatusEntryWith(preds ...predicate.Status) predicate.ContestRegistration {
+	return predicate.ContestRegistration(func(s *sql.Selector) {
+		step := newStatusEntryStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // HasContest applies the HasEdge predicate on the "contest" edge.
 func HasContest() predicate.ContestRegistration {
 	return predicate.ContestRegistration(func(s *sql.Selector) {
@@ -654,29 +637,6 @@ func HasUser() predicate.ContestRegistration {
 func HasUserWith(preds ...predicate.User) predicate.ContestRegistration {
 	return predicate.ContestRegistration(func(s *sql.Selector) {
 		step := newUserStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasTransitions applies the HasEdge predicate on the "transitions" edge.
-func HasTransitions() predicate.ContestRegistration {
-	return predicate.ContestRegistration(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, TransitionsTable, TransitionsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasTransitionsWith applies the HasEdge predicate on the "transitions" edge with a given conditions (other predicates).
-func HasTransitionsWith(preds ...predicate.ContestRegistrationTransition) predicate.ContestRegistration {
-	return predicate.ContestRegistration(func(s *sql.Selector) {
-		step := newTransitionsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

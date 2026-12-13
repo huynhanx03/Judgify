@@ -177,8 +177,6 @@ export default function AdminRolesPage() {
     ? roleDisplayDescription(selectedRole)
     : undefined;
   const isProtectedRole = selectedRole?.is_protected === true;
-  const isImmutableRole =
-    selectedRole?.is_system === true || selectedRole?.is_protected === true;
   const trimmedPolicyReason = policyReason.trim();
   const isPolicyReasonValid =
     trimmedPolicyReason.length >= POLICY_REASON_LIMITS.MIN_LENGTH &&
@@ -239,7 +237,7 @@ export default function AdminRolesPage() {
   async function handleSaveRole(input: CreateRoleRequest) {
     if (
       (editingRole &&
-        (!canUpdateRole || editingRole.is_system || editingRole.is_protected)) ||
+        (!canUpdateRole || editingRole.is_protected)) ||
       (!editingRole && !canCreateRole)
     ) {
       return;
@@ -443,7 +441,6 @@ export default function AdminRolesPage() {
   async function handleDeleteRole() {
     if (
       !deleteTarget ||
-      deleteTarget.is_system ||
       deleteTarget.is_protected ||
       !canDeleteRole
     ) {
@@ -712,7 +709,7 @@ export default function AdminRolesPage() {
                     <h2 className="text-lg font-bold">
                       {roleDisplayName(selectedRole)}
                     </h2>
-                    {selectedRole.is_system ? (
+                    {selectedRole.type === 1 ? (
                       <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                         {ADMIN_TEXT.ROLES_SYSTEM_BADGE}
                       </span>
@@ -735,7 +732,7 @@ export default function AdminRolesPage() {
                   ) : null}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {canUpdateRole && !isImmutableRole ? (
+                  {canUpdateRole && !isProtectedRole ? (
                     <Button
                       variant="outline"
                       className="min-h-11 cursor-pointer gap-2"
@@ -765,7 +762,7 @@ export default function AdminRolesPage() {
                         : ADMIN_TEXT.ROLES_SAVE_PERMS}
                     </Button>
                   ) : null}
-                  {canDeleteRole && !isImmutableRole ? (
+                  {canDeleteRole && !isProtectedRole ? (
                     <Button
                       variant="destructive"
                       className="min-h-11 cursor-pointer gap-2"
@@ -916,7 +913,7 @@ export default function AdminRolesPage() {
       )}
 
       {(editingRole
-        ? canUpdateRole && !editingRole.is_system && !editingRole.is_protected
+        ? canUpdateRole && !editingRole.is_protected
         : canCreateRole) ? (
         <RoleDialog
           key={`${roleDialogOpen}:${editingRole?.id ?? "create"}`}

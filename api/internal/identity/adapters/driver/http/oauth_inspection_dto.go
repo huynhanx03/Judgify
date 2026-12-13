@@ -6,8 +6,8 @@ import (
 )
 
 type oauthProfileSuggestionResponse struct {
-	Key   string          `json:"key"`
-	Value json.RawMessage `json:"value"`
+	DefinitionID string          `json:"definition_id"`
+	Value        json.RawMessage `json:"value"`
 }
 type oauthLoginInspectionResponse struct {
 	OnboardingRequired bool                             `json:"onboarding_required"`

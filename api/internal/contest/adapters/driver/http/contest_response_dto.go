@@ -9,7 +9,6 @@ type contestRegistrationResponse struct {
 }
 type contestDraftProblemResponse struct {
 	ProblemID          string `json:"problem_id"`
-	ProblemSlug        string `json:"problem_slug"`
 	ProblemTitle       string `json:"problem_title"`
 	DisplayOrder       int    `json:"display_order"`
 	Alias              string `json:"alias"`
@@ -19,7 +18,6 @@ type contestDraftProblemResponse struct {
 type contestProblemResponse struct {
 	ContestProblemID   string `json:"contest_problem_id"`
 	ProblemID          string `json:"problem_id"`
-	ProblemSlug        string `json:"problem_slug"`
 	ProblemTitle       string `json:"problem_title"`
 	DisplayOrder       int    `json:"display_order"`
 	Alias              string `json:"alias"`
@@ -44,7 +42,6 @@ type contestResponse struct {
 	ScoringPolicy              string                        `json:"scoring_policy"`
 	ScoringPolicyVersion       int64                         `json:"scoring_policy_version"`
 	StandingsProjectionVersion int64                         `json:"standings_projection_version"`
-	FreezeStandingsAt          *time.Time                    `json:"freeze_standings_at,omitempty"`
 	Rated                      bool                          `json:"rated"`
 	RatingAlgorithmVersion     string                        `json:"rating_algorithm_version"`
 	DraftProblems              []contestDraftProblemResponse `json:"draft_problems,omitempty"`
@@ -61,15 +58,15 @@ type contestResponse struct {
 }
 type contestProblemDifficultyResponse struct {
 	ID          string `json:"id"`
-	Revision    int64  `json:"revision"`
+	Version     int64  `json:"version"`
 	Name        string `json:"name"`
 	Level       int    `json:"level"`
 	Description string `json:"description,omitempty"`
 }
 type contestProblemTagResponse struct {
-	ID       string `json:"id"`
-	Revision int64  `json:"revision"`
-	Name     string `json:"name"`
+	ID      string `json:"id"`
+	Version int64  `json:"version"`
+	Name    string `json:"name"`
 }
 type contestProblemSampleResponse struct {
 	Input          string `json:"input"`
@@ -80,8 +77,7 @@ type contestProblemDetailResponse struct {
 	ContestID          string                           `json:"contest_id"`
 	ContestProblemID   string                           `json:"contest_problem_id"`
 	ProblemID          string                           `json:"problem_id"`
-	ProblemSlug        string                           `json:"problem_slug"`
-	RevisionNumber     int64                            `json:"revision_number"`
+	VersionNumber      int64                            `json:"version_number"`
 	Title              string                           `json:"title"`
 	StatementMarkdown  string                           `json:"statement_markdown"`
 	Difficulty         contestProblemDifficultyResponse `json:"difficulty"`
@@ -92,8 +88,8 @@ type contestProblemDetailResponse struct {
 	OutputLimitBytes   int                              `json:"output_limit_bytes"`
 	ProcessLimit       int                              `json:"process_limit"`
 	AllowedRuntimeKeys []string                         `json:"allowed_runtime_keys"`
-	SubmissionCount    int                              `json:"submission_count"`
-	AcceptedCount      int                              `json:"accepted_count"`
+	SubmissionCount    int64                            `json:"submission_count"`
+	AcceptedCount      int64                            `json:"accepted_count"`
 	AcceptanceRate     float64                          `json:"acceptance_rate"`
 	DisplayOrder       int                              `json:"display_order"`
 	Alias              string                           `json:"alias"`

@@ -82,14 +82,8 @@ func (s *levelService) Update(ctx context.Context, id uuid.UUID, command *contra
 			return platformmutation.Command{}, err
 		}
 		before := levelDocument(e)
-		if command.Name != nil {
-			e.Name = *command.Name
-		}
 		if command.MinExp != nil {
 			e.MinExp = *command.MinExp
-		}
-		if command.Description != nil {
-			e.Description = *command.Description
 		}
 		if err := s.levelRepo.Update(txCtx, e); err != nil {
 			return platformmutation.Command{}, err

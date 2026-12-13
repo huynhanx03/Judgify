@@ -225,7 +225,7 @@ export function ProfileEditDialog({
                   value={drafts[attribute.definition_id]}
                   error={fieldErrors[attribute.definition_id]}
                   disabled={isSaving}
-                  allowUnset={!attribute.required_on_onboarding}
+                  allowUnset={!attribute.required}
                   onChange={(value) => updateDraft(attribute.definition_id, value)}
                 />
               ))}

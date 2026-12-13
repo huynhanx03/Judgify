@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -20,6 +21,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldKind holds the string denoting the kind field in the database.
@@ -36,8 +39,6 @@ const (
 	FieldKeyID = "key_id"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
 	// FieldVerifiedAt holds the string denoting the verified_at field in the database.
 	FieldVerifiedAt = "verified_at"
 	// FieldRevokedAt holds the string denoting the revoked_at field in the database.
@@ -48,10 +49,8 @@ const (
 	FieldSourceFederatedIdentityID = "source_federated_identity_id"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
-	// EdgeVerificationTokens holds the string denoting the verification_tokens edge name in mutations.
-	EdgeVerificationTokens = "verification_tokens"
-	// EdgePasswordResetTokens holds the string denoting the password_reset_tokens edge name in mutations.
-	EdgePasswordResetTokens = "password_reset_tokens"
+	// EdgeAuthChallenges holds the string denoting the auth_challenges edge name in mutations.
+	EdgeAuthChallenges = "auth_challenges"
 	// EdgeSourceFederatedIdentity holds the string denoting the source_federated_identity edge name in mutations.
 	EdgeSourceFederatedIdentity = "source_federated_identity"
 	// Table holds the table name of the userrecoverycontact in the database.
@@ -63,20 +62,13 @@ const (
 	UserInverseTable = "users"
 	// UserColumn is the table column denoting the user relation/edge.
 	UserColumn = "user_id"
-	// VerificationTokensTable is the table that holds the verification_tokens relation/edge.
-	VerificationTokensTable = "recovery_contact_verification_tokens"
-	// VerificationTokensInverseTable is the table name for the RecoveryContactVerificationToken entity.
-	// It exists in this package in order to avoid circular dependency with the "recoverycontactverificationtoken" package.
-	VerificationTokensInverseTable = "recovery_contact_verification_tokens"
-	// VerificationTokensColumn is the table column denoting the verification_tokens relation/edge.
-	VerificationTokensColumn = "contact_id"
-	// PasswordResetTokensTable is the table that holds the password_reset_tokens relation/edge.
-	PasswordResetTokensTable = "password_reset_tokens"
-	// PasswordResetTokensInverseTable is the table name for the PasswordResetToken entity.
-	// It exists in this package in order to avoid circular dependency with the "passwordresettoken" package.
-	PasswordResetTokensInverseTable = "password_reset_tokens"
-	// PasswordResetTokensColumn is the table column denoting the password_reset_tokens relation/edge.
-	PasswordResetTokensColumn = "contact_id"
+	// AuthChallengesTable is the table that holds the auth_challenges relation/edge.
+	AuthChallengesTable = "auth_challenges"
+	// AuthChallengesInverseTable is the table name for the AuthChallenge entity.
+	// It exists in this package in order to avoid circular dependency with the "authchallenge" package.
+	AuthChallengesInverseTable = "auth_challenges"
+	// AuthChallengesColumn is the table column denoting the auth_challenges relation/edge.
+	AuthChallengesColumn = "contact_id"
 	// SourceFederatedIdentityTable is the table that holds the source_federated_identity relation/edge.
 	SourceFederatedIdentityTable = "user_recovery_contacts"
 	// SourceFederatedIdentityInverseTable is the table name for the FederatedIdentity entity.
@@ -91,6 +83,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldVersion,
 	FieldUserID,
 	FieldKind,
 	FieldPurpose,
@@ -99,7 +92,6 @@ var Columns = []string{
 	FieldAddressCiphertext,
 	FieldKeyID,
 	FieldStatus,
-	FieldVersion,
 	FieldVerifiedAt,
 	FieldRevokedAt,
 	FieldReplacedContactID,
@@ -116,13 +108,23 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
 	// LookupHashValidator is a validator for the "lookup_hash" field. It is called by the builders before save.
 	LookupHashValidator func([]byte) error
 	// FingerprintHashValidator is a validator for the "fingerprint_hash" field. It is called by the builders before save.
@@ -131,10 +133,6 @@ var (
 	AddressCiphertextValidator func([]byte) error
 	// KeyIDValidator is a validator for the "key_id" field. It is called by the builders before save.
 	KeyIDValidator func(string) error
-	// DefaultVersion holds the default value on creation for the "version" field.
-	DefaultVersion int64
-	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
-	VersionValidator func(int64) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -168,7 +166,6 @@ type Purpose string
 const (
 	PurposeRegistration Purpose = "registration"
 	PurposeReplacement  Purpose = "replacement"
-	PurposeInvitation   Purpose = "invitation"
 	PurposeOauthLink    Purpose = "oauth_link"
 )
 
@@ -179,7 +176,7 @@ func (pu Purpose) String() string {
 // PurposeValidator is a validator for the "purpose" field enum values. It is called by the builders before save.
 func PurposeValidator(pu Purpose) error {
 	switch pu {
-	case PurposeRegistration, PurposeReplacement, PurposeInvitation, PurposeOauthLink:
+	case PurposeRegistration, PurposeReplacement, PurposeOauthLink:
 		return nil
 	default:
 		return fmt.Errorf("userrecoverycontact: invalid enum value for purpose field: %q", pu)
@@ -231,6 +228,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
+}
+
 // ByUserID orders the results by the user_id field.
 func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
@@ -254,11 +256,6 @@ func ByKeyID(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
-}
-
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByVerifiedAt orders the results by the verified_at field.
@@ -288,31 +285,17 @@ func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
-// ByVerificationTokensCount orders the results by verification_tokens count.
-func ByVerificationTokensCount(opts ...sql.OrderTermOption) OrderOption {
+// ByAuthChallengesCount orders the results by auth_challenges count.
+func ByAuthChallengesCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newVerificationTokensStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newAuthChallengesStep(), opts...)
 	}
 }
 
-// ByVerificationTokens orders the results by verification_tokens terms.
-func ByVerificationTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByAuthChallenges orders the results by auth_challenges terms.
+func ByAuthChallenges(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newVerificationTokensStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByPasswordResetTokensCount orders the results by password_reset_tokens count.
-func ByPasswordResetTokensCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newPasswordResetTokensStep(), opts...)
-	}
-}
-
-// ByPasswordResetTokens orders the results by password_reset_tokens terms.
-func ByPasswordResetTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newPasswordResetTokensStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newAuthChallengesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -329,18 +312,11 @@ func newUserStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
 	)
 }
-func newVerificationTokensStep() *sqlgraph.Step {
+func newAuthChallengesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(VerificationTokensInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, VerificationTokensTable, VerificationTokensColumn),
-	)
-}
-func newPasswordResetTokensStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(PasswordResetTokensInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, PasswordResetTokensTable, PasswordResetTokensColumn),
+		sqlgraph.To(AuthChallengesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AuthChallengesTable, AuthChallengesColumn),
 	)
 }
 func newSourceFederatedIdentityStep() *sqlgraph.Step {

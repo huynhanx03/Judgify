@@ -29,7 +29,6 @@ import (
 	"github.com/huynhanx03/judgify/internal/platform/eventing"
 	"github.com/huynhanx03/judgify/internal/ports"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
-	"github.com/huynhanx03/judgify/pkg/permissions"
 )
 
 var casbinRBACModel = authcasbin.SharedModel()
@@ -40,6 +39,10 @@ var authorizationAggregateID = uuid.MustParse("00000000-0000-5000-8000-000000000
 
 type transactionCompletionRegistrar interface {
 	RegisterAfterCompletion(context.Context, func(context.Context, bool) error) error
+}
+
+type authorizationCatalogStore interface {
+	ReplaceAuthorizationCatalog(context.Context, int64, []dto.AuthorizationCatalogResource) error
 }
 
 type authorizationView struct {
@@ -315,10 +318,78 @@ func (service *authorizationService) Catalog(ctx context.Context) (*dto.Authoriz
 	if err != nil {
 		return nil, err
 	}
+	resources, err := service.repository.AuthorizationCatalog(ctx)
+	if err != nil {
+		return nil, err
+	}
 	return &dto.AuthorizationCatalogResponse{
 		Revision:  view.revision,
-		Resources: permissions.DetailedCatalog(),
+		Resources: resources,
 	}, nil
+}
+
+func (service *authorizationService) ReplaceCatalog(
+	ctx context.Context,
+	update dto.AuthorizationCatalogUpdate,
+) (*dto.AuthorizationCatalogResponse, error) {
+	if service == nil || service.repository == nil {
+		return nil, apperr.New(apperr.CodeInternalServer, "authorization unavailable", nil)
+	}
+	actor, err := captureMutationActor(ctx, true)
+	if err != nil {
+		return nil, err
+	}
+	resources, err := normalizeAuthorizationCatalog(update.Resources)
+	if err != nil {
+		return nil, badAuthorizationRequest(err)
+	}
+	reason, err := normalizeReason(update.Reason)
+	if err != nil || update.ExpectedRevision <= 0 {
+		return nil, badAuthorizationRequest(ErrInvalidAuthorizationMutation)
+	}
+	store, ok := service.repository.(authorizationCatalogStore)
+	if !ok {
+		return nil, apperr.New(apperr.CodeInternalServer, "authorization unavailable", nil)
+	}
+	expectedRevision := update.ExpectedRevision
+	view, err := service.mutate(ctx, authorizationMutation{
+		expectedRevision: &expectedRevision,
+		actor:            actor,
+		reason:           reason,
+		action:           "authorization.catalog.replace",
+		resource:         "authorization.catalog",
+		resourceID:       "global",
+		apply: func(txCtx context.Context, _ []authcasbin.PolicyRule) (map[string]any, map[string]any, error) {
+			before, err := service.repository.AuthorizationCatalog(txCtx)
+			if err != nil {
+				return nil, nil, err
+			}
+			if err := store.ReplaceAuthorizationCatalog(txCtx, expectedRevision+1, resources); err != nil {
+				return nil, nil, err
+			}
+			after, err := service.repository.AuthorizationCatalog(txCtx)
+			if err != nil {
+				return nil, nil, err
+			}
+			return authorizationCatalogAuditDocument(expectedRevision, before),
+				authorizationCatalogAuditDocument(expectedRevision+1, after), nil
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	resources, err = service.repository.AuthorizationCatalog(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &dto.AuthorizationCatalogResponse{Revision: view.revision, Resources: resources}, nil
+}
+
+func authorizationCatalogAuditDocument(
+	revision int64,
+	resources []dto.AuthorizationCatalogResource,
+) map[string]any {
+	return map[string]any{"revision": revision, "resources": resources}
 }
 
 func (service *authorizationService) EffectiveCapabilities(
@@ -337,9 +408,14 @@ func (service *authorizationService) EffectiveCapabilities(
 		return nil, err
 	}
 	roles := roleKeysFromRelations(relations, authcasbin.SystemScope().Key())
+	catalog, err := service.repository.AuthorizationCatalog(ctx)
+	if err != nil {
+		return nil, err
+	}
 	capabilities := catalogCapabilitiesForRoles(
 		expandInheritedRoles(roles, view.roleParents),
 		view.rolePolicies,
+		catalog,
 	)
 	snapshot := &dto.EffectiveCapabilitiesResponse{
 		Revision:     view.revision,
@@ -439,7 +515,7 @@ func (service *authorizationService) PreviewRolePolicies(
 	if err := validateAuthorizationSnapshot(ctx, service.repository, candidate, nil); err != nil {
 		return nil, mapAuthorizationMutationError(err, expectedRevision)
 	}
-	if err := validateAuthorizationTransition(ctx, base, candidate, actor, nil); err != nil {
+	if err := validateAuthorizationTransition(ctx, service.repository, base, candidate, actor, nil); err != nil {
 		return nil, mapAuthorizationMutationError(err, expectedRevision)
 	}
 	before := rolePolicySnapshot(view, roleKey)
@@ -668,7 +744,7 @@ func (service *authorizationService) PreviewUserRoles(
 	if err := validateAuthorizationSnapshot(ctx, service.repository, candidate, nil); err != nil {
 		return nil, mapAuthorizationMutationError(err, expectedRevision)
 	}
-	if err := validateAuthorizationTransition(ctx, base, candidate, actor, nil); err != nil {
+	if err := validateAuthorizationTransition(ctx, service.repository, base, candidate, actor, nil); err != nil {
 		return nil, mapAuthorizationMutationError(err, expectedRevision)
 	}
 	before := userRoleSnapshot(expectedRevision, roleKeysForUser(existing, userID))
@@ -1069,6 +1145,27 @@ func (service *authorizationService) SetUserRoles(
 	return err
 }
 
+// InitializeDefaultUserRole grants or confirms the server-owned default role
+// for a user completing onboarding. It cannot replace any other assignment.
+func (service *authorizationService) InitializeDefaultUserRole(
+	ctx context.Context,
+	userID uuid.UUID,
+) error {
+	id := userID
+	_, err := service.setUserRoles(
+		ctx,
+		userID,
+		nil,
+		nil,
+		&id,
+		"Identity workflow initialized the default user role",
+		[]string{defaultRoleKey},
+		uuid.Nil,
+		[sha256.Size]byte{},
+	)
+	return err
+}
+
 func (service *authorizationService) SetUserRolesAtRevision(
 	ctx context.Context,
 	userID uuid.UUID,
@@ -1235,6 +1332,7 @@ func (service *authorizationService) mutate(
 		}
 		if err := validateAuthorizationTransition(
 			txCtx,
+			service.repository,
 			base,
 			candidate,
 			mutation.actor,
@@ -1353,6 +1451,8 @@ func (service *authorizationService) mutate(
 
 func authorizationMutationEventType(action string) (string, error) {
 	switch action {
+	case "authorization.catalog.replace":
+		return "identity.authorization.catalog_replaced.v1", nil
 	case "authorization.role_policies.replace":
 		return "identity.authorization.role_policies_replaced.v1", nil
 	case "authorization.user_roles.replace":
@@ -1551,13 +1651,17 @@ func expandInheritedRoles(directRoles []string, roleParents map[string][]string)
 func catalogCapabilitiesForRoles(
 	roles []string,
 	rolePolicies map[string][]dto.PolicyRule,
+	catalog []dto.AuthorizationCatalogResource,
 ) []dto.CapabilityGrant {
 	capabilities := make([]dto.CapabilityGrant, 0)
-	for _, resource := range permissions.Catalog() {
+	for _, resource := range catalog {
+		if !resource.Active {
+			continue
+		}
 		actions := make([]string, 0, len(resource.Actions))
 		for _, action := range resource.Actions {
-			if rolesGrantCapability(roles, rolePolicies, resource.Key, action) {
-				actions = append(actions, action)
+			if action.Active && rolesGrantCapability(roles, rolePolicies, resource.Key, action.Key) {
+				actions = append(actions, action.Key)
 			}
 		}
 		if len(actions) != 0 {

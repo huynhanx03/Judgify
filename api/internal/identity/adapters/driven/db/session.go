@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
+	"github.com/huynhanx03/judgify/internal/platform/correlation"
 
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
@@ -115,7 +115,7 @@ func (repository *SessionRepository) GetActiveForAuthentication(
 			query.Select(
 				user.FieldID,
 				user.FieldUsername,
-				user.FieldStatus,
+				user.FieldStatusID,
 				user.FieldSecurityVersion,
 				user.FieldDeletedAt,
 			)
@@ -137,7 +137,7 @@ func (repository *SessionRepository) GetActiveForAuthentication(
 		UserID:                 record.UserID,
 		SessionStatus:          entity.SessionStatus(record.Status),
 		SessionSecurityVersion: uint64(record.UserSecurityVersion),
-		UserStatus:             entity.UserSecurityStatus(owner.Status),
+		UserStatus:             userSecurityStatus(owner.StatusID),
 		UserSecurityVersion:    uint64(owner.SecurityVersion),
 		UserDeleted:            owner.DeletedAt != nil,
 		Username:               owner.Username,

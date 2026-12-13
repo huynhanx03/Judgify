@@ -1,13 +1,9 @@
 package usecase
 
 import (
-	"bytes"
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -15,9 +11,9 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
 	"github.com/huynhanx03/go-common/pkg/common/cache"
 	"github.com/huynhanx03/go-common/pkg/common/tx"
-	"github.com/huynhanx03/judgify/internal/platform/logging"
 	"github.com/huynhanx03/go-common/pkg/oauth"
 	commonpassword "github.com/huynhanx03/go-common/pkg/security/password"
+	"github.com/huynhanx03/judgify/internal/platform/logging"
 	"go.uber.org/zap"
 	"golang.org/x/crypto/bcrypt"
 
@@ -57,6 +53,7 @@ type authenticationService struct {
 	profileSchema        ports.ProfileSchemaService
 	oauthRecoveryContact ports.OAuthRecoveryContactLifecycle
 	journal              ports.SecurityMutationJournal
+	twoFactor            ports.TwoFactorService
 }
 
 // ConfiguredOAuthProvider binds a validated provider client to its exact
@@ -142,6 +139,10 @@ func WithSecurityMutationJournal(journal ports.SecurityMutationJournal) Authenti
 	return func(authentication *authenticationService) { authentication.journal = journal }
 }
 
+func WithTwoFactorService(service ports.TwoFactorService) AuthenticationServiceOption {
+	return func(authentication *authenticationService) { authentication.twoFactor = service }
+}
+
 func (s *authenticationService) hashPassword(ctx context.Context, pw string) (string, error) {
 	if s.passwordHasher == nil {
 		return "", ErrInvalidTokenLifecycle
@@ -173,12 +174,11 @@ func WithOAuthDurableLifecycle(
 	}
 }
 
-// Register creates a new user with default "student" role and optional trait assignments.
+// Register creates an account and session. Onboarding is completed after the
+// user has an authenticated session.
 func (s *authenticationService) Register(ctx context.Context, req *dto.RegisterRequest) (*dto.RegisterResponse, error) {
-	if s.tokenLifecycle == nil || s.registration == nil ||
-		s.profileSchema == nil ||
-		isNilTokenDependency(s.journal) ||
-		req == nil || req.IdempotencyKey == uuid.Nil {
+	if s.tokenLifecycle == nil || s.profileSchema == nil ||
+		isNilTokenDependency(s.journal) || req == nil || req.IdempotencyKey == uuid.Nil {
 		return nil, apperr.New(apperr.CodeInternalServer, "authentication service unavailable", ErrInvalidTokenLifecycle)
 	}
 	fingerprint, err := registrationFingerprint(req)
@@ -190,11 +190,7 @@ func (s *authenticationService) Register(ctx context.Context, req *dto.RegisterR
 	}
 	recoverExact := func(original error) (*dto.RegisterResponse, error) {
 		recovered, found, recoveryErr := s.tokenLifecycle.RecoverRegistration(
-			ctx,
-			req.PreSessionID,
-			req.IdempotencyKey,
-			fingerprint,
-			verifyPassword,
+			ctx, req.PreSessionID, req.IdempotencyKey, fingerprint, verifyPassword,
 		)
 		if recoveryErr != nil {
 			return nil, recoveryErr
@@ -205,105 +201,84 @@ func (s *authenticationService) Register(ctx context.Context, req *dto.RegisterR
 		return nil, original
 	}
 	if recovered, found, err := s.tokenLifecycle.RecoverRegistration(
-		ctx,
-		req.PreSessionID,
-		req.IdempotencyKey,
-		fingerprint,
-		verifyPassword,
+		ctx, req.PreSessionID, req.IdempotencyKey, fingerprint, verifyPassword,
 	); err != nil {
 		return nil, err
 	} else if found {
 		return registerResponse(recovered), nil
 	}
-	authorizedOffer, err := s.registration.Authorize(
-		req.PreSessionID,
-		req.OfferID,
-		req.OfferSequence,
-		req.CatalogRevisionID,
-		req.CatalogChecksum,
-		req.OfferChecksum,
-		req.RootBoneID,
-		req.TalentIDs,
-	)
-	if err != nil {
-		return recoverExact(err)
-	}
 	preparedUser, err := s.preparePasswordUser(ctx, &passwordUserInput{
-		Username: req.Username, Password: req.Password, Roles: []string{defaultRoleKey},
+		Username: req.Username, Password: req.Password,
 	})
 	if err != nil {
 		return recoverExact(err)
 	}
 	mutationID, err := uuid.NewV7()
 	if err != nil {
-		return recoverExact(apperr.New(
-			apperr.CodeInternalServer,
-			"authentication service unavailable",
-			err,
-		))
+		return recoverExact(apperr.New(apperr.CodeInternalServer, "authentication service unavailable", err))
 	}
 	mutationOccurredAt := time.Now().UTC()
-
 	var credentials entity.SessionCredentials
-	err = s.txMgr.DoInTx(ctx, func(ctx context.Context) error {
+	err = s.txMgr.DoInTx(ctx, func(txCtx context.Context) error {
 		attributeMutations, err := s.profileSchema.ResolveRequiredValues(
-			ctx,
-			preparedUser.user.ID,
-			req.ProfileSchemaEvidence,
+			txCtx, preparedUser.user.ID, req.ProfileSchemaEvidence,
 		)
 		if err != nil {
 			return err
 		}
 		preparedUser.attributeMutations = attributeMutations
-		if err := s.registration.Consume(ctx, authorizedOffer); err != nil {
+		if err := s.persistPreparedPasswordUser(txCtx, preparedUser); err != nil {
 			return err
 		}
-		if err := s.persistPreparedPasswordUser(ctx, preparedUser); err != nil {
-			return err
-		}
-
-		if err := s.registration.Provision(ctx, preparedUser.user.ID, authorizedOffer); err != nil {
-			return err
-		}
-		credentials, err = s.tokenLifecycle.Establish(ctx, ports.SessionEstablishment{
-			Purpose:            entity.SessionIssuancePasswordRegistration,
-			RequestOrTicketID:  req.PreSessionID,
-			PreSessionID:       req.PreSessionID,
-			IdempotencyKey:     req.IdempotencyKey,
-			User:               preparedUser.user,
-			RequestFingerprint: fingerprint,
-			TraitOfferID:       authorizedOffer.OfferID,
-			OfferChecksum:      append([]byte(nil), authorizedOffer.OfferChecksum[:]...),
-			UserAgent:          req.UserAgent,
-			IPHash:             append([]byte(nil), req.IPHash...),
+		credentials, err = s.tokenLifecycle.Establish(txCtx, ports.SessionEstablishment{
+			Purpose:           entity.SessionIssuancePasswordRegistration,
+			RequestOrTicketID: req.PreSessionID, PreSessionID: req.PreSessionID,
+			IdempotencyKey: req.IdempotencyKey, User: preparedUser.user,
+			RequestFingerprint: fingerprint, UserAgent: req.UserAgent,
+			IPHash: append([]byte(nil), req.IPHash...),
 		})
 		if err != nil {
 			return err
 		}
-		if err := s.journal.Append(ctx, entity.SecurityMutation{
+		return s.journal.Append(txCtx, entity.SecurityMutation{
 			ID: mutationID, Kind: entity.SecurityMutationUserRegistered,
 			UserID: preparedUser.user.ID, SecurityVersion: preparedUser.user.SecurityVersion,
 			OccurredAt: mutationOccurredAt,
-		}); err != nil {
-			return apperr.New(
-				apperr.CodeInternalServer,
-				"authentication service unavailable",
-				err,
-			)
-		}
-		return nil
+		})
 	})
-
 	if err != nil {
 		return recoverExact(err)
 	}
-
-	logger.FromContext(ctx).Info(
-		"new user registered",
-		zap.String("user_id", preparedUser.user.ID.String()),
-	)
-
+	logger.FromContext(ctx).Info("new user registered", zap.String("user_id", preparedUser.user.ID.String()))
 	return registerResponse(credentials), nil
+}
+
+// CompleteOnboarding atomically consumes the user's offer, initializes their
+// progression and community membership, and grants the default student role.
+func (s *authenticationService) CompleteOnboarding(
+	ctx context.Context, userID uuid.UUID, req *dto.CompleteOnboardingRequest,
+) error {
+	if s == nil || ctx == nil || userID == uuid.Nil || req == nil ||
+		s.registration == nil || s.txMgr == nil || s.authzService == nil {
+		return apperr.New(apperr.CodeBadRequest, "invalid onboarding completion", ErrInvalidTokenLifecycle)
+	}
+	selection := req.TraitOfferSelectionRequest
+	authorized, err := s.registration.Authorize(
+		userID, selection.OfferID, selection.OfferSequence, selection.CatalogRevisionID,
+		selection.CatalogChecksum, selection.OfferChecksum, selection.RootBoneID, selection.TalentIDs,
+	)
+	if err != nil {
+		return err
+	}
+	return s.txMgr.DoInTx(ctx, func(txCtx context.Context) error {
+		if err := s.registration.Consume(txCtx, authorized); err != nil {
+			return err
+		}
+		if err := s.registration.Provision(txCtx, userID, authorized); err != nil {
+			return err
+		}
+		return s.authzService.InitializeDefaultUserRole(txCtx, userID)
+	})
 }
 
 func (s *authenticationService) authenticateRecoveredRegistration(
@@ -383,7 +358,7 @@ func (s *authenticationService) Login(ctx context.Context, req *dto.LoginRequest
 	if err != nil {
 		return nil, apperr.New(apperr.CodeBadRequest, "invalid login request", err)
 	}
-	credentials, err := s.tokenLifecycle.Establish(ctx, ports.SessionEstablishment{
+	command := ports.SessionEstablishment{
 		Purpose:            entity.SessionIssuancePasswordLogin,
 		PreSessionID:       req.PreSessionID,
 		IdempotencyKey:     req.IdempotencyKey,
@@ -391,7 +366,30 @@ func (s *authenticationService) Login(ctx context.Context, req *dto.LoginRequest
 		RequestFingerprint: fingerprint,
 		UserAgent:          req.UserAgent,
 		IPHash:             append([]byte(nil), req.IPHash...),
-	})
+	}
+	if s.twoFactor != nil {
+		challenge, credentials, challengeErr := s.twoFactor.BeginLogin(ctx, command)
+		if challengeErr != nil {
+			return nil, challengeErr
+		}
+		if challenge != nil {
+			return &dto.LoginResponse{
+				MFARequired: true, ChallengeID: challenge.ChallengeID, ExpiresAt: challenge.ExpiresAt,
+			}, nil
+		}
+		if credentials.SessionID == uuid.Nil {
+			return nil, apperr.New(apperr.CodeInternalServer, "invalid session issuance", ErrInvalidTokenLifecycle)
+		}
+		logger.FromContext(ctx).Info("user logged in", zap.String("user_id", user.ID.String()))
+		return &dto.LoginResponse{
+			SessionID:             credentials.SessionID,
+			AccessToken:           credentials.AccessToken,
+			AccessTokenExpiresAt:  credentials.AccessTokenExpiresAt,
+			RefreshToken:          credentials.RefreshToken,
+			RefreshTokenExpiresAt: credentials.RefreshTokenExpiresAt,
+		}, nil
+	}
+	credentials, err := s.tokenLifecycle.Establish(ctx, command)
 	if err != nil {
 		return nil, err
 	}
@@ -491,7 +489,7 @@ func (s *authenticationService) ChangePassword(ctx context.Context, userID uuid.
 type preparedPasswordUser struct {
 	user               *entity.User
 	credential         *entity.Credential
-	attributeMutations []ports.RevisionedUserAttributeValueMutation
+	attributeMutations []ports.UserAttributeValueMutation
 	roles              []string
 }
 
@@ -520,7 +518,7 @@ func (s *authenticationService) preparePasswordUser(
 	}
 
 	roles := req.Roles
-	if len(roles) == 0 {
+	if roles == nil {
 		roles = []string{defaultRoleKey}
 	}
 	for _, roleKey := range roles {
@@ -546,7 +544,7 @@ func (s *authenticationService) preparePasswordUser(
 	}
 	return &preparedPasswordUser{
 		user: user, credential: credential,
-		roles: append([]string(nil), roles...),
+		roles: append([]string{}, roles...),
 	}, nil
 }
 
@@ -604,51 +602,29 @@ func (s *authenticationService) Logout(ctx context.Context, sessionID uuid.UUID)
 
 func loginFingerprint(req *dto.LoginRequest) ([]byte, error) {
 	return json.Marshal(struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-	}{Username: req.Username, Password: req.Password})
+		Username     string    `json:"username"`
+		PreSessionID uuid.UUID `json:"pre_session_id"`
+		UserAgent    string    `json:"user_agent"`
+		IPHash       []byte    `json:"ip_hash"`
+	}{
+		Username: req.Username, PreSessionID: req.PreSessionID,
+		UserAgent: req.UserAgent, IPHash: append([]byte(nil), req.IPHash...),
+	})
 }
 
 func registrationFingerprint(req *dto.RegisterRequest) ([]byte, error) {
-	if req == nil || req.PreSessionID == uuid.Nil || req.OfferID == uuid.Nil ||
-		req.OfferSequence < 1 || req.CatalogRevisionID == uuid.Nil ||
-		len(req.CatalogChecksum) != 64 || len(req.OfferChecksum) != 64 {
-		return nil, ErrInvalidRegistrationOfferEvidence
-	}
-	if catalogChecksum, err := hex.DecodeString(req.CatalogChecksum); err != nil || len(catalogChecksum) != 32 {
-		return nil, ErrInvalidRegistrationOfferEvidence
-	}
-	if offerChecksum, err := hex.DecodeString(req.OfferChecksum); err != nil || len(offerChecksum) != 32 {
+	if req == nil || req.PreSessionID == uuid.Nil {
 		return nil, ErrInvalidRegistrationOfferEvidence
 	}
 	profileSchema, err := canonicalProfileSchemaEvidence(req.ProfileSchemaEvidence)
 	if err != nil {
 		return nil, err
 	}
-	talentIDs := append([]uuid.UUID(nil), req.TalentIDs...)
-	slices.SortFunc(talentIDs, func(left, right uuid.UUID) int {
-		return bytes.Compare(left[:], right[:])
-	})
 	return json.Marshal(struct {
-		Username          string                        `json:"username"`
-		PreSessionID      uuid.UUID                     `json:"pre_session_id"`
-		OfferID           uuid.UUID                     `json:"offer_id"`
-		OfferSequence     int64                         `json:"offer_sequence"`
-		CatalogRevisionID uuid.UUID                     `json:"catalog_revision_id"`
-		CatalogChecksum   string                        `json:"catalog_checksum"`
-		OfferChecksum     string                        `json:"offer_checksum"`
-		RootBoneID        uuid.UUID                     `json:"root_bone_id"`
-		TalentIDs         []uuid.UUID                   `json:"talent_ids"`
-		ProfileSchema     profileSchemaFingerprintValue `json:"profile_schema"`
-	}{
-		Username:     req.Username,
-		PreSessionID: req.PreSessionID, OfferID: req.OfferID,
-		OfferSequence: req.OfferSequence, CatalogRevisionID: req.CatalogRevisionID,
-		CatalogChecksum: strings.ToLower(req.CatalogChecksum),
-		OfferChecksum:   strings.ToLower(req.OfferChecksum),
-		RootBoneID:      req.RootBoneID, TalentIDs: talentIDs,
-		ProfileSchema: profileSchema,
-	})
+		Username      string                        `json:"username"`
+		PreSessionID  uuid.UUID                     `json:"pre_session_id"`
+		ProfileSchema profileSchemaFingerprintValue `json:"profile_schema"`
+	}{Username: req.Username, PreSessionID: req.PreSessionID, ProfileSchema: profileSchema})
 }
 
 func registerResponse(credentials entity.SessionCredentials) *dto.RegisterResponse {

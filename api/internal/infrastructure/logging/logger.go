@@ -14,26 +14,14 @@ import (
 
 // New constructs the process root logger from application configuration.
 func New(config configuration.Config, processRole string) (*commonlogger.Logger, error) {
-	initialized, err := commonlogger.NewLogger(commonlogger.LoggerConfig{
-		Mode:             config.Server.Mode,
-		Level:            config.Logger.LogLevel,
-		Service:          "judgify-api",
-		ServiceNamespace: "judgify",
-		ProcessRole:      processRole,
-		Env:              config.Server.Mode,
-		Version:          config.Observability.Version,
-		Output:           commonlogger.Output(config.Logger.Output),
-		OTLPEndpoint:     config.Logger.OTLPEndpoint,
-		Filename:         config.Logger.FileLogName,
-		MaxSize:          config.Logger.MaxSize,
-		MaxBackups:       config.Logger.MaxBackups,
-		MaxAge:           config.Logger.MaxAge,
-		Compress:         config.Logger.Compress,
-	})
+	loggerSettings := config.Logger
+	loggerSettings.Environment = config.Server.Mode
+	loggerSettings.ProcessRole = processRole
+	loggerSettings.Version = config.Observability.Version
+	initialized, err := commonlogger.NewLogger(loggerSettings)
 	if err != nil {
 		return nil, fmt.Errorf("initialize logger: %w", err)
 	}
-	// A root component keeps bootstrap and compatibility call sites compliant
-	// with the same structured schema as explicitly named child loggers.
+
 	return initialized.Named("application"), nil
 }

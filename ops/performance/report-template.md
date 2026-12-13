@@ -16,7 +16,7 @@
 - API p95/p99:
 - API 5xx / 429:
 - submission acknowledgement:
-- queue age and peak depth:
+- JetStream dispatch age and peak pending depth:
 - judge completion and verdict p95:
 - queue drain time:
 - durable loss / duplicate count:
@@ -29,8 +29,8 @@
 | API p99 | | | |
 | HTTP 5xx | | | |
 | Submission acknowledgement p95 | | | |
-| Peak queue depth | | | |
-| Queue drain time | | | |
+| Peak JetStream pending depth | | | |
+| Dispatch drain time | | | |
 | Judge verdict p95 | | | |
 | Submission loss / duplicate | 0 | | |
 

@@ -13,7 +13,7 @@ func toCreateTagCommand(request *CreateTagRequest) (contract.CreateTagCommand, e
 	if err != nil {
 		return contract.CreateTagCommand{}, err
 	}
-	return contract.CreateTagCommand{Name: request.Name, ElementIDs: elementIDs}, nil
+	return contract.CreateTagCommand{Name: request.NameKey, ElementIDs: elementIDs}, nil
 }
 
 func toUpdateTagCommand(request *UpdateTagRequest) (uuid.UUID, contract.UpdateTagCommand, error) {
@@ -22,7 +22,7 @@ func toUpdateTagCommand(request *UpdateTagRequest) (uuid.UUID, contract.UpdateTa
 		return uuid.Nil, contract.UpdateTagCommand{}, fmt.Errorf("parse tag id: %w", err)
 	}
 
-	command := contract.UpdateTagCommand{Name: request.Name}
+	command := contract.UpdateTagCommand{}
 	if request.ElementIDs != nil {
 		elementIDs, err := parseTagElementIDs(*request.ElementIDs)
 		if err != nil {
@@ -61,5 +61,5 @@ func toTagResponse(result *contract.TagResult) *TagResponse {
 	for index, element := range result.Elements {
 		elements[index] = &TagElementResponse{ID: element.ID.String(), Name: element.Name, Code: element.Code}
 	}
-	return &TagResponse{ID: result.ID.String(), Name: result.Name, Elements: elements, Version: result.Version}
+	return &TagResponse{ID: result.ID.String(), Name: result.Name, NameKey: result.Name, Elements: elements, Version: result.Version}
 }

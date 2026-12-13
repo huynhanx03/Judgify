@@ -89,19 +89,43 @@ type userRoleMutationReceiptResponse struct {
 	IdempotentReplay bool                     `json:"idempotent_replay"`
 }
 type authorizationCatalogActionResponse struct {
-	Key         string `json:"key"`
-	Label       string `json:"label"`
-	Description string `json:"description"`
+	Key          string `json:"key"`
+	Label        string `json:"label"`
+	Description  string `json:"description"`
+	DisplayOrder int    `json:"display_order"`
+	Active       bool   `json:"active"`
 }
 type authorizationCatalogResourceResponse struct {
-	Key         string                               `json:"key"`
-	Label       string                               `json:"label"`
-	Description string                               `json:"description"`
-	Actions     []authorizationCatalogActionResponse `json:"actions"`
+	Key          string                               `json:"key"`
+	Label        string                               `json:"label"`
+	Description  string                               `json:"description"`
+	DisplayOrder int                                  `json:"display_order"`
+	Active       bool                                 `json:"active"`
+	Actions      []authorizationCatalogActionResponse `json:"actions"`
 }
 type authorizationCatalogResponse struct {
 	Revision  int64                                  `json:"revision"`
 	Resources []authorizationCatalogResourceResponse `json:"resources"`
+}
+type authorizationCatalogReplaceRequest struct {
+	ExpectedRevision int64                                `json:"expected_revision" validate:"required,gt=0"`
+	Reason           string                               `json:"reason" validate:"required,min=3,max=500"`
+	Resources        []authorizationCatalogResourceUpdate `json:"resources" validate:"required,min=1,max=128,dive"`
+}
+type authorizationCatalogResourceUpdate struct {
+	Key          string                              `json:"key" validate:"required,max=64"`
+	Label        string                              `json:"label" validate:"required,max=128"`
+	Description  string                              `json:"description,omitempty" validate:"max=1024"`
+	DisplayOrder *int                                `json:"display_order" validate:"required,gte=0,lte=10000"`
+	Active       *bool                               `json:"active" validate:"required"`
+	Actions      *[]authorizationCatalogActionUpdate `json:"actions" validate:"required,max=1024,dive"`
+}
+type authorizationCatalogActionUpdate struct {
+	Key          string `json:"key" validate:"required,max=64"`
+	Label        string `json:"label" validate:"required,max=128"`
+	Description  string `json:"description,omitempty" validate:"max=1024"`
+	DisplayOrder *int   `json:"display_order" validate:"required,gte=0,lte=10000"`
+	Active       *bool  `json:"active" validate:"required"`
 }
 type capabilityGrantResponse struct {
 	Resource string   `json:"resource"`

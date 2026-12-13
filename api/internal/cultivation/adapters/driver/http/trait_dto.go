@@ -6,22 +6,20 @@ import (
 )
 
 type createTraitRequest struct {
-	Code         string                 `json:"code" validate:"required,min=1,max=64"`
-	Type         string                 `json:"type" validate:"required,oneof=root_bone talent"`
-	Name         string                 `json:"name" validate:"required,min=1,max=100"`
-	RarityID     string                 `json:"rarity_id" validate:"required,uuid"`
-	Description  string                 `json:"description" validate:"omitempty,max=500"`
-	DisplayOrder int                    `json:"display_order" validate:"min=0,max=1000000"`
-	Effect       entity.TraitEffectSpec `json:"effect" validate:"required"`
-	Reason       string                 `json:"reason" validate:"required,min=3,max=1024"`
+	Code           string                 `json:"code" validate:"required,min=1,max=64"`
+	Type           string                 `json:"type" validate:"required,oneof=root_bone talent"`
+	NameKey        string                 `json:"name_key" validate:"required,min=1,max=100"`
+	RarityID       string                 `json:"rarity_id" validate:"required,uuid"`
+	DescriptionKey string                 `json:"description_key" validate:"omitempty,max=100"`
+	DisplayOrder   int                    `json:"display_order" validate:"min=0,max=1000000"`
+	Effect         entity.TraitEffectSpec `json:"effect" validate:"required"`
+	Reason         string                 `json:"reason" validate:"required,min=3,max=1024"`
 }
 
 type updateTraitRequest struct {
 	ID              string                  `uri:"id" validate:"required,uuid"`
 	Type            *string                 `json:"type" validate:"omitempty,oneof=root_bone talent"`
-	Name            *string                 `json:"name" validate:"omitempty,min=1,max=100"`
 	RarityID        *string                 `json:"rarity_id" validate:"omitempty,uuid"`
-	Description     *string                 `json:"description" validate:"omitempty,max=500"`
 	DisplayOrder    *int                    `json:"display_order" validate:"omitempty,min=0,max=1000000"`
 	Active          *bool                   `json:"active"`
 	Effect          *entity.TraitEffectSpec `json:"effect"`
@@ -54,8 +52,10 @@ type traitResponse struct {
 	Code           string                       `json:"code"`
 	Type           string                       `json:"type"`
 	Name           string                       `json:"name"`
+	NameKey        string                       `json:"name_key"`
 	Rarity         *traitRarityResponse         `json:"rarity"`
 	Description    string                       `json:"description,omitempty"`
+	DescriptionKey string                       `json:"description_key,omitempty"`
 	DisplayOrder   int                          `json:"display_order"`
 	Active         bool                         `json:"active"`
 	EffectRevision *traitEffectRevisionResponse `json:"effect_revision,omitempty"`

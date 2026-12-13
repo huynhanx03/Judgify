@@ -11,8 +11,10 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
+	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/runtimeprofile"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 )
 
 // RuntimeProfileUpdate is the builder for updating RuntimeProfile entities.
@@ -49,9 +51,45 @@ func (_u *RuntimeProfileUpdate) SetNillableActive(v *bool) *RuntimeProfileUpdate
 	return _u
 }
 
+// AddSubmissionRunIDs adds the "submission_runs" edge to the SubmissionRun entity by IDs.
+func (_u *RuntimeProfileUpdate) AddSubmissionRunIDs(ids ...uuid.UUID) *RuntimeProfileUpdate {
+	_u.mutation.AddSubmissionRunIDs(ids...)
+	return _u
+}
+
+// AddSubmissionRuns adds the "submission_runs" edges to the SubmissionRun entity.
+func (_u *RuntimeProfileUpdate) AddSubmissionRuns(v ...*SubmissionRun) *RuntimeProfileUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSubmissionRunIDs(ids...)
+}
+
 // Mutation returns the RuntimeProfileMutation object of the builder.
 func (_u *RuntimeProfileUpdate) Mutation() *RuntimeProfileMutation {
 	return _u.mutation
+}
+
+// ClearSubmissionRuns clears all "submission_runs" edges to the SubmissionRun entity.
+func (_u *RuntimeProfileUpdate) ClearSubmissionRuns() *RuntimeProfileUpdate {
+	_u.mutation.ClearSubmissionRuns()
+	return _u
+}
+
+// RemoveSubmissionRunIDs removes the "submission_runs" edge to SubmissionRun entities by IDs.
+func (_u *RuntimeProfileUpdate) RemoveSubmissionRunIDs(ids ...uuid.UUID) *RuntimeProfileUpdate {
+	_u.mutation.RemoveSubmissionRunIDs(ids...)
+	return _u
+}
+
+// RemoveSubmissionRuns removes "submission_runs" edges to SubmissionRun entities.
+func (_u *RuntimeProfileUpdate) RemoveSubmissionRuns(v ...*SubmissionRun) *RuntimeProfileUpdate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSubmissionRunIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -111,6 +149,51 @@ func (_u *RuntimeProfileUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(runtimeprofile.FieldActive, field.TypeBool, value)
 	}
+	if _u.mutation.SubmissionRunsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   runtimeprofile.SubmissionRunsTable,
+			Columns: []string{runtimeprofile.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSubmissionRunsIDs(); len(nodes) > 0 && !_u.mutation.SubmissionRunsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   runtimeprofile.SubmissionRunsTable,
+			Columns: []string{runtimeprofile.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SubmissionRunsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   runtimeprofile.SubmissionRunsTable,
+			Columns: []string{runtimeprofile.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -153,9 +236,45 @@ func (_u *RuntimeProfileUpdateOne) SetNillableActive(v *bool) *RuntimeProfileUpd
 	return _u
 }
 
+// AddSubmissionRunIDs adds the "submission_runs" edge to the SubmissionRun entity by IDs.
+func (_u *RuntimeProfileUpdateOne) AddSubmissionRunIDs(ids ...uuid.UUID) *RuntimeProfileUpdateOne {
+	_u.mutation.AddSubmissionRunIDs(ids...)
+	return _u
+}
+
+// AddSubmissionRuns adds the "submission_runs" edges to the SubmissionRun entity.
+func (_u *RuntimeProfileUpdateOne) AddSubmissionRuns(v ...*SubmissionRun) *RuntimeProfileUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddSubmissionRunIDs(ids...)
+}
+
 // Mutation returns the RuntimeProfileMutation object of the builder.
 func (_u *RuntimeProfileUpdateOne) Mutation() *RuntimeProfileMutation {
 	return _u.mutation
+}
+
+// ClearSubmissionRuns clears all "submission_runs" edges to the SubmissionRun entity.
+func (_u *RuntimeProfileUpdateOne) ClearSubmissionRuns() *RuntimeProfileUpdateOne {
+	_u.mutation.ClearSubmissionRuns()
+	return _u
+}
+
+// RemoveSubmissionRunIDs removes the "submission_runs" edge to SubmissionRun entities by IDs.
+func (_u *RuntimeProfileUpdateOne) RemoveSubmissionRunIDs(ids ...uuid.UUID) *RuntimeProfileUpdateOne {
+	_u.mutation.RemoveSubmissionRunIDs(ids...)
+	return _u
+}
+
+// RemoveSubmissionRuns removes "submission_runs" edges to SubmissionRun entities.
+func (_u *RuntimeProfileUpdateOne) RemoveSubmissionRuns(v ...*SubmissionRun) *RuntimeProfileUpdateOne {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveSubmissionRunIDs(ids...)
 }
 
 // Where appends a list predicates to the RuntimeProfileUpdate builder.
@@ -244,6 +363,51 @@ func (_u *RuntimeProfileUpdateOne) sqlSave(ctx context.Context) (_node *RuntimeP
 	}
 	if value, ok := _u.mutation.Active(); ok {
 		_spec.SetField(runtimeprofile.FieldActive, field.TypeBool, value)
+	}
+	if _u.mutation.SubmissionRunsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   runtimeprofile.SubmissionRunsTable,
+			Columns: []string{runtimeprofile.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedSubmissionRunsIDs(); len(nodes) > 0 && !_u.mutation.SubmissionRunsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   runtimeprofile.SubmissionRunsTable,
+			Columns: []string{runtimeprofile.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.SubmissionRunsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   runtimeprofile.SubmissionRunsTable,
+			Columns: []string{runtimeprofile.SubmissionRunsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &RuntimeProfile{config: _u.config}

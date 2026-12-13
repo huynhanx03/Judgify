@@ -70,26 +70,6 @@ func (_u *NotificationUpdate) ClearReadAt() *NotificationUpdate {
 	return _u
 }
 
-// SetArchivedAt sets the "archived_at" field.
-func (_u *NotificationUpdate) SetArchivedAt(v time.Time) *NotificationUpdate {
-	_u.mutation.SetArchivedAt(v)
-	return _u
-}
-
-// SetNillableArchivedAt sets the "archived_at" field if the given value is not nil.
-func (_u *NotificationUpdate) SetNillableArchivedAt(v *time.Time) *NotificationUpdate {
-	if v != nil {
-		_u.SetArchivedAt(*v)
-	}
-	return _u
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (_u *NotificationUpdate) ClearArchivedAt() *NotificationUpdate {
-	_u.mutation.ClearArchivedAt()
-	return _u
-}
-
 // Mutation returns the NotificationMutation object of the builder.
 func (_u *NotificationUpdate) Mutation() *NotificationMutation {
 	return _u.mutation
@@ -153,11 +133,11 @@ func (_u *NotificationUpdate) sqlSave(ctx context.Context) (_node int, err error
 			}
 		}
 	}
-	if _u.mutation.TitleKeyCleared() {
-		_spec.ClearField(notification.FieldTitleKey, field.TypeString)
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(notification.FieldVersion, field.TypeInt64, value)
 	}
-	if _u.mutation.BodyKeyCleared() {
-		_spec.ClearField(notification.FieldBodyKey, field.TypeString)
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(notification.FieldVersion, field.TypeInt64, value)
 	}
 	if _u.mutation.ParamsCleared() {
 		_spec.ClearField(notification.FieldParams, field.TypeJSON)
@@ -165,26 +145,11 @@ func (_u *NotificationUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if _u.mutation.ActionPathCleared() {
 		_spec.ClearField(notification.FieldActionPath, field.TypeString)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(notification.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(notification.FieldVersion, field.TypeInt64, value)
-	}
 	if value, ok := _u.mutation.ReadAt(); ok {
 		_spec.SetField(notification.FieldReadAt, field.TypeTime, value)
 	}
 	if _u.mutation.ReadAtCleared() {
 		_spec.ClearField(notification.FieldReadAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.ArchivedAt(); ok {
-		_spec.SetField(notification.FieldArchivedAt, field.TypeTime, value)
-	}
-	if _u.mutation.ArchivedAtCleared() {
-		_spec.ClearField(notification.FieldArchivedAt, field.TypeTime)
-	}
-	if _u.mutation.ExpiresAtCleared() {
-		_spec.ClearField(notification.FieldExpiresAt, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -246,26 +211,6 @@ func (_u *NotificationUpdateOne) SetNillableReadAt(v *time.Time) *NotificationUp
 // ClearReadAt clears the value of the "read_at" field.
 func (_u *NotificationUpdateOne) ClearReadAt() *NotificationUpdateOne {
 	_u.mutation.ClearReadAt()
-	return _u
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (_u *NotificationUpdateOne) SetArchivedAt(v time.Time) *NotificationUpdateOne {
-	_u.mutation.SetArchivedAt(v)
-	return _u
-}
-
-// SetNillableArchivedAt sets the "archived_at" field if the given value is not nil.
-func (_u *NotificationUpdateOne) SetNillableArchivedAt(v *time.Time) *NotificationUpdateOne {
-	if v != nil {
-		_u.SetArchivedAt(*v)
-	}
-	return _u
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (_u *NotificationUpdateOne) ClearArchivedAt() *NotificationUpdateOne {
-	_u.mutation.ClearArchivedAt()
 	return _u
 }
 
@@ -362,11 +307,11 @@ func (_u *NotificationUpdateOne) sqlSave(ctx context.Context) (_node *Notificati
 			}
 		}
 	}
-	if _u.mutation.TitleKeyCleared() {
-		_spec.ClearField(notification.FieldTitleKey, field.TypeString)
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(notification.FieldVersion, field.TypeInt64, value)
 	}
-	if _u.mutation.BodyKeyCleared() {
-		_spec.ClearField(notification.FieldBodyKey, field.TypeString)
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(notification.FieldVersion, field.TypeInt64, value)
 	}
 	if _u.mutation.ParamsCleared() {
 		_spec.ClearField(notification.FieldParams, field.TypeJSON)
@@ -374,26 +319,11 @@ func (_u *NotificationUpdateOne) sqlSave(ctx context.Context) (_node *Notificati
 	if _u.mutation.ActionPathCleared() {
 		_spec.ClearField(notification.FieldActionPath, field.TypeString)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(notification.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(notification.FieldVersion, field.TypeInt64, value)
-	}
 	if value, ok := _u.mutation.ReadAt(); ok {
 		_spec.SetField(notification.FieldReadAt, field.TypeTime, value)
 	}
 	if _u.mutation.ReadAtCleared() {
 		_spec.ClearField(notification.FieldReadAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.ArchivedAt(); ok {
-		_spec.SetField(notification.FieldArchivedAt, field.TypeTime, value)
-	}
-	if _u.mutation.ArchivedAtCleared() {
-		_spec.ClearField(notification.FieldArchivedAt, field.TypeTime)
-	}
-	if _u.mutation.ExpiresAtCleared() {
-		_spec.ClearField(notification.FieldExpiresAt, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Notification{config: _u.config}

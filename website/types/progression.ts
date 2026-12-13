@@ -1,5 +1,4 @@
 import type { EntityID, ISODateTime } from "@/types/api";
-import type { Operation } from "@/types/operation";
 
 export interface ProgressionLedgerEntry {
 	id: EntityID;
@@ -22,7 +21,6 @@ export interface ProgressionLedgerEntry {
 	correlation_id: string;
 	occurred_at: ISODateTime;
 }
-
 export interface ProgressionLedgerPage {
 	entries: ProgressionLedgerEntry[];
 	next_cursor?: EntityID;
@@ -96,27 +94,4 @@ export interface PublishRewardRuleInput {
 	configuration: RewardRuleConfiguration;
 	reason: string;
 	preview_checksum: string;
-}
-
-export interface RankingReconciliationStart {
-	operation: Operation;
-	source_cutoff: ISODateTime;
-	source_count: number;
-	repair_count: number;
-	projection_revision: number;
-	idempotent_replay: boolean;
-}
-
-export interface RankingReconciliationPreview {
-	source_cutoff: ISODateTime;
-	projection_revision: number;
-	source_count: number;
-	repair_count: number;
-	preview_checksum: string;
-}
-
-export interface RankingReconciliationStatus {
-	projection_revision: number;
-	last_reconciled_at?: ISODateTime;
-	latest_operation?: Operation;
 }

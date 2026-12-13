@@ -66,6 +66,11 @@ func UpdatedAt(v time.Time) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldEQ(FieldVersion, v))
+}
+
 // DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
 func DeletedAt(v time.Time) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldDeletedAt, v))
@@ -76,11 +81,6 @@ func DeletedBy(v string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldDeletedBy, v))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldTenantID, v))
-}
-
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
 func UserID(v uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldUserID, v))
@@ -89,31 +89,6 @@ func UserID(v uuid.UUID) predicate.UserAttributeValue {
 // AttributeID applies equality check predicate on the "attribute_id" field. It's identical to AttributeIDEQ.
 func AttributeID(v uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldAttributeID, v))
-}
-
-// DefinitionRevisionID applies equality check predicate on the "definition_revision_id" field. It's identical to DefinitionRevisionIDEQ.
-func DefinitionRevisionID(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldDefinitionRevisionID, v))
-}
-
-// SourceRevisionID applies equality check predicate on the "source_revision_id" field. It's identical to SourceRevisionIDEQ.
-func SourceRevisionID(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldSourceRevisionID, v))
-}
-
-// SourceValueVersion applies equality check predicate on the "source_value_version" field. It's identical to SourceValueVersionEQ.
-func SourceValueVersion(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldSourceValueVersion, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldVersion, v))
-}
-
-// Value applies equality check predicate on the "value" field. It's identical to ValueEQ.
-func Value(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldValue, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -194,6 +169,46 @@ func UpdatedAtLT(v time.Time) predicate.UserAttributeValue {
 // UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
 func UpdatedAtLTE(v time.Time) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldEQ(FieldVersion, v))
+}
+
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldNEQ(FieldVersion, v))
+}
+
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldIn(FieldVersion, vs...))
+}
+
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldNotIn(FieldVersion, vs...))
+}
+
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldGT(FieldVersion, v))
+}
+
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldGTE(FieldVersion, v))
+}
+
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldLT(FieldVersion, v))
+}
+
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.UserAttributeValue {
+	return predicate.UserAttributeValue(sql.FieldLTE(FieldVersion, v))
 }
 
 // DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
@@ -321,46 +336,6 @@ func DeletedByContainsFold(v string) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldContainsFold(FieldDeletedBy, v))
 }
 
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldTenantID, v))
-}
-
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNEQ(FieldTenantID, v))
-}
-
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldIn(FieldTenantID, vs...))
-}
-
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLTE(FieldTenantID, v))
-}
-
 // UserIDEQ applies the EQ predicate on the "user_id" field.
 func UserIDEQ(v uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldEQ(FieldUserID, v))
@@ -401,191 +376,6 @@ func AttributeIDNotIn(vs ...uuid.UUID) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(sql.FieldNotIn(FieldAttributeID, vs...))
 }
 
-// DefinitionRevisionIDEQ applies the EQ predicate on the "definition_revision_id" field.
-func DefinitionRevisionIDEQ(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldDefinitionRevisionID, v))
-}
-
-// DefinitionRevisionIDNEQ applies the NEQ predicate on the "definition_revision_id" field.
-func DefinitionRevisionIDNEQ(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNEQ(FieldDefinitionRevisionID, v))
-}
-
-// DefinitionRevisionIDIn applies the In predicate on the "definition_revision_id" field.
-func DefinitionRevisionIDIn(vs ...uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldIn(FieldDefinitionRevisionID, vs...))
-}
-
-// DefinitionRevisionIDNotIn applies the NotIn predicate on the "definition_revision_id" field.
-func DefinitionRevisionIDNotIn(vs ...uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNotIn(FieldDefinitionRevisionID, vs...))
-}
-
-// SourceRevisionIDEQ applies the EQ predicate on the "source_revision_id" field.
-func SourceRevisionIDEQ(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldSourceRevisionID, v))
-}
-
-// SourceRevisionIDNEQ applies the NEQ predicate on the "source_revision_id" field.
-func SourceRevisionIDNEQ(v uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNEQ(FieldSourceRevisionID, v))
-}
-
-// SourceRevisionIDIn applies the In predicate on the "source_revision_id" field.
-func SourceRevisionIDIn(vs ...uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldIn(FieldSourceRevisionID, vs...))
-}
-
-// SourceRevisionIDNotIn applies the NotIn predicate on the "source_revision_id" field.
-func SourceRevisionIDNotIn(vs ...uuid.UUID) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNotIn(FieldSourceRevisionID, vs...))
-}
-
-// SourceValueVersionEQ applies the EQ predicate on the "source_value_version" field.
-func SourceValueVersionEQ(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldSourceValueVersion, v))
-}
-
-// SourceValueVersionNEQ applies the NEQ predicate on the "source_value_version" field.
-func SourceValueVersionNEQ(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNEQ(FieldSourceValueVersion, v))
-}
-
-// SourceValueVersionIn applies the In predicate on the "source_value_version" field.
-func SourceValueVersionIn(vs ...int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldIn(FieldSourceValueVersion, vs...))
-}
-
-// SourceValueVersionNotIn applies the NotIn predicate on the "source_value_version" field.
-func SourceValueVersionNotIn(vs ...int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNotIn(FieldSourceValueVersion, vs...))
-}
-
-// SourceValueVersionGT applies the GT predicate on the "source_value_version" field.
-func SourceValueVersionGT(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGT(FieldSourceValueVersion, v))
-}
-
-// SourceValueVersionGTE applies the GTE predicate on the "source_value_version" field.
-func SourceValueVersionGTE(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGTE(FieldSourceValueVersion, v))
-}
-
-// SourceValueVersionLT applies the LT predicate on the "source_value_version" field.
-func SourceValueVersionLT(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLT(FieldSourceValueVersion, v))
-}
-
-// SourceValueVersionLTE applies the LTE predicate on the "source_value_version" field.
-func SourceValueVersionLTE(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLTE(FieldSourceValueVersion, v))
-}
-
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLTE(FieldVersion, v))
-}
-
-// ValueEQ applies the EQ predicate on the "value" field.
-func ValueEQ(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEQ(FieldValue, v))
-}
-
-// ValueNEQ applies the NEQ predicate on the "value" field.
-func ValueNEQ(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNEQ(FieldValue, v))
-}
-
-// ValueIn applies the In predicate on the "value" field.
-func ValueIn(vs ...string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldIn(FieldValue, vs...))
-}
-
-// ValueNotIn applies the NotIn predicate on the "value" field.
-func ValueNotIn(vs ...string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldNotIn(FieldValue, vs...))
-}
-
-// ValueGT applies the GT predicate on the "value" field.
-func ValueGT(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGT(FieldValue, v))
-}
-
-// ValueGTE applies the GTE predicate on the "value" field.
-func ValueGTE(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldGTE(FieldValue, v))
-}
-
-// ValueLT applies the LT predicate on the "value" field.
-func ValueLT(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLT(FieldValue, v))
-}
-
-// ValueLTE applies the LTE predicate on the "value" field.
-func ValueLTE(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldLTE(FieldValue, v))
-}
-
-// ValueContains applies the Contains predicate on the "value" field.
-func ValueContains(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldContains(FieldValue, v))
-}
-
-// ValueHasPrefix applies the HasPrefix predicate on the "value" field.
-func ValueHasPrefix(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldHasPrefix(FieldValue, v))
-}
-
-// ValueHasSuffix applies the HasSuffix predicate on the "value" field.
-func ValueHasSuffix(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldHasSuffix(FieldValue, v))
-}
-
-// ValueEqualFold applies the EqualFold predicate on the "value" field.
-func ValueEqualFold(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldEqualFold(FieldValue, v))
-}
-
-// ValueContainsFold applies the ContainsFold predicate on the "value" field.
-func ValueContainsFold(v string) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(sql.FieldContainsFold(FieldValue, v))
-}
-
 // HasUser applies the HasEdge predicate on the "user" edge.
 func HasUser() predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(func(s *sql.Selector) {
@@ -624,52 +414,6 @@ func HasDefinition() predicate.UserAttributeValue {
 func HasDefinitionWith(preds ...predicate.AttributeDefinition) predicate.UserAttributeValue {
 	return predicate.UserAttributeValue(func(s *sql.Selector) {
 		step := newDefinitionStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasDefinitionRevision applies the HasEdge predicate on the "definition_revision" edge.
-func HasDefinitionRevision() predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, DefinitionRevisionTable, DefinitionRevisionColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasDefinitionRevisionWith applies the HasEdge predicate on the "definition_revision" edge with a given conditions (other predicates).
-func HasDefinitionRevisionWith(preds ...predicate.AttributeDefinitionRevision) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(func(s *sql.Selector) {
-		step := newDefinitionRevisionStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasSourceRevision applies the HasEdge predicate on the "source_revision" edge.
-func HasSourceRevision() predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, SourceRevisionTable, SourceRevisionColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasSourceRevisionWith applies the HasEdge predicate on the "source_revision" edge with a given conditions (other predicates).
-func HasSourceRevisionWith(preds ...predicate.AttributeDefinitionRevision) predicate.UserAttributeValue {
-	return predicate.UserAttributeValue(func(s *sql.Selector) {
-		step := newSourceRevisionStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

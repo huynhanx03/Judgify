@@ -33,7 +33,7 @@ type CalculatedSolveReward struct {
 func CalculateSolveReward(
 	baseExperience int64,
 	rule RewardRuleRevision,
-	profile UserRewardProfileRevision,
+	profile UserRewardProfile,
 	elements []RewardElementInput,
 ) (CalculatedSolveReward, error) {
 	if baseExperience < 0 || !rule.Valid() || !profile.Valid() || len(elements) > 256 {
@@ -122,7 +122,7 @@ func CalculateSolveReward(
 
 func rewardModifiers(
 	rule RewardRuleRevision,
-	profile UserRewardProfileRevision,
+	profile UserRewardProfile,
 	matched func(TraitEffectRevision) bool,
 ) (int64, int64, error) {
 	multiplier := rule.Configuration.MultiplierBasisPoints
@@ -204,7 +204,7 @@ func addOverflows(left, right int64) bool {
 		(right < 0 && left < math.MinInt64-right)
 }
 
-func rewardCalculationError(profile UserRewardProfileRevision) error {
+func rewardCalculationError(profile UserRewardProfile) error {
 	if !profile.Valid() {
 		return ErrInvalidRewardProfile
 	}

@@ -4,7 +4,6 @@ package schema
 // here avoids subtly different spellings across schemas, migrations, and
 // invariant tests.
 const (
-	userStatusInvited   = "invited"
 	userStatusActive    = "active"
 	userStatusSuspended = "suspended"
 	userStatusDeleted   = "deleted"
@@ -27,7 +26,6 @@ const (
 	contactStatusRevoked       = "revoked"
 	contactPurposeRegistration = "registration"
 	contactPurposeReplacement  = "replacement"
-	contactPurposeInvitation   = "invitation"
 	contactPurposeOAuthLink    = "oauth_link"
 
 	deliveryStatusReady     = "ready"

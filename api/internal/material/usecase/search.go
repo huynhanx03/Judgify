@@ -2,16 +2,15 @@ package usecase
 
 import (
 	"context"
-	"encoding/hex"
 	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
-
-	contract "github.com/huynhanx03/judgify/internal/material/contract"
-	entity "github.com/huynhanx03/judgify/internal/material/domain"
+	"github.com/huynhanx03/judgify/internal/material/contract"
+	"github.com/huynhanx03/judgify/internal/material/domain"
 	"github.com/huynhanx03/judgify/internal/platform/contentrender"
 	"github.com/huynhanx03/judgify/internal/ports"
+	problemContract "github.com/huynhanx03/judgify/internal/problem/contract"
 )
 
 type searchService struct {
@@ -19,273 +18,219 @@ type searchService struct {
 	content    contentrender.Repository
 }
 
-func NewSearchService(repository ports.MaterialQueryRepository, content ...contentrender.Repository) (ports.MaterialQueryService, error) {
-	if repository == nil {
-		return nil, entity.ErrMaterialInvalidCommand
+func NewSearchService(repository ports.MaterialQueryRepository, content contentrender.Repository) (ports.MaterialQueryService, error) {
+	if repository == nil || content == nil {
+		return nil, domain.ErrMaterialInvalidCommand
 	}
-	service := &searchService{repository: repository}
-	if len(content) == 1 {
-		service.content = content[0]
-	} else if len(content) > 1 {
-		return nil, entity.ErrMaterialInvalidCommand
-	}
-	return service, nil
+	return &searchService{repository: repository, content: content}, nil
 }
 
 func (service *searchService) FindForPublic(ctx context.Context, query ports.SearchQuery) (*contract.MaterialSearchResponse, error) {
-	return service.find(ctx, query, false)
+	query.Status = nil
+	result, err := service.find(ctx, query, false)
+	if err != nil {
+		return nil, err
+	}
+	return &contract.MaterialSearchResponse{Records: result.Records, NextCursor: result.NextCursor}, nil
 }
 
 func (service *searchService) FindForAdmin(ctx context.Context, query ports.SearchQuery) (*contract.AdminMaterialSearchResponse, error) {
-	query.Text = strings.TrimSpace(query.Text)
-	if invalidSearchIdentity(query) ||
-		query.Sort != "updated" ||
-		query.Limit < 0 || query.Limit > entity.MaximumMaterialPageSize {
-		return nil, entity.ErrMaterialInvalidCommand
-	}
-	if query.Status != nil &&
-		*query.Status != entity.MaterialDraft &&
-		*query.Status != entity.MaterialInReview &&
-		*query.Status != entity.MaterialPublished &&
-		*query.Status != entity.MaterialArchived {
-		return nil, entity.ErrMaterialInvalidCommand
-	}
-	if query.Limit == 0 {
-		query.Limit = 24
-	}
-	result, err := service.repository.FindForAdmin(ctx, query)
+	result, err := service.find(ctx, query, true)
 	if err != nil {
 		return nil, err
 	}
-	response := &contract.AdminMaterialSearchResponse{
-		Records:    make([]*contract.MaterialResponse, len(result.Records)),
-		NextCursor: result.NextCursor,
-	}
-	for index, item := range result.Records {
-		response.Records[index] = ToPublicMaterialResponse(item, false)
-	}
-	return response, nil
+	return &contract.AdminMaterialSearchResponse{Records: result.Records, NextCursor: result.NextCursor}, nil
 }
 
-func (service *searchService) GetAdmin(
-	ctx context.Context,
-	materialID uuid.UUID,
-) (*contract.MaterialResponse, error) {
-	if materialID == uuid.Nil {
-		return nil, entity.ErrMaterialInvalidCommand
-	}
-	material, err := service.repository.LoadAdminProjection(ctx, materialID)
-	if err != nil {
-		return nil, err
-	}
-	return ToPublicMaterialResponse(material, true), nil
-}
-
-func (service *searchService) find(ctx context.Context, query ports.SearchQuery, admin bool) (*contract.MaterialSearchResponse, error) {
+func (service *searchService) find(ctx context.Context, query ports.SearchQuery, admin bool) (searchPage, error) {
 	query.Text = strings.TrimSpace(query.Text)
-	if invalidSearchIdentity(query) ||
-		(query.Limit < 0 || query.Limit > entity.MaximumMaterialPageSize) {
-		return nil, entity.ErrMaterialInvalidCommand
+	if err := validateSearch(query); err != nil {
+		return searchPage{}, err
 	}
 	if query.Limit == 0 {
 		query.Limit = 24
-	}
-	if query.Sort == "" {
-		if query.Text == "" {
-			query.Sort = "published"
-		} else {
-			query.Sort = "relevance"
-		}
-	}
-	if query.Sort != "relevance" && query.Sort != "published" && query.Sort != "popularity" {
-		return nil, entity.ErrMaterialInvalidCommand
 	}
 	var result ports.SearchResult
 	var err error
 	if admin {
-		return nil, entity.ErrMaterialInvalidCommand
+		result, err = service.repository.FindForAdmin(ctx, query)
 	} else {
 		result, err = service.repository.FindForPublic(ctx, query)
 	}
 	if err != nil {
+		return searchPage{}, err
+	}
+	page := searchPage{Records: make([]*contract.MaterialResponse, len(result.Records)), NextCursor: result.NextCursor}
+	for index, record := range result.Records {
+		page.Records[index] = materialResponse(record, false)
+	}
+	return page, nil
+}
+
+func (service *searchService) GetPublic(ctx context.Context, id uuid.UUID, authenticated bool) (*contract.MaterialResponse, error) {
+	if id == uuid.Nil {
+		return nil, domain.ErrMaterialInvalidCommand
+	}
+	record, err := service.repository.GetPublic(ctx, id, authenticated)
+	if err != nil {
 		return nil, err
 	}
-	response := &contract.MaterialSearchResponse{
-		Records:    make([]*contract.MaterialResponse, len(result.Records)),
-		NextCursor: result.NextCursor,
-	}
-	for index, item := range result.Records {
-		response.Records[index] = ToPublicMaterialResponse(item, false)
-	}
-	return response, nil
+	return materialResponse(record, true), nil
 }
 
-func invalidSearchIdentity(query ports.SearchQuery) bool {
-	if len(query.Text) > entity.MaximumMaterialSearchBytes ||
-		len(query.TagIDs) > entity.MaximumMaterialTags ||
-		(query.CategoryID != nil && *query.CategoryID == uuid.Nil) ||
-		(query.DifficultyID != nil && *query.DifficultyID == uuid.Nil) {
-		return true
+func (service *searchService) GetAdmin(ctx context.Context, id uuid.UUID) (*contract.MaterialResponse, error) {
+	if id == uuid.Nil {
+		return nil, domain.ErrMaterialInvalidCommand
 	}
-	seen := make(map[uuid.UUID]struct{}, len(query.TagIDs))
-	for _, tagID := range query.TagIDs {
-		if tagID == uuid.Nil {
-			return true
-		}
-		if _, duplicate := seen[tagID]; duplicate {
-			return true
-		}
-		seen[tagID] = struct{}{}
+	record, err := service.repository.GetAdmin(ctx, id)
+	if err != nil {
+		return nil, err
 	}
-	return false
+	return materialResponse(record, true), nil
 }
 
-func (service *searchService) FindRevisions(
-	ctx context.Context,
-	materialID uuid.UUID,
-	cursor string,
-	limit int,
-) (*contract.MaterialRevisionPage, error) {
-	if materialID == uuid.Nil || len(cursor) > 32 || limit < 0 || limit > 100 {
-		return nil, entity.ErrMaterialInvalidCommand
+func (service *searchService) Related(ctx context.Context, id uuid.UUID, authenticated bool, limit int) ([]*contract.MaterialResponse, error) {
+	if id == uuid.Nil || limit < 1 || limit > contract.MaximumPageSize {
+		return nil, domain.ErrMaterialInvalidCommand
+	}
+	items, err := service.repository.RelatedPublic(ctx, id, authenticated, limit)
+	if err != nil {
+		return nil, err
+	}
+	results := make([]*contract.MaterialResponse, len(items))
+	for index, item := range items {
+		results[index] = materialResponse(item, false)
+	}
+	return results, nil
+}
+
+func (service *searchService) FindVersions(ctx context.Context, materialID uuid.UUID, cursor string, limit int) (*contract.MaterialVersionPage, error) {
+	if materialID == uuid.Nil || limit < 0 || limit > contract.MaximumPageSize || len(cursor) > 20 {
+		return nil, domain.ErrMaterialInvalidCommand
 	}
 	before := int64(0)
 	if cursor != "" {
 		value, err := strconv.ParseInt(cursor, 10, 64)
 		if err != nil || value < 2 {
-			return nil, entity.ErrMaterialInvalidCommand
+			return nil, domain.ErrMaterialInvalidCommand
 		}
 		before = value
 	}
 	if limit == 0 {
 		limit = 25
 	}
-	revisions, err := service.repository.FindRevisions(ctx, materialID, before, limit+1)
+	versions, err := service.repository.FindVersions(ctx, materialID, before, limit+1)
 	if err != nil {
 		return nil, err
 	}
-	if len(revisions) == 0 && before == 0 {
-		if _, err := service.repository.LoadAdminProjection(ctx, materialID); err != nil {
-			return nil, err
-		}
-	}
-	page := &contract.MaterialRevisionPage{
-		Records: make([]*contract.MaterialRevisionResponse, min(len(revisions), limit)),
-	}
+	page := &contract.MaterialVersionPage{Records: make([]*contract.MaterialVersionResponse, min(len(versions), limit))}
 	for index := range page.Records {
-		page.Records[index] = revisionSummaryResponse(revisions[index])
+		page.Records[index] = versionResponse(versions[index], false)
 	}
-	if len(revisions) > limit {
-		page.NextCursor = strconv.FormatInt(revisions[limit-1].RevisionNumber, 10)
+	if len(versions) > limit {
+		page.NextCursor = strconv.FormatInt(versions[limit-1].Version, 10)
 	}
 	return page, nil
 }
 
-func revisionSummaryResponse(
-	revision entity.MaterialRevisionSummary,
-) *contract.MaterialRevisionResponse {
-	return &contract.MaterialRevisionResponse{
-		ID: revision.ID, MaterialID: revision.MaterialID,
-		RevisionNumber: revision.RevisionNumber, Title: revision.Title,
-		Description: revision.Description, CategoryID: revision.CategoryID,
-		DifficultyID:         revision.DifficultyID,
-		TagIDs:               append([]uuid.UUID(nil), revision.TagIDs...),
-		AuthorID:             revision.AuthorID,
-		EstimatedReadMinutes: revision.EstimatedReadMinutes,
-		ChangeSummary:        revision.ChangeSummary, CreatedAt: revision.CreatedAt,
-		RenderSourceID:   revision.RenderSourceID,
-		RenderArtifactID: revision.RenderArtifactID,
-		NormalizedSourceChecksum: hex.EncodeToString(
-			revision.NormalizedSourceChecksum[:],
-		),
+func (service *searchService) GetVersion(ctx context.Context, materialID, versionID uuid.UUID) (*contract.MaterialVersionResponse, error) {
+	if materialID == uuid.Nil || versionID == uuid.Nil {
+		return nil, domain.ErrMaterialInvalidCommand
 	}
-}
-
-func (service *searchService) GetRevision(
-	ctx context.Context,
-	materialID uuid.UUID,
-	revisionID uuid.UUID,
-) (*contract.MaterialRevisionResponse, error) {
-	if materialID == uuid.Nil || revisionID == uuid.Nil || service.content == nil {
-		return nil, entity.ErrMaterialInvalidCommand
-	}
-	revision, err := service.repository.LoadRevision(ctx, materialID, revisionID)
+	version, err := service.repository.LoadVersion(ctx, materialID, versionID)
 	if err != nil {
 		return nil, err
 	}
-	artifact, err := loadValidatedRevisionArtifact(ctx, service.content, revision, false)
+	artifact, err := service.content.GetArtifact(ctx, version.RenderArtifactID)
 	if err != nil {
 		return nil, err
 	}
-	return revisionResponse(revision, artifact, true), nil
+	if artifact.Status != contentrender.StatusReady || artifact.ID != version.RenderArtifactID {
+		return nil, domain.ErrMaterialArtifactRejected
+	}
+	version.SanitizedHTML = artifact.SanitizedHTML
+	version.RendererVersion = artifact.RendererVersion
+	version.SanitizerVersion = artifact.SanitizerPolicyVersion
+	return versionResponse(version, true), nil
 }
 
-func revisionResponse(
-	revision entity.MaterialRevision,
-	artifact contentrender.Artifact,
-	includeContent bool,
-) *contract.MaterialRevisionResponse {
-	response := &contract.MaterialRevisionResponse{
-		ID: revision.ID, MaterialID: revision.MaterialID,
-		RevisionNumber: revision.RevisionNumber, Title: revision.Title,
-		Description: revision.Description, CategoryID: revision.CategoryID,
-		DifficultyID:         revision.DifficultyID,
-		TagIDs:               append([]uuid.UUID(nil), revision.TagIDs...),
-		AuthorID:             revision.AuthorID,
-		EstimatedReadMinutes: revision.EstimatedReadMinutes,
-		ChangeSummary:        revision.ChangeSummary, CreatedAt: revision.CreatedAt,
-		RenderSourceID:           revision.RenderSourceID,
-		RenderArtifactID:         revision.RenderArtifactID,
-		NormalizedSourceChecksum: hex.EncodeToString(revision.NormalizedSourceChecksum[:]),
+type searchPage struct {
+	Records    []*contract.MaterialResponse
+	NextCursor string
+}
+
+func validateSearch(query ports.SearchQuery) error {
+	if len(query.Text) > contract.MaximumSearchBytes || len(query.TagIDs) > contract.MaximumTags ||
+		query.Limit < 0 || query.Limit > contract.MaximumPageSize ||
+		(query.DifficultyID != nil && *query.DifficultyID == uuid.Nil) ||
+		(query.Status != nil && *query.Status != contract.StatusPublished && *query.Status != contract.StatusArchived) {
+		return domain.ErrMaterialInvalidCommand
+	}
+	if query.Cursor != "" {
+		if _, err := uuid.Parse(query.Cursor); err != nil {
+			return domain.ErrMaterialInvalidCommand
+		}
+	}
+	seen := make(map[uuid.UUID]struct{}, len(query.TagIDs))
+	for _, id := range query.TagIDs {
+		if id == uuid.Nil {
+			return domain.ErrMaterialInvalidCommand
+		}
+		if _, exists := seen[id]; exists {
+			return domain.ErrMaterialInvalidCommand
+		}
+		seen[id] = struct{}{}
+	}
+	return nil
+}
+
+func materialResponse(value domain.PublicMaterial, includeContent bool) *contract.MaterialResponse {
+	response := &contract.MaterialResponse{
+		ID: value.MaterialID, Title: value.Title, Description: value.Description,
+		AuthorID: value.AuthorID, Status: value.Status, Visibility: string(value.Visibility),
+		ViewCount: value.ViewCount, EstimatedReadTime: value.EstimatedRead,
+		Version: value.Version, RenderArtifactID: value.RenderArtifactID,
+		RendererVersion: value.RendererVersion, SanitizerVersion: value.SanitizerVersion,
+		CreatedAt: value.CreatedAt, UpdatedAt: value.UpdatedAt,
+		Difficulty: &problemContract.DifficultyResult{
+			ID: value.DifficultyID, Name: value.DifficultyName,
+			Level: value.DifficultyLevel, Version: 1,
+		},
+		Tags: make([]*problemContract.TagResult, len(value.Tags)),
+	}
+	for index, tag := range value.Tags {
+		tagResult := &problemContract.TagResult{ID: tag.ID, Name: tag.Name, Version: 1}
+		for _, element := range tag.Elements {
+			tagResult.Elements = append(tagResult.Elements, &problemContract.TagElementResult{
+				ID: element.ID, Name: element.Name, Code: element.Code,
+			})
+		}
+		response.Tags[index] = tagResult
 	}
 	if includeContent {
-		response.ContentMarkdown = string(revision.ContentMarkdown)
-		response.SanitizedHTML = artifact.SanitizedHTML
-		response.RendererVersion = artifact.RendererVersion
-		response.SanitizerPolicyVersion = artifact.SanitizerPolicyVersion
+		response.Content = value.Content
+		response.SanitizedHTML = value.SanitizedHTML
 	}
 	return response
 }
 
-func (service *searchService) Resolve(ctx context.Context, slug string, authenticated bool) (*contract.MaterialSlugResponse, error) {
-	normalized, err := entity.NormalizeSlug(slug)
-	if err != nil {
-		return nil, err
+func versionResponse(value domain.MaterialVersion, includeContent bool) *contract.MaterialVersionResponse {
+	response := &contract.MaterialVersionResponse{
+		ID: value.ID, MaterialID: value.MaterialID, Version: value.Version,
+		Title: value.Snapshot.Title, Description: value.Snapshot.Description,
+		DifficultyID:      value.Snapshot.DifficultyID,
+		TagIDs:            append([]uuid.UUID(nil), value.Snapshot.TagIDs...),
+		Visibility:        string(value.Snapshot.Visibility),
+		EstimatedReadTime: value.Snapshot.EstimatedReadTime,
+		CreatedBy:         value.CreatedBy, CreatedAt: value.CreatedAt,
+		RenderArtifactID: value.RenderArtifactID,
+		RendererVersion:  value.RendererVersion, SanitizerVersion: value.SanitizerVersion,
 	}
-	resolution, err := service.repository.ResolvePublicSlug(ctx, normalized, authenticated)
-	if err != nil {
-		return nil, err
+	if includeContent {
+		response.Content = value.Snapshot.Content
+		response.SanitizedHTML = value.SanitizedHTML
 	}
-	return &contract.MaterialSlugResponse{
-		Material: ToPublicMaterialResponse(resolution.Material, true),
-		Redirect: resolution.Redirect, CanonicalSlug: resolution.CanonicalSlug,
-	}, nil
-}
-
-func (service *searchService) Related(ctx context.Context, slug string, authenticated bool, limit int) ([]*contract.MaterialResponse, error) {
-	normalized, err := entity.NormalizeSlug(slug)
-	if err != nil {
-		return nil, err
-	}
-	if limit == 0 {
-		limit = 6
-	}
-	if limit < 1 || limit > 20 {
-		return nil, entity.ErrMaterialInvalidCommand
-	}
-	resolution, err := service.repository.ResolvePublicSlug(ctx, normalized, authenticated)
-	if err != nil {
-		return nil, err
-	}
-	records, err := service.repository.RelatedPublic(ctx, resolution.Material.MaterialID, authenticated, limit)
-	if err != nil {
-		return nil, err
-	}
-	response := make([]*contract.MaterialResponse, len(records))
-	for index, item := range records {
-		response[index] = ToPublicMaterialResponse(item, false)
-	}
-	return response, nil
+	return response
 }
 
 var _ ports.MaterialQueryService = (*searchService)(nil)

@@ -8,9 +8,9 @@ import (
 	internalent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	judgedb "github.com/huynhanx03/judgify/internal/judge/adapters/driven/db"
+	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/platform/audit"
 	"github.com/huynhanx03/judgify/internal/platform/eventing"
-	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
 	submissiondb "github.com/huynhanx03/judgify/internal/submission/adapters/driven/db"
 	submissionhttp "github.com/huynhanx03/judgify/internal/submission/adapters/driver/http"
@@ -18,7 +18,7 @@ import (
 )
 
 // SubmissionContainer holds read models and the canonical durable command
-// boundary. API composition deliberately contains no Forge or Docker object.
+// boundary. API composition deliberately contains no worker-only broker or Docker object.
 type SubmissionContainer struct {
 	SubmissionHandlerGroup *submissionhttp.SubmissionHandlerGroup
 	SubmissionRepo         ports.SubmissionRepository
@@ -43,6 +43,7 @@ func NewSubmissionContainer(
 	releaseID string,
 	approvedReleaseManifestChecksum string,
 	participants IntakeParticipants,
+	translators ...localization.SeedTranslator,
 ) (*SubmissionContainer, error) {
 	if client == nil || client.Client() == nil {
 		return nil, fmt.Errorf("initialize submission: database unavailable")
@@ -50,7 +51,7 @@ func NewSubmissionContainer(
 	if releaseID == "" || releaseID != config.ReleaseID {
 		return nil, fmt.Errorf("initialize submission: release binding mismatch")
 	}
-	transactions := platformtx.NewEntUnitOfWork(client.Client())
+	transactions := client.UnitOfWork()
 	outbox := eventing.NewOutbox()
 	auditAppender := audit.NewRepository()
 
@@ -161,6 +162,7 @@ func NewSubmissionContainer(
 			readService,
 			commandService,
 			operationsService,
+			translators...,
 		),
 		RuntimeCatalog: runtimeCatalog,
 	}

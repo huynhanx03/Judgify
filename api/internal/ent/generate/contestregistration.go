@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -24,18 +25,16 @@ type ContestRegistration struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// ContestID holds the value of the "contest_id" field.
 	ContestID uuid.UUID `json:"contest_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
-	// Status holds the value of the "status" field.
-	Status contestregistration.Status `json:"status,omitempty"`
+	// StatusID holds the value of the "status_id" field.
+	StatusID int `json:"status_id,omitempty"`
 	// Source holds the value of the "source" field.
 	Source contestregistration.Source `json:"source,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// OfficialSubmissionCount holds the value of the "official_submission_count" field.
 	OfficialSubmissionCount int64 `json:"official_submission_count,omitempty"`
 	// RegisteredAt holds the value of the "registered_at" field.
@@ -54,15 +53,26 @@ type ContestRegistration struct {
 
 // ContestRegistrationEdges holds the relations/edges for other nodes in the graph.
 type ContestRegistrationEdges struct {
+	// StatusEntry holds the value of the status_entry edge.
+	StatusEntry *Status `json:"status_entry,omitempty"`
 	// Contest holds the value of the contest edge.
 	Contest *Contest `json:"contest,omitempty"`
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
-	// Transitions holds the value of the transitions edge.
-	Transitions []*ContestRegistrationTransition `json:"transitions,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [3]bool
+}
+
+// StatusEntryOrErr returns the StatusEntry value or an error if the edge
+// was not loaded in eager-loading, or loaded but was not found.
+func (e ContestRegistrationEdges) StatusEntryOrErr() (*Status, error) {
+	if e.StatusEntry != nil {
+		return e.StatusEntry, nil
+	} else if e.loadedTypes[0] {
+		return nil, &NotFoundError{label: status.Label}
+	}
+	return nil, &NotLoadedError{edge: "status_entry"}
 }
 
 // ContestOrErr returns the Contest value or an error if the edge
@@ -70,7 +80,7 @@ type ContestRegistrationEdges struct {
 func (e ContestRegistrationEdges) ContestOrErr() (*Contest, error) {
 	if e.Contest != nil {
 		return e.Contest, nil
-	} else if e.loadedTypes[0] {
+	} else if e.loadedTypes[1] {
 		return nil, &NotFoundError{label: contest.Label}
 	}
 	return nil, &NotLoadedError{edge: "contest"}
@@ -81,19 +91,10 @@ func (e ContestRegistrationEdges) ContestOrErr() (*Contest, error) {
 func (e ContestRegistrationEdges) UserOrErr() (*User, error) {
 	if e.User != nil {
 		return e.User, nil
-	} else if e.loadedTypes[1] {
+	} else if e.loadedTypes[2] {
 		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "user"}
-}
-
-// TransitionsOrErr returns the Transitions value or an error if the edge
-// was not loaded in eager-loading.
-func (e ContestRegistrationEdges) TransitionsOrErr() ([]*ContestRegistrationTransition, error) {
-	if e.loadedTypes[2] {
-		return e.Transitions, nil
-	}
-	return nil, &NotLoadedError{edge: "transitions"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -101,13 +102,13 @@ func (*ContestRegistration) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case contestregistration.FieldVersion, contestregistration.FieldOfficialSubmissionCount:
+		case contestregistration.FieldVersion, contestregistration.FieldStatusID, contestregistration.FieldOfficialSubmissionCount:
 			values[i] = new(sql.NullInt64)
-		case contestregistration.FieldStatus, contestregistration.FieldSource, contestregistration.FieldReason:
+		case contestregistration.FieldSource, contestregistration.FieldReason:
 			values[i] = new(sql.NullString)
 		case contestregistration.FieldCreatedAt, contestregistration.FieldUpdatedAt, contestregistration.FieldRegisteredAt, contestregistration.FieldWithdrawnAt, contestregistration.FieldBannedAt:
 			values[i] = new(sql.NullTime)
-		case contestregistration.FieldID, contestregistration.FieldTenantID, contestregistration.FieldContestID, contestregistration.FieldUserID:
+		case contestregistration.FieldID, contestregistration.FieldContestID, contestregistration.FieldUserID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -142,11 +143,11 @@ func (_m *ContestRegistration) assignValues(columns []string, values []any) erro
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case contestregistration.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
+		case contestregistration.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
 			}
 		case contestregistration.FieldContestID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -160,23 +161,17 @@ func (_m *ContestRegistration) assignValues(columns []string, values []any) erro
 			} else if value != nil {
 				_m.UserID = *value
 			}
-		case contestregistration.FieldStatus:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field status", values[i])
+		case contestregistration.FieldStatusID:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field status_id", values[i])
 			} else if value.Valid {
-				_m.Status = contestregistration.Status(value.String)
+				_m.StatusID = int(value.Int64)
 			}
 		case contestregistration.FieldSource:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field source", values[i])
 			} else if value.Valid {
 				_m.Source = contestregistration.Source(value.String)
-			}
-		case contestregistration.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
 			}
 		case contestregistration.FieldOfficialSubmissionCount:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -225,6 +220,11 @@ func (_m *ContestRegistration) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
+// QueryStatusEntry queries the "status_entry" edge of the ContestRegistration entity.
+func (_m *ContestRegistration) QueryStatusEntry() *StatusQuery {
+	return NewContestRegistrationClient(_m.config).QueryStatusEntry(_m)
+}
+
 // QueryContest queries the "contest" edge of the ContestRegistration entity.
 func (_m *ContestRegistration) QueryContest() *ContestQuery {
 	return NewContestRegistrationClient(_m.config).QueryContest(_m)
@@ -233,11 +233,6 @@ func (_m *ContestRegistration) QueryContest() *ContestQuery {
 // QueryUser queries the "user" edge of the ContestRegistration entity.
 func (_m *ContestRegistration) QueryUser() *UserQuery {
 	return NewContestRegistrationClient(_m.config).QueryUser(_m)
-}
-
-// QueryTransitions queries the "transitions" edge of the ContestRegistration entity.
-func (_m *ContestRegistration) QueryTransitions() *ContestRegistrationTransitionQuery {
-	return NewContestRegistrationClient(_m.config).QueryTransitions(_m)
 }
 
 // Update returns a builder for updating this ContestRegistration.
@@ -269,8 +264,8 @@ func (_m *ContestRegistration) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("contest_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ContestID))
@@ -278,14 +273,11 @@ func (_m *ContestRegistration) String() string {
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
 	builder.WriteString(", ")
-	builder.WriteString("status=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString("status_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.StatusID))
 	builder.WriteString(", ")
 	builder.WriteString("source=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Source))
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("official_submission_count=")
 	builder.WriteString(fmt.Sprintf("%v", _m.OfficialSubmissionCount))

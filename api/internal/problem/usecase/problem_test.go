@@ -12,7 +12,6 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
 	d "github.com/huynhanx03/go-common/pkg/dto"
 
-	"github.com/huynhanx03/judgify/internal/ports"
 	contract "github.com/huynhanx03/judgify/internal/problem/contract"
 	entity "github.com/huynhanx03/judgify/internal/problem/domain"
 	"github.com/huynhanx03/judgify/internal/testutil"
@@ -110,9 +109,9 @@ func TestGetAdminProblem_IncludesDraft(t *testing.T) {
 	svc, problemRepo, _, _ := newProblemTestEnv(t)
 	ctx := context.Background()
 	draft := &entity.Problem{
-		ID:          testutil.ID(2),
-		Title:       "Draft problem",
-		IsPublished: false,
+		ID:     testutil.ID(2),
+		Title:  "Archived problem",
+		Status: contract.StatusArchived,
 	}
 
 	problemRepo.EXPECT().Get(ctx, draft.ID).Return(draft, nil)
@@ -121,7 +120,7 @@ func TestGetAdminProblem_IncludesDraft(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, draft.ID, resp.ID)
-	assert.False(t, resp.IsPublished)
+	assert.Equal(t, contract.StatusArchived, resp.Status)
 }
 
 // --- Create ---
@@ -132,9 +131,7 @@ func TestCreateProblem_Success(t *testing.T) {
 
 	problemRepo.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, p *entity.Problem) error {
-			if p.Slug != "two-sum" {
-				t.Fatalf("problem slug = %q, want canonical explicit slug", p.Slug)
-			}
+			assert.Equal(t, contract.StatusArchived, p.Status)
 			p.ID = testutil.ID(1)
 			return nil
 		},
@@ -149,7 +146,6 @@ func TestCreateProblem_Success(t *testing.T) {
 	}, nil)
 
 	resp, err := svc.Create(ctx, testutil.ID(1), &contract.CreateProblemCommand{
-		Slug:         " Two__SUM ",
 		Title:        "Two Sum",
 		Description:  "Find two numbers that add up to target",
 		DifficultyID: testutil.ID(2),
@@ -181,7 +177,6 @@ func TestCreateProblem_WithoutTags(t *testing.T) {
 	}, nil)
 
 	resp, err := svc.Create(ctx, testutil.ID(1), &contract.CreateProblemCommand{
-		Slug:         "simple-problem",
 		Title:        "Simple Problem",
 		Description:  "Easy one",
 		DifficultyID: testutil.ID(1),
@@ -199,7 +194,6 @@ func TestCreateProblem_RepoCreateError(t *testing.T) {
 	problemRepo.EXPECT().Create(gomock.Any(), gomock.Any()).Return(apperr.New(apperr.CodeDatabaseError, "db error", nil))
 
 	resp, err := svc.Create(ctx, testutil.ID(1), &contract.CreateProblemCommand{
-		Slug:         "fail",
 		Title:        "Fail",
 		Description:  "desc",
 		DifficultyID: testutil.ID(1),
@@ -207,88 +201,6 @@ func TestCreateProblem_RepoCreateError(t *testing.T) {
 
 	assert.Nil(t, resp)
 	assert.Error(t, err)
-}
-
-func TestCreateProblem_MapsSlugConflictToStableClientError(t *testing.T) {
-	svc, problemRepo, _, _ := newProblemTestEnv(t)
-	problemRepo.EXPECT().
-		Create(gomock.Any(), gomock.Any()).
-		Return(ports.ErrProblemSlugConflict)
-
-	response, err := svc.Create(
-		context.Background(),
-		testutil.ID(1),
-		&contract.CreateProblemCommand{
-			Slug:         "two-sum",
-			Title:        "Two Sum",
-			Description:  "Find a pair",
-			DifficultyID: testutil.ID(2),
-		},
-	)
-
-	assert.Nil(t, response)
-	var applicationError *apperr.AppError
-	assert.ErrorAs(t, err, &applicationError)
-	assert.Equal(t, apperr.CodeConflict, applicationError.Code)
-	assert.Equal(t, "problem slug is already in use", applicationError.Message)
-	assert.Equal(
-		t,
-		map[string]any{"field": "slug", "reason": "already_exists"},
-		applicationError.Details,
-	)
-	assert.ErrorIs(t, err, ports.ErrProblemSlugConflict)
-}
-
-func TestCreateProblem_DoesNotRelabelAnotherRepositoryConflictAsSlug(t *testing.T) {
-	svc, problemRepo, _, _ := newProblemTestEnv(t)
-	repositoryConflict := apperr.New(
-		apperr.CodeConflict,
-		"problem constraint failed",
-		errors.New("another constraint"),
-	)
-	problemRepo.EXPECT().
-		Create(gomock.Any(), gomock.Any()).
-		Return(repositoryConflict)
-
-	response, err := svc.Create(
-		context.Background(),
-		testutil.ID(1),
-		&contract.CreateProblemCommand{
-			Slug:         "unique-slug",
-			Title:        "Unique Slug",
-			Description:  "A different persistence conflict.",
-			DifficultyID: testutil.ID(2),
-		},
-	)
-
-	assert.Nil(t, response)
-	assert.ErrorIs(t, err, repositoryConflict)
-	assert.NotErrorIs(t, err, ports.ErrProblemSlugConflict)
-	var applicationError *apperr.AppError
-	assert.ErrorAs(t, err, &applicationError)
-	assert.Equal(t, "problem constraint failed", applicationError.Message)
-	assert.Nil(t, applicationError.Details)
-}
-
-func TestCreateProblem_InvalidSlugDoesNotWrite(t *testing.T) {
-	svc, _, _, _ := newProblemTestEnv(t)
-
-	response, err := svc.Create(
-		context.Background(),
-		testutil.ID(1),
-		&contract.CreateProblemCommand{
-			Slug:         "C++",
-			Title:        "C++ Basics",
-			Description:  "Learn the language",
-			DifficultyID: testutil.ID(2),
-		},
-	)
-
-	assert.Nil(t, response)
-	assert.Error(t, err)
-	var appError *apperr.AppError
-	assert.ErrorAs(t, err, &appError)
-	assert.Equal(t, apperr.CodeBadRequest, appError.Code)
 }
 
 func TestCreateProblem_TransactionStartFailureDoesNotWrite(t *testing.T) {
@@ -305,7 +217,6 @@ func TestCreateProblem_TransactionStartFailureDoesNotWrite(t *testing.T) {
 		context.Background(),
 		testutil.ID(1),
 		&contract.CreateProblemCommand{
-			Slug:         "two-sum",
 			Title:        "Two Sum",
 			Description:  "Find a pair",
 			DifficultyID: testutil.ID(2),
@@ -338,7 +249,6 @@ func TestCreateProblem_UsesTransactionContextForEveryRepositoryCall(t *testing.T
 		problemRepo.EXPECT().AddTags(ctxMatcher, problemID, tagIDs).Return(nil),
 		problemRepo.EXPECT().Get(ctxMatcher, problemID).Return(&entity.Problem{
 			ID:    problemID,
-			Slug:  "transaction-context",
 			Title: "Transaction Context",
 		}, nil),
 	)
@@ -347,7 +257,6 @@ func TestCreateProblem_UsesTransactionContextForEveryRepositoryCall(t *testing.T
 		context.Background(),
 		testutil.ID(1),
 		&contract.CreateProblemCommand{
-			Slug:         "transaction-context",
 			Title:        "Transaction Context",
 			Description:  "Every write and refetch shares one transaction.",
 			DifficultyID: testutil.ID(2),
@@ -373,7 +282,6 @@ func TestCreateProblem_AddTagsError(t *testing.T) {
 	problemRepo.EXPECT().AddTags(gomock.Any(), testutil.ID(1), []uuid.UUID{testutil.ID(99)}).Return(apperr.New(apperr.CodeDatabaseError, "tag error", nil))
 
 	resp, err := svc.Create(ctx, testutil.ID(1), &contract.CreateProblemCommand{
-		Slug:         "fail-tags",
 		Title:        "Fail Tags",
 		Description:  "desc",
 		DifficultyID: testutil.ID(1),
@@ -457,8 +365,8 @@ func TestFindForAdminProblems_IncludesDrafts(t *testing.T) {
 	svc, problemRepo, _, _ := newProblemTestEnv(t)
 	ctx := context.Background()
 	records := []*entity.Problem{
-		{ID: testutil.ID(1), Title: "Published", IsPublished: true},
-		{ID: testutil.ID(2), Title: "Draft", IsPublished: false},
+		{ID: testutil.ID(1), Title: "Published", Status: contract.StatusPublished},
+		{ID: testutil.ID(2), Title: "Archived", Status: contract.StatusArchived},
 	}
 	options := &d.QueryOptions{}
 
@@ -471,5 +379,5 @@ func TestFindForAdminProblems_IncludesDrafts(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Len(t, *resp.Records, 2)
-	assert.False(t, (*resp.Records)[1].IsPublished)
+	assert.Equal(t, contract.StatusArchived, (*resp.Records)[1].Status)
 }

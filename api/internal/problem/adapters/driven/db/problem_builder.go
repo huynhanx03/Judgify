@@ -8,12 +8,14 @@ import (
 // BuildCreateProblem builds the create mutation for Problem entity.
 func BuildCreateProblem(client *generate.Client, e *entity.Problem) *generate.ProblemCreate {
 	return client.Problem.Create().
-		SetSlug(e.Slug).
+		SetStatusID(e.Status).
 		SetTitle(e.Title).
 		SetDescription(e.Description).
 		SetDifficultyID(e.DifficultyID).
-		SetTimeLimitMs(e.TimeLimitMs).
+		SetCPUTimeLimitMs(e.CPUTimeLimitMs).
+		SetWallTimeLimitMs(e.WallTimeLimitMs).
 		SetMemoryLimitKB(e.MemoryLimitKb).
-		SetAuthorID(e.AuthorID).
-		SetIsPublished(e.IsPublished)
+		SetOutputLimitBytes(e.OutputLimitBytes).
+		SetProcessLimit(e.ProcessLimit).
+		SetAuthorID(e.AuthorID)
 }

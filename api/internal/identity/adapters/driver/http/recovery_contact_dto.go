@@ -10,7 +10,9 @@ const recoveryContactVerificationStatusVerified = "verified"
 const reauthenticationStatusVerified = "reauthenticated"
 
 type verifyRecoveryContactRequest struct {
-	Token string `json:"token" validate:"required,max=4096"`
+	Token       string    `json:"token" validate:"omitempty,max=4096"`
+	ChallengeID uuid.UUID `json:"challenge_id"`
+	Code        string    `json:"code" validate:"omitempty,len=8,numeric"`
 }
 
 type verifyRecoveryContactResponse struct {
@@ -52,11 +54,13 @@ type reauthenticateRecoveryContactResponse struct {
 type replaceRecoveryContactRequest struct {
 	RecoveryEmail          string    `json:"recovery_email" validate:"required,max=320"`
 	ExpectedCurrentVersion uint64    `json:"expected_current_version" validate:"required,min=1"`
+	DeliveryMethod         string    `json:"delivery_method" validate:"omitempty,oneof=link email_code"`
 	IdempotencyKey         uuid.UUID `json:"-"`
 }
 
 type resendRecoveryContactRequest struct {
 	ExpectedPendingVersion uint64    `json:"expected_pending_version" validate:"required,min=1"`
+	DeliveryMethod         string    `json:"delivery_method" validate:"omitempty,oneof=link email_code"`
 	IdempotencyKey         uuid.UUID `json:"-"`
 }
 

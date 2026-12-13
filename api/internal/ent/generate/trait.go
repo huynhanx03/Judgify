@@ -23,6 +23,8 @@ type Trait struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
@@ -41,8 +43,6 @@ type Trait struct {
 	DisplayOrder int `json:"display_order,omitempty"`
 	// Active holds the value of the "active" field.
 	Active bool `json:"active,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the TraitQuery when eager-loading is set.
 	Edges        TraitEdges `json:"edges"`
@@ -55,15 +55,11 @@ type TraitEdges struct {
 	Rarity *Rarity `json:"rarity,omitempty"`
 	// UserTraits holds the value of the user_traits edge.
 	UserTraits []*UserTrait `json:"user_traits,omitempty"`
-	// OnboardingOfferTalents holds the value of the onboarding_offer_talents edge.
-	OnboardingOfferTalents []*OnboardingTraitOfferTalent `json:"onboarding_offer_talents,omitempty"`
 	// EffectRevisions holds the value of the effect_revisions edge.
 	EffectRevisions []*TraitEffectRevision `json:"effect_revisions,omitempty"`
-	// RewardProfileTraits holds the value of the reward_profile_traits edge.
-	RewardProfileTraits []*UserRewardProfileTrait `json:"reward_profile_traits,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
+	loadedTypes [3]bool
 }
 
 // RarityOrErr returns the Rarity value or an error if the edge
@@ -86,31 +82,13 @@ func (e TraitEdges) UserTraitsOrErr() ([]*UserTrait, error) {
 	return nil, &NotLoadedError{edge: "user_traits"}
 }
 
-// OnboardingOfferTalentsOrErr returns the OnboardingOfferTalents value or an error if the edge
-// was not loaded in eager-loading.
-func (e TraitEdges) OnboardingOfferTalentsOrErr() ([]*OnboardingTraitOfferTalent, error) {
-	if e.loadedTypes[2] {
-		return e.OnboardingOfferTalents, nil
-	}
-	return nil, &NotLoadedError{edge: "onboarding_offer_talents"}
-}
-
 // EffectRevisionsOrErr returns the EffectRevisions value or an error if the edge
 // was not loaded in eager-loading.
 func (e TraitEdges) EffectRevisionsOrErr() ([]*TraitEffectRevision, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[2] {
 		return e.EffectRevisions, nil
 	}
 	return nil, &NotLoadedError{edge: "effect_revisions"}
-}
-
-// RewardProfileTraitsOrErr returns the RewardProfileTraits value or an error if the edge
-// was not loaded in eager-loading.
-func (e TraitEdges) RewardProfileTraitsOrErr() ([]*UserRewardProfileTrait, error) {
-	if e.loadedTypes[4] {
-		return e.RewardProfileTraits, nil
-	}
-	return nil, &NotLoadedError{edge: "reward_profile_traits"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -120,7 +98,7 @@ func (*Trait) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case trait.FieldActive:
 			values[i] = new(sql.NullBool)
-		case trait.FieldDisplayOrder, trait.FieldVersion:
+		case trait.FieldVersion, trait.FieldDisplayOrder:
 			values[i] = new(sql.NullInt64)
 		case trait.FieldDeletedBy, trait.FieldCode, trait.FieldType, trait.FieldName, trait.FieldDescription:
 			values[i] = new(sql.NullString)
@@ -160,6 +138,12 @@ func (_m *Trait) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
+			}
+		case trait.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
 			}
 		case trait.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -217,12 +201,6 @@ func (_m *Trait) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Active = value.Bool
 			}
-		case trait.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -246,19 +224,9 @@ func (_m *Trait) QueryUserTraits() *UserTraitQuery {
 	return NewTraitClient(_m.config).QueryUserTraits(_m)
 }
 
-// QueryOnboardingOfferTalents queries the "onboarding_offer_talents" edge of the Trait entity.
-func (_m *Trait) QueryOnboardingOfferTalents() *OnboardingTraitOfferTalentQuery {
-	return NewTraitClient(_m.config).QueryOnboardingOfferTalents(_m)
-}
-
 // QueryEffectRevisions queries the "effect_revisions" edge of the Trait entity.
 func (_m *Trait) QueryEffectRevisions() *TraitEffectRevisionQuery {
 	return NewTraitClient(_m.config).QueryEffectRevisions(_m)
-}
-
-// QueryRewardProfileTraits queries the "reward_profile_traits" edge of the Trait entity.
-func (_m *Trait) QueryRewardProfileTraits() *UserRewardProfileTraitQuery {
-	return NewTraitClient(_m.config).QueryRewardProfileTraits(_m)
 }
 
 // Update returns a builder for updating this Trait.
@@ -290,6 +258,9 @@ func (_m *Trait) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
@@ -320,9 +291,6 @@ func (_m *Trait) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("active=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Active))
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteByte(')')
 	return builder.String()
 }

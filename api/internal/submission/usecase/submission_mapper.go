@@ -12,19 +12,24 @@ func ToSubmissionResponse(e *entity.Submission) *contract.SubmissionResponse {
 		return nil
 	}
 	return &contract.SubmissionResponse{
-		ID:           e.ID,
-		ProblemID:    e.ProblemID,
-		UserID:       e.UserID,
-		Language:     e.Language,
-		SourceCode:   e.SourceCode,
-		Status:       e.Status,
-		PassedCount:  e.PassedCount,
-		TotalCount:   e.TotalCount,
-		TimeMs:       e.TimeMs,
-		MemoryKb:     e.MemoryKb,
-		ContestID:    e.ContestID,
-		ErrorMessage: e.ErrorMessage,
-		CreatedAt:    e.CreatedAt,
+		ID:                   e.ID,
+		ProblemID:            e.ProblemID,
+		UserID:               e.UserID,
+		Language:             e.Language,
+		SourceCode:           e.SourceCode,
+		Status:               e.Status,
+		StatusID:             e.StatusID,
+		StatusNameKey:        e.StatusNameKey,
+		StatusDescriptionKey: e.StatusDescriptionKey,
+		LatestRunNumber:      int(e.LatestRunNumber),
+		TestResults:          toSubmissionTestResultResponses(e.TestResults),
+		PassedCount:          e.PassedCount,
+		TotalCount:           e.TotalCount,
+		TimeMs:               e.TimeMs,
+		MemoryKb:             e.MemoryKb,
+		ContestID:            e.ContestID,
+		ErrorMessage:         e.ErrorMessage,
+		CreatedAt:            e.CreatedAt,
 	}
 }
 
@@ -33,11 +38,11 @@ func ToSubmissionResponse(e *entity.Submission) *contract.SubmissionResponse {
 func ToJudgeOperationResponse(result ports.OperationResult) *contract.JudgeOperationResponse {
 	return &contract.JudgeOperationResponse{
 		SubmissionID:     result.SubmissionID,
-		Generation:       result.Generation,
+		RunNumber:        result.RunNumber,
 		AggregateVersion: result.AggregateVersion,
 		Phase:            string(result.Phase),
 		Outcome:          result.Outcome,
-		JobID:            result.JobID,
+		RunID:            result.RunID,
 		IdempotentReplay: result.IdempotentReplay,
 	}
 }
@@ -49,17 +54,20 @@ func ToSubmissionSummaryResponse(e *entity.Submission) *contract.SubmissionSumma
 		return nil
 	}
 	return &contract.SubmissionSummaryResponse{
-		ID:          e.ID,
-		ProblemID:   e.ProblemID,
-		UserID:      e.UserID,
-		ContestID:   e.ContestID,
-		Language:    e.Language,
-		Status:      e.Status,
-		PassedCount: e.PassedCount,
-		TotalCount:  e.TotalCount,
-		TimeMs:      e.TimeMs,
-		MemoryKb:    e.MemoryKb,
-		CreatedAt:   e.CreatedAt,
+		ID:                   e.ID,
+		ProblemID:            e.ProblemID,
+		UserID:               e.UserID,
+		ContestID:            e.ContestID,
+		Language:             e.Language,
+		Status:               e.Status,
+		StatusID:             e.StatusID,
+		StatusNameKey:        e.StatusNameKey,
+		StatusDescriptionKey: e.StatusDescriptionKey,
+		PassedCount:          e.PassedCount,
+		TotalCount:           e.TotalCount,
+		TimeMs:               e.TimeMs,
+		MemoryKb:             e.MemoryKb,
+		CreatedAt:            e.CreatedAt,
 	}
 }
 
@@ -70,22 +78,44 @@ func ToAdminSubmissionSummaryResponse(e *entity.Submission) *contract.AdminSubmi
 		return nil
 	}
 	return &contract.AdminSubmissionSummaryResponse{
-		ID:                        e.ID,
-		ProblemID:                 e.ProblemID,
-		UserID:                    e.UserID,
-		ContestID:                 e.ContestID,
-		Language:                  e.Language,
-		Status:                    e.Status,
-		PassedCount:               e.PassedCount,
-		TotalCount:                e.TotalCount,
-		TimeMs:                    e.TimeMs,
-		MemoryKb:                  e.MemoryKb,
-		LatestGenerationStartedAt: e.LatestGenerationStartedAt,
-		JudgedAt:                  e.JudgedAt,
-		VerdictVersion:            e.VerdictVersion,
-		CreatedAt:                 e.CreatedAt,
-		UpdatedAt:                 e.UpdatedAt,
+		ID:                   e.ID,
+		ProblemID:            e.ProblemID,
+		UserID:               e.UserID,
+		ContestID:            e.ContestID,
+		Language:             e.Language,
+		Status:               e.Status,
+		StatusID:             e.StatusID,
+		StatusNameKey:        e.StatusNameKey,
+		StatusDescriptionKey: e.StatusDescriptionKey,
+		PassedCount:          e.PassedCount,
+		TotalCount:           e.TotalCount,
+		TimeMs:               e.TimeMs,
+		MemoryKb:             e.MemoryKb,
+		LatestRunStartedAt:   e.LatestRunStartedAt,
+		CompletedAt:          e.CompletedAt,
+		VerdictVersion:       e.VerdictVersion,
+		CreatedAt:            e.CreatedAt,
+		UpdatedAt:            e.UpdatedAt,
 	}
+}
+
+func toSubmissionTestResultResponses(values []entity.SubmissionTestResult) []contract.SubmissionTestResultResponse {
+	if len(values) == 0 {
+		return nil
+	}
+	result := make([]contract.SubmissionTestResultResponse, len(values))
+	for index, value := range values {
+		result[index] = contract.SubmissionTestResultResponse{
+			TestNumber:           value.TestNumber,
+			Status:               value.Status,
+			StatusID:             value.StatusID,
+			StatusNameKey:        value.StatusNameKey,
+			StatusDescriptionKey: value.StatusDescriptionKey,
+			TimeMs:               value.TimeMs,
+			MemoryKb:             value.MemoryKb,
+		}
+	}
+	return result
 }
 
 // ToAdminSubmissionDetailResponse adds source and the already-bounded judge
@@ -99,13 +129,13 @@ func ToAdminSubmissionDetailResponse(e *entity.Submission) *contract.AdminSubmis
 		SourceCode:                     e.SourceCode,
 		ErrorMessage:                   e.ErrorMessage,
 		AggregateVersion:               e.Version,
-		LatestGeneration:               e.LatestGeneration,
-		LatestGenerationPhase:          string(e.LatestGenerationPhase),
-		LatestGenerationOutcome:        optionalGenerationOutcome(e.LatestGenerationOutcome),
+		LatestRunNumber:                e.LatestRunNumber,
+		LatestRunPhase:                 string(e.LatestRunPhase),
+		LatestRunOutcome:               optionalRunNumberOutcome(e.LatestRunOutcome),
 	}
 }
 
-func optionalGenerationOutcome(value string) *string {
+func optionalRunNumberOutcome(value string) *string {
 	if value == "" {
 		return nil
 	}

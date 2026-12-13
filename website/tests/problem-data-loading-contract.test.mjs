@@ -61,8 +61,11 @@ test("admin catalog lists degrade optional filter resources without replacing th
   assert.match(traits, /aria-label=\{ADMIN_TEXT\.TRAITS\.FILTER_TYPE_ALL\}/);
   assert.match(traits, /aria-label=\{ADMIN_TEXT\.TRAITS\.FILTER_RARITY_ALL\}/);
   assert.match(tags, /elementCatalog\.status !== "error"/);
-  assert.match(materials, /categoryCatalog\.status !== "error"/);
-  assert.match(materials, /difficultyCatalog\.status !== "error"/);
+  assert.match(materials, /canReadDifficulties/);
+  assert.match(materials, /canReadTags/);
+  assert.match(materials, /difficultyCatalog\.retry\(\)/);
+  assert.match(materials, /tagCatalog\.retry\(\)/);
+  assert.doesNotMatch(materials, /categoryCatalog|MaterialCategory/);
   for (const file of [traits, tags, materials]) {
     assert.doesNotMatch(file, /RELATED_DATA_LOAD_ERROR/);
   }

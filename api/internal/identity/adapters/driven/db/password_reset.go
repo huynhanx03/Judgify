@@ -13,10 +13,10 @@ import (
 
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/credential"
-	"github.com/huynhanx03/judgify/internal/ent/generate/passwordresettoken"
+	"github.com/huynhanx03/judgify/internal/ent/generate/outboxevent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/securityemaildelivery"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
@@ -48,7 +48,7 @@ func (repository *PasswordResetRepository) EligibleContact(
 	client := repository.client.DB(ctx)
 	eligible, err := client.User.Query().Where(
 		user.ID(userID),
-		user.StatusEQ(user.StatusActive),
+		user.StatusIDEQ(entity.UserStatusActiveID),
 		user.SecurityVersion(int64(securityVersion)),
 		user.DeletedAtIsNil(),
 	).Exist(ctx)
@@ -91,9 +91,17 @@ func (repository *PasswordResetRepository) Issue(
 		!command.ExpiresAt.After(command.IssuedAt) || command.ShortWindowStart.IsZero() ||
 		command.DailyWindowStart.IsZero() || !command.DailyWindowStart.Before(command.ShortWindowStart) ||
 		!command.ShortWindowStart.Before(command.IssuedAt) || command.MaximumPerShortWindow < 1 ||
+		command.ResendCooldown < ports.MinimumSecurityEmailResendCooldown || command.ResendCooldown > time.Hour ||
 		command.MaximumPerShortWindow > 100 || command.MaximumPerDay < command.MaximumPerShortWindow ||
 		command.MaximumPerDay > 1000 {
 		return fmt.Errorf("%s: invalid issue command", passwordResetRepoName)
+	}
+	if command.ProofFormat == "" {
+		command.ProofFormat = entity.PasswordResetProofFormatLink
+	}
+	if command.ProofFormat != entity.PasswordResetProofFormatLink &&
+		command.ProofFormat != entity.PasswordResetProofFormatEmailCode {
+		return fmt.Errorf("%s: invalid proof format", passwordResetRepoName)
 	}
 	if err := requireSecurityEmailTransaction(ctx); err != nil {
 		return err
@@ -103,7 +111,7 @@ func (repository *PasswordResetRepository) Issue(
 	if err != nil {
 		return commonent.MapEntError(err, passwordResetRepoName)
 	}
-	if owner.Status != user.StatusActive || owner.DeletedAt != nil ||
+	if owner.StatusID != entity.UserStatusActiveID || owner.DeletedAt != nil ||
 		owner.SecurityVersion != int64(command.UserSecurityVersion) {
 		return ports.ErrPasswordResetRejected
 	}
@@ -132,24 +140,28 @@ func (repository *PasswordResetRepository) Issue(
 	}
 
 	issuedAt := command.IssuedAt.UTC()
-	tokens, err := client.PasswordResetToken.Query().Where(
-		passwordresettoken.UserID(command.UserID),
-		passwordresettoken.Or(
-			passwordresettoken.CreatedAtGTE(command.DailyWindowStart.UTC()),
-			passwordresettoken.StatusEQ(passwordresettoken.StatusIssued),
+	tokens, err := client.AuthChallenge.Query().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposePasswordReset),
+		authchallenge.UserID(command.UserID),
+		authchallenge.Or(
+			authchallenge.CreatedAtGTE(command.DailyWindowStart.UTC()),
+			authchallenge.StatusEQ(authchallenge.StatusPending),
 		),
 	).Select(
-		passwordresettoken.FieldID,
-		passwordresettoken.FieldStatus,
-		passwordresettoken.FieldCreatedAt,
+		authchallenge.FieldID,
+		authchallenge.FieldStatus,
+		authchallenge.FieldCreatedAt,
 	).Order(
-		passwordresettoken.ByCreatedAt(sql.OrderDesc()),
-		passwordresettoken.ByID(sql.OrderDesc()),
+		authchallenge.ByCreatedAt(sql.OrderDesc()),
+		authchallenge.ByID(sql.OrderDesc()),
 	).Limit(command.MaximumPerDay + 9).Modify(func(selector *sql.Selector) {
 		selector.ForUpdate()
 	}).All(ctx)
 	if err != nil {
 		return commonent.MapEntError(err, passwordResetRepoName)
+	}
+	if len(tokens) > 0 && issuedAt.Before(tokens[0].CreatedAt.UTC().Add(command.ResendCooldown)) {
+		return ports.ErrPasswordResetRateLimited
 	}
 	shortCount, dailyCount := 0, 0
 	issuedIDs := make([]uuid.UUID, 0, len(tokens))
@@ -161,7 +173,7 @@ func (repository *PasswordResetRepository) Issue(
 		if !createdAt.Before(command.ShortWindowStart.UTC()) {
 			shortCount++
 		}
-		if token.Status == passwordresettoken.StatusIssued {
+		if token.Status == authchallenge.StatusPending {
 			issuedIDs = append(issuedIDs, token.ID)
 		}
 	}
@@ -171,15 +183,17 @@ func (repository *PasswordResetRepository) Issue(
 	if err := supersedePasswordResetTokens(ctx, client, issuedIDs, issuedAt); err != nil {
 		return err
 	}
-	if _, err := client.PasswordResetToken.Create().
+	if _, err := client.AuthChallenge.Create().
 		SetID(command.ID).
+		SetPurpose(authchallenge.PurposePasswordReset).
 		SetUserID(command.UserID).
 		SetContactID(command.ContactID).
 		SetContactVersion(int64(command.ContactVersion)).
 		SetUserSecurityVersion(int64(command.UserSecurityVersion)).
+		SetProofFormat(authchallenge.ProofFormat(command.ProofFormat)).
 		SetHashKeyID(command.Token.KeyID).
 		SetTokenHash(append([]byte(nil), command.Token.Hash...)).
-		SetStatus(passwordresettoken.StatusIssued).
+		SetStatus(authchallenge.StatusPending).
 		SetExpiresAt(command.ExpiresAt.UTC()).
 		SetCreatedAt(issuedAt).
 		SetUpdatedAt(issuedAt).
@@ -202,10 +216,10 @@ func supersedePasswordResetTokens(
 	if err != nil {
 		return err
 	}
-	if _, err := client.PasswordResetToken.Update().Where(
-		passwordresettoken.IDIn(issuedIDs...),
-		passwordresettoken.StatusEQ(passwordresettoken.StatusIssued),
-	).SetStatus(passwordresettoken.StatusSuperseded).
+	if _, err := client.AuthChallenge.Update().Where(
+		authchallenge.IDIn(issuedIDs...),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+	).SetStatus(authchallenge.StatusSuperseded).
 		SetSupersededAt(now.UTC()).
 		Save(ctx); err != nil {
 		return commonent.MapEntError(err, passwordResetRepoName)
@@ -221,22 +235,19 @@ func lockPasswordResetDeliveries(
 	if len(tokenIDs) == 0 || len(tokenIDs) > maximumPasswordResetSiblingTokens+1 {
 		return nil, fmt.Errorf("%s: invalid delivery token batch", passwordResetRepoName)
 	}
-	deliveries, err := client.SecurityEmailDelivery.Query().Where(
-		securityemaildelivery.PasswordResetTokenIDIn(tokenIDs...),
-		securityemaildelivery.StatusIn(securityemaildelivery.StatusReady, securityemaildelivery.StatusLeased),
-	).Select(securityemaildelivery.FieldID).
-		Order(securityemaildelivery.ByID()).Limit(len(tokenIDs) + 1).Modify(func(selector *sql.Selector) {
-		selector.ForUpdate()
-	}).All(ctx)
+	deliveryIDs, err := client.OutboxEvent.Query().Where(
+		outboxevent.AggregateTypeEQ("auth_challenge"),
+		outboxevent.AggregateIDIn(tokenIDs...),
+		outboxevent.EventTypeEQ("identity.security_email.password_reset.v1"),
+		outboxevent.StateIn(outboxevent.StatePending, outboxevent.StateLeased),
+	).Order(outboxevent.ByID()).Limit(len(tokenIDs) + 1).
+		Modify(func(selector *sql.Selector) { selector.ForUpdate() }).
+		IDs(ctx)
 	if err != nil {
 		return nil, commonent.MapEntError(err, passwordResetRepoName)
 	}
-	if len(deliveries) > len(tokenIDs) {
+	if len(deliveryIDs) > len(tokenIDs) {
 		return nil, fmt.Errorf("%s: invalid delivery cardinality", passwordResetRepoName)
-	}
-	deliveryIDs := make([]uuid.UUID, 0, len(deliveries))
-	for _, delivery := range deliveries {
-		deliveryIDs = append(deliveryIDs, delivery.ID)
 	}
 	return deliveryIDs, nil
 }
@@ -250,15 +261,16 @@ func cancelPasswordResetDeliveries(
 	if len(deliveryIDs) == 0 {
 		return nil
 	}
-	updated, err := client.SecurityEmailDelivery.Update().Where(
-		securityemaildelivery.IDIn(deliveryIDs...),
-		securityemaildelivery.StatusIn(securityemaildelivery.StatusReady, securityemaildelivery.StatusLeased),
-	).SetPayloadCiphertext([]byte{0}).
-		SetStatus(securityemaildelivery.StatusCancelled).
-		SetCancelledAt(now.UTC()).
-		SetCiphertextErasedAt(now.UTC()).
+	update := client.OutboxEvent.Update().Where(
+		outboxevent.IDIn(deliveryIDs...),
+		outboxevent.StateIn(outboxevent.StatePending, outboxevent.StateLeased),
+	).SetState(outboxevent.StateCancelled).SetCancelledAt(now.UTC()).
 		ClearLeaseOwner().ClearLeaseToken().ClearLeasedUntil().
-		Save(ctx)
+		Modify(func(update *sql.UpdateBuilder) {
+			update.Set(outboxevent.FieldPayloadErasedAt, now.UTC())
+		})
+	update.Mutation().ClearPayload()
+	updated, err := update.Save(ctx)
 	if err != nil {
 		return commonent.MapEntError(err, passwordResetRepoName)
 	}
@@ -280,13 +292,92 @@ func (repository *PasswordResetRepository) LockIssued(
 	if err := requireSecurityEmailTransaction(ctx); err != nil {
 		return nil, err
 	}
-	client := repository.client.DB(ctx)
-	tokenPredicate := passwordResetCandidatesPredicate(candidates)
-	snapshot, err := client.PasswordResetToken.Query().Where(tokenPredicate).
+	return lockPasswordResetIntent(
+		ctx,
+		repository.client.DB(ctx),
+		authchallenge.And(
+			authchallenge.PurposeEQ(authchallenge.PurposePasswordReset),
+			passwordResetCandidatesPredicate(candidates),
+			authchallenge.ProofFormatEQ(authchallenge.ProofFormatLink),
+		),
+		now,
+	)
+}
+
+func (repository *PasswordResetRepository) LockIssuedByID(
+	ctx context.Context,
+	id uuid.UUID,
+	proofFormat entity.PasswordResetProofFormat,
+	now time.Time,
+) (*entity.PasswordResetIntent, error) {
+	if repository == nil || repository.client == nil || ctx == nil || id == uuid.Nil ||
+		!validPasswordResetProofFormat(proofFormat) || now.IsZero() {
+		return nil, fmt.Errorf("%s: invalid challenge lookup", passwordResetRepoName)
+	}
+	if err := requireSecurityEmailTransaction(ctx); err != nil {
+		return nil, err
+	}
+	return lockPasswordResetIntent(
+		ctx,
+		repository.client.DB(ctx),
+		authchallenge.And(
+			authchallenge.PurposeEQ(authchallenge.PurposePasswordReset),
+			authchallenge.ID(id),
+			authchallenge.ProofFormatEQ(authchallenge.ProofFormat(proofFormat)),
+		),
+		now,
+	)
+}
+
+func (repository *PasswordResetRepository) RecordFailedAttempt(
+	ctx context.Context,
+	id uuid.UUID,
+	proofFormat entity.PasswordResetProofFormat,
+	at time.Time,
+) (bool, error) {
+	if repository == nil || repository.client == nil || ctx == nil || id == uuid.Nil ||
+		!validPasswordResetProofFormat(proofFormat) || at.IsZero() {
+		return false, fmt.Errorf("%s: invalid failed-proof update", passwordResetRepoName)
+	}
+	if err := requireSecurityEmailTransaction(ctx); err != nil {
+		return false, err
+	}
+	result, err := repository.client.DB(ctx).AuthChallenge.ExecContext(ctx, `
+		UPDATE auth_challenges
+		SET attempt_count = attempt_count + 1,
+			status = CASE WHEN attempt_count + 1 >= 5 THEN 'exhausted' ELSE status END,
+			exhausted_at = CASE WHEN attempt_count + 1 >= 5 THEN $3 ELSE exhausted_at END,
+			last_attempt_at = $3,
+			updated_at = clock_timestamp()
+		WHERE id = $1 AND purpose = 'password_reset' AND proof_format = $2
+			AND status = 'pending' AND expires_at > $3 AND attempt_count < 5`,
+		id, string(proofFormat), at.UTC())
+	if err != nil {
+		return false, commonent.MapEntError(err, passwordResetRepoName)
+	}
+	count, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("%s: read failed-proof update result: %w", passwordResetRepoName, err)
+	}
+	return count == 1, nil
+}
+
+func lockPasswordResetIntent(
+	ctx context.Context,
+	client *generate.Client,
+	lookup predicate.AuthChallenge,
+	now time.Time,
+) (*entity.PasswordResetIntent, error) {
+	snapshot, err := client.AuthChallenge.Query().Where(
+		lookup,
+		authchallenge.PurposeEQ(authchallenge.PurposePasswordReset),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+		authchallenge.ExpiresAtGT(now.UTC()),
+	).
 		Select(
-			passwordresettoken.FieldID,
-			passwordresettoken.FieldUserID,
-			passwordresettoken.FieldContactID,
+			authchallenge.FieldID,
+			authchallenge.FieldUserID,
+			authchallenge.FieldContactID,
 		).
 		Only(ctx)
 	if err != nil {
@@ -295,7 +386,12 @@ func (repository *PasswordResetRepository) LockIssued(
 		}
 		return nil, commonent.MapEntError(err, passwordResetRepoName)
 	}
-	owner, err := client.User.Query().Where(user.ID(snapshot.UserID)).ForUpdate().Only(ctx)
+	userID := authChallengeUUID(snapshot.UserID)
+	contactID := authChallengeUUID(snapshot.ContactID)
+	if userID == uuid.Nil || contactID == uuid.Nil {
+		return nil, ports.ErrPasswordResetRejected
+	}
+	owner, err := client.User.Query().Where(user.ID(userID)).ForUpdate().Only(ctx)
 	if err != nil {
 		if generate.IsNotFound(err) {
 			return nil, ports.ErrPasswordResetRejected
@@ -303,7 +399,7 @@ func (repository *PasswordResetRepository) LockIssued(
 		return nil, commonent.MapEntError(err, passwordResetRepoName)
 	}
 	contact, err := client.UserRecoveryContact.Query().Where(
-		userrecoverycontact.ID(snapshot.ContactID),
+		userrecoverycontact.ID(contactID),
 	).ForUpdate().Only(ctx)
 	if err != nil {
 		if generate.IsNotFound(err) {
@@ -311,9 +407,12 @@ func (repository *PasswordResetRepository) LockIssued(
 		}
 		return nil, commonent.MapEntError(err, passwordResetRepoName)
 	}
-	record, err := client.PasswordResetToken.Query().Where(
-		passwordresettoken.ID(snapshot.ID),
-		tokenPredicate,
+	record, err := client.AuthChallenge.Query().Where(
+		authchallenge.ID(snapshot.ID),
+		lookup,
+		authchallenge.PurposeEQ(authchallenge.PurposePasswordReset),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+		authchallenge.ExpiresAtGT(now.UTC()),
 	).ForUpdate().Only(ctx)
 	if err != nil {
 		if generate.IsNotFound(err) {
@@ -321,14 +420,20 @@ func (repository *PasswordResetRepository) LockIssued(
 		}
 		return nil, commonent.MapEntError(err, passwordResetRepoName)
 	}
-	if record.Status != passwordresettoken.StatusIssued || !record.ExpiresAt.After(now.UTC()) ||
-		record.UserID != owner.ID || record.UserSecurityVersion < 1 || record.ContactVersion < 1 ||
-		owner.Status != user.StatusActive || owner.DeletedAt != nil ||
-		owner.SecurityVersion != record.UserSecurityVersion || contact.UserID != record.UserID ||
-		contact.Status != userrecoverycontact.StatusVerified || contact.Version != record.ContactVersion {
+	recordUserID := authChallengeUUID(record.UserID)
+	recordContactID := authChallengeUUID(record.ContactID)
+	securityVersion := authChallengeInt64(record.UserSecurityVersion)
+	contactVersion := authChallengeInt64(record.ContactVersion)
+	proofFormat := authChallengeEnum(record.ProofFormat)
+	if record.Status != authchallenge.StatusPending || !record.ExpiresAt.After(now.UTC()) ||
+		recordUserID != owner.ID || securityVersion < 1 || contactVersion < 1 ||
+		owner.StatusID != entity.UserStatusActiveID || owner.DeletedAt != nil ||
+		owner.SecurityVersion != securityVersion || contact.UserID != recordUserID ||
+		contact.ID != recordContactID || contact.Status != userrecoverycontact.StatusVerified ||
+		contact.Version != contactVersion {
 		return nil, ports.ErrPasswordResetRejected
 	}
-	hasPassword, err := activePasswordCredentialExists(ctx, client, record.UserID)
+	hasPassword, err := activePasswordCredentialExists(ctx, client, recordUserID)
 	if err != nil {
 		return nil, commonent.MapEntError(err, passwordResetRepoName)
 	}
@@ -336,10 +441,15 @@ func (repository *PasswordResetRepository) LockIssued(
 		return nil, ports.ErrPasswordResetRejected
 	}
 	return &entity.PasswordResetIntent{
-		ID: record.ID, UserID: record.UserID, ContactID: record.ContactID,
-		ContactVersion:      uint64(record.ContactVersion),
-		UserSecurityVersion: uint64(record.UserSecurityVersion),
-		ExpiresAt:           record.ExpiresAt.UTC(),
+		ID: record.ID, UserID: recordUserID, ContactID: recordContactID,
+		ContactVersion:      uint64(contactVersion),
+		UserSecurityVersion: uint64(securityVersion),
+		ProofFormat:         entity.PasswordResetProofFormat(proofFormat),
+		Token: entity.KeyedTokenHash{
+			KeyID: authChallengeEnum(record.HashKeyID),
+			Hash:  authChallengeBytes(record.TokenHash),
+		},
+		ExpiresAt: record.ExpiresAt.UTC(),
 	}, nil
 }
 
@@ -352,10 +462,38 @@ func (repository *PasswordResetRepository) ValidateIssued(
 		!validKeyedTokenHashes(candidates) || now.IsZero() {
 		return fmt.Errorf("%s: invalid validation lookup", passwordResetRepoName)
 	}
-	exists, err := repository.client.DB(ctx).PasswordResetToken.Query().Where(
+	exists, err := repository.client.DB(ctx).AuthChallenge.Query().Where(
 		passwordResetCandidatesPredicate(candidates),
-		passwordresettoken.StatusEQ(passwordresettoken.StatusIssued),
-		passwordresettoken.ExpiresAtGT(now.UTC()),
+		authchallenge.PurposeEQ(authchallenge.PurposePasswordReset),
+		authchallenge.ProofFormatEQ(authchallenge.ProofFormatLink),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+		authchallenge.ExpiresAtGT(now.UTC()),
+	).Exist(ctx)
+	if err != nil {
+		return commonent.MapEntError(err, passwordResetRepoName)
+	}
+	if !exists {
+		return ports.ErrPasswordResetRejected
+	}
+	return nil
+}
+
+func (repository *PasswordResetRepository) ValidateIssuedByID(
+	ctx context.Context,
+	id uuid.UUID,
+	proofFormat entity.PasswordResetProofFormat,
+	now time.Time,
+) error {
+	if repository == nil || repository.client == nil || ctx == nil || id == uuid.Nil ||
+		!validPasswordResetProofFormat(proofFormat) || now.IsZero() {
+		return fmt.Errorf("%s: invalid challenge validation", passwordResetRepoName)
+	}
+	exists, err := repository.client.DB(ctx).AuthChallenge.Query().Where(
+		authchallenge.ID(id),
+		authchallenge.PurposeEQ(authchallenge.PurposePasswordReset),
+		authchallenge.ProofFormatEQ(authchallenge.ProofFormat(proofFormat)),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+		authchallenge.ExpiresAtGT(now.UTC()),
 	).Exist(ctx)
 	if err != nil {
 		return commonent.MapEntError(err, passwordResetRepoName)
@@ -374,19 +512,21 @@ func (repository *PasswordResetRepository) Consume(
 	if repository == nil || repository.client == nil || ctx == nil || intent == nil ||
 		intent.ID == uuid.Nil || intent.UserID == uuid.Nil || intent.ContactID == uuid.Nil ||
 		intent.ContactVersion == 0 || intent.UserSecurityVersion == 0 ||
-		intent.UserSecurityVersion >= math.MaxInt64 || now.IsZero() || !intent.ExpiresAt.After(now.UTC()) {
+		intent.UserSecurityVersion >= math.MaxInt64 || !validPasswordResetProofFormat(intent.ProofFormat) ||
+		now.IsZero() || !intent.ExpiresAt.After(now.UTC()) {
 		return ports.ErrPasswordResetRejected
 	}
 	if err := requireSecurityEmailTransaction(ctx); err != nil {
 		return err
 	}
 	client := repository.client.DB(ctx)
-	siblings, err := client.PasswordResetToken.Query().Where(
-		passwordresettoken.UserID(intent.UserID),
-		passwordresettoken.IDNEQ(intent.ID),
-		passwordresettoken.StatusEQ(passwordresettoken.StatusIssued),
-	).Select(passwordresettoken.FieldID).
-		Order(passwordresettoken.ByID()).Limit(maximumPasswordResetSiblingTokens + 1).
+	siblings, err := client.AuthChallenge.Query().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposePasswordReset),
+		authchallenge.UserID(intent.UserID),
+		authchallenge.IDNEQ(intent.ID),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+	).Select(authchallenge.FieldID).
+		Order(authchallenge.ByID()).Limit(maximumPasswordResetSiblingTokens + 1).
 		Modify(func(selector *sql.Selector) { selector.ForUpdate() }).All(ctx)
 	if err != nil {
 		return commonent.MapEntError(err, passwordResetRepoName)
@@ -408,15 +548,17 @@ func (repository *PasswordResetRepository) Consume(
 	if err := cancelPasswordResetDeliveries(ctx, client, currentDeliveries, now); err != nil {
 		return err
 	}
-	updated, err := client.PasswordResetToken.Update().Where(
-		passwordresettoken.ID(intent.ID),
-		passwordresettoken.UserID(intent.UserID),
-		passwordresettoken.ContactID(intent.ContactID),
-		passwordresettoken.ContactVersion(int64(intent.ContactVersion)),
-		passwordresettoken.UserSecurityVersion(int64(intent.UserSecurityVersion)),
-		passwordresettoken.StatusEQ(passwordresettoken.StatusIssued),
-		passwordresettoken.ExpiresAtGT(now.UTC()),
-	).SetStatus(passwordresettoken.StatusConsumed).
+	updated, err := client.AuthChallenge.Update().Where(
+		authchallenge.PurposeEQ(authchallenge.PurposePasswordReset),
+		authchallenge.ID(intent.ID),
+		authchallenge.UserID(intent.UserID),
+		authchallenge.ContactID(intent.ContactID),
+		authchallenge.ContactVersion(int64(intent.ContactVersion)),
+		authchallenge.UserSecurityVersion(int64(intent.UserSecurityVersion)),
+		authchallenge.ProofFormatEQ(authchallenge.ProofFormat(intent.ProofFormat)),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+		authchallenge.ExpiresAtGT(now.UTC()),
+	).SetStatus(authchallenge.StatusConsumed).
 		SetConsumedAt(now.UTC()).
 		AddAttemptCount(1).
 		SetLastAttemptAt(now.UTC()).
@@ -429,7 +571,7 @@ func (repository *PasswordResetRepository) Consume(
 	}
 	updated, err = client.User.Update().Where(
 		user.ID(intent.UserID),
-		user.StatusEQ(user.StatusActive),
+		user.StatusIDEQ(entity.UserStatusActiveID),
 		user.SecurityVersion(int64(intent.UserSecurityVersion)),
 	).AddSecurityVersion(1).Save(ctx)
 	if err != nil {
@@ -492,17 +634,23 @@ func validKeyedTokenHashes(candidates []entity.KeyedTokenHash) bool {
 	return true
 }
 
+func validPasswordResetProofFormat(value entity.PasswordResetProofFormat) bool {
+	return value == entity.PasswordResetProofFormatLink ||
+		value == entity.PasswordResetProofFormatEmailCode
+}
+
 func passwordResetCandidatesPredicate(
 	candidates []entity.KeyedTokenHash,
-) predicate.PasswordResetToken {
-	predicates := make([]predicate.PasswordResetToken, 0, len(candidates))
+) predicate.AuthChallenge {
+	predicates := make([]predicate.AuthChallenge, 0, len(candidates))
 	for _, candidate := range candidates {
-		predicates = append(predicates, passwordresettoken.And(
-			passwordresettoken.HashKeyID(candidate.KeyID),
-			passwordresettoken.TokenHashEQ(append([]byte(nil), candidate.Hash...)),
+		predicates = append(predicates, authchallenge.And(
+			authchallenge.HashKeyID(candidate.KeyID),
+			authchallenge.TokenHashEQ(append([]byte(nil), candidate.Hash...)),
 		))
 	}
-	return passwordresettoken.Or(predicates...)
+	return authchallenge.Or(predicates...)
 }
 
 var _ ports.PasswordResetRepository = (*PasswordResetRepository)(nil)
+var _ ports.PasswordResetOTPRepository = (*PasswordResetRepository)(nil)

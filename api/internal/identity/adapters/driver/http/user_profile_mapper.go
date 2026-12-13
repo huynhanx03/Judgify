@@ -17,11 +17,10 @@ func toUpdateProfileAttributesRequest(v *updateProfileAttributesRequest) (*contr
 		if e != nil || definition == uuid.Nil {
 			return nil, fmt.Errorf("invalid definition id")
 		}
-		revision, e := uuid.Parse(m.ExpectedDefinitionRevisionID)
-		if e != nil || revision == uuid.Nil {
-			return nil, fmt.Errorf("invalid definition revision id")
+		if m.ExpectedDefinitionVersion < 1 {
+			return nil, fmt.Errorf("invalid definition version")
 		}
-		r.Mutations[i] = contract.ProfileAttributeMutation{DefinitionID: definition, ExpectedDefinitionRevisionID: revision, ExpectedValueVersion: m.ExpectedValueVersion, Value: m.Value, Unset: m.Unset}
+		r.Mutations[i] = contract.ProfileAttributeMutation{DefinitionID: definition, ExpectedDefinitionVersion: m.ExpectedDefinitionVersion, ExpectedValueVersion: m.ExpectedValueVersion, Value: m.Value, Unset: m.Unset}
 	}
 	return r, nil
 }
@@ -37,7 +36,7 @@ func toProfileAttributesResponse(v *contract.ProfileAttributesResponse) *profile
 	}
 	r := &profileAttributesResponse{Profile: *toProfileAttrsResponse(&v.Profile), Attributes: make([]profileAttributeValueResponse, len(v.Attributes))}
 	for i, x := range v.Attributes {
-		r.Attributes[i] = profileAttributeValueResponse{DefinitionID: x.DefinitionID.String(), DefinitionRevisionID: x.DefinitionRevisionID.String(), Key: x.Key, Kind: x.Kind, RequiredOnOnboarding: x.RequiredOnOnboarding, DataType: x.DataType, Label: x.Label, Description: x.Description, Visibility: x.Visibility, UserEditable: x.UserEditable, DisplayOrder: x.DisplayOrder, Validation: x.Validation, HasValue: x.HasValue, Value: x.Value, ValueVersion: x.ValueVersion}
+		r.Attributes[i] = profileAttributeValueResponse{DefinitionID: x.DefinitionID.String(), DefinitionVersion: x.DefinitionVersion, Kind: x.Kind, Required: x.Required, DataType: x.DataType, Label: x.Label, Description: x.Description, Visibility: x.Visibility, UserEditable: x.UserEditable, DisplayOrder: x.DisplayOrder, Validation: x.Validation, HasValue: x.HasValue, Value: x.Value, ValueVersion: x.ValueVersion}
 	}
 	return r
 }
@@ -45,7 +44,7 @@ func toUserResponse(v *contract.UserResponse) *userResponse {
 	if v == nil {
 		return nil
 	}
-	return &userResponse{ID: v.ID.String(), Username: v.Username, Status: v.Status, Version: v.Version, SuspendedAt: v.SuspendedAt, Roles: append([]string(nil), v.Roles...), AuthorizationRevision: v.AuthorizationRevision, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt}
+	return &userResponse{ID: v.ID.String(), Username: v.Username, Status: v.Status, Version: v.Version, Roles: append([]string(nil), v.Roles...), AuthorizationRevision: v.AuthorizationRevision, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt}
 }
 func toUserPage(v *d.Paginated[*contract.UserResponse]) *d.Paginated[*userResponse] {
 	return d.MapPaginated(v, toUserResponse)

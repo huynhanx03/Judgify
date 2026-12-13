@@ -2,7 +2,6 @@ package contract
 
 import (
 	"encoding/json"
-	"time"
 
 	"github.com/google/uuid"
 )
@@ -11,16 +10,15 @@ type GetProfileRequest struct{}
 
 type GetProfileAttributesRequest struct{}
 
-// ProfileAttributeMutation is an optimistic, typed mutation against one
-// reviewed active definition revision. Value and Unset are mutually
-// exclusive; zero ExpectedValueVersion asserts that no value currently
-// exists.
+// ProfileAttributeMutation is an optimistic, typed mutation against a
+// current definition. Value and Unset are mutually exclusive; zero
+// ExpectedValueVersion asserts that no value currently exists.
 type ProfileAttributeMutation struct {
-	DefinitionID                 uuid.UUID
-	ExpectedDefinitionRevisionID uuid.UUID
-	ExpectedValueVersion         int64
-	Value                        json.RawMessage
-	Unset                        bool
+	DefinitionID              uuid.UUID
+	ExpectedDefinitionVersion int64
+	ExpectedValueVersion      int64
+	Value                     json.RawMessage
+	Unset                     bool
 }
 
 type UpdateProfileAttributesRequest struct {
@@ -28,21 +26,20 @@ type UpdateProfileAttributesRequest struct {
 }
 
 type ProfileAttributeValueResponse struct {
-	DefinitionID         uuid.UUID
-	DefinitionRevisionID uuid.UUID
-	Key                  string
-	Kind                 string
-	RequiredOnOnboarding bool
-	DataType             string
-	Label                string
-	Description          string
-	Visibility           string
-	UserEditable         bool
-	DisplayOrder         int
-	Validation           json.RawMessage
-	HasValue             bool
-	Value                json.RawMessage
-	ValueVersion         int64
+	DefinitionID      uuid.UUID
+	Kind              string
+	Required          bool
+	DataType          string
+	Label             string
+	Description       string
+	Visibility        string
+	UserEditable      bool
+	DisplayOrder      int
+	Validation        json.RawMessage
+	DefinitionVersion int64
+	HasValue          bool
+	Value             json.RawMessage
+	ValueVersion      int64
 }
 
 // ProfileAttributesResponse keeps the established fixed projection beside
@@ -88,14 +85,13 @@ type ProfileResponse struct {
 
 // CultivationInfo holds all cultivation-related data for a user.
 type CultivationInfo struct {
-	TotalExp      int64
-	Rating        int
-	RewardProfile *RewardProfileInfo
-	Level         LevelInfo
-	Rank          RankInfo
-	RootBone      *TraitInfo
-	Talents       []TraitInfo
-	Elements      []ElementExp
+	TotalExp int64
+	Rating   int
+	Level    LevelInfo
+	Rank     RankInfo
+	RootBone *TraitInfo
+	Talents  []TraitInfo
+	Elements []ElementExp
 }
 
 // ProblemStats holds aggregated submission + solve stats for a user.
@@ -173,14 +169,6 @@ type TraitEffectInfo struct {
 	FlatBonus                  *int64
 }
 
-type RewardProfileInfo struct {
-	ID          uuid.UUID
-	Revision    int64
-	Checksum    string
-	Source      string
-	EffectiveAt string
-}
-
 // ElementExp holds per-element EXP for the radar chart.
 type ElementExp struct {
 	Code string
@@ -194,7 +182,6 @@ type UserResponse struct {
 	Username              string
 	Status                string
 	Version               int64
-	SuspendedAt           *time.Time
 	Roles                 []string
 	AuthorizationRevision int64
 	CreatedAt             string

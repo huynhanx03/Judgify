@@ -68,7 +68,6 @@ func (s *userService) Find(ctx context.Context, opts *d.QueryOptions) (*d.Pagina
 			Username:              u.Username,
 			Status:                string(u.SecurityStatus),
 			Version:               int64(u.SecurityVersion),
-			SuspendedAt:           u.SuspendedAt,
 			Roles:                 roleSnapshot.Roles,
 			AuthorizationRevision: roleSnapshot.Revision,
 			CreatedAt:             u.CreatedAt.Format("2006-01-02T15:04:05Z"),

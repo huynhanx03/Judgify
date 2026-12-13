@@ -14,14 +14,9 @@ import (
 
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessioncommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/passwordresettoken"
-	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactcommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactverificationtoken"
-	"github.com/huynhanx03/judgify/internal/ent/generate/securityemaildelivery"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
+	"github.com/huynhanx03/judgify/internal/ent/generate/commandreceipt"
+	"github.com/huynhanx03/judgify/internal/ent/generate/outboxevent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -38,12 +33,10 @@ type cleanupLimits struct {
 	pendingContacts        int
 	revokedContactSecrets  int
 	terminalContacts       int
-	verificationExpiry     int
-	resetExpiry            int
-	terminalVerification   int
-	terminalReset          int
-	expiredDeliveries      int
-	terminalDeliveries     int
+	authChallengeExpiry    int
+	terminalAuthChallenges int
+	expiredEmailEvents     int
+	terminalEmailEvents    int
 	sessionIssuance        int
 	refreshRotation        int
 	commandReceipts        int
@@ -89,20 +82,17 @@ func (repository *ReceiptCleanupRepository) EraseExpired(
 	terminalBefore := request.TerminalBefore.UTC()
 	limits := cleanupBatchShares(request.BatchSize)
 
-	// Acquire recovery locks in aggregate order (contacts -> tokens ->
-	// deliveries). Domain commands use the same direction, so a janitor can
+	// Acquire recovery locks in aggregate order (contacts -> challenges ->
+	// outbox events). Domain commands use the same direction, so a janitor can
 	// never hold a child while waiting on a parent locked by a request.
 	pendingContactIDs, err := client.UserRecoveryContact.Query().
 		Where(
 			userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-			// An invitation contact is account lifecycle state, not an
-			// abandoned self-service contact. Keep it pending after the link
-			// expires so an administrator can issue a replacement invitation.
-			userrecoverycontact.PurposeNEQ(userrecoverycontact.PurposeInvitation),
 			userrecoverycontact.CreatedAtLTE(now),
-			userrecoverycontact.Not(userrecoverycontact.HasVerificationTokensWith(
-				recoverycontactverificationtoken.StatusEQ(recoverycontactverificationtoken.StatusIssued),
-				recoverycontactverificationtoken.ExpiresAtGT(now),
+			userrecoverycontact.Not(userrecoverycontact.HasAuthChallengesWith(
+				authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+				authchallenge.StatusEQ(authchallenge.StatusPending),
+				authchallenge.ExpiresAtGT(now),
 			)),
 		).
 		Order(userrecoverycontact.ByUpdatedAt(), userrecoverycontact.ByID()).
@@ -135,8 +125,7 @@ func (repository *ReceiptCleanupRepository) EraseExpired(
 			userrecoverycontact.StatusEQ(userrecoverycontact.StatusRevoked),
 			userrecoverycontact.UpdatedAtLTE(terminalBefore),
 			userrecoverycontact.AddressCiphertextEQ(recoveryErasureSentinel()),
-			userrecoverycontact.Not(userrecoverycontact.HasVerificationTokens()),
-			userrecoverycontact.Not(userrecoverycontact.HasPasswordResetTokens()),
+			userrecoverycontact.Not(userrecoverycontact.HasAuthChallenges()),
 		).
 		Order(userrecoverycontact.ByUpdatedAt(), userrecoverycontact.ByID()).
 		Limit(limits.terminalContacts).
@@ -147,154 +136,92 @@ func (repository *ReceiptCleanupRepository) EraseExpired(
 		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
 
-	verificationExpiryIDs, err := client.RecoveryContactVerificationToken.Query().
+	authChallengeExpiryIDs, err := client.AuthChallenge.Query().
 		Where(
-			recoverycontactverificationtoken.StatusEQ(recoverycontactverificationtoken.StatusIssued),
-			recoverycontactverificationtoken.ExpiresAtLTE(now),
+			authchallenge.StatusEQ(authchallenge.StatusPending),
+			authchallenge.ExpiresAtLTE(now),
 		).
-		Order(recoverycontactverificationtoken.ByExpiresAt(), recoverycontactverificationtoken.ByID()).
-		Limit(limits.verificationExpiry).
-		Select(recoverycontactverificationtoken.FieldID).
+		Order(authchallenge.ByExpiresAt(), authchallenge.ByID()).
+		Limit(limits.authChallengeExpiry).
+		Select(authchallenge.FieldID).
 		Modify(forUpdateSkipLocked).
 		IDs(ctx)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
-	resetExpiryIDs, err := client.PasswordResetToken.Query().
-		Where(
-			passwordresettoken.StatusEQ(passwordresettoken.StatusIssued),
-			passwordresettoken.ExpiresAtLTE(now),
-		).
-		Order(passwordresettoken.ByExpiresAt(), passwordresettoken.ByID()).
-		Limit(limits.resetExpiry).
-		Select(passwordresettoken.FieldID).
-		Modify(forUpdateSkipLocked).
-		IDs(ctx)
-	if err != nil {
-		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
-	}
-	terminalVerificationIDs, err := client.RecoveryContactVerificationToken.Query().
-		Where(
-			recoverycontactverificationtoken.StatusIn(
-				recoverycontactverificationtoken.StatusConsumed,
-				recoverycontactverificationtoken.StatusSuperseded,
-				recoverycontactverificationtoken.StatusExpired,
-			),
-			recoverycontactverificationtoken.UpdatedAtLTE(terminalBefore),
-			recoverycontactverificationtoken.Not(recoverycontactverificationtoken.HasEmailDeliveries()),
-			notPendingInvitationVerificationToken(),
-		).
-		Order(recoverycontactverificationtoken.ByUpdatedAt(), recoverycontactverificationtoken.ByID()).
-		Limit(limits.terminalVerification).
-		Select(recoverycontactverificationtoken.FieldID).
-		Modify(forUpdateSkipLocked).
-		IDs(ctx)
-	if err != nil {
-		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
-	}
-	terminalResetIDs, err := client.PasswordResetToken.Query().
-		Where(
-			passwordresettoken.StatusIn(
-				passwordresettoken.StatusConsumed,
-				passwordresettoken.StatusSuperseded,
-				passwordresettoken.StatusExpired,
-			),
-			passwordresettoken.UpdatedAtLTE(terminalBefore),
-			passwordresettoken.Not(passwordresettoken.HasEmailDeliveries()),
-		).
-		Order(passwordresettoken.ByUpdatedAt(), passwordresettoken.ByID()).
-		Limit(limits.terminalReset).
-		Select(passwordresettoken.FieldID).
-		Modify(forUpdateSkipLocked).
-		IDs(ctx)
+	terminalChallengeIDs, err := terminalAuthChallengeIDs(
+		ctx, client, terminalBefore, limits.terminalAuthChallenges,
+	)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
 
-	expiredDeliveryIDs, err := client.SecurityEmailDelivery.Query().
-		Where(
-			securityemaildelivery.StatusIn(
-				securityemaildelivery.StatusReady,
-				securityemaildelivery.StatusLeased,
-			),
-			securityemaildelivery.PayloadExpiresAtLTE(now),
-		).
-		Order(securityemaildelivery.ByPayloadExpiresAt(), securityemaildelivery.ByID()).
-		Limit(limits.expiredDeliveries).
-		Select(securityemaildelivery.FieldID).
-		Modify(forUpdateSkipLocked).
-		IDs(ctx)
+	expiredEmailEventIDs, err := expiredSecurityEmailEventIDs(ctx, client, now, limits.expiredEmailEvents)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
-	terminalDeliveryIDs, err := client.SecurityEmailDelivery.Query().
-		Where(
-			securityemaildelivery.StatusIn(
-				securityemaildelivery.StatusSent,
-				securityemaildelivery.StatusDead,
-				securityemaildelivery.StatusCancelled,
-			),
-			securityemaildelivery.UpdatedAtLTE(terminalBefore),
-			securityemaildelivery.CiphertextErasedAtNotNil(),
-		).
-		Order(securityemaildelivery.ByUpdatedAt(), securityemaildelivery.ByID()).
-		Limit(limits.terminalDeliveries).
-		Select(securityemaildelivery.FieldID).
-		Modify(forUpdateSkipLocked).
-		IDs(ctx)
+	terminalEmailEventIDs, err := terminalSecurityEmailEventIDs(ctx, client, terminalBefore, limits.terminalEmailEvents)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
 
-	issuanceIDs, err := client.AuthSessionIssuanceReceipt.Query().
+	issuanceIDs, err := client.CommandReceipt.Query().
 		Where(
-			authsessionissuancereceipt.ExpiresAtLTE(now),
-			authsessionissuancereceipt.ErasedAtIsNil(),
+			commandreceipt.ReceiptTypeEQ(commandReceiptSessionIssuance),
+			commandreceipt.ExpiresAtLTE(now),
+			commandreceipt.ErasedAtIsNil(),
 		).
 		Order(
-			authsessionissuancereceipt.ByExpiresAt(),
-			authsessionissuancereceipt.ByID(),
+			commandreceipt.ByExpiresAt(),
+			commandreceipt.ByID(),
 		).
 		Limit(limits.sessionIssuance).
-		Select(authsessionissuancereceipt.FieldID).
+		Select(commandreceipt.FieldID).
 		Modify(forUpdateSkipLocked).
 		IDs(ctx)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
 
-	refreshIDs, err := client.AuthRefreshReceipt.Query().
+	refreshIDs, err := client.CommandReceipt.Query().
 		Where(
-			authrefreshreceipt.ExpiresAtLTE(now),
-			authrefreshreceipt.ErasedAtIsNil(),
+			commandreceipt.ReceiptTypeEQ(commandReceiptRefresh),
+			commandreceipt.ExpiresAtLTE(now),
+			commandreceipt.ErasedAtIsNil(),
 		).
 		Order(
-			authrefreshreceipt.ByExpiresAt(),
-			authrefreshreceipt.ByID(),
+			commandreceipt.ByExpiresAt(),
+			commandreceipt.ByID(),
 		).
 		Limit(limits.refreshRotation).
-		Select(authrefreshreceipt.FieldID).
+		Select(commandreceipt.FieldID).
 		Modify(forUpdateSkipLocked).
 		IDs(ctx)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
 
-	commandReceiptIDs, err := client.RecoveryContactCommandReceipt.Query().
-		Where(recoverycontactcommandreceipt.ExpiresAtLTE(now)).
-		Order(recoverycontactcommandreceipt.ByExpiresAt(), recoverycontactcommandreceipt.ByID()).
+	commandReceiptIDs, err := client.CommandReceipt.Query().
+		Where(
+			commandreceipt.ReceiptTypeEQ(commandReceiptRecoveryContact),
+			commandreceipt.ExpiresAtLTE(now),
+		).
+		Order(commandreceipt.ByExpiresAt(), commandreceipt.ByID()).
 		Limit(limits.commandReceipts).
-		Select(recoverycontactcommandreceipt.FieldID).
+		Select(commandreceipt.FieldID).
 		Modify(forUpdateSkipLocked).
 		IDs(ctx)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
-	sessionCommandReceiptIDs, err := client.AuthSessionCommandReceipt.Query().
-		Where(authsessioncommandreceipt.ExpiresAtLTE(now)).
-		Order(authsessioncommandreceipt.ByExpiresAt(), authsessioncommandreceipt.ByID()).
+	sessionCommandReceiptIDs, err := client.CommandReceipt.Query().
+		Where(
+			commandreceipt.ReceiptTypeEQ(commandReceiptSessionCommand),
+			commandreceipt.ExpiresAtLTE(now),
+		).
+		Order(commandreceipt.ByExpiresAt(), commandreceipt.ByID()).
 		Limit(limits.sessionCommandReceipts).
-		Select(authsessioncommandreceipt.FieldID).
+		Select(commandreceipt.FieldID).
 		Modify(forUpdateSkipLocked).
 		IDs(ctx)
 	if err != nil {
@@ -309,32 +236,22 @@ func (repository *ReceiptCleanupRepository) EraseExpired(
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, err
 	}
-	verificationExpired, err := expireVerificationTokens(ctx, client, verificationExpiryIDs, now)
+	authChallengesExpired, err := expireAuthChallenges(ctx, client, authChallengeExpiryIDs, now)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, err
 	}
-	resetExpired, err := expirePasswordResetTokens(ctx, client, resetExpiryIDs, now)
+	emailEventsCancelled, err := cancelExpiredSecurityEmailEvents(ctx, client, expiredEmailEventIDs, now)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, err
 	}
-	deliveriesCancelled, err := cancelExpiredSecurityEmailDeliveries(ctx, client, expiredDeliveryIDs, now)
-	if err != nil {
-		return ports.ReceiptCleanupResult{}, err
-	}
-	terminalDeliveriesDeleted, err := deleteTerminalSecurityEmailDeliveries(
-		ctx, client, terminalDeliveryIDs, terminalBefore,
+	terminalEmailEventsDeleted, err := deleteTerminalSecurityEmailEvents(
+		ctx, client, terminalEmailEventIDs, terminalBefore,
 	)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, err
 	}
-	terminalVerificationDeleted, err := deleteTerminalVerificationTokens(
-		ctx, client, terminalVerificationIDs, terminalBefore,
-	)
-	if err != nil {
-		return ports.ReceiptCleanupResult{}, err
-	}
-	terminalResetDeleted, err := deleteTerminalPasswordResetTokens(
-		ctx, client, terminalResetIDs, terminalBefore,
+	terminalAuthChallengesDeleted, err := deleteTerminalAuthChallenges(
+		ctx, client, terminalChallengeIDs, terminalBefore,
 	)
 	if err != nil {
 		return ports.ReceiptCleanupResult{}, err
@@ -368,28 +285,24 @@ func (repository *ReceiptCleanupRepository) EraseExpired(
 		return ports.ReceiptCleanupResult{}, err
 	}
 	return ports.ReceiptCleanupResult{
-		SessionIssuanceErased:                  issuanceErased,
-		RefreshRotationErased:                  refreshErased,
-		RecoveryCommandReceiptsDeleted:         commandReceiptsDeleted,
-		SessionCommandReceiptsDeleted:          sessionCommandReceiptsDeleted,
-		VerificationTokensExpired:              verificationExpired,
-		PasswordResetTokensExpired:             resetExpired,
-		SecurityEmailDeliveriesCancelled:       deliveriesCancelled,
-		PendingRecoveryContactsRevoked:         pendingRevoked,
-		RevokedRecoveryContactsErased:          revokedErased,
-		TerminalSecurityEmailDeliveriesDeleted: terminalDeliveriesDeleted,
-		TerminalVerificationTokensDeleted:      terminalVerificationDeleted,
-		TerminalPasswordResetTokensDeleted:     terminalResetDeleted,
-		TerminalRecoveryContactsDeleted:        terminalContactsDeleted,
+		SessionIssuanceErased:              issuanceErased,
+		RefreshRotationErased:              refreshErased,
+		RecoveryCommandReceiptsDeleted:     commandReceiptsDeleted,
+		SessionCommandReceiptsDeleted:      sessionCommandReceiptsDeleted,
+		AuthChallengesExpired:              authChallengesExpired,
+		SecurityEmailEventsCancelled:       emailEventsCancelled,
+		PendingRecoveryContactsRevoked:     pendingRevoked,
+		RevokedRecoveryContactsErased:      revokedErased,
+		TerminalSecurityEmailEventsDeleted: terminalEmailEventsDeleted,
+		TerminalAuthChallengesDeleted:      terminalAuthChallengesDeleted,
+		TerminalRecoveryContactsDeleted:    terminalContactsDeleted,
 		MayHaveMore: len(pendingContactIDs) == limits.pendingContacts ||
 			len(revokedSecretContactIDs) == limits.revokedContactSecrets ||
 			len(terminalContactIDs) == limits.terminalContacts ||
-			len(verificationExpiryIDs) == limits.verificationExpiry ||
-			len(resetExpiryIDs) == limits.resetExpiry ||
-			len(terminalVerificationIDs) == limits.terminalVerification ||
-			len(terminalResetIDs) == limits.terminalReset ||
-			len(expiredDeliveryIDs) == limits.expiredDeliveries ||
-			len(terminalDeliveryIDs) == limits.terminalDeliveries ||
+			len(authChallengeExpiryIDs) == limits.authChallengeExpiry ||
+			len(terminalChallengeIDs) == limits.terminalAuthChallenges ||
+			len(expiredEmailEventIDs) == limits.expiredEmailEvents ||
+			len(terminalEmailEventIDs) == limits.terminalEmailEvents ||
 			len(issuanceIDs) == limits.sessionIssuance ||
 			len(refreshIDs) == limits.refreshRotation ||
 			len(commandReceiptIDs) == limits.commandReceipts ||
@@ -401,19 +314,98 @@ func forUpdateSkipLocked(selector *sql.Selector) {
 	selector.ForUpdate(sql.WithLockAction(sql.SkipLocked))
 }
 
+func terminalAuthChallengeIDs(
+	ctx context.Context,
+	client *generate.Client,
+	terminalBefore time.Time,
+	limit int,
+) ([]uuid.UUID, error) {
+	return selectOutboxLinkedIDs(ctx, client, `
+		SELECT challenge.id FROM auth_challenges AS challenge
+		WHERE challenge.status IN ('consumed', 'superseded', 'expired', 'exhausted')
+			AND challenge.updated_at <= $1
+			AND NOT EXISTS (
+				SELECT 1 FROM outbox_events AS event
+				WHERE event.aggregate_type = 'auth_challenge' AND event.aggregate_id = challenge.id
+					AND event.event_type IN (
+						'identity.security_email.password_reset.v1',
+						'identity.security_email.recovery_contact_verification.v1'
+					)
+					AND event.state IN ('pending', 'leased')
+			)
+		ORDER BY challenge.updated_at, challenge.id LIMIT $2 FOR UPDATE SKIP LOCKED`,
+		terminalBefore.UTC(), limit)
+}
+
+func expiredSecurityEmailEventIDs(
+	ctx context.Context,
+	client *generate.Client,
+	now time.Time,
+	limit int,
+) ([]uuid.UUID, error) {
+	return selectOutboxLinkedIDs(ctx, client, `
+		SELECT id FROM outbox_events
+		WHERE event_type IN (
+			'identity.security_email.password_reset.v1',
+			'identity.security_email.recovery_contact_verification.v1'
+		) AND state IN ('pending', 'leased') AND payload_expires_at <= $1
+		ORDER BY payload_expires_at, id LIMIT $2 FOR UPDATE SKIP LOCKED`, now.UTC(), limit)
+}
+
+func terminalSecurityEmailEventIDs(
+	ctx context.Context,
+	client *generate.Client,
+	terminalBefore time.Time,
+	limit int,
+) ([]uuid.UUID, error) {
+	return selectOutboxLinkedIDs(ctx, client, `
+		SELECT id FROM outbox_events
+		WHERE event_type IN (
+			'identity.security_email.password_reset.v1',
+			'identity.security_email.recovery_contact_verification.v1'
+		) AND state IN ('published', 'dead', 'cancelled') AND payload IS NULL
+			AND payload_erased_at IS NOT NULL AND created_at <= $1
+		ORDER BY created_at, id LIMIT $2 FOR UPDATE SKIP LOCKED`, terminalBefore.UTC(), limit)
+}
+
+func selectOutboxLinkedIDs(
+	ctx context.Context,
+	client *generate.Client,
+	query string,
+	args ...any,
+) ([]uuid.UUID, error) {
+	rows, err := client.OutboxEvent.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, commonent.MapEntError(err, receiptCleanupRepoName)
+	}
+	defer func() { _ = rows.Close() }()
+	ids := make([]uuid.UUID, 0)
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("%s: scan event identifier: %w", receiptCleanupRepoName, err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, commonent.MapEntError(err, receiptCleanupRepoName)
+	}
+	return ids, nil
+}
+
 func cleanupBatchShares(batchSize int) cleanupLimits {
 	base := batchSize / cleanupWorkKinds
 	limits := cleanupLimits{
 		pendingContacts: base, revokedContactSecrets: base, terminalContacts: base,
-		verificationExpiry: base, resetExpiry: base, terminalVerification: base,
-		terminalReset: base, expiredDeliveries: base, terminalDeliveries: base,
+		authChallengeExpiry: base, terminalAuthChallenges: base,
+		expiredEmailEvents: base, terminalEmailEvents: base,
 		sessionIssuance: base, refreshRotation: base,
 		commandReceipts: base, sessionCommandReceipts: base,
 	}
 	shares := []*int{
 		&limits.pendingContacts, &limits.revokedContactSecrets, &limits.terminalContacts,
-		&limits.verificationExpiry, &limits.resetExpiry, &limits.terminalVerification,
-		&limits.terminalReset, &limits.expiredDeliveries, &limits.terminalDeliveries,
+		&limits.authChallengeExpiry, &limits.terminalAuthChallenges,
+		&limits.expiredEmailEvents, &limits.terminalEmailEvents,
 		&limits.sessionIssuance, &limits.refreshRotation,
 		&limits.commandReceipts, &limits.sessionCommandReceipts,
 	}
@@ -424,23 +416,6 @@ func cleanupBatchShares(batchSize int) cleanupLimits {
 }
 
 func recoveryErasureSentinel() []byte { return []byte{0} }
-
-func notPendingInvitationVerificationToken() predicate.RecoveryContactVerificationToken {
-	return recoverycontactverificationtoken.Not(
-		recoverycontactverificationtoken.And(
-			recoverycontactverificationtoken.PurposeEQ(
-				recoverycontactverificationtoken.PurposeInvitation,
-			),
-			recoverycontactverificationtoken.StatusEQ(
-				recoverycontactverificationtoken.StatusExpired,
-			),
-			recoverycontactverificationtoken.HasContactWith(
-				userrecoverycontact.PurposeEQ(userrecoverycontact.PurposeInvitation),
-				userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-			),
-		),
-	)
-}
 
 func revokeStaleRecoveryContacts(
 	ctx context.Context,
@@ -455,10 +430,10 @@ func revokeStaleRecoveryContacts(
 		Where(
 			userrecoverycontact.IDIn(ids...),
 			userrecoverycontact.StatusEQ(userrecoverycontact.StatusPending),
-			userrecoverycontact.PurposeNEQ(userrecoverycontact.PurposeInvitation),
-			userrecoverycontact.Not(userrecoverycontact.HasVerificationTokensWith(
-				recoverycontactverificationtoken.StatusEQ(recoverycontactverificationtoken.StatusIssued),
-				recoverycontactverificationtoken.ExpiresAtGT(now),
+			userrecoverycontact.Not(userrecoverycontact.HasAuthChallengesWith(
+				authchallenge.PurposeEQ(authchallenge.PurposeRecoveryContactVerification),
+				authchallenge.StatusEQ(authchallenge.StatusPending),
+				authchallenge.ExpiresAtGT(now),
 			)),
 		).
 		SetUpdatedAt(now).
@@ -507,7 +482,7 @@ func eraseRecoveryContactBlindIndexes(update *sql.UpdateBuilder) {
 	update.Set(userrecoverycontact.FieldFingerprintHash, recoveryErasureSentinel())
 }
 
-func expireVerificationTokens(
+func expireAuthChallenges(
 	ctx context.Context,
 	client *generate.Client,
 	ids []uuid.UUID,
@@ -516,22 +491,18 @@ func expireVerificationTokens(
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	updated, err := client.RecoveryContactVerificationToken.Update().
-		Where(
-			recoverycontactverificationtoken.IDIn(ids...),
-			recoverycontactverificationtoken.StatusEQ(recoverycontactverificationtoken.StatusIssued),
-			recoverycontactverificationtoken.ExpiresAtLTE(now),
-		).
-		SetUpdatedAt(now).
-		SetStatus(recoverycontactverificationtoken.StatusExpired).
-		Save(ctx)
+	updated, err := client.AuthChallenge.Update().Where(
+		authchallenge.IDIn(ids...),
+		authchallenge.StatusEQ(authchallenge.StatusPending),
+		authchallenge.ExpiresAtLTE(now),
+	).SetStatus(authchallenge.StatusExpired).SetExpiredAt(now).SetUpdatedAt(now).Save(ctx)
 	if err != nil {
 		return 0, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
-	return requireCleanupFence("verification token expiry", updated, len(ids))
+	return requireCleanupFence("auth challenge expiry", updated, len(ids))
 }
 
-func expirePasswordResetTokens(
+func cancelExpiredSecurityEmailEvents(
 	ctx context.Context,
 	client *generate.Client,
 	ids []uuid.UUID,
@@ -540,56 +511,25 @@ func expirePasswordResetTokens(
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	updated, err := client.PasswordResetToken.Update().
-		Where(
-			passwordresettoken.IDIn(ids...),
-			passwordresettoken.StatusEQ(passwordresettoken.StatusIssued),
-			passwordresettoken.ExpiresAtLTE(now),
-		).
-		SetUpdatedAt(now).
-		SetStatus(passwordresettoken.StatusExpired).
-		Save(ctx)
+	update := client.OutboxEvent.Update().Where(
+		outboxevent.IDIn(ids...),
+		outboxevent.StateIn(outboxevent.StatePending, outboxevent.StateLeased),
+		outboxevent.PayloadExpiresAtLTE(now.UTC()),
+	).SetState(outboxevent.StateCancelled).SetCancelledAt(now.UTC()).
+		SetLastErrorCode(expiredDeliveryClass).
+		ClearLeaseOwner().ClearLeaseToken().ClearLeasedUntil().
+		Modify(func(update *sql.UpdateBuilder) {
+			update.Set(outboxevent.FieldPayloadErasedAt, now.UTC())
+		})
+	update.Mutation().ClearPayload()
+	updated, err := update.Save(ctx)
 	if err != nil {
 		return 0, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
-	return requireCleanupFence("password reset token expiry", updated, len(ids))
+	return requireCleanupFence("security email event expiry", updated, len(ids))
 }
 
-func cancelExpiredSecurityEmailDeliveries(
-	ctx context.Context,
-	client *generate.Client,
-	ids []uuid.UUID,
-	now time.Time,
-) (int, error) {
-	if len(ids) == 0 {
-		return 0, nil
-	}
-	updated, err := client.SecurityEmailDelivery.Update().
-		Where(
-			securityemaildelivery.IDIn(ids...),
-			securityemaildelivery.StatusIn(
-				securityemaildelivery.StatusReady,
-				securityemaildelivery.StatusLeased,
-			),
-			securityemaildelivery.PayloadExpiresAtLTE(now),
-		).
-		SetUpdatedAt(now).
-		SetStatus(securityemaildelivery.StatusCancelled).
-		SetPayloadCiphertext(recoveryErasureSentinel()).
-		SetCancelledAt(now).
-		SetCiphertextErasedAt(now).
-		SetLastErrorClass(expiredDeliveryClass).
-		ClearLeaseOwner().
-		ClearLeaseToken().
-		ClearLeasedUntil().
-		Save(ctx)
-	if err != nil {
-		return 0, commonent.MapEntError(err, receiptCleanupRepoName)
-	}
-	return requireCleanupFence("security email delivery expiry", updated, len(ids))
-}
-
-func deleteTerminalSecurityEmailDeliveries(
+func deleteTerminalSecurityEmailEvents(
 	ctx context.Context,
 	client *generate.Client,
 	ids []uuid.UUID,
@@ -598,25 +538,24 @@ func deleteTerminalSecurityEmailDeliveries(
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	deleted, err := client.SecurityEmailDelivery.Delete().
-		Where(
-			securityemaildelivery.IDIn(ids...),
-			securityemaildelivery.StatusIn(
-				securityemaildelivery.StatusSent,
-				securityemaildelivery.StatusDead,
-				securityemaildelivery.StatusCancelled,
-			),
-			securityemaildelivery.UpdatedAtLTE(terminalBefore),
-			securityemaildelivery.CiphertextErasedAtNotNil(),
-		).
-		Exec(ctx)
+	deleted, err := client.OutboxEvent.Delete().Where(
+		outboxevent.IDIn(ids...),
+		outboxevent.EventTypeIn(
+			"identity.security_email.password_reset.v1",
+			"identity.security_email.recovery_contact_verification.v1",
+		),
+		outboxevent.StateIn(outboxevent.StatePublished, outboxevent.StateDead, outboxevent.StateCancelled),
+		outboxevent.PayloadIsNil(),
+		outboxevent.PayloadErasedAtNotNil(),
+		outboxevent.CreatedAtLTE(terminalBefore.UTC()),
+	).Exec(ctx)
 	if err != nil {
 		return 0, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
 	return requireCleanupFence("terminal security email deletion", deleted, len(ids))
 }
 
-func deleteTerminalVerificationTokens(
+func deleteTerminalAuthChallenges(
 	ctx context.Context,
 	client *generate.Client,
 	ids []uuid.UUID,
@@ -625,50 +564,22 @@ func deleteTerminalVerificationTokens(
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	deleted, err := client.RecoveryContactVerificationToken.Delete().
+	deleted, err := client.AuthChallenge.Delete().
 		Where(
-			recoverycontactverificationtoken.IDIn(ids...),
-			recoverycontactverificationtoken.StatusIn(
-				recoverycontactverificationtoken.StatusConsumed,
-				recoverycontactverificationtoken.StatusSuperseded,
-				recoverycontactverificationtoken.StatusExpired,
+			authchallenge.IDIn(ids...),
+			authchallenge.StatusIn(
+				authchallenge.StatusConsumed,
+				authchallenge.StatusSuperseded,
+				authchallenge.StatusExpired,
+				authchallenge.StatusExhausted,
 			),
-			recoverycontactverificationtoken.UpdatedAtLTE(terminalBefore),
-			recoverycontactverificationtoken.Not(recoverycontactverificationtoken.HasEmailDeliveries()),
-			notPendingInvitationVerificationToken(),
+			authchallenge.UpdatedAtLTE(terminalBefore),
 		).
 		Exec(ctx)
 	if err != nil {
 		return 0, commonent.MapEntError(err, receiptCleanupRepoName)
 	}
-	return requireCleanupFence("terminal verification token deletion", deleted, len(ids))
-}
-
-func deleteTerminalPasswordResetTokens(
-	ctx context.Context,
-	client *generate.Client,
-	ids []uuid.UUID,
-	terminalBefore time.Time,
-) (int, error) {
-	if len(ids) == 0 {
-		return 0, nil
-	}
-	deleted, err := client.PasswordResetToken.Delete().
-		Where(
-			passwordresettoken.IDIn(ids...),
-			passwordresettoken.StatusIn(
-				passwordresettoken.StatusConsumed,
-				passwordresettoken.StatusSuperseded,
-				passwordresettoken.StatusExpired,
-			),
-			passwordresettoken.UpdatedAtLTE(terminalBefore),
-			passwordresettoken.Not(passwordresettoken.HasEmailDeliveries()),
-		).
-		Exec(ctx)
-	if err != nil {
-		return 0, commonent.MapEntError(err, receiptCleanupRepoName)
-	}
-	return requireCleanupFence("terminal password reset token deletion", deleted, len(ids))
+	return requireCleanupFence("terminal auth challenge deletion", deleted, len(ids))
 }
 
 func deleteTerminalRecoveryContacts(
@@ -686,8 +597,7 @@ func deleteTerminalRecoveryContacts(
 			userrecoverycontact.StatusEQ(userrecoverycontact.StatusRevoked),
 			userrecoverycontact.UpdatedAtLTE(terminalBefore),
 			userrecoverycontact.AddressCiphertextEQ(recoveryErasureSentinel()),
-			userrecoverycontact.Not(userrecoverycontact.HasVerificationTokens()),
-			userrecoverycontact.Not(userrecoverycontact.HasPasswordResetTokens()),
+			userrecoverycontact.Not(userrecoverycontact.HasAuthChallenges()),
 		).
 		Exec(ctx)
 	if err != nil {
@@ -705,10 +615,11 @@ func deleteExpiredRecoveryCommandReceipts(
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	deleted, err := client.RecoveryContactCommandReceipt.Delete().
+	deleted, err := client.CommandReceipt.Delete().
 		Where(
-			recoverycontactcommandreceipt.IDIn(ids...),
-			recoverycontactcommandreceipt.ExpiresAtLTE(now),
+			commandreceipt.IDIn(ids...),
+			commandreceipt.ReceiptTypeEQ(commandReceiptRecoveryContact),
+			commandreceipt.ExpiresAtLTE(now),
 		).
 		Exec(ctx)
 	if err != nil {
@@ -726,10 +637,11 @@ func deleteExpiredSessionCommandReceipts(
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	deleted, err := client.AuthSessionCommandReceipt.Delete().
+	deleted, err := client.CommandReceipt.Delete().
 		Where(
-			authsessioncommandreceipt.IDIn(ids...),
-			authsessioncommandreceipt.ExpiresAtLTE(now),
+			commandreceipt.IDIn(ids...),
+			commandreceipt.ReceiptTypeEQ(commandReceiptSessionCommand),
+			commandreceipt.ExpiresAtLTE(now),
 		).
 		Exec(ctx)
 	if err != nil {
@@ -754,18 +666,19 @@ func eraseSessionIssuanceReceipts(
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	updated, err := client.AuthSessionIssuanceReceipt.Update().
+	updated, err := client.CommandReceipt.Update().
 		Where(
-			authsessionissuancereceipt.IDIn(ids...),
-			authsessionissuancereceipt.ExpiresAtLTE(erasedAt),
-			authsessionissuancereceipt.ErasedAtIsNil(),
+			commandreceipt.IDIn(ids...),
+			commandreceipt.ReceiptTypeEQ(commandReceiptSessionIssuance),
+			commandreceipt.ExpiresAtLTE(erasedAt),
+			commandreceipt.ErasedAtIsNil(),
 		).
 		SetErasedAt(erasedAt).
 		Modify(func(update *sql.UpdateBuilder) {
 			// The schema keeps recovery_ciphertext immutable to ordinary domain
 			// mutations. This privacy-specific adapter is the sole deliberate
 			// exception and overwrites it with a non-secret NotEmpty sentinel.
-			update.Set(authsessionissuancereceipt.FieldRecoveryCiphertext, []byte{0})
+			update.Set(commandreceipt.FieldResponseCiphertext, []byte{0})
 		}).
 		Save(ctx)
 	if err != nil {
@@ -786,15 +699,16 @@ func eraseRefreshRotationReceipts(
 	if len(ids) == 0 {
 		return 0, nil
 	}
-	updated, err := client.AuthRefreshReceipt.Update().
+	updated, err := client.CommandReceipt.Update().
 		Where(
-			authrefreshreceipt.IDIn(ids...),
-			authrefreshreceipt.ExpiresAtLTE(erasedAt),
-			authrefreshreceipt.ErasedAtIsNil(),
+			commandreceipt.IDIn(ids...),
+			commandreceipt.ReceiptTypeEQ(commandReceiptRefresh),
+			commandreceipt.ExpiresAtLTE(erasedAt),
+			commandreceipt.ErasedAtIsNil(),
 		).
 		SetErasedAt(erasedAt).
 		Modify(func(update *sql.UpdateBuilder) {
-			update.Set(authrefreshreceipt.FieldRecoveryCiphertext, []byte{0})
+			update.Set(commandreceipt.FieldResponseCiphertext, []byte{0})
 		}).
 		Save(ctx)
 	if err != nil {

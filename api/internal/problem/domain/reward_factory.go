@@ -11,48 +11,43 @@ import (
 
 type RewardFacts struct {
 	Difficulty DifficultyRewardFact
-	Tags       []TaxonomyRevisionFact
-	Elements   []TaxonomyRevisionFact
+	Tags       []TaxonomyFact
+	Elements   []TaxonomyFact
 }
 
 type DifficultyRewardFact struct {
 	ID             uuid.UUID
-	Revision       int64
+	Version        int64
+	Name           string
+	Level          int
+	Description    string
 	BaseExperience int64
 }
 
-type TaxonomyRevisionFact struct {
-	ID       uuid.UUID
-	Revision int64
+type TaxonomyFact struct {
+	ID          uuid.UUID
+	Version     int64
+	Name        string
+	Code        string
+	Description string
 }
 
-type RewardMappingIdentity struct {
-	TagMappingID     uuid.UUID
-	ElementMappingID uuid.UUID
-}
-
-func BuildRewardSnapshot(
-	identity RewardMappingIdentity,
-	mappingRevision int64,
-	facts RewardFacts,
-) (RewardSnapshot, error) {
-	if identity.TagMappingID == uuid.Nil || identity.ElementMappingID == uuid.Nil ||
-		mappingRevision < 1 ||
-		mappingRevision > problemcontract.MaximumRewardMappingRevision {
-		return RewardSnapshot{}, invalidRevisionField("reward_mapping", "invalid_identity")
-	}
+func BuildRewardSnapshot(facts RewardFacts) (RewardSnapshot, error) {
 	if facts.Difficulty.ID == uuid.Nil ||
-		facts.Difficulty.Revision < 1 ||
-		facts.Difficulty.Revision > problemcontract.MaximumDifficultyRevision ||
+		facts.Difficulty.Version < 1 ||
+		facts.Difficulty.Version > problemcontract.MaximumDifficultyVersion ||
+		!validTaxonomyText(facts.Difficulty.Name, 50, false) ||
+		facts.Difficulty.Level < 1 ||
+		!validTaxonomyText(facts.Difficulty.Description, 255, true) ||
 		facts.Difficulty.BaseExperience < 0 ||
 		facts.Difficulty.BaseExperience > problemcontract.MaximumBaseExperience {
-		return RewardSnapshot{}, invalidRevisionField("difficulty", "invalid_fact")
+		return RewardSnapshot{}, invalidVersionField("difficulty", "invalid_fact")
 	}
 	if len(facts.Tags) > problemcontract.MaximumTags {
-		return RewardSnapshot{}, invalidRevisionField("tag_snapshot", "too_many_items")
+		return RewardSnapshot{}, invalidVersionField("tag_snapshot", "too_many_items")
 	}
 	if len(facts.Elements) > problemcontract.MaximumElements {
-		return RewardSnapshot{}, invalidRevisionField("element_snapshot", "too_many_items")
+		return RewardSnapshot{}, invalidVersionField("element_snapshot", "too_many_items")
 	}
 
 	tags, err := canonicalTaxonomyFacts(facts.Tags, "tag_snapshot")
@@ -65,29 +60,25 @@ func BuildRewardSnapshot(
 	}
 
 	snapshot := RewardSnapshot{
-		DifficultyID:       facts.Difficulty.ID,
-		DifficultyRevision: facts.Difficulty.Revision,
-		BaseExperience:     facts.Difficulty.BaseExperience,
-		Tags: TagMappingSnapshot{
-			MappingID: identity.TagMappingID,
-			Revision:  mappingRevision,
-			Items:     make([]TagSnapshotItem, len(tags)),
-		},
+		DifficultyID:          facts.Difficulty.ID,
+		DifficultyVersion:     facts.Difficulty.Version,
+		DifficultyName:        facts.Difficulty.Name,
+		DifficultyLevel:       facts.Difficulty.Level,
+		DifficultyDescription: facts.Difficulty.Description,
+		BaseExperience:        facts.Difficulty.BaseExperience,
+		Tags:                  TagSnapshot{Items: make([]TagSnapshotItem, len(tags))},
 	}
 	for index, fact := range tags {
 		snapshot.Tags.Items[index] = TagSnapshotItem{
-			TagID:       fact.ID,
-			TagRevision: fact.Revision,
+			TagID:      fact.ID,
+			TagVersion: fact.Version,
+			Name:       fact.Name,
 		}
 	}
 	if len(elements) > 0 {
 		base := problemcontract.MaximumRewardWeightBasisPoints / len(elements)
 		remainder := problemcontract.MaximumRewardWeightBasisPoints % len(elements)
-		snapshot.Elements = &ElementMappingSnapshot{
-			MappingID: identity.ElementMappingID,
-			Revision:  mappingRevision,
-			Items:     make([]ElementSnapshotItem, len(elements)),
-		}
+		snapshot.Elements = &ElementSnapshot{Items: make([]ElementSnapshotItem, len(elements))}
 		for index, fact := range elements {
 			weight := base
 			if index < remainder {
@@ -95,7 +86,10 @@ func BuildRewardSnapshot(
 			}
 			snapshot.Elements.Items[index] = ElementSnapshotItem{
 				ElementID:         fact.ID,
-				ElementRevision:   fact.Revision,
+				ElementVersion:    fact.Version,
+				Name:              fact.Name,
+				Code:              fact.Code,
+				Description:       fact.Description,
 				WeightBasisPoints: weight,
 			}
 		}
@@ -113,20 +107,23 @@ func BuildRewardSnapshot(
 }
 
 func canonicalTaxonomyFacts(
-	facts []TaxonomyRevisionFact,
+	facts []TaxonomyFact,
 	field string,
-) ([]TaxonomyRevisionFact, error) {
-	result := append([]TaxonomyRevisionFact(nil), facts...)
+) ([]TaxonomyFact, error) {
+	result := append([]TaxonomyFact(nil), facts...)
 	sort.Slice(result, func(first, second int) bool {
 		return bytes.Compare(result[first].ID[:], result[second].ID[:]) < 0
 	})
 	for index, fact := range result {
-		if fact.ID == uuid.Nil || fact.Revision < 1 ||
-			fact.Revision > problemcontract.MaximumRewardMappingRevision {
-			return nil, invalidRevisionField(field, "invalid_fact")
+		if fact.ID == uuid.Nil || fact.Version < 1 ||
+			fact.Version > problemcontract.MaximumTaxonomyVersion ||
+			!validTaxonomyText(fact.Name, 50, false) ||
+			!validTaxonomyText(fact.Code, 20, true) ||
+			!validTaxonomyText(fact.Description, 255, true) {
+			return nil, invalidVersionField(field, "invalid_fact")
 		}
 		if index > 0 && result[index-1].ID == fact.ID {
-			return nil, invalidRevisionField(field, "duplicate_fact")
+			return nil, invalidVersionField(field, "duplicate_fact")
 		}
 	}
 	return result, nil

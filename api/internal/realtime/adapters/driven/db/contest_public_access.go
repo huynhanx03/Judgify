@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/huynhanx03/judgify/internal/constant"
 	internalent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/realtime"
@@ -35,7 +36,7 @@ func (access *ContestPublicAccess) IsPubliclyVisible(
 	}
 	visible, err := access.client.DB(ctx).Contest.Query().Where(
 		contest.IDEQ(contestID),
-		contest.StatusNEQ(contest.StatusDraft),
+		contest.StatusIDNEQ(constant.ContestStatusDraftID),
 		contest.PublishedAtNotNil(),
 	).Exist(ctx)
 	if err != nil {

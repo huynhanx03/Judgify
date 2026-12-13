@@ -300,7 +300,7 @@ func (runtime *Runtime) reconcile(ctx context.Context) error {
 }
 
 func validReconcilers(reconcilers []Reconciler) bool {
-	if len(reconcilers) == 0 || len(reconcilers) > maximumReconcileBatches {
+	if len(reconcilers) > maximumReconcileBatches {
 		return false
 	}
 	names := make(map[string]struct{}, len(reconcilers))

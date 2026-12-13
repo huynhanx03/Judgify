@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/huynhanx03/go-common/pkg/common/lifecycle"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
@@ -13,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type Provider struct {
@@ -95,11 +95,6 @@ func NewWithConfig(ctx context.Context, config Config) (*Provider, error) {
 	return &Provider{provider: provider}, nil
 }
 
-func (provider *Provider) Name() string { return "opentelemetry-tracer-provider" }
-func (provider *Provider) Run(ctx context.Context) error {
-	<-ctx.Done()
-	return nil
-}
 func (provider *Provider) Shutdown(ctx context.Context) error {
 	if provider == nil || provider.provider == nil {
 		return nil
@@ -107,4 +102,6 @@ func (provider *Provider) Shutdown(ctx context.Context) error {
 	return provider.provider.Shutdown(ctx)
 }
 
-var _ lifecycle.Component = (*Provider)(nil)
+func (provider *Provider) TracerProvider() trace.TracerProvider {
+	return provider.provider
+}

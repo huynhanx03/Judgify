@@ -5,665 +5,318 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
-	"github.com/huynhanx03/go-common/pkg/common/apperr"
-	d "github.com/huynhanx03/go-common/pkg/dto"
-	"github.com/huynhanx03/judgify/internal/platform/logging"
-	"go.uber.org/zap"
-
-	"github.com/huynhanx03/judgify/internal/application/workflow/admincommand"
-	"github.com/huynhanx03/judgify/internal/application/workflow/materiallifecycle"
 	"github.com/huynhanx03/judgify/internal/authctx"
 	"github.com/huynhanx03/judgify/internal/localization"
-	contract "github.com/huynhanx03/judgify/internal/material/contract"
-	entity "github.com/huynhanx03/judgify/internal/material/domain"
+	"github.com/huynhanx03/judgify/internal/material/contract"
+	"github.com/huynhanx03/judgify/internal/material/domain"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
-// MaterialHandler defines the material HTTP handler interface.
+var errInvalidMaterialRequest = errors.New("invalid material request")
+
 type MaterialHandler interface {
-	FindMaterialsForPublic(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*MaterialResponse], error)
-	GetPublic(ctx context.Context, req *materialIDRequest) (*MaterialResponse, error)
-	FindMaterialsForAdmin(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*MaterialResponse], error)
-	GetAdmin(ctx context.Context, req *materialIDRequest) (*MaterialResponse, error)
-	Create(ctx context.Context, req *createMaterialRequest) (*MaterialResponse, error)
-	Update(ctx context.Context, req *updateMaterialRequest) (*MaterialResponse, error)
-	Delete(ctx context.Context, req *materialIDRequest) (*MaterialResponse, error)
-	FindForPublic(ctx context.Context, req *materialSearchRequest) (*materialSearchResponse, error)
-	FindForAdmin(ctx context.Context, req *adminMaterialSearchRequest) (*adminMaterialSearchResponse, error)
-	ResolveSlug(ctx context.Context, req *GetMaterialBySlugRequest) (*materialSlugResponse, error)
-	Related(ctx context.Context, req *RelatedMaterialRequest) ([]*MaterialResponse, error)
-	FindRevisions(ctx context.Context, req *ListMaterialRevisionsRequest) (*materialRevisionPage, error)
-	GetRevision(ctx context.Context, req *GetMaterialRevisionRequest) (*materialRevisionResponse, error)
-	RecordView(ctx context.Context, req *RecordMaterialViewRequest) (*RecordMaterialViewResponse, error)
-	CreateDraft(ctx context.Context, req *createMaterialRequest) (*materialMutationReceipt, error)
-	SaveDraft(ctx context.Context, req *updateMaterialRequest) (*materialMutationReceipt, error)
-	PreviewSubmitReview(ctx context.Context, req *archiveMaterialRequest) (*materialLifecyclePreviewResponse, error)
-	ApplySubmitReview(ctx context.Context, req *archiveMaterialRequest) (*materialLifecycleReceipt, error)
-	PreviewReturnToDraft(ctx context.Context, req *archiveMaterialRequest) (*materialLifecyclePreviewResponse, error)
-	ApplyReturnToDraft(ctx context.Context, req *archiveMaterialRequest) (*materialLifecycleReceipt, error)
-	PreviewPublish(ctx context.Context, req *publishMaterialRequest) (*materialLifecyclePreviewResponse, error)
-	ApplyPublish(ctx context.Context, req *publishMaterialRequest) (*materialLifecycleReceipt, error)
-	PreviewArchive(ctx context.Context, req *archiveMaterialRequest) (*materialLifecyclePreviewResponse, error)
-	ApplyArchive(ctx context.Context, req *archiveMaterialRequest) (*materialLifecycleReceipt, error)
-	PreviewRollback(ctx context.Context, req *rollbackMaterialRequest) (*materialLifecyclePreviewResponse, error)
-	ApplyRollback(ctx context.Context, req *rollbackMaterialRequest) (*materialLifecycleReceipt, error)
-	Rename(ctx context.Context, req *renameMaterialRequest) (*materialMutationReceipt, error)
+	FindForPublic(context.Context, *materialSearchRequest) (*materialSearchResponse, error)
+	FindForAdmin(context.Context, *adminMaterialSearchRequest) (*materialSearchResponse, error)
+	GetPublic(context.Context, *materialIDRequest) (*MaterialResponse, error)
+	GetAdmin(context.Context, *materialIDRequest) (*MaterialResponse, error)
+	Related(context.Context, *relatedMaterialRequest) ([]*MaterialResponse, error)
+	Create(context.Context, *createMaterialRequest) (*MaterialResponse, error)
+	Save(context.Context, *saveMaterialRequest) (*MaterialResponse, error)
+	Archive(context.Context, *materialStatusRequest) (*materialMutationReceipt, error)
+	Restore(context.Context, *materialStatusRequest) (*materialMutationReceipt, error)
+	Rollback(context.Context, *rollbackMaterialRequest) (*materialMutationReceipt, error)
+	FindVersions(context.Context, *materialVersionListRequest) (*materialVersionPage, error)
+	GetVersion(context.Context, *materialVersionRequest) (*materialVersionResponse, error)
+	RecordView(context.Context, *materialIDRequest) (*recordMaterialViewResponse, error)
 }
 
 type materialHandler struct {
-	materialService ports.MaterialService
-	editorial       ports.MaterialEditorialService
-	query           ports.MaterialQueryService
-	views           ports.MaterialViewService
-	lifecycle       *materiallifecycle.Workflow
-	translator      localization.SeedTranslator
+	editor     ports.MaterialEditorService
+	query      ports.MaterialQueryService
+	views      ports.MaterialViewService
+	translator localization.SeedTranslator
 }
 
-// NewMaterialHandler creates a new MaterialHandler.
-func NewMaterialHandler(materialService ports.MaterialService, translators ...localization.SeedTranslator) MaterialHandler {
-	return &materialHandler{materialService: materialService, translator: firstSeedTranslator(translators)}
-}
-
-func NewProductionMaterialHandler(
-	legacy ports.MaterialService,
-	editorial ports.MaterialEditorialService,
+func NewMaterialHandler(
+	editor ports.MaterialEditorService,
 	query ports.MaterialQueryService,
 	views ports.MaterialViewService,
-	lifecycle *materiallifecycle.Workflow,
 	translators ...localization.SeedTranslator,
 ) MaterialHandler {
-	return &materialHandler{
-		materialService: legacy, editorial: editorial, query: query, views: views,
-		lifecycle: lifecycle, translator: firstSeedTranslator(translators),
+	var translator localization.SeedTranslator
+	if len(translators) != 0 {
+		translator = translators[0]
 	}
+	return &materialHandler{editor: editor, query: query, views: views, translator: translator}
 }
 
-func (h *materialHandler) FindMaterialsForPublic(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*MaterialResponse], error) {
-	result, err := h.materialService.FindForPublic(ctx, req)
-	page := toMaterialPage(result)
-	h.localizePage(ctx, page)
-	return page, err
-}
-
-func (h *materialHandler) GetPublic(ctx context.Context, req *materialIDRequest) (*MaterialResponse, error) {
-	id, err := toMaterialID(req)
+func (handler *materialHandler) FindForPublic(ctx context.Context, request *materialSearchRequest) (*materialSearchResponse, error) {
+	query, err := searchQuery(request)
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.materialService.GetPublic(ctx, id)
-	return h.localizeResponse(ctx, toMaterialResponse(result)), err
-}
-
-func (h *materialHandler) FindMaterialsForAdmin(ctx context.Context, req *d.QueryOptions) (*d.Paginated[*MaterialResponse], error) {
-	result, err := h.materialService.FindForAdmin(ctx, req)
-	page := toMaterialPage(result)
-	h.localizePage(ctx, page)
-	return page, err
-}
-
-func (h *materialHandler) GetAdmin(ctx context.Context, req *materialIDRequest) (*MaterialResponse, error) {
-	id, err := toMaterialID(req)
+	query.Authenticated = authenticated(ctx)
+	page, err := handler.query.FindForPublic(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.query.GetAdmin(ctx, id)
-	return h.localizeResponse(ctx, toMaterialResponse(result)), err
+	return handler.localizePage(ctx, responsePage(page.Records, page.NextCursor)), nil
 }
 
-func (h *materialHandler) Create(ctx context.Context, req *createMaterialRequest) (*MaterialResponse, error) {
-	userID, ok := authctx.UserID(ctx)
-	if !ok {
-		return nil, apperr.New(apperr.CodeUnauthorized, "unauthorized", nil)
-	}
-	command, err := toCreateMaterialCommand(req)
+func (handler *materialHandler) FindForAdmin(ctx context.Context, request *adminMaterialSearchRequest) (*materialSearchResponse, error) {
+	query, err := searchQuery(&materialSearchRequest{
+		Text: request.Text, TagIDs: request.TagIDs, DifficultyID: request.DifficultyID,
+		Cursor: request.Cursor, Limit: request.Limit,
+	})
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.materialService.Create(ctx, userID, command)
-	return h.localizeResponse(ctx, toMaterialResponse(result)), err
-}
-
-func (h *materialHandler) Update(ctx context.Context, req *updateMaterialRequest) (*MaterialResponse, error) {
-	id, command, err := toUpdateMaterialCommand(req)
+	if request.Status != nil {
+		status := contract.MaterialStatus(*request.Status)
+		query.Status = &status
+	}
+	page, err := handler.query.FindForAdmin(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.materialService.Update(ctx, id, command)
-	return h.localizeResponse(ctx, toMaterialResponse(result)), err
+	return handler.localizePage(ctx, responsePage(page.Records, page.NextCursor)), nil
 }
 
-func (h *materialHandler) Delete(ctx context.Context, req *materialIDRequest) (*MaterialResponse, error) {
-	id, err := toMaterialID(req)
+func (handler *materialHandler) GetPublic(ctx context.Context, request *materialIDRequest) (*MaterialResponse, error) {
+	id, err := parseID(request.ID)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.materialService.Delete(ctx, id); err != nil {
-		return nil, err
-	}
-	return nil, nil
-}
-
-func (h *materialHandler) FindForPublic(ctx context.Context, req *materialSearchRequest) (*materialSearchResponse, error) {
-	_, authenticated := authctx.UserID(ctx)
-	query, err := toMaterialSearchQuery(req, authenticated)
+	value, err := handler.query.GetPublic(ctx, id, authenticated(ctx))
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.query.FindForPublic(ctx, query)
-	response := toMaterialSearchResponse(result)
-	if response != nil {
-		for _, material := range response.Records {
-			h.localizeResponse(ctx, material)
-		}
-	}
-	return response, err
+	return handler.localize(ctx, mapMaterial(value)), nil
 }
 
-func (h *materialHandler) FindForAdmin(ctx context.Context, req *adminMaterialSearchRequest) (*adminMaterialSearchResponse, error) {
-	query, err := toAdminMaterialSearchQuery(req)
+func (handler *materialHandler) GetAdmin(ctx context.Context, request *materialIDRequest) (*MaterialResponse, error) {
+	id, err := parseID(request.ID)
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.query.FindForAdmin(ctx, query)
-	response := toAdminMaterialSearchResponse(result)
-	if response != nil {
-		for _, material := range response.Records {
-			h.localizeResponse(ctx, material)
-		}
+	value, err := handler.query.GetAdmin(ctx, id)
+	if err != nil {
+		return nil, err
 	}
-	return response, err
+	return handler.localize(ctx, mapMaterial(value)), nil
 }
 
-func (h *materialHandler) ResolveSlug(ctx context.Context, req *GetMaterialBySlugRequest) (*materialSlugResponse, error) {
-	_, authenticated := authctx.UserID(ctx)
-	result, err := h.query.Resolve(ctx, req.Slug, authenticated)
-	response := toMaterialSlugResponse(result)
-	if response != nil {
-		h.localizeResponse(ctx, response.Material)
+func (handler *materialHandler) Related(ctx context.Context, request *relatedMaterialRequest) ([]*MaterialResponse, error) {
+	id, err := parseID(request.ID)
+	if err != nil {
+		return nil, err
 	}
-	return response, err
+	values, err := handler.query.Related(ctx, id, authenticated(ctx), request.Limit)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]*MaterialResponse, len(values))
+	for index, value := range values {
+		result[index] = handler.localize(ctx, mapMaterial(value))
+	}
+	return result, nil
 }
 
-func (h *materialHandler) Related(ctx context.Context, req *RelatedMaterialRequest) ([]*MaterialResponse, error) {
-	_, authenticated := authctx.UserID(ctx)
-	result, err := h.query.Related(ctx, req.Slug, authenticated, req.Limit)
-	responses := toMaterialResponses(result)
-	for _, material := range responses {
-		h.localizeResponse(ctx, material)
+func (handler *materialHandler) Create(ctx context.Context, request *createMaterialRequest) (*MaterialResponse, error) {
+	commandID, err := materialCommandID(ctx)
+	if err != nil {
+		return nil, err
 	}
-	return responses, err
+	authorID, ok := authctx.UserID(ctx)
+	if !ok || authorID == uuid.Nil {
+		return nil, domain.ErrMaterialInvalidCommand
+	}
+	tags, err := parseIDs(request.TagIDs)
+	if err != nil {
+		return nil, err
+	}
+	difficultyID, err := parseID(request.DifficultyID)
+	if err != nil {
+		return nil, err
+	}
+	receipt, err := handler.editor.Create(ctx, ports.CreateMaterialCommand{
+		CommandID: commandID, AuthorID: authorID, Title: request.Title,
+		Description: request.Description, Content: []byte(request.Content),
+		DifficultyID: difficultyID, TagIDs: tags,
+		Visibility: domain.MaterialVisibility(request.Visibility),
+	})
+	if err != nil {
+		return nil, err
+	}
+	value, err := handler.query.GetAdmin(ctx, receipt.MaterialID)
+	if err != nil {
+		return nil, err
+	}
+	return handler.localize(ctx, mapMaterial(value)), nil
 }
 
-func (h *materialHandler) localizeResponse(ctx context.Context, response *MaterialResponse) *MaterialResponse {
+func (handler *materialHandler) Save(ctx context.Context, request *saveMaterialRequest) (*MaterialResponse, error) {
+	materialID, err := parseID(request.ID)
+	if err != nil {
+		return nil, err
+	}
+	commandID, err := materialCommandID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	authorID, ok := authctx.UserID(ctx)
+	if !ok || authorID == uuid.Nil {
+		return nil, domain.ErrMaterialInvalidCommand
+	}
+	difficultyID, err := parseID(request.DifficultyID)
+	if err != nil {
+		return nil, err
+	}
+	tags, err := parseIDs(request.TagIDs)
+	if err != nil {
+		return nil, err
+	}
+	receipt, err := handler.editor.Save(ctx, ports.SaveMaterialCommand{
+		CommandID: commandID, MaterialID: materialID, AuthorID: authorID,
+		ExpectedVersion: request.ExpectedVersion, Title: request.Title,
+		Description: request.Description, Content: []byte(request.Content),
+		DifficultyID: difficultyID, TagIDs: tags,
+		Visibility: domain.MaterialVisibility(request.Visibility),
+	})
+	if err != nil {
+		return nil, err
+	}
+	value, err := handler.query.GetAdmin(ctx, receipt.MaterialID)
+	if err != nil {
+		return nil, err
+	}
+	return handler.localize(ctx, mapMaterial(value)), nil
+}
+
+func (handler *materialHandler) Archive(ctx context.Context, request *materialStatusRequest) (*materialMutationReceipt, error) {
+	return handler.changeStatus(ctx, request, true)
+}
+
+func (handler *materialHandler) Restore(ctx context.Context, request *materialStatusRequest) (*materialMutationReceipt, error) {
+	return handler.changeStatus(ctx, request, false)
+}
+
+func (handler *materialHandler) changeStatus(ctx context.Context, request *materialStatusRequest, archive bool) (*materialMutationReceipt, error) {
+	materialID, err := parseID(request.ID)
+	if err != nil {
+		return nil, err
+	}
+	commandID, err := materialCommandID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	actorID, ok := authctx.UserID(ctx)
+	if !ok || actorID == uuid.Nil {
+		return nil, domain.ErrMaterialInvalidCommand
+	}
+	command := ports.MaterialStatusCommand{
+		CommandID: commandID, MaterialID: materialID,
+		ActorID: actorID, ExpectedVersion: request.ExpectedVersion,
+	}
+	var receipt *contract.MaterialMutationReceipt
+	if archive {
+		receipt, err = handler.editor.Archive(ctx, command)
+	} else {
+		receipt, err = handler.editor.Restore(ctx, command)
+	}
+	return mapReceipt(receipt), err
+}
+
+func (handler *materialHandler) Rollback(ctx context.Context, request *rollbackMaterialRequest) (*materialMutationReceipt, error) {
+	materialID, err := parseID(request.ID)
+	if err != nil {
+		return nil, err
+	}
+	versionID, err := parseID(request.VersionID)
+	if err != nil {
+		return nil, err
+	}
+	commandID, err := materialCommandID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	actorID, ok := authctx.UserID(ctx)
+	if !ok || actorID == uuid.Nil {
+		return nil, domain.ErrMaterialInvalidCommand
+	}
+	receipt, err := handler.editor.Rollback(ctx, ports.RollbackMaterialCommand{
+		CommandID: commandID, MaterialID: materialID, VersionID: versionID,
+		ActorID: actorID, ExpectedVersion: request.ExpectedVersion,
+	})
+	return mapReceipt(receipt), err
+}
+
+func (handler *materialHandler) FindVersions(ctx context.Context, request *materialVersionListRequest) (*materialVersionPage, error) {
+	materialID, err := parseID(request.ID)
+	if err != nil {
+		return nil, err
+	}
+	page, err := handler.query.FindVersions(ctx, materialID, request.Cursor, request.Limit)
+	if err != nil {
+		return nil, err
+	}
+	result := &materialVersionPage{NextCursor: page.NextCursor, Records: make([]*materialVersionResponse, len(page.Records))}
+	for index, record := range page.Records {
+		result.Records[index] = mapMaterialVersion(record)
+	}
+	return result, nil
+}
+
+func (handler *materialHandler) GetVersion(ctx context.Context, request *materialVersionRequest) (*materialVersionResponse, error) {
+	materialID, err := parseID(request.ID)
+	if err != nil {
+		return nil, err
+	}
+	versionID, err := parseID(request.VersionID)
+	if err != nil {
+		return nil, err
+	}
+	value, err := handler.query.GetVersion(ctx, materialID, versionID)
+	if err != nil {
+		return nil, err
+	}
+	return mapMaterialVersion(value), nil
+}
+
+func (handler *materialHandler) RecordView(ctx context.Context, request *materialIDRequest) (*recordMaterialViewResponse, error) {
+	id, err := parseID(request.ID)
+	if err != nil {
+		return nil, err
+	}
+	counted, err := handler.views.Record(ctx, id)
+	return &recordMaterialViewResponse{Counted: counted}, err
+}
+
+func (handler *materialHandler) localizePage(ctx context.Context, response *materialSearchResponse) *materialSearchResponse {
+	for _, item := range response.Records {
+		handler.localize(ctx, item)
+	}
+	return response
+}
+
+func (handler *materialHandler) localize(ctx context.Context, response *MaterialResponse) *MaterialResponse {
 	if response == nil {
 		return nil
 	}
 	if response.Difficulty != nil {
-		response.Difficulty.Name = localization.LocalizeSeed(ctx, h.translator, "difficulty", response.Difficulty.Name)
-		response.Difficulty.Description = localization.LocalizeSeed(ctx, h.translator, "difficulty", response.Difficulty.Description)
+		response.Difficulty.Name = localization.LocalizeSeed(ctx, handler.translator, "difficulty", response.Difficulty.Name)
+		response.Difficulty.Description = localization.LocalizeSeed(ctx, handler.translator, "difficulty", response.Difficulty.Description)
 	}
 	for _, tag := range response.Tags {
-		if tag == nil {
-			continue
-		}
-		tag.Name = localization.LocalizeSeed(ctx, h.translator, "tag", tag.Name)
+		tag.Name = localization.LocalizeSeed(ctx, handler.translator, "tag", tag.Name)
 		for _, element := range tag.Elements {
-			if element != nil {
-				element.Name = localization.LocalizeSeed(ctx, h.translator, "element", element.Name)
-			}
+			element.Name = localization.LocalizeSeed(ctx, handler.translator, "element", element.Name)
 		}
 	}
 	return response
 }
 
-func (h *materialHandler) localizePage(ctx context.Context, page *d.Paginated[*MaterialResponse]) {
-	if page == nil || page.Records == nil {
-		return
-	}
-	for _, material := range *page.Records {
-		h.localizeResponse(ctx, material)
-	}
-}
-
-func firstSeedTranslator(translators []localization.SeedTranslator) localization.SeedTranslator {
-	if len(translators) == 0 {
-		return nil
-	}
-	return translators[0]
-}
-
-func (h *materialHandler) FindRevisions(ctx context.Context, req *ListMaterialRevisionsRequest) (*materialRevisionPage, error) {
-	id, err := parseMaterialID(req.ID)
-	if err != nil {
-		return nil, err
-	}
-	result, err := h.query.FindRevisions(ctx, id, req.Cursor, req.Limit)
-	return toMaterialRevisionPage(result), err
-}
-
-func (h *materialHandler) GetRevision(ctx context.Context, req *GetMaterialRevisionRequest) (*materialRevisionResponse, error) {
-	id, revisionID, err := toMaterialRevisionIDs(req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := h.query.GetRevision(ctx, id, revisionID)
-	return toMaterialRevisionResponse(result), err
-}
-
-func (h *materialHandler) RecordView(ctx context.Context, req *RecordMaterialViewRequest) (*RecordMaterialViewResponse, error) {
-	id, err := toMaterialViewID(req)
-	if err != nil {
-		return nil, err
-	}
-	counted, err := h.views.Record(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	return &RecordMaterialViewResponse{Counted: counted}, nil
-}
-
-func (h *materialHandler) CreateDraft(ctx context.Context, req *createMaterialRequest) (*materialMutationReceipt, error) {
-	authorID, ok := authctx.UserID(ctx)
-	if !ok {
-		return nil, apperr.New(apperr.CodeUnauthorized, "unauthorized", nil)
-	}
-	command, err := toCreateMaterialCommand(req)
-	if err != nil {
-		return nil, err
-	}
-	if err := matchingMaterialCommandID(ctx, command.CommandID); err != nil {
-		return nil, err
-	}
-	materialID, err := uuid.NewV7()
-	if err != nil {
-		return nil, err
-	}
-	visibility := entity.MaterialVisibility(command.Visibility)
-	if visibility == "" {
-		visibility = entity.MaterialPublic
-	}
-	response, err := h.editorial.CreateDraft(ctx, ports.CreateDraftCommand{
-		CommandID: command.CommandID, MaterialID: materialID, Slug: command.Slug, Title: command.Title,
-		Description: command.Description, Content: []byte(command.Content),
-		CategoryID: command.CategoryID, DifficultyID: command.DifficultyID,
-		TagIDs: command.TagIDs, AuthorID: authorID, Visibility: visibility,
-		ChangeSummary: command.ChangeSummary,
-	})
-	if err == nil {
-		logMaterialMutationReceipt(ctx, response)
-	}
-	return toMaterialMutationReceipt(response), mapMaterialMutationError(err)
-}
-
-func (h *materialHandler) SaveDraft(ctx context.Context, req *updateMaterialRequest) (*materialMutationReceipt, error) {
-	materialID, command, err := toUpdateMaterialCommand(req)
-	if err != nil {
-		return nil, err
-	}
-	authorID, ok := authctx.UserID(ctx)
-	if !ok || command.Title == nil || command.Description == nil || command.Content == nil ||
-		command.CategoryID == nil || command.DifficultyID == nil || command.TagIDs == nil {
-		return nil, entity.ErrMaterialInvalidCommand
-	}
-	if err := matchingMaterialCommandID(ctx, command.CommandID); err != nil {
-		return nil, err
-	}
-	visibility := entity.MaterialPublic
-	if command.Visibility != nil {
-		visibility = entity.MaterialVisibility(*command.Visibility)
-	}
-	response, err := h.editorial.SaveDraft(ctx, ports.MaterialSaveDraftCommand{
-		CommandID: command.CommandID, MaterialID: materialID, Title: *command.Title, Description: *command.Description,
-		Content: []byte(*command.Content), CategoryID: *command.CategoryID,
-		DifficultyID: *command.DifficultyID, TagIDs: *command.TagIDs,
-		AuthorID: authorID, Visibility: visibility,
-		ExpectedVersion: command.ExpectedVersion, ChangeSummary: command.ChangeSummary,
-	})
-	if err == nil {
-		logMaterialMutationReceipt(ctx, response)
-	}
-	return toMaterialMutationReceipt(response), mapMaterialMutationError(err)
-}
-
-func (h *materialHandler) PreviewPublish(
-	ctx context.Context,
-	req *publishMaterialRequest,
-) (*materialLifecyclePreviewResponse, error) {
-	request, err := toPublishMaterialLifecycleRequest(req)
-	if err != nil {
-		return nil, err
-	}
-	request.ConfirmationToken = ""
-	return h.previewLifecycle(ctx, request)
-}
-
-func (h *materialHandler) PreviewSubmitReview(ctx context.Context, req *archiveMaterialRequest) (*materialLifecyclePreviewResponse, error) {
-	request, err := toArchiveMaterialLifecycleRequest(ports.MaterialLifecycleSubmitReview, req)
-	if err != nil {
-		return nil, err
-	}
-	request.ConfirmationToken = ""
-	return h.previewLifecycle(ctx, request)
-}
-
-func (h *materialHandler) ApplySubmitReview(ctx context.Context, req *archiveMaterialRequest) (*materialLifecycleReceipt, error) {
-	request, err := toArchiveMaterialLifecycleRequest(ports.MaterialLifecycleSubmitReview, req)
-	if err != nil {
-		return nil, err
-	}
-	return h.applyLifecycle(ctx, request)
-}
-
-func (h *materialHandler) PreviewReturnToDraft(ctx context.Context, req *archiveMaterialRequest) (*materialLifecyclePreviewResponse, error) {
-	request, err := toArchiveMaterialLifecycleRequest(ports.MaterialLifecycleReturnToDraft, req)
-	if err != nil {
-		return nil, err
-	}
-	request.ConfirmationToken = ""
-	return h.previewLifecycle(ctx, request)
-}
-
-func (h *materialHandler) ApplyReturnToDraft(ctx context.Context, req *archiveMaterialRequest) (*materialLifecycleReceipt, error) {
-	request, err := toArchiveMaterialLifecycleRequest(ports.MaterialLifecycleReturnToDraft, req)
-	if err != nil {
-		return nil, err
-	}
-	return h.applyLifecycle(ctx, request)
-}
-
-func (h *materialHandler) ApplyPublish(
-	ctx context.Context,
-	req *publishMaterialRequest,
-) (*materialLifecycleReceipt, error) {
-	request, err := toPublishMaterialLifecycleRequest(req)
-	if err != nil {
-		return nil, err
-	}
-	return h.applyLifecycle(ctx, request)
-}
-
-func (h *materialHandler) PreviewArchive(
-	ctx context.Context,
-	req *archiveMaterialRequest,
-) (*materialLifecyclePreviewResponse, error) {
-	request, err := toArchiveMaterialLifecycleRequest(ports.MaterialLifecycleArchive, req)
-	if err != nil {
-		return nil, err
-	}
-	request.ConfirmationToken = ""
-	return h.previewLifecycle(ctx, request)
-}
-
-func (h *materialHandler) ApplyArchive(
-	ctx context.Context,
-	req *archiveMaterialRequest,
-) (*materialLifecycleReceipt, error) {
-	request, err := toArchiveMaterialLifecycleRequest(ports.MaterialLifecycleArchive, req)
-	if err != nil {
-		return nil, err
-	}
-	return h.applyLifecycle(ctx, request)
-}
-
-func (h *materialHandler) PreviewRollback(
-	ctx context.Context,
-	req *rollbackMaterialRequest,
-) (*materialLifecyclePreviewResponse, error) {
-	request, err := toRollbackMaterialLifecycleRequest(req)
-	if err != nil {
-		return nil, err
-	}
-	request.ConfirmationToken = ""
-	return h.previewLifecycle(ctx, request)
-}
-
-func (h *materialHandler) ApplyRollback(
-	ctx context.Context,
-	req *rollbackMaterialRequest,
-) (*materialLifecycleReceipt, error) {
-	request, err := toRollbackMaterialLifecycleRequest(req)
-	if err != nil {
-		return nil, err
-	}
-	return h.applyLifecycle(ctx, request)
-}
-
-func lifecycleRequest(
-	action ports.MaterialLifecycleAction,
-	materialID uuid.UUID,
-	targetRevisionID uuid.UUID,
-	commandID uuid.UUID,
-	expectedVersion int64,
-	reason string,
-	confirmation string,
-) materiallifecycle.Request {
-	return materiallifecycle.Request{
-		Action:            action,
-		MaterialID:        materialID,
-		TargetRevisionID:  targetRevisionID,
-		CommandID:         commandID,
-		ExpectedVersion:   expectedVersion,
-		Reason:            reason,
-		ConfirmationToken: confirmation,
-	}
-}
-
-func (h *materialHandler) previewLifecycle(
-	ctx context.Context,
-	request materiallifecycle.Request,
-) (*materialLifecyclePreviewResponse, error) {
-	request, err := materialLifecyclePrincipal(ctx, request)
-	if err != nil {
-		return nil, err
-	}
-	if err := matchingMaterialCommandID(ctx, request.CommandID); err != nil {
-		return nil, err
-	}
-	response, err := h.lifecycle.Preview(ctx, request)
-	if err == nil && response != nil {
-		logger.FromContext(ctx).Debug(
-			"material lifecycle review issued",
-			zap.String("material_id", response.MaterialID.String()),
-			zap.String("action", response.Action),
-			zap.Int64("expected_version", response.ExpectedVersion),
-		)
-	}
-	return toMaterialLifecyclePreviewResponse(response), mapMaterialLifecycleError(err)
-}
-
-func (h *materialHandler) applyLifecycle(
-	ctx context.Context,
-	request materiallifecycle.Request,
-) (*materialLifecycleReceipt, error) {
-	request, err := materialLifecyclePrincipal(ctx, request)
-	if err != nil {
-		return nil, err
-	}
-	if err := matchingMaterialCommandID(ctx, request.CommandID); err != nil {
-		return nil, err
-	}
-	response, err := h.lifecycle.Apply(ctx, request)
-	if err == nil {
-		logMaterialLifecycleReceipt(ctx, response)
-	}
-	return toMaterialLifecycleReceipt(response), mapMaterialLifecycleError(err)
-}
-
-func materialLifecyclePrincipal(
-	ctx context.Context,
-	request materiallifecycle.Request,
-) (materiallifecycle.Request, error) {
-	actorID, actorOK := authctx.UserID(ctx)
-	sessionID, sessionOK := authctx.SessionID(ctx)
-	if !actorOK || !sessionOK {
-		return materiallifecycle.Request{}, apperr.New(
-			apperr.CodeUnauthorized,
-			"authentication required",
-			nil,
-		)
-	}
-	request.ActorID = actorID
-	request.SessionID = sessionID
-	return request, nil
-}
-
-func matchingMaterialCommandID(ctx context.Context, body uuid.UUID) error {
-	header, ok := ctx.Value(materialCommandIDContextKey{}).(uuid.UUID)
-	if !ok || header == uuid.Nil || header != body {
-		return apperr.New(
-			apperr.CodeParamInvalid,
-			"one matching canonical idempotency key is required",
-			entity.ErrMaterialInvalidCommand,
-		)
-	}
-	return nil
-}
-
-func mapMaterialLifecycleError(err error) error {
-	if err == nil {
-		return nil
-	}
-	var applicationError *apperr.AppError
-	if errors.As(err, &applicationError) {
-		return err
-	}
-	switch {
-	case errors.Is(err, entity.ErrMaterialCommandConflict):
-		return apperr.New(
-			apperr.CodeConflict,
-			"material command identity was already used for another request",
-			err,
-		).WithDetails(map[string]any{"reason": "idempotency_conflict"})
-	case errors.Is(err, admincommand.ErrRecentAuthenticationRequired):
-		return apperr.New(
-			apperr.CodeForbidden,
-			"recent authentication required",
-			err,
-		).WithDetails(map[string]any{"reason": "recent_authentication_required"})
-	case errors.Is(err, admincommand.ErrConfirmationExpired):
-		return apperr.New(
-			apperr.CodeConflict,
-			"material review expired",
-			err,
-		).WithDetails(map[string]any{"reason": "confirmation_expired"})
-	case errors.Is(err, admincommand.ErrConfirmationMismatch):
-		return apperr.New(
-			apperr.CodeConflict,
-			"material review no longer matches this command",
-			err,
-		).WithDetails(map[string]any{"reason": "confirmation_mismatch"})
-	case errors.Is(err, entity.ErrMaterialConflict),
-		errors.Is(err, entity.ErrMaterialInvalidLifecycle),
-		errors.Is(err, entity.ErrMaterialArtifactRejected):
-		return apperr.New(
-			apperr.CodeConflict,
-			"material changed; create a new review",
-			err,
-		).WithDetails(map[string]any{"reason": "material_changed"})
-	case errors.Is(err, entity.ErrMaterialNotFound):
-		return apperr.New(apperr.CodeNotFound, "material not found", err)
-	case errors.Is(err, admincommand.ErrInvalidConfirmation),
-		errors.Is(err, admincommand.ErrInvalidCommandMeta),
-		errors.Is(err, materiallifecycle.ErrInvalidWorkflow),
-		errors.Is(err, entity.ErrMaterialInvalidCommand):
-		return apperr.New(
-			apperr.CodeParamInvalid,
-			"invalid material lifecycle command",
-			err,
-		)
-	default:
-		return err
-	}
-}
-
-func mapMaterialMutationError(err error) error {
-	if err == nil {
-		return nil
-	}
-	var applicationError *apperr.AppError
-	if errors.As(err, &applicationError) {
-		return err
-	}
-	switch {
-	case errors.Is(err, entity.ErrMaterialCommandConflict):
-		return apperr.New(
-			apperr.CodeConflict,
-			"material command identity was already used for another request",
-			err,
-		).WithDetails(map[string]any{"reason": "idempotency_conflict"})
-	case errors.Is(err, entity.ErrMaterialSlugConflict):
-		return apperr.New(
-			apperr.CodeConflict,
-			"material slug is unavailable",
-			err,
-		).WithDetails(map[string]any{"reason": "slug_unavailable"})
-	case errors.Is(err, entity.ErrMaterialConflict),
-		errors.Is(err, entity.ErrMaterialArtifactRejected):
-		return apperr.New(
-			apperr.CodeConflict,
-			"material command conflicts with current state",
-			err,
-		).WithDetails(map[string]any{"reason": "material_changed"})
-	case errors.Is(err, entity.ErrMaterialNotFound):
-		return apperr.New(apperr.CodeNotFound, "material not found", err)
-	case errors.Is(err, entity.ErrMaterialInvalidCommand):
-		return apperr.New(
-			apperr.CodeParamInvalid,
-			"invalid material command",
-			err,
-		)
-	default:
-		return err
-	}
-}
-
-func (h *materialHandler) Rename(ctx context.Context, req *renameMaterialRequest) (*materialMutationReceipt, error) {
-	actorID, ok := authctx.UserID(ctx)
-	if !ok {
-		return nil, apperr.New(apperr.CodeUnauthorized, "unauthorized", nil)
-	}
-	command, err := toRenameMaterialCommand(req, actorID)
-	if err != nil {
-		return nil, err
-	}
-	if err := matchingMaterialCommandID(ctx, command.CommandID); err != nil {
-		return nil, err
-	}
-	response, err := h.editorial.Rename(ctx, command)
-	if err == nil {
-		logMaterialMutationReceipt(ctx, response)
-	}
-	return toMaterialMutationReceipt(response), mapMaterialMutationError(err)
-}
-
-func logMaterialMutationReceipt(
-	ctx context.Context,
-	receipt *contract.MaterialMutationReceipt,
-) {
-	if receipt == nil {
-		return
-	}
-	logger.FromContext(ctx).Info(
-		"material mutation committed",
-		zap.String("material_id", receipt.MaterialID.String()),
-		zap.String("action", receipt.Action),
-		zap.Int64("version", receipt.Version),
-		zap.Bool("idempotent_replay", receipt.IdempotentReplay),
-	)
-}
-
-func logMaterialLifecycleReceipt(
-	ctx context.Context,
-	receipt *contract.MaterialLifecycleReceipt,
-) {
-	if receipt == nil {
-		return
-	}
-	logger.FromContext(ctx).Info(
-		"material lifecycle command committed",
-		zap.String("material_id", receipt.MaterialID.String()),
-		zap.String("action", receipt.Action),
-		zap.Int64("version", receipt.Version),
-		zap.Bool("idempotent_replay", receipt.IdempotentReplay),
-	)
+func authenticated(ctx context.Context) bool {
+	id, ok := authctx.UserID(ctx)
+	return ok && id != uuid.Nil
 }

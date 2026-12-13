@@ -15,6 +15,7 @@ import (
 // AuthenticationHandler defines the authentication HTTP handler interface.
 type AuthenticationHandler interface {
 	Register(ctx context.Context, req *dto.RegisterRequest) (*dto.RegisterResponse, error)
+	CompleteOnboarding(ctx context.Context, req *dto.CompleteOnboardingRequest) error
 	Login(ctx context.Context, req *dto.LoginRequest) (*dto.LoginResponse, error)
 	ChangePassword(ctx context.Context, req *dto.ChangePasswordRequest) (*dto.ChangePasswordResponse, error)
 	RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error)
@@ -45,6 +46,14 @@ func NewAuthenticationHandler(authService ports.AuthenticationService) Authentic
 
 func (h *authenticationHandler) Register(ctx context.Context, req *dto.RegisterRequest) (*dto.RegisterResponse, error) {
 	return h.authService.Register(ctx, req)
+}
+
+func (h *authenticationHandler) CompleteOnboarding(ctx context.Context, req *dto.CompleteOnboardingRequest) error {
+	userID, err := h.getUserID(ctx)
+	if err != nil {
+		return err
+	}
+	return h.authService.CompleteOnboarding(ctx, userID, req)
 }
 
 func (h *authenticationHandler) Login(ctx context.Context, req *dto.LoginRequest) (*dto.LoginResponse, error) {

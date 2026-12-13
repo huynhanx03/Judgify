@@ -103,7 +103,7 @@ func (service *registrationCommandService) Apply(
 			ID: eventID, ActorUserID: &actor, ActorSessionID: command.ActorSessionID,
 			Action: contestRegistrationChangedV1, Resource: contestRegistrationAggregateType,
 			ResourceID: stored.Registration.ID.String(), Reason: command.Reason,
-			Before:        map[string]any{"version": stored.Registration.Version - 1},
+			Before:        map[string]any{"status": stored.PreviousStatus, "version": stored.Registration.Version - 1},
 			After:         map[string]any{"status": stored.Registration.Status, "version": stored.Registration.Version},
 			CorrelationID: correlation.FromContext(txCtx), OccurredAt: stored.OccurredAt,
 		}); err != nil {

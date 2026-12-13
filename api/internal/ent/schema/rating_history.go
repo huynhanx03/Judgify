@@ -2,7 +2,6 @@ package schema
 
 import (
 	"github.com/google/uuid"
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
@@ -21,8 +20,7 @@ type RatingHistory struct {
 func (RatingHistory) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		e.UUIDMixin{},
-
-		mixin.TenantOwnedMixin{}}
+	}
 }
 
 func (RatingHistory) Fields() []ent.Field {

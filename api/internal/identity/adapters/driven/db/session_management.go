@@ -2,6 +2,7 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -16,7 +17,6 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessioncommandreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
@@ -240,14 +240,14 @@ func (repository *SessionManagementRepository) LogoutAll(
 
 type sessionCommandOwner struct {
 	ID              uuid.UUID
-	Status          user.Status
+	StatusID        int
 	SecurityVersion int64
 	DeletedAt       *time.Time
 }
 
 func lockSessionCommandOwner(ctx context.Context, client *generate.Client, userID uuid.UUID) (*sessionCommandOwner, error) {
 	record, err := client.User.Query().Where(user.ID(userID)).
-		Select(user.FieldID, user.FieldStatus, user.FieldSecurityVersion, user.FieldDeletedAt).
+		Select(user.FieldID, user.FieldStatusID, user.FieldSecurityVersion, user.FieldDeletedAt).
 		ForUpdate().Only(ctx)
 	if err != nil {
 		if generate.IsNotFound(err) {
@@ -256,7 +256,7 @@ func lockSessionCommandOwner(ctx context.Context, client *generate.Client, userI
 		return nil, commonent.MapEntError(err, sessionManagementRepoName)
 	}
 	return &sessionCommandOwner{
-		ID: record.ID, Status: record.Status, SecurityVersion: record.SecurityVersion, DeletedAt: record.DeletedAt,
+		ID: record.ID, StatusID: record.StatusID, SecurityVersion: record.SecurityVersion, DeletedAt: record.DeletedAt,
 	}, nil
 }
 
@@ -267,7 +267,7 @@ func validateLiveCommandActor(
 	actorSessionID uuid.UUID,
 	now time.Time,
 ) error {
-	if owner == nil || owner.ID == uuid.Nil || owner.Status != user.StatusActive || owner.DeletedAt != nil || owner.SecurityVersion < 1 {
+	if owner == nil || owner.ID == uuid.Nil || owner.StatusID != entity.UserStatusActiveID || owner.DeletedAt != nil || owner.SecurityVersion < 1 {
 		return ports.ErrSessionCommandAuthorityLost
 	}
 	actor, err := client.AuthSession.Query().Where(
@@ -322,34 +322,51 @@ type persistedSessionCommandReceipt struct {
 	ExpiresAt       time.Time
 }
 
+type sessionCommandReceiptPayload struct {
+	Kind                  ports.SessionCommandKind `json:"kind"`
+	ResultSecurityVersion int64                    `json:"result_security_version"`
+	ActorSessionID        uuid.UUID                `json:"actor_session_id"`
+	TargetSessionID       *uuid.UUID               `json:"target_session_id,omitempty"`
+}
+
 func (repository *SessionManagementRepository) findReceipt(
 	ctx context.Context,
 	userID, idempotencyKey uuid.UUID,
 	now time.Time,
 ) (persistedSessionCommandReceipt, bool, error) {
-	record, err := repository.client.DB(ctx).AuthSessionCommandReceipt.Query().
-		Where(authsessioncommandreceipt.UserID(userID), authsessioncommandreceipt.IdempotencyKey(idempotencyKey)).
-		ForUpdate().Only(ctx)
+	record, found, err := findCommandReceipt(
+		ctx,
+		repository.client.DB(ctx),
+		commandReceiptSessionCommand,
+		"user",
+		userID.String(),
+		idempotencyKey,
+		true,
+	)
 	if err != nil {
-		if generate.IsNotFound(err) {
-			return persistedSessionCommandReceipt{}, false, nil
-		}
 		return persistedSessionCommandReceipt{}, false, commonent.MapEntError(err, sessionManagementRepoName)
 	}
-	if record == nil || record.ID == uuid.Nil || record.UserID != userID || record.IdempotencyKey != idempotencyKey ||
-		record.ResultSecurityVersion < 0 || record.ExpiresAt.IsZero() {
+	if !found {
+		return persistedSessionCommandReceipt{}, false, nil
+	}
+	if record == nil || record.ID == uuid.Nil || record.IdempotencyKey != idempotencyKey || record.ExpiresAt == nil ||
+		record.ResultPayload == nil {
+		return persistedSessionCommandReceipt{}, false, ports.ErrInvalidSessionManagementPersistence
+	}
+	var payload sessionCommandReceiptPayload
+	if err := json.Unmarshal([]byte(record.ResultPayload), &payload); err != nil || payload.ActorSessionID == uuid.Nil {
 		return persistedSessionCommandReceipt{}, false, ports.ErrInvalidSessionManagementPersistence
 	}
 	if !record.ExpiresAt.After(now.UTC()) {
-		if err := repository.client.DB(ctx).AuthSessionCommandReceipt.DeleteOneID(record.ID).Exec(ctx); err != nil {
+		if err := repository.client.DB(ctx).CommandReceipt.DeleteOneID(record.ID).Exec(ctx); err != nil {
 			return persistedSessionCommandReceipt{}, false, commonent.MapEntError(err, sessionManagementRepoName)
 		}
 		return persistedSessionCommandReceipt{}, false, nil
 	}
 	return persistedSessionCommandReceipt{
-		MutationID: record.ID, UserID: record.UserID, ActorSessionID: record.ActorSessionID,
-		TargetSessionID: copyUUIDPointer(record.TargetSessionID), IdempotencyKey: record.IdempotencyKey,
-		Kind: ports.SessionCommandKind(record.Kind), SecurityVersion: uint64(record.ResultSecurityVersion),
+		MutationID: record.ID, UserID: userID, ActorSessionID: payload.ActorSessionID,
+		TargetSessionID: copyUUIDPointer(payload.TargetSessionID), IdempotencyKey: record.IdempotencyKey,
+		Kind: payload.Kind, SecurityVersion: uint64(payload.ResultSecurityVersion),
 		ExpiresAt: record.ExpiresAt.UTC(),
 	}, true, nil
 }
@@ -366,18 +383,26 @@ func (repository *SessionManagementRepository) insertReceipt(
 		(mutation.Kind == ports.SessionCommandLogoutAll && (mutation.TargetSessionID != nil || mutation.SecurityVersion == 0)) {
 		return ports.ErrInvalidSessionManagementPersistence
 	}
-	_, err := repository.client.DB(ctx).AuthSessionCommandReceipt.Create().
-		SetID(mutation.MutationID).
-		SetUserID(userID).
-		SetActorSessionID(mutation.ActorSessionID).
-		SetNillableTargetSessionID(mutation.TargetSessionID).
-		SetIdempotencyKey(idempotencyKey).
-		SetKind(authsessioncommandreceipt.Kind(mutation.Kind)).
-		SetResultSecurityVersion(int64(mutation.SecurityVersion)).
-		SetExpiresAt(expiresAt.UTC()).
-		SetCreatedAt(createdAt.UTC()).
-		SetUpdatedAt(createdAt.UTC()).
-		Save(ctx)
+	payload, err := json.Marshal(sessionCommandReceiptPayload{
+		Kind:                  mutation.Kind,
+		ResultSecurityVersion: int64(mutation.SecurityVersion),
+		ActorSessionID:        mutation.ActorSessionID,
+		TargetSessionID:       copyUUIDPointer(mutation.TargetSessionID),
+	})
+	if err != nil {
+		return fmt.Errorf("%s: encode command receipt: %w", sessionManagementRepoName, err)
+	}
+	_, err = createCommandReceipt(ctx, repository.client.DB(ctx), commandReceiptInput{
+		id:             mutation.MutationID,
+		receiptType:    commandReceiptSessionCommand,
+		scopeType:      "user",
+		scopeID:        userID.String(),
+		idempotencyKey: idempotencyKey,
+		resultPayload:  payload,
+		expiresAt:      &expiresAt,
+		createdAt:      createdAt,
+		updatedAt:      createdAt,
+	})
 	if err != nil {
 		if sqlgraph.IsUniqueConstraintError(err) {
 			return ports.ErrSessionCommandIdempotencyConflict

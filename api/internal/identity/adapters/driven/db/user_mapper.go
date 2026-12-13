@@ -1,8 +1,8 @@
 package db
 
 import (
+	identityconstant "github.com/huynhanx03/judgify/internal/constant"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
 )
 
@@ -12,21 +12,45 @@ func ToUserEntity(m *generate.User) *entity.User {
 		return nil
 	}
 	u := &entity.User{
-		ID:                         m.ID,
-		Username:                   m.Username,
-		SecurityStatus:             entity.UserSecurityStatus(m.Status),
-		SecurityVersion:            uint64(m.SecurityVersion),
-		SuspendedAt:                m.SuspendedAt,
-		ProfileVisibility:          entity.ProfileVisibility(m.ProfileVisibility),
-		ProfileVisibilityVersion:   m.ProfileVisibilityVersion,
-		ProfileVisibilityUpdatedAt: m.ProfileVisibilityUpdatedAt,
-		CreatedAt:                  m.CreatedAt,
-		UpdatedAt:                  m.UpdatedAt,
-	}
-	if m.SuspensionReason != nil {
-		u.SuspensionReason = *m.SuspensionReason
+		ID:              m.ID,
+		Username:        m.Username,
+		SecurityStatus:  userSecurityStatus(m.StatusID),
+		SecurityVersion: uint64(m.SecurityVersion),
+		ProfilePublic:   m.ProfilePublic,
+		CreatedAt:       m.CreatedAt,
+		UpdatedAt:       m.UpdatedAt,
 	}
 	return u
+}
+
+func userSecurityStatus(id int) entity.UserSecurityStatus {
+	switch id {
+	case identityconstant.UserStatusInvitedID:
+		return entity.UserSecurityStatusInvited
+	case identityconstant.UserStatusActiveID:
+		return entity.UserSecurityStatusActive
+	case identityconstant.UserStatusSuspendedID:
+		return entity.UserSecurityStatusSuspended
+	case identityconstant.UserStatusDeletedID:
+		return entity.UserSecurityStatusDeleted
+	default:
+		return ""
+	}
+}
+
+func userSecurityStatusID(status entity.UserSecurityStatus) int {
+	switch status {
+	case entity.UserSecurityStatusInvited:
+		return identityconstant.UserStatusInvitedID
+	case entity.UserSecurityStatusActive:
+		return identityconstant.UserStatusActiveID
+	case entity.UserSecurityStatusSuspended:
+		return identityconstant.UserStatusSuspendedID
+	case entity.UserSecurityStatusDeleted:
+		return identityconstant.UserStatusDeletedID
+	default:
+		return 0
+	}
 }
 
 // ToUserModel converts domain entity to Ent User model.
@@ -35,19 +59,13 @@ func ToUserModel(e *entity.User) *generate.User {
 		return nil
 	}
 	m := &generate.User{
-		ID:                         e.ID,
-		Username:                   e.Username,
-		Status:                     user.Status(e.SecurityStatus),
-		SecurityVersion:            int64(e.SecurityVersion),
-		SuspendedAt:                e.SuspendedAt,
-		ProfileVisibility:          user.ProfileVisibility(e.ProfileVisibility),
-		ProfileVisibilityVersion:   e.ProfileVisibilityVersion,
-		ProfileVisibilityUpdatedAt: e.ProfileVisibilityUpdatedAt,
-		CreatedAt:                  e.CreatedAt,
-		UpdatedAt:                  e.UpdatedAt,
-	}
-	if e.SuspensionReason != "" {
-		m.SuspensionReason = &e.SuspensionReason
+		ID:              e.ID,
+		Username:        e.Username,
+		StatusID:        userSecurityStatusID(e.SecurityStatus),
+		SecurityVersion: int64(e.SecurityVersion),
+		ProfilePublic:   e.ProfilePublic,
+		CreatedAt:       e.CreatedAt,
+		UpdatedAt:       e.UpdatedAt,
 	}
 	return m
 }

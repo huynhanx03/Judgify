@@ -3,9 +3,6 @@ package composition
 import (
 	"context"
 	"fmt"
-	"os"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,7 +14,6 @@ import (
 	debuglevel "github.com/huynhanx03/judgify/internal/application/workflow/debuglevel"
 	contestdb "github.com/huynhanx03/judgify/internal/contest/adapters/driven/db"
 	cultivationdb "github.com/huynhanx03/judgify/internal/cultivation/adapters/driven/db"
-	cultivationcontract "github.com/huynhanx03/judgify/internal/cultivation/contract"
 	internalEnt "github.com/huynhanx03/judgify/internal/ent"
 	identitydb "github.com/huynhanx03/judgify/internal/identity/adapters/driven/db"
 	identityhttp "github.com/huynhanx03/judgify/internal/identity/adapters/driver/http"
@@ -25,13 +21,15 @@ import (
 	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/onboarding"
 	"github.com/huynhanx03/judgify/internal/platform/audit"
+	"github.com/huynhanx03/judgify/internal/platform/eventing"
 	audithttp "github.com/huynhanx03/judgify/internal/platform/audit/adapters/driver/http"
 	"github.com/huynhanx03/judgify/internal/platform/operation"
 	operationhttp "github.com/huynhanx03/judgify/internal/platform/operation/adapters/driver/http"
-	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	cultivationports "github.com/huynhanx03/judgify/internal/ports"
 	identityports "github.com/huynhanx03/judgify/internal/ports"
 	problemdb "github.com/huynhanx03/judgify/internal/problem/adapters/driven/db"
+	problemstorage "github.com/huynhanx03/judgify/internal/problem/adapters/driven/storage"
+	"github.com/huynhanx03/judgify/internal/problem/testpackage"
 	"github.com/huynhanx03/judgify/internal/profile"
 	profiledb "github.com/huynhanx03/judgify/internal/profile/adapters/driven/db"
 	profilehttp "github.com/huynhanx03/judgify/internal/profile/adapters/driver/http"
@@ -41,7 +39,7 @@ import (
 )
 
 // SetupDependencies initializes API domain dependencies without starting
-// goroutines or constructing worker-only Forge/Docker resources.
+// goroutines or constructing worker-only NATS/Docker resources.
 func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Container, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf("setup dependencies: nil context")
@@ -67,7 +65,7 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 	); err != nil {
 		return nil, fmt.Errorf("setup dependencies: registration recovery policy: %w", err)
 	}
-	operationComponents, err := operation.NewComponents(database)
+	operationComponents, err := operation.NewComponents(database, eventing.NewOutbox())
 	if err != nil {
 		return nil, fmt.Errorf(
 			"initialize operation control plane: %w",
@@ -89,8 +87,6 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 			MaximumOffers: 3,
 			OfferTTL:      config.Authentication.TraitOfferTTL,
 		},
-		operationComponents,
-		operationRegistry,
 		i18nComponents.Translator,
 	)
 	if err != nil {
@@ -102,12 +98,26 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 
 	// Create transaction manager backed by EntClient
 	txMgr := internalEnt.NewTxManager(database)
+	testPackages, err := problemstorage.NewS3(config.ObjectStorage)
+	if err != nil {
+		return nil, fmt.Errorf("initialize problem test package storage: %w", err)
+	}
+	testPackageCache, err := testpackage.NewCache(
+		testPackages,
+		config.ObjectStorage.CacheDirectory,
+		config.ObjectStorage.CacheMaximumBytes,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("initialize problem test package cache: %w", err)
+	}
 	problemContainer, err := NewProblemContainer(
 		ctx,
 		database,
 		localCache,
 		txMgr,
 		config.Judge,
+		testPackages,
+		testPackageCache,
 		!config.Server.Mode.IsProd(),
 		i18nComponents.Translator,
 	)
@@ -160,18 +170,29 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 	identityContainer.IdentityHandler.OnboardingTraitOffer = identityhttp.OnboardingTraitOfferIssuer(
 		func(
 			requestContext context.Context,
-			preSessionID uuid.UUID,
+			userID uuid.UUID,
 			idempotencyKey uuid.UUID,
-		) (*cultivationcontract.TraitOfferResponse, error) {
-			return cultivationContainer.TraitOfferService.Create(
+		) (*identityhttp.OnboardingTraitOfferResponse, error) {
+			offer, err := cultivationContainer.TraitOfferService.Create(
 				requestContext,
 				cultivationports.CreateOfferCommand{
-					PreSessionID:   preSessionID,
+					UserID:         userID,
 					IdempotencyKey: idempotencyKey,
 				},
 			)
+			if err != nil || offer == nil {
+				return nil, err
+			}
+			return toOnboardingTraitOfferResponse(offer), nil
 		},
 	)
+	identityContainer.IdentityHandler.OnboardingRequired = func(
+		requestContext context.Context,
+		userID uuid.UUID,
+	) (bool, error) {
+		hasTraits, err := cultivationContainer.UserTraitRepository.HasForUser(requestContext, userID)
+		return !hasTraits, err
+	}
 	identityContainer.IdentityHandler.Translator = i18nComponents.Translator
 	profileSource, err := profiledb.NewSource(database)
 	if err != nil {
@@ -212,13 +233,13 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 			Contest:  contestReservation,
 			Problem:  problemSnapshot,
 		},
+		i18nComponents.Translator,
 	)
 	if err != nil {
 		return nil, err
 	}
 	contestContainer, err := NewContestContainer(
 		database,
-		logger,
 		txMgr,
 		problemContainer.ImmutableReader,
 		operationComponents,
@@ -229,9 +250,6 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 	}
 	materialContainer, err := NewMaterialContainer(
 		database,
-		localCache,
-		[]byte(config.JWT.Secret),
-		config.AdminCommand,
 		i18nComponents.Translator,
 	)
 	if err != nil {
@@ -256,24 +274,13 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 	}
 	campaignContainer, err := NewCampaignContainer(
 		database,
-		notificationContainer.Service,
-		identityContainer.AuthorizationService,
-		operationComponents,
-		operationRegistry,
-		CampaignConfig{
-			MaximumRecipients:       config.NotificationCampaign.MaximumRecipients,
-			BatchSize:               config.NotificationCampaign.BatchSize,
-			ConfirmationTTL:         config.NotificationCampaign.ConfirmationTTL,
-			RecentAuthenticationTTL: config.NotificationCampaign.RecentAuthenticationTTL,
-			ConfirmationSecret:      []byte(config.JWT.Secret),
-		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("initialize notification campaigns: %w", err)
 	}
 	debugWindow, err := commonobservability.NewDebugWindow(
 		logger,
-		config.Logger.LogLevel,
+		config.Logger.Level,
 		config.Observability.DebugMaximumDuration,
 		nil,
 	)
@@ -283,7 +290,7 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 	debugWorkflow, err := debuglevel.New(
 		identityContainer.AuthorizationService,
 		campaignContainer.Audience,
-		platformtx.NewEntUnitOfWork(database.Client()),
+		database.UnitOfWork(),
 		audit.NewRepository(),
 		debugWindow,
 		debuglevel.Config{
@@ -302,22 +309,8 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 	if err != nil {
 		return nil, fmt.Errorf("initialize debug-level HTTP handler: %w", err)
 	}
-	operationRunner, err := operation.NewRunner(
-		operationComponents.Repository,
-		operationComponents.Transactions,
-		operationRegistry,
-		operation.RunnerOptions{
-			Owner:             localOperationOwner(config.Operation.OwnerPrefix),
-			LeaseDuration:     config.Operation.LeaseDuration,
-			BatchTimeout:      config.Operation.BatchTimeout,
-			IdleWait:          config.Operation.IdleWait,
-			RetryBaseDelay:    config.Operation.RetryInitial,
-			RetryMaximumDelay: config.Operation.RetryMaximum,
-			MaximumAttempts:   config.Operation.MaximumAttempts,
-		},
-	)
-	if err != nil {
-		return nil, fmt.Errorf("initialize operation runner: %w", err)
+	if err := operationRegistry.Freeze(); err != nil {
+		return nil, fmt.Errorf("freeze operation executor registry: %w", err)
 	}
 	auditQuery, err := audit.NewQuery(database)
 	if err != nil {
@@ -354,12 +347,11 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 		NotificationCampaign: campaignContainer,
 		Operation:            operationComponents,
 		OperationHTTP:        operationHandler,
-		OperationRunner:      operationRunner,
+		OperationKinds:       operationRegistry.Kinds(),
 		Realtime:             realtimeContainer,
 		DebugLevel:           debugHandler,
 		DebugWindow:          debugWindow,
 		I18nManager:          i18nComponents.Manager,
-		I18nClients:          i18nComponents.Clients,
 		I18nHandler:          i18nHandler,
 	}
 
@@ -368,50 +360,3 @@ func SetupDependencies(ctx context.Context, dependencies Dependencies) (*Contain
 }
 
 const apiDebugComponent = "api"
-
-func localOperationOwner(prefix string) string {
-	prefix = canonicalOperationOwnerPart(prefix)
-	if prefix == "" {
-		prefix = "judgify-api"
-	}
-	hostname, err := os.Hostname()
-	if err != nil {
-		hostname = ""
-	}
-	hostname = canonicalOperationOwnerPart(hostname)
-	if hostname == "" {
-		hostname = "unknown-host"
-	}
-	owner := prefix + "." + hostname + "." + strconv.Itoa(os.Getpid())
-	if len(owner) <= 128 {
-		return owner
-	}
-	available := 128 - len(prefix) - len(strconv.Itoa(os.Getpid())) - 2
-	if available < 1 {
-		return ""
-	}
-	return prefix + "." + hostname[:min(available, len(hostname))] +
-		"." + strconv.Itoa(os.Getpid())
-}
-
-func canonicalOperationOwnerPart(value string) string {
-	value = strings.ToLower(strings.TrimSpace(value))
-	var result strings.Builder
-	result.Grow(len(value))
-	lastSeparator := false
-	for _, character := range value {
-		valid := character >= 'a' && character <= 'z' ||
-			character >= '0' && character <= '9' ||
-			character == '_' || character == '.'
-		if valid {
-			result.WriteRune(character)
-			lastSeparator = false
-			continue
-		}
-		if !lastSeparator && result.Len() > 0 {
-			result.WriteByte('-')
-			lastSeparator = true
-		}
-	}
-	return strings.Trim(result.String(), "-.")
-}

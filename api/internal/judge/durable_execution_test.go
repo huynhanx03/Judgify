@@ -13,13 +13,13 @@ import (
 
 	"github.com/huynhanx03/judgify/internal/platform/correlation"
 
-	"github.com/huynhanx03/judgify/internal/judge/assets"
 	"github.com/huynhanx03/judgify/internal/judge/capability"
 	"github.com/huynhanx03/judgify/internal/judge/checker"
 	"github.com/huynhanx03/judgify/internal/judge/executor"
 	"github.com/huynhanx03/judgify/internal/judge/supervisor"
 	submissionports "github.com/huynhanx03/judgify/internal/ports"
 	problementity "github.com/huynhanx03/judgify/internal/problem/domain"
+	"github.com/huynhanx03/judgify/internal/problem/testpackage"
 	submissionentity "github.com/huynhanx03/judgify/internal/submission/domain"
 	"github.com/huynhanx03/judgify/internal/testutil"
 	"github.com/huynhanx03/judgify/pkg/judging"
@@ -55,12 +55,12 @@ func TestDurableLeaseExecutorFinalizesAcceptedCasesWithExactPhaseVersions(t *tes
 	}
 	cases := &leaseExecutionCases{results: []executor.CaseResult{
 		{
-			TestcaseID: plan.Tests[0].RevisionID,
+			TestcaseID: packageExecutionID(plan.TestsetRevisionID, "case", 0, 0),
 			Execution:  trustedCaseExecution("container-1", "cgroup-1", 7*time.Millisecond, 4<<20),
 			Output:     []byte("5\n"),
 		},
 		{
-			TestcaseID: plan.Tests[1].RevisionID,
+			TestcaseID: packageExecutionID(plan.TestsetRevisionID, "case", 0, 1),
 			Execution:  trustedCaseExecution("container-2", "cgroup-2", 9*time.Millisecond, 5<<20),
 			Output:     []byte("15\n"),
 		},
@@ -83,8 +83,8 @@ func TestDurableLeaseExecutorFinalizesAcceptedCasesWithExactPhaseVersions(t *tes
 	}
 	if got, want := jobs.transitions, []leaseExecutionTransition{
 		{expectedVersion: 10, phase: submissionentity.PhaseCompiling},
-		{expectedVersion: 11, phase: submissionentity.PhaseRunning},
-		{expectedVersion: 12, phase: submissionentity.PhaseFinalizing},
+		{expectedVersion: 10, phase: submissionentity.PhaseRunning},
+		{expectedVersion: 10, phase: submissionentity.PhaseFinalizing},
 	}; !leaseExecutionTransitionsEqual(got, want) {
 		t.Fatalf("phase transitions = %#v, want %#v", got, want)
 	}
@@ -99,19 +99,19 @@ func TestDurableLeaseExecutorFinalizesAcceptedCasesWithExactPhaseVersions(t *tes
 	if cases.requests[0].Identity != cases.requests[1].Identity {
 		t.Fatal("all fresh boundaries must retain the same durable attempt identity")
 	}
-	if finalizer.calls != 1 || finalizer.request.ExpectedSubmissionVersion != 13 {
+	if finalizer.calls != 1 || finalizer.request.ExpectedSubmissionVersion != 10 {
 		t.Fatalf(
-			"finalizer calls/version = %d/%d, want 1/13",
+			"finalizer calls/version = %d/%d, want 1/10",
 			finalizer.calls,
 			finalizer.request.ExpectedSubmissionVersion,
 		)
 	}
-	judgement := finalizer.request.Judgement
-	if judgement.Verdict != submissionentity.VerdictAccepted ||
-		judgement.PassedCount != 2 || judgement.TotalCount != 2 ||
-		judgement.WinningAttemptID == nil ||
-		*judgement.WinningAttemptID != lease.Attempt.ID {
-		t.Fatalf("judgement = %#v, want accepted 2/2 by current attempt", judgement)
+	runResult := finalizer.request.RunResult
+	if runResult.Verdict != submissionentity.VerdictAccepted ||
+		runResult.PassedCount != 2 || runResult.TotalCount != 2 ||
+		runResult.WinningAttemptID == nil ||
+		*runResult.WinningAttemptID != lease.Attempt.ID {
+		t.Fatalf("runResult = %#v, want accepted 2/2 by current attempt", runResult)
 	}
 	if len(finalizer.request.TestResults) != 2 ||
 		finalizer.request.TestResults[0].CaseOrder != 0 ||
@@ -156,19 +156,19 @@ func TestDurableLeaseExecutorFinalizesCompileErrorWithoutRunningCases(t *testing
 	}
 	if got, want := jobs.transitions, []leaseExecutionTransition{
 		{expectedVersion: 10, phase: submissionentity.PhaseCompiling},
-		{expectedVersion: 11, phase: submissionentity.PhaseFinalizing},
+		{expectedVersion: 10, phase: submissionentity.PhaseFinalizing},
 	}; !leaseExecutionTransitionsEqual(got, want) {
 		t.Fatalf("phase transitions = %#v, want %#v", got, want)
 	}
 	if len(cases.requests) != 0 || finalizer.calls != 1 {
 		t.Fatalf("case/finalizer calls = %d/%d, want 0/1", len(cases.requests), finalizer.calls)
 	}
-	judgement := finalizer.request.Judgement
-	if judgement.Verdict != submissionentity.VerdictCompileError ||
-		judgement.PassedCount != 0 || judgement.TotalCount != len(plan.Tests) ||
-		judgement.CompileDiagnosticSummary == nil ||
-		bytes.Contains([]byte(*judgement.CompileDiagnosticSummary), []byte{0}) {
-		t.Fatalf("compile judgement = %#v, want bounded safe compile error", judgement)
+	runResult := finalizer.request.RunResult
+	if runResult.Verdict != submissionentity.VerdictCompileError ||
+		runResult.PassedCount != 0 || runResult.TotalCount != len(plan.Tests) ||
+		runResult.CompileDiagnosticSummary == nil ||
+		bytes.Contains([]byte(*runResult.CompileDiagnosticSummary), []byte{0}) {
+		t.Fatalf("compile runResult = %#v, want bounded safe compile error", runResult)
 	}
 }
 
@@ -361,6 +361,7 @@ func TestDurableLeaseExecutorHonorsGroupStopWithoutSkippingLaterGroups(t *testin
 	plan.Tests[0].StopOnFailure = true
 	plan.Tests[1].StopOnFailure = true
 	plan.Tests = append(plan.Tests, third)
+	plan.TestCount = len(plan.Tests)
 	plan.Limits.TotalAttemptWallMilliseconds =
 		plan.Limits.CompileWallTimeMilliseconds +
 			plan.Limits.WallTimeMilliseconds*len(plan.Tests)
@@ -390,12 +391,12 @@ func TestDurableLeaseExecutorHonorsGroupStopWithoutSkippingLaterGroups(t *testin
 	}}
 	cases := &leaseExecutionCases{results: []executor.CaseResult{
 		{
-			TestcaseID: plan.Tests[0].RevisionID,
+			TestcaseID: packageExecutionID(plan.TestsetRevisionID, "case", 0, 0),
 			Execution:  trustedCaseExecution("container-1", "cgroup-1", time.Millisecond, 1<<20),
 			Output:     []byte("wrong\n"),
 		},
 		{
-			TestcaseID: plan.Tests[2].RevisionID,
+			TestcaseID: packageExecutionID(plan.TestsetRevisionID, "case", 1, 0),
 			Execution:  trustedCaseExecution("container-2", "cgroup-2", time.Millisecond, 1<<20),
 			Output:     []byte("third\n"),
 		},
@@ -416,15 +417,15 @@ func TestDurableLeaseExecutorHonorsGroupStopWithoutSkippingLaterGroups(t *testin
 		t.Fatalf("ExecuteLease() error = %v", err)
 	}
 	if len(cases.requests) != 2 ||
-		cases.requests[0].TestcaseID != plan.Tests[0].RevisionID ||
-		cases.requests[1].TestcaseID != plan.Tests[2].RevisionID {
+		cases.requests[0].TestcaseID != packageExecutionID(plan.TestsetRevisionID, "case", 0, 0) ||
+		cases.requests[1].TestcaseID != packageExecutionID(plan.TestsetRevisionID, "case", 1, 0) {
 		t.Fatalf("executed cases = %#v, want first then next group", cases.requests)
 	}
-	if finalizer.request.Judgement.Verdict != submissionentity.VerdictWrongAnswer ||
-		finalizer.request.Judgement.PassedCount != 1 ||
-		finalizer.request.Judgement.TotalCount != 3 ||
+	if finalizer.request.RunResult.Verdict != submissionentity.VerdictWrongAnswer ||
+		finalizer.request.RunResult.PassedCount != 1 ||
+		finalizer.request.RunResult.TotalCount != 3 ||
 		len(finalizer.request.TestResults) != 2 {
-		t.Fatalf("partial group judgement = %#v", finalizer.request)
+		t.Fatalf("partial group runResult = %#v", finalizer.request)
 	}
 }
 
@@ -521,12 +522,11 @@ func newLeaseExecutionSubject(
 	worker, err := NewDurableLeaseExecutor(
 		LeaseExecutorDependencies{
 			Plans:     repository,
-			Cases:     repository,
+			Packages:  repository,
 			Catalog:   leaseExecutionCatalog{profile: profile},
 			Jobs:      jobs,
 			Compiler:  compiler,
 			Testcases: cases,
-			Assets:    assets.Decoder{},
 			Finalizer: finalizer,
 			Artifacts: releaser,
 		},
@@ -549,15 +549,12 @@ func newLeaseExecutionSubject(
 		tick++
 		return value
 	}
-	worker.newID = func() (uuid.UUID, error) {
-		return testutil.ID(99), nil
-	}
 	return worker
 }
 
 func leaseExecutionFixture(
 	t *testing.T,
-) (submissionports.JudgePlan, submissionports.JobLease, problementity.RuntimeProfile) {
+) (submissionports.RunExecutionPlan, submissionports.RunLease, problementity.RuntimeProfile) {
 	t.Helper()
 	imageDigest := "sha256:1111111111111111111111111111111111111111111111111111111111111111"
 	manifestDigest := "sha256:2222222222222222222222222222222222222222222222222222222222222222"
@@ -608,17 +605,16 @@ func leaseExecutionFixture(
 	if !exists {
 		t.Fatal("exact checker implementation checksum is unavailable")
 	}
-	plan := submissionports.JudgePlan{
-		JobID:             testutil.ID(1),
-		SubmissionID:      testutil.ID(2),
-		JudgeSpecID:       testutil.ID(3),
-		Generation:        1,
-		UserID:            testutil.ID(4),
-		ProblemID:         testutil.ID(5),
-		ProblemRevisionID: testutil.ID(6),
-		TestsetRevisionID: testutil.ID(7),
-		Language:          "cpp",
-		JudgeSpecProtocol: "judge-spec.v1",
+	plan := submissionports.RunExecutionPlan{
+		SubmissionID:         testutil.ID(2),
+		RunID:                testutil.ID(3),
+		RunNumber:            1,
+		UserID:               testutil.ID(4),
+		ProblemID:            testutil.ID(5),
+		ProblemVersionID:     testutil.ID(6),
+		TestsetRevisionID:    testutil.ID(7),
+		Language:             "cpp",
+		RunExecutionProtocol: "run-execution.v1",
 		Release: submissionports.ReleaseSnapshot{
 			ID:                            "judge-release.test",
 			ApprovedManifestChecksum:      manifestDigest,
@@ -643,7 +639,7 @@ func leaseExecutionFixture(
 			Config:                 json.RawMessage(`{}`),
 		},
 		RewardFacts: json.RawMessage(`{"base_experience":100}`),
-		Limits: submissionports.JudgeLimits{
+		Limits: submissionports.RunLimits{
 			CPUTimeMilliseconds:          1000,
 			WallTimeMilliseconds:         2000,
 			MemoryKilobytes:              64 << 10,
@@ -653,12 +649,14 @@ func leaseExecutionFixture(
 			CompileWallTimeMilliseconds:  10_000,
 			TotalAttemptWallMilliseconds: 14_000,
 		},
-		SourceCode:      "#include <iostream>\nint main() { return 0; }\n",
-		SpecChecksum:    sha256.Sum256([]byte("spec")),
-		RewardChecksum:  sha256.Sum256([]byte("reward")),
-		TestsetChecksum: sha256.Sum256([]byte("testset")),
-		OriginCID:       testutil.ID(8).String(),
-		Tests: []submissionports.JudgeTestSpec{
+		SourceCode:        "#include <iostream>\nint main() { return 0; }\n",
+		SpecChecksum:      sha256.Sum256([]byte("spec")),
+		RewardChecksum:    sha256.Sum256([]byte("reward")),
+		TestsetChecksum:   sha256.Sum256([]byte("testset")),
+		TestPackageSHA256: sha256.Sum256([]byte("test package")),
+		TestCount:         2,
+		OriginCID:         testutil.ID(8).String(),
+		Tests: []submissionports.RunTestSpec{
 			{
 				RevisionID:     testutil.ID(10),
 				TestCaseID:     testutil.ID(11),
@@ -697,7 +695,7 @@ func leaseExecutionFixture(
 		plan.Tests[index].OutputBytes = 1
 	}
 	tuple := capability.CapabilityTuple{
-		JudgeSpecProtocol:             plan.JudgeSpecProtocol,
+		RunExecutionProtocol:          plan.RunExecutionProtocol,
 		RuntimeKey:                    profile.Key,
 		RuntimeProfileVersion:         profile.ProfileVersion,
 		CompilerVersion:               profile.CompilerVersion,
@@ -717,38 +715,33 @@ func leaseExecutionFixture(
 		t.Fatalf("compute capability hash: %v", err)
 	}
 	plan.Runtime.CapabilityProfileHash = tuple.CapabilityProfileHash
-	lease := submissionports.JobLease{
-		Job: submissionentity.JudgeJob{
-			ID:           plan.JobID,
+	lease := submissionports.RunLease{
+		Dispatch: submissionentity.RunDispatch{
 			SubmissionID: plan.SubmissionID,
-			Generation:   plan.Generation,
-			JudgeSpecID:  plan.JudgeSpecID,
+			RunID:        plan.RunID,
+			RunNumber:    plan.RunNumber,
 			Lane:         "regular",
-			State:        submissionentity.JobLeased,
-			Attempts:     1,
-			MaxAttempts:  5,
 			OriginCID:    plan.OriginCID,
 		},
-		Attempt: submissionentity.JudgeAttempt{
+		Attempt: submissionentity.RunAttempt{
 			ID:            testutil.ID(20),
-			JobID:         plan.JobID,
 			SubmissionID:  plan.SubmissionID,
-			Generation:    plan.Generation,
-			JudgeSpecID:   plan.JudgeSpecID,
+			RunNumber:     plan.RunNumber,
+			RunID:         plan.RunID,
 			AttemptNumber: 1,
 			WorkerID:      testutil.ID(21),
 			WorkerBootID:  testutil.ID(22),
 			State:         submissionentity.AttemptCreated,
 			StartedAt:     time.Date(2026, time.July, 29, 1, 59, 0, 0, time.UTC),
 		},
-		JudgeSpec: submissionports.JudgeSpecClaim{
-			ID:                            plan.JudgeSpecID,
+		RunExecution: submissionports.RunExecutionSnapshot{
+			RunID:                         plan.RunID,
 			SubmissionID:                  plan.SubmissionID,
-			Generation:                    plan.Generation,
+			RunNumber:                     plan.RunNumber,
 			UserID:                        plan.UserID,
-			ProblemRevisionID:             plan.ProblemRevisionID,
+			ProblemVersionID:              plan.ProblemVersionID,
 			TestsetRevisionID:             plan.TestsetRevisionID,
-			JudgeSpecProtocol:             plan.JudgeSpecProtocol,
+			RunExecutionProtocol:          plan.RunExecutionProtocol,
 			RuntimeKey:                    plan.Runtime.Key,
 			RuntimeProfileVersion:         plan.Runtime.ProfileVersion,
 			CompilerVersion:               plan.Runtime.CompilerVersion,
@@ -778,7 +771,7 @@ func leaseExecutionFixture(
 }
 
 func leaseExecutionCase(
-	spec *submissionports.JudgeTestSpec,
+	spec *submissionports.RunTestSpec,
 	input string,
 	expected string,
 ) submissionports.JudgeCasePayload {
@@ -827,32 +820,52 @@ func trustedCaseExecution(
 	}
 }
 
-func leaseExecutionContext(lease submissionports.JobLease) context.Context {
-	return correlation.WithContext(context.Background(), lease.Job.OriginCID)
+func leaseExecutionContext(lease submissionports.RunLease) context.Context {
+	return correlation.WithContext(context.Background(), lease.Dispatch.OriginCID)
 }
 
 type leaseExecutionRepository struct {
-	plan  submissionports.JudgePlan
+	plan  submissionports.RunExecutionPlan
 	cases map[uuid.UUID]submissionports.JudgeCasePayload
 }
 
-func (repository *leaseExecutionRepository) ReadJudgePlan(
+func (repository *leaseExecutionRepository) ReadRunExecutionPlan(
 	context.Context,
-	submissionports.JobLease,
-) (submissionports.JudgePlan, error) {
+	submissionports.RunLease,
+) (submissionports.RunExecutionPlan, error) {
 	return repository.plan, nil
 }
 
-func (repository *leaseExecutionRepository) ReadJudgeCase(
-	_ context.Context,
-	_ submissionports.JobLease,
-	testcaseRevisionID uuid.UUID,
-) (submissionports.JudgeCasePayload, error) {
-	value, exists := repository.cases[testcaseRevisionID]
-	if !exists {
-		return submissionports.JudgeCasePayload{}, submissionports.ErrJudgeCaseIntegrity
+func (repository *leaseExecutionRepository) Open(
+	context.Context,
+	uuid.UUID,
+	[32]byte,
+) (*testpackage.Package, error) {
+	groups := make([]testpackage.Group, 0)
+	for _, test := range repository.plan.Tests {
+		for len(groups) <= test.GroupIndex {
+			groups = append(groups, testpackage.Group{})
+		}
+		groups[test.GroupIndex].StopOnFailure = test.StopOnFailure
+		payload, exists := repository.cases[test.RevisionID]
+		if !exists {
+			payload = leaseExecutionCase(
+				&test,
+				"default-input-"+test.RevisionID.String(),
+				"default-output-"+test.RevisionID.String(),
+			)
+		}
+		groups[test.GroupIndex].Cases = append(groups[test.GroupIndex].Cases, testpackage.Case{
+			Kind:           test.Kind,
+			Input:          append([]byte(nil), payload.Input.Content...),
+			ExpectedOutput: append([]byte(nil), payload.Expected.Content...),
+		})
 	}
-	return value, nil
+	data, checksum, _, err := testpackage.Build(groups)
+	if err != nil {
+		return nil, err
+	}
+	return testpackage.Open(data, checksum)
 }
 
 type leaseExecutionCatalog struct {
@@ -882,7 +895,7 @@ type leaseExecutionJobs struct {
 
 func (jobs *leaseExecutionJobs) TransitionPhase(
 	_ context.Context,
-	lease submissionports.JobLease,
+	lease submissionports.RunLease,
 	expectedVersion int64,
 	phase submissionentity.Phase,
 ) (submissionentity.SubmissionState, error) {
@@ -891,16 +904,16 @@ func (jobs *leaseExecutionJobs) TransitionPhase(
 		phase:           phase,
 	})
 	return submissionentity.SubmissionState{
-		ID:               lease.Job.SubmissionID,
-		LatestGeneration: lease.Job.Generation,
+		ID:               lease.Dispatch.SubmissionID,
+		LatestRunNumber:  lease.Dispatch.RunNumber,
 		LatestPhase:      phase,
-		AggregateVersion: expectedVersion + 1,
+		AggregateVersion: expectedVersion,
 	}, nil
 }
 
 func (jobs *leaseExecutionJobs) RecordRetry(
 	_ context.Context,
-	_ submissionports.JobLease,
+	_ submissionports.RunLease,
 	incident submissionports.InfrastructureIncident,
 ) error {
 	jobs.retryCalls++
@@ -959,15 +972,15 @@ func (finalizer *leaseExecutionFinalizer) FinalizeContestantEvaluation(
 	finalizer.calls++
 	finalizer.request = request
 	result := submissionports.FinalizationResult{
-		SubmissionID:     request.Lease.Job.SubmissionID,
-		JudgementID:      request.Judgement.ID,
+		SubmissionID:     request.Lease.Dispatch.SubmissionID,
+		RunID:            request.RunResult.RunID,
 		AggregateVersion: request.ExpectedSubmissionVersion + 1,
-		FinalizedAt:      request.Judgement.CompletedAt,
+		FinalizedAt:      request.RunResult.CompletedAt,
 		State: submissionentity.SubmissionState{
-			ID:               request.Lease.Job.SubmissionID,
-			LatestGeneration: request.Lease.Job.Generation,
+			ID:               request.Lease.Dispatch.SubmissionID,
+			LatestRunNumber:  request.Lease.Dispatch.RunNumber,
 			LatestPhase:      submissionentity.PhaseTerminal,
-			LatestOutcome:    string(request.Judgement.Verdict),
+			LatestOutcome:    string(request.RunResult.Verdict),
 			AggregateVersion: request.ExpectedSubmissionVersion + 1,
 		},
 	}

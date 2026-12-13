@@ -74,7 +74,7 @@ func TestDockerExecutesAndDestroysDisposableSandboxBoundary(t *testing.T) {
 	defer cancel()
 	result, err := supervisor.Execute(executionContext, ExecuteRequest{
 		Identity: ExecutionIdentity{
-			JobID:        uuid.New(),
+			RunID:        uuid.New(),
 			AttemptID:    uuid.New(),
 			WorkerBootID: bootID,
 		},

@@ -50,6 +50,7 @@ const SESSION: SessionView = sessionViewSchema.parse({
   },
   capabilities: ["problem:read", "submission:create"],
   authorization_revision: 9,
+  onboarding_required: false,
 });
 
 test("canonical state distinguishes anonymous from authenticated and exposes exact capabilities", () => {
@@ -139,6 +140,40 @@ test("provider establishes a browser session only after the canonical session re
   assert.deepEqual(result.current.state, authenticatedSessionState(SESSION));
 });
 
+test("login keeps MFA pending and publishes only the canonical session after a full login", async () => {
+  services.me.mockResolvedValue(SESSION);
+  const { result } = renderHook(() => useSession(), {
+    wrapper: ({ children }) => (
+      <SessionProvider initialSession={null}>{children}</SessionProvider>
+    ),
+  });
+  const challenge = {
+    status: "mfa_required" as const,
+    challenge_id: "019f6c4c-4004-7d3f-bdfd-b3ee2fe7313a",
+    expires_at: "2026-12-06T12:00:00.000Z",
+  };
+  const firstFactor = vi.fn().mockResolvedValue(challenge);
+  const completeLogin = vi.fn().mockResolvedValue({ success: true as const });
+
+  await act(async () => {
+    assert.deepEqual(await result.current.beginLogin("mfa-first-factor", firstFactor), {
+      status: "mfa_required",
+      challenge,
+    });
+  });
+  assert.deepEqual(result.current.state, anonymousSessionState());
+  assert.equal(services.me.mock.calls.length, 0);
+
+  await act(async () => {
+    assert.deepEqual(await result.current.beginLogin("password-login", completeLogin), {
+      status: "authenticated",
+      session: SESSION,
+    });
+  });
+  assert.deepEqual(result.current.state, authenticatedSessionState(SESSION));
+  assert.equal(services.me.mock.calls.length, 1);
+});
+
 test("provider turns a terminal session failure into anonymous state", async () => {
   const unauthorized = new ApiError({
     code: "authentication_required",
@@ -192,6 +227,24 @@ test("logout resolves an unknown outcome only when the canonical read is anonymo
 
   await act(async () => { await result.current.logout(); });
   assert.deepEqual(result.current.state, anonymousSessionState());
+});
+
+test("logout remains unresolved while the canonical session is still active", async () => {
+  services.logout.mockResolvedValue(undefined);
+  services.meOrNull.mockResolvedValueOnce(SESSION).mockResolvedValueOnce(SESSION);
+  const { result } = renderHook(() => useSession(), { wrapper });
+
+  await act(async () => {
+    await assert.rejects(
+      () => result.current.logout(),
+      (error: unknown) =>
+        error instanceof ApiError && error.code === "logout_not_confirmed",
+    );
+  });
+  assert.equal(result.current.state.status, "error");
+  if (result.current.state.status === "error") {
+    assert.equal(result.current.state.error.code, "logout_not_confirmed");
+  }
 });
 
 test("a principal update cannot overwrite another authenticated user", () => {

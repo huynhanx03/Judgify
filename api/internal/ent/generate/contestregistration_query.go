@@ -4,7 +4,6 @@ package generate
 
 import (
 	"context"
-	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -16,8 +15,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistrationtransition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -28,9 +27,9 @@ type ContestRegistrationQuery struct {
 	order           []contestregistration.OrderOption
 	inters          []Interceptor
 	predicates      []predicate.ContestRegistration
+	withStatusEntry *StatusQuery
 	withContest     *ContestQuery
 	withUser        *UserQuery
-	withTransitions *ContestRegistrationTransitionQuery
 	modifiers       []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -66,6 +65,28 @@ func (_q *ContestRegistrationQuery) Unique(unique bool) *ContestRegistrationQuer
 func (_q *ContestRegistrationQuery) Order(o ...contestregistration.OrderOption) *ContestRegistrationQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QueryStatusEntry chains the current query on the "status_entry" edge.
+func (_q *ContestRegistrationQuery) QueryStatusEntry() *StatusQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(contestregistration.Table, contestregistration.FieldID, selector),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, contestregistration.StatusEntryTable, contestregistration.StatusEntryColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // QueryContest chains the current query on the "contest" edge.
@@ -105,28 +126,6 @@ func (_q *ContestRegistrationQuery) QueryUser() *UserQuery {
 			sqlgraph.From(contestregistration.Table, contestregistration.FieldID, selector),
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, contestregistration.UserTable, contestregistration.UserColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryTransitions chains the current query on the "transitions" edge.
-func (_q *ContestRegistrationQuery) QueryTransitions() *ContestRegistrationTransitionQuery {
-	query := (&ContestRegistrationTransitionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(contestregistration.Table, contestregistration.FieldID, selector),
-			sqlgraph.To(contestregistrationtransition.Table, contestregistrationtransition.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, contestregistration.TransitionsTable, contestregistration.TransitionsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -326,14 +325,25 @@ func (_q *ContestRegistrationQuery) Clone() *ContestRegistrationQuery {
 		order:           append([]contestregistration.OrderOption{}, _q.order...),
 		inters:          append([]Interceptor{}, _q.inters...),
 		predicates:      append([]predicate.ContestRegistration{}, _q.predicates...),
+		withStatusEntry: _q.withStatusEntry.Clone(),
 		withContest:     _q.withContest.Clone(),
 		withUser:        _q.withUser.Clone(),
-		withTransitions: _q.withTransitions.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
+}
+
+// WithStatusEntry tells the query-builder to eager-load the nodes that are connected to
+// the "status_entry" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ContestRegistrationQuery) WithStatusEntry(opts ...func(*StatusQuery)) *ContestRegistrationQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStatusEntry = query
+	return _q
 }
 
 // WithContest tells the query-builder to eager-load the nodes that are connected to
@@ -355,17 +365,6 @@ func (_q *ContestRegistrationQuery) WithUser(opts ...func(*UserQuery)) *ContestR
 		opt(query)
 	}
 	_q.withUser = query
-	return _q
-}
-
-// WithTransitions tells the query-builder to eager-load the nodes that are connected to
-// the "transitions" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ContestRegistrationQuery) WithTransitions(opts ...func(*ContestRegistrationTransitionQuery)) *ContestRegistrationQuery {
-	query := (&ContestRegistrationTransitionClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withTransitions = query
 	return _q
 }
 
@@ -448,9 +447,9 @@ func (_q *ContestRegistrationQuery) sqlAll(ctx context.Context, hooks ...queryHo
 		nodes       = []*ContestRegistration{}
 		_spec       = _q.querySpec()
 		loadedTypes = [3]bool{
+			_q.withStatusEntry != nil,
 			_q.withContest != nil,
 			_q.withUser != nil,
-			_q.withTransitions != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -474,6 +473,12 @@ func (_q *ContestRegistrationQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withStatusEntry; query != nil {
+		if err := _q.loadStatusEntry(ctx, query, nodes, nil,
+			func(n *ContestRegistration, e *Status) { n.Edges.StatusEntry = e }); err != nil {
+			return nil, err
+		}
+	}
 	if query := _q.withContest; query != nil {
 		if err := _q.loadContest(ctx, query, nodes, nil,
 			func(n *ContestRegistration, e *Contest) { n.Edges.Contest = e }); err != nil {
@@ -486,21 +491,38 @@ func (_q *ContestRegistrationQuery) sqlAll(ctx context.Context, hooks ...queryHo
 			return nil, err
 		}
 	}
-	if query := _q.withTransitions; query != nil {
-		if err := _q.loadTransitions(ctx, query, nodes,
-			func(n *ContestRegistration) { n.Edges.Transitions = []*ContestRegistrationTransition{} },
-			func(n *ContestRegistration, e *ContestRegistrationTransition) {
-				n.Edges.Transitions = append(n.Edges.Transitions, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Registration = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
 	return nodes, nil
 }
 
+func (_q *ContestRegistrationQuery) loadStatusEntry(ctx context.Context, query *StatusQuery, nodes []*ContestRegistration, init func(*ContestRegistration), assign func(*ContestRegistration, *Status)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*ContestRegistration)
+	for i := range nodes {
+		fk := nodes[i].StatusID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(status.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "status_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *ContestRegistrationQuery) loadContest(ctx context.Context, query *ContestQuery, nodes []*ContestRegistration, init func(*ContestRegistration), assign func(*ContestRegistration, *Contest)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*ContestRegistration)
@@ -559,36 +581,6 @@ func (_q *ContestRegistrationQuery) loadUser(ctx context.Context, query *UserQue
 	}
 	return nil
 }
-func (_q *ContestRegistrationQuery) loadTransitions(ctx context.Context, query *ContestRegistrationTransitionQuery, nodes []*ContestRegistration, init func(*ContestRegistration), assign func(*ContestRegistration, *ContestRegistrationTransition)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*ContestRegistration)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(contestregistrationtransition.FieldRegistrationID)
-	}
-	query.Where(predicate.ContestRegistrationTransition(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(contestregistration.TransitionsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.RegistrationID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "registration_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
 
 func (_q *ContestRegistrationQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -617,6 +609,9 @@ func (_q *ContestRegistrationQuery) querySpec() *sqlgraph.QuerySpec {
 			if fields[i] != contestregistration.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
+		}
+		if _q.withStatusEntry != nil {
+			_spec.Node.AddColumnOnce(contestregistration.FieldStatusID)
 		}
 		if _q.withContest != nil {
 			_spec.Node.AddColumnOnce(contestregistration.FieldContestID)

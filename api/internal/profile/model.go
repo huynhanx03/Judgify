@@ -54,10 +54,6 @@ type TraitEffect struct {
 }
 
 type RewardProfile struct {
-	ID          uuid.UUID
-	Revision    int64
-	Checksum    string
-	Source      string
 	EffectiveAt time.Time
 	Traits      []Trait
 }

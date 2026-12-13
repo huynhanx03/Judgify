@@ -285,8 +285,7 @@ func newJudgeCapabilityOperator(ctx context.Context) (*judgeCapabilityOperator, 
 		return nil, errors.Join(
 			errJudgeCapabilityCommandDenied,
 			err,
-			process.Close(),
-			process.Sync(),
+			shutdownOperatorProcess(ctx, process),
 		)
 	}
 	store, err := judgedb.NewPlatformActivationStore(database)
@@ -294,8 +293,7 @@ func newJudgeCapabilityOperator(ctx context.Context) (*judgeCapabilityOperator, 
 		return nil, errors.Join(
 			errJudgeCapabilityCommandDenied,
 			err,
-			process.Close(),
-			process.Sync(),
+			shutdownOperatorProcess(ctx, process),
 		)
 	}
 	service, err := capability.NewActivationService(
@@ -306,8 +304,7 @@ func newJudgeCapabilityOperator(ctx context.Context) (*judgeCapabilityOperator, 
 		return nil, errors.Join(
 			errJudgeCapabilityCommandDenied,
 			err,
-			process.Close(),
-			process.Sync(),
+			shutdownOperatorProcess(ctx, process),
 		)
 	}
 	return &judgeCapabilityOperator{
@@ -320,7 +317,7 @@ func (operator *judgeCapabilityOperator) close() error {
 	if operator == nil || operator.process == nil {
 		return errJudgeCapabilityCommandDenied
 	}
-	return errors.Join(operator.process.Close(), operator.process.Sync())
+	return shutdownOperatorProcess(operator.ctx, operator.process)
 }
 
 func (operator *judgeCapabilityOperator) logFailure(

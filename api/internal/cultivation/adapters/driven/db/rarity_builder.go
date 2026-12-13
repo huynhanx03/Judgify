@@ -12,8 +12,10 @@ func BuildCreateRarity(client *generate.Client, r *entity.Rarity) *generate.Rari
 	b := client.Rarity.Create().
 		SetName(r.Name).
 		SetCode(r.Code).
-		SetWeight(r.Weight).
-		SetDescription(r.Description)
+		SetWeight(r.Weight)
+	if r.Description != "" {
+		b.SetDescription(r.Description)
+	}
 
 	if r.ID != uuid.Nil {
 		b.SetID(r.ID)
@@ -24,8 +26,6 @@ func BuildCreateRarity(client *generate.Client, r *entity.Rarity) *generate.Rari
 // BuildUpdateRarity builds the update mutation for Rarity.
 func BuildUpdateRarity(client *generate.Client, r *entity.Rarity) *generate.RarityUpdateOne {
 	return client.Rarity.UpdateOneID(r.ID).
-		SetName(r.Name).
 		SetCode(r.Code).
-		SetWeight(r.Weight).
-		SetDescription(r.Description)
+		SetWeight(r.Weight)
 }

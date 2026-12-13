@@ -28,7 +28,10 @@ type ReplayProjection struct {
 	config   realtime.ReplayConfig
 }
 
-const realtimeCursorStateID = "global"
+const (
+	realtimeReplayLockID   int64 = 0x5245414c
+	realtimeReplaySequence       = "realtime_event_sequence"
+)
 
 func NewReplayProjection(
 	client *internalent.EntClient,
@@ -136,25 +139,17 @@ func (projection *ReplayProjection) ProjectBatch(
 	if err != nil {
 		return nil, err
 	}
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO realtime_cursor_states (id, last_sequence, updated_at)
-		VALUES ($1, 0, $2)
-		ON CONFLICT (id) DO NOTHING`, realtimeCursorStateID, now); err != nil {
-		return nil, replayUnavailable("initialize global cursor state", err)
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, realtimeReplayLockID); err != nil {
+		return nil, replayUnavailable("lock replay sequence", err)
 	}
-	var originalHead int64
-	if err := tx.QueryRowContext(ctx, `
-		SELECT last_sequence
-		FROM realtime_cursor_states
-		WHERE id = $1
-		FOR UPDATE`, realtimeCursorStateID).Scan(&originalHead); err != nil {
-		return nil, replayUnavailable("lock global cursor state", err)
+	head, err := replaySequenceHead(ctx, tx)
+	if err != nil {
+		return nil, err
 	}
-	if originalHead < 0 {
+	if head < 0 {
 		return nil, realtime.ErrReplayConflict
 	}
 
-	head := originalHead
 	projected := make([]realtime.ProjectedMessage, len(prepared))
 	for index, candidate := range prepared {
 		existingSequence, existingHash, readErr := readProjectedEvidence(
@@ -185,7 +180,12 @@ func (projection *ReplayProjection) ProjectBatch(
 			return nil, readErr
 		}
 
-		head++
+		if err := tx.QueryRowContext(
+			ctx,
+			"SELECT nextval('"+realtimeReplaySequence+"')",
+		).Scan(&head); err != nil {
+			return nil, replayUnavailable("allocate replay cursor", err)
+		}
 		if head < 1 {
 			return nil, realtime.ErrReplayConflict
 		}
@@ -225,32 +225,15 @@ func (projection *ReplayProjection) ProjectBatch(
 		projected[index] = realtime.ProjectedMessage{Message: message, Inserted: true}
 	}
 
-	if head != originalHead {
-		advance, err := tx.ExecContext(ctx, `
-			UPDATE realtime_cursor_states
-			SET last_sequence = $2, updated_at = $3
-			WHERE id = $1 AND last_sequence = $4`,
-			realtimeCursorStateID,
-			head,
-			now,
-			originalHead,
-		)
-		if err != nil {
-			return nil, replayUnavailable("advance global cursor state", err)
-		}
-		advanced, err := advance.RowsAffected()
-		if err != nil {
-			return nil, replayUnavailable("inspect global cursor advance", err)
-		}
-		if advanced != 1 {
-			return nil, realtime.ErrReplayConflict
-		}
-	}
-	countThreshold := head - int64(projection.config.MaximumEvents)
 	if _, err := tx.ExecContext(ctx, `
+		WITH overflow AS (
+			SELECT sequence FROM realtime_events
+			ORDER BY sequence DESC
+			OFFSET $1
+		)
 		DELETE FROM realtime_events
-		WHERE sequence <= $1 OR created_at < $2`,
-		countThreshold,
+		WHERE created_at < $2 OR sequence IN (SELECT sequence FROM overflow)`,
+		projection.config.MaximumEvents,
 		now.Add(-projection.config.MaximumAge),
 	); err != nil {
 		return nil, replayUnavailable("prune replay events", err)
@@ -286,26 +269,19 @@ func (projection *ReplayProjection) Replay(
 	}
 
 	tx, err := projection.database.BeginTx(ctx, &sql.TxOptions{
-		Isolation: sql.LevelRepeatableRead,
+		Isolation: sql.LevelReadCommitted,
 		ReadOnly:  true,
 	})
 	if err != nil {
 		return realtime.ReplayPage{}, replayUnavailable("begin replay", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	var headSequence int64
-	err = tx.QueryRowContext(ctx, `
-		SELECT last_sequence
-		FROM realtime_cursor_states
-		WHERE id = $1`, realtimeCursorStateID).Scan(&headSequence)
-	if errors.Is(err, sql.ErrNoRows) {
-		if afterCursor != "" {
-			return commitReplayPage(tx, realtime.ReplayPage{ResyncRequired: true})
-		}
-		return commitReplayPage(tx, realtime.ReplayPage{})
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock_shared($1)`, realtimeReplayLockID); err != nil {
+		return realtime.ReplayPage{}, replayUnavailable("lock replay snapshot", err)
 	}
+	headSequence, err := replaySequenceHead(ctx, tx)
 	if err != nil {
-		return realtime.ReplayPage{}, replayUnavailable("read replay head", err)
+		return realtime.ReplayPage{}, err
 	}
 	headCursor := ""
 	if headSequence > 0 {
@@ -427,6 +403,23 @@ func replayDatabaseNow(ctx context.Context, tx *sql.Tx) (time.Time, error) {
 		return time.Time{}, replayUnavailable("read database clock", err)
 	}
 	return now.UTC(), nil
+}
+
+func replaySequenceHead(ctx context.Context, tx *sql.Tx) (int64, error) {
+	var (
+		lastValue int64
+		isCalled  bool
+	)
+	if err := tx.QueryRowContext(
+		ctx,
+		"SELECT last_value, is_called FROM "+realtimeReplaySequence,
+	).Scan(&lastValue, &isCalled); err != nil {
+		return 0, replayUnavailable("read replay sequence", err)
+	}
+	if !isCalled {
+		return 0, nil
+	}
+	return lastValue, nil
 }
 
 func readProjectedEvidence(

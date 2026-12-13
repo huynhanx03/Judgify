@@ -13,13 +13,13 @@ func TestToSaveDraftCommandParsesTransportIDs(t *testing.T) {
 	tagID := uuid.New()
 	testCaseID := uuid.New()
 
-	command, err := toSaveDraftCommand(&SaveProblemDraftRequest{
+	command, err := toSaveProblemCommand(&SaveProblemRequest{
 		ID: problemID.String(), DifficultyID: difficultyID.String(), TagIDs: []string{tagID.String()},
 		ExpectedVersion: 1, CatalogVersion: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-		Title: "Two Sum", StatementMarkdown: "Find a pair.", CPUTimeMs: 1000, WallTimeMs: 1000,
+		Title: "Two Sum", StatementMarkdown: "Find a pair.", CPUTimeLimitMs: 1000, WallTimeLimitMs: 1000,
 		MemoryLimitKb: 1024, OutputLimitBytes: 1024, ProcessLimit: 1, CheckerKey: "exact", CheckerVersion: "v1",
 		CheckerConfig: []byte(`{}`), AllowedRuntimeKeys: []string{"go"}, Reason: "initial draft",
-		Groups: []DraftTestcaseGroupRequest{{Cases: []DraftTestcaseRequest{{TestCaseID: ptr(testCaseID.String()), Kind: "sample"}}}},
+		Groups: []ProblemSaveTestcaseGroupRequest{{Cases: []ProblemSaveTestcaseRequest{{TestCaseID: ptr(testCaseID.String()), Kind: "sample"}}}},
 	})
 
 	require.NoError(t, err)
@@ -30,7 +30,7 @@ func TestToSaveDraftCommandParsesTransportIDs(t *testing.T) {
 }
 
 func TestToSaveDraftCommandRejectsInvalidNestedID(t *testing.T) {
-	_, err := toSaveDraftCommand(&SaveProblemDraftRequest{ID: uuid.NewString(), DifficultyID: uuid.NewString(), TagIDs: []string{"invalid"}})
+	_, err := toSaveProblemCommand(&SaveProblemRequest{ID: uuid.NewString(), DifficultyID: uuid.NewString(), TagIDs: []string{"invalid"}})
 	require.Error(t, err)
 }
 

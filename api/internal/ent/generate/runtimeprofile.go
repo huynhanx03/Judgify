@@ -51,8 +51,29 @@ type RuntimeProfile struct {
 	// ArtifactManifest holds the value of the "artifact_manifest" field.
 	ArtifactManifest jsontext.Value `json:"artifact_manifest,omitempty"`
 	// Active holds the value of the "active" field.
-	Active       bool `json:"active,omitempty"`
+	Active bool `json:"active,omitempty"`
+	// Edges holds the relations/edges for other nodes in the graph.
+	// The values are being populated by the RuntimeProfileQuery when eager-loading is set.
+	Edges        RuntimeProfileEdges `json:"edges"`
 	selectValues sql.SelectValues
+}
+
+// RuntimeProfileEdges holds the relations/edges for other nodes in the graph.
+type RuntimeProfileEdges struct {
+	// SubmissionRuns holds the value of the submission_runs edge.
+	SubmissionRuns []*SubmissionRun `json:"submission_runs,omitempty"`
+	// loadedTypes holds the information for reporting if a
+	// type was loaded (or requested) in eager-loading or not.
+	loadedTypes [1]bool
+}
+
+// SubmissionRunsOrErr returns the SubmissionRuns value or an error if the edge
+// was not loaded in eager-loading.
+func (e RuntimeProfileEdges) SubmissionRunsOrErr() ([]*SubmissionRun, error) {
+	if e.loadedTypes[0] {
+		return e.SubmissionRuns, nil
+	}
+	return nil, &NotLoadedError{edge: "submission_runs"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -202,6 +223,11 @@ func (_m *RuntimeProfile) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *RuntimeProfile) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QuerySubmissionRuns queries the "submission_runs" edge of the RuntimeProfile entity.
+func (_m *RuntimeProfile) QuerySubmissionRuns() *SubmissionRunQuery {
+	return NewRuntimeProfileClient(_m.config).QuerySubmissionRuns(_m)
 }
 
 // Update returns a builder for updating this RuntimeProfile.

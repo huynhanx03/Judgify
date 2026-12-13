@@ -23,6 +23,7 @@ func (Credential) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		e.UUIDMixin{},
 		e.TimeMixin{},
+		e.VersionMixin{},
 		mixin.SoftDeleteMixin{},
 	}
 }
@@ -35,9 +36,6 @@ func (Credential) Fields() []ent.Field {
 			NotEmpty().
 			MaxLen(32),
 		field.JSON("credential_data", map[string]interface{}{}),
-		field.Int64("version").
-			Min(1).
-			Default(1),
 		field.Bool("active").
 			Default(true),
 		field.Time("last_used_at").
@@ -62,5 +60,6 @@ func (Credential) Edges() []ent.Edge {
 			Field("user_id").
 			Unique().
 			Required(),
+		edge.To("auth_challenges", AuthChallenge.Type),
 	}
 }

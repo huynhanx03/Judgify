@@ -12,8 +12,8 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
 	"github.com/huynhanx03/judgify/internal/ent/generate/outboxevent"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
 )
 
 // OutboxEvent is the model entity for the OutboxEvent schema.
@@ -39,6 +39,10 @@ type OutboxEvent struct {
 	CausationID *uuid.UUID `json:"causation_id,omitempty"`
 	// Payload holds the value of the "payload" field.
 	Payload jsontext.Value `json:"payload,omitempty"`
+	// PayloadExpiresAt holds the value of the "payload_expires_at" field.
+	PayloadExpiresAt *time.Time `json:"payload_expires_at,omitempty"`
+	// PayloadErasedAt holds the value of the "payload_erased_at" field.
+	PayloadErasedAt *time.Time `json:"payload_erased_at,omitempty"`
 	// OccurredAt holds the value of the "occurred_at" field.
 	OccurredAt time.Time `json:"occurred_at,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -61,6 +65,8 @@ type OutboxEvent struct {
 	PublishedAt *time.Time `json:"published_at,omitempty"`
 	// DeadAt holds the value of the "dead_at" field.
 	DeadAt *time.Time `json:"dead_at,omitempty"`
+	// CancelledAt holds the value of the "cancelled_at" field.
+	CancelledAt *time.Time `json:"cancelled_at,omitempty"`
 	// PublishReference holds the value of the "publish_reference" field.
 	PublishReference *string `json:"publish_reference,omitempty"`
 	// LastErrorCode holds the value of the "last_error_code" field.
@@ -76,7 +82,7 @@ type OutboxEvent struct {
 // OutboxEventEdges holds the relations/edges for other nodes in the graph.
 type OutboxEventEdges struct {
 	// Tenant holds the value of the tenant edge.
-	Tenant *Tenant `json:"tenant,omitempty"`
+	Tenant *Organization `json:"tenant,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [1]bool
@@ -84,11 +90,11 @@ type OutboxEventEdges struct {
 
 // TenantOrErr returns the Tenant value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e OutboxEventEdges) TenantOrErr() (*Tenant, error) {
+func (e OutboxEventEdges) TenantOrErr() (*Organization, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: organization.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -108,7 +114,7 @@ func (*OutboxEvent) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case outboxevent.FieldEventType, outboxevent.FieldAggregateType, outboxevent.FieldCorrelationID, outboxevent.FieldTraceparent, outboxevent.FieldState, outboxevent.FieldLeaseOwner, outboxevent.FieldLeaseToken, outboxevent.FieldPublishReference, outboxevent.FieldLastErrorCode:
 			values[i] = new(sql.NullString)
-		case outboxevent.FieldOccurredAt, outboxevent.FieldCreatedAt, outboxevent.FieldLeasedUntil, outboxevent.FieldNextAttemptAt, outboxevent.FieldLastAttemptAt, outboxevent.FieldPublishedAt, outboxevent.FieldDeadAt:
+		case outboxevent.FieldPayloadExpiresAt, outboxevent.FieldPayloadErasedAt, outboxevent.FieldOccurredAt, outboxevent.FieldCreatedAt, outboxevent.FieldLeasedUntil, outboxevent.FieldNextAttemptAt, outboxevent.FieldLastAttemptAt, outboxevent.FieldPublishedAt, outboxevent.FieldDeadAt, outboxevent.FieldCancelledAt:
 			values[i] = new(sql.NullTime)
 		case outboxevent.FieldID, outboxevent.FieldAggregateID:
 			values[i] = new(uuid.UUID)
@@ -192,6 +198,20 @@ func (_m *OutboxEvent) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field payload: %w", err)
 				}
 			}
+		case outboxevent.FieldPayloadExpiresAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field payload_expires_at", values[i])
+			} else if value.Valid {
+				_m.PayloadExpiresAt = new(time.Time)
+				*_m.PayloadExpiresAt = value.Time
+			}
+		case outboxevent.FieldPayloadErasedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field payload_erased_at", values[i])
+			} else if value.Valid {
+				_m.PayloadErasedAt = new(time.Time)
+				*_m.PayloadErasedAt = value.Time
+			}
 		case outboxevent.FieldOccurredAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field occurred_at", values[i])
@@ -264,6 +284,13 @@ func (_m *OutboxEvent) assignValues(columns []string, values []any) error {
 				_m.DeadAt = new(time.Time)
 				*_m.DeadAt = value.Time
 			}
+		case outboxevent.FieldCancelledAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field cancelled_at", values[i])
+			} else if value.Valid {
+				_m.CancelledAt = new(time.Time)
+				*_m.CancelledAt = value.Time
+			}
 		case outboxevent.FieldPublishReference:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field publish_reference", values[i])
@@ -298,7 +325,7 @@ func (_m *OutboxEvent) Value(name string) (ent.Value, error) {
 }
 
 // QueryTenant queries the "tenant" edge of the OutboxEvent entity.
-func (_m *OutboxEvent) QueryTenant() *TenantQuery {
+func (_m *OutboxEvent) QueryTenant() *OrganizationQuery {
 	return NewOutboxEventClient(_m.config).QueryTenant(_m)
 }
 
@@ -358,6 +385,16 @@ func (_m *OutboxEvent) String() string {
 	builder.WriteString("payload=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Payload))
 	builder.WriteString(", ")
+	if v := _m.PayloadExpiresAt; v != nil {
+		builder.WriteString("payload_expires_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.PayloadErasedAt; v != nil {
+		builder.WriteString("payload_erased_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
 	builder.WriteString("occurred_at=")
 	builder.WriteString(_m.OccurredAt.Format(time.ANSIC))
 	builder.WriteString(", ")
@@ -400,6 +437,11 @@ func (_m *OutboxEvent) String() string {
 	builder.WriteString(", ")
 	if v := _m.DeadAt; v != nil {
 		builder.WriteString("dead_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	if v := _m.CancelledAt; v != nil {
+		builder.WriteString("cancelled_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

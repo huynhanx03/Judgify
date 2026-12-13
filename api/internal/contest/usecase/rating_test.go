@@ -145,7 +145,7 @@ func TestCalculateRatingAppliesImmutableRunAndAppendsOneEvent(t *testing.T) {
 			{
 				UserID:                firstUser,
 				Username:              "alice",
-				SolvedCount:           5,
+				Score:                 5,
 				PenaltySeconds:        100,
 				PreviousRating:        1000,
 				PreviousRatedContests: 0,
@@ -153,7 +153,7 @@ func TestCalculateRatingAppliesImmutableRunAndAppendsOneEvent(t *testing.T) {
 			{
 				UserID:                secondUser,
 				Username:              "bob",
-				SolvedCount:           3,
+				Score:                 3,
 				PenaltySeconds:        200,
 				PreviousRating:        1500,
 				PreviousRatedContests: 0,
@@ -241,9 +241,9 @@ func TestCalculateRatingDeltasIsDeterministicAndTieAware(t *testing.T) {
 	secondUser := uuid.MustParse("00000000-0000-7000-8000-000000000002")
 	thirdUser := uuid.MustParse("00000000-0000-7000-8000-000000000003")
 	inputs := []RatingInput{
-		{UserID: thirdUser, SolvedCount: 1, PenaltySeconds: 300, PreviousRating: 1200},
-		{UserID: secondUser, SolvedCount: 2, PenaltySeconds: 100, PreviousRating: 1200},
-		{UserID: firstUser, SolvedCount: 2, PenaltySeconds: 100, PreviousRating: 1200},
+		{UserID: thirdUser, Score: 1, PenaltySeconds: 300, PreviousRating: 1200},
+		{UserID: secondUser, Score: 2, PenaltySeconds: 100, PreviousRating: 1200},
+		{UserID: firstUser, Score: 2, PenaltySeconds: 100, PreviousRating: 1200},
 	}
 
 	output, err := CalculateRatingDeltas(inputs)

@@ -331,7 +331,7 @@ func approvedManifestForCatalogTest(
 		},
 	}
 	tuple := capability.CapabilityTuple{
-		JudgeSpecProtocol: "judge-spec.v1", RuntimeKey: "cpp17", RuntimeProfileVersion: "2026.07.1",
+		RunExecutionProtocol: "run-execution.v1", RuntimeKey: "cpp17", RuntimeProfileVersion: "2026.07.1",
 		CompilerVersion: "gcc-15.2.0", RuntimeBootstrapVersion: "alpine3.23-musl",
 		CompileCommandID: "cpp17.compile.v1", RunCommandID: "cpp17.run.v1",
 		ImageDigest: cppImage, ManifestVersion: "cpp17-artifact.v1", ManifestChecksum: cppManifest,
@@ -344,7 +344,7 @@ func approvedManifestForCatalogTest(
 	}
 	tuple.CapabilityProfileHash = hash
 	manifest.Capabilities = []problemservice.CapabilityRelease{{
-		JudgeSpecProtocol: tuple.JudgeSpecProtocol, RuntimeKey: tuple.RuntimeKey,
+		RunExecutionProtocol: tuple.RunExecutionProtocol, RuntimeKey: tuple.RuntimeKey,
 		RuntimeProfileVersion: tuple.RuntimeProfileVersion, CompilerVersion: tuple.CompilerVersion,
 		RuntimeBootstrapVersion: tuple.RuntimeBootstrapVersion, CompileCommandID: tuple.CompileCommandID,
 		RunCommandID: tuple.RunCommandID, ImageDigest: tuple.ImageDigest,
@@ -420,7 +420,7 @@ func authoringCatalogVersionForTest(releaseID, checksum string) string {
 func testTuple(t *testing.T) capability.CapabilityTuple {
 	t.Helper()
 	tuple := capability.CapabilityTuple{
-		JudgeSpecProtocol: "judge-spec.v1", RuntimeKey: "cpp17", RuntimeProfileVersion: "2026.07.1",
+		RunExecutionProtocol: "run-execution.v1", RuntimeKey: "cpp17", RuntimeProfileVersion: "2026.07.1",
 		CompilerVersion: "gcc-15.2.0", RuntimeBootstrapVersion: "alpine3.23-musl",
 		CompileCommandID: "cpp17.compile.v1", RunCommandID: "cpp17.run.v1",
 		ImageDigest: testImageDigest, ManifestVersion: "cpp17-artifact.v1", ManifestChecksum: testManifestChecksum,

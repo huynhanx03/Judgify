@@ -18,10 +18,8 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/huynhanx03/judgify/internal/application/workflow/admincommand"
-	"github.com/huynhanx03/judgify/internal/application/workflow/attributeadmin"
 	"github.com/huynhanx03/judgify/internal/application/workflow/authorizationadmin"
 	"github.com/huynhanx03/judgify/internal/application/workflow/rolemetadata"
-	"github.com/huynhanx03/judgify/internal/application/workflow/userinvitation"
 	"github.com/huynhanx03/judgify/internal/application/workflow/userlifecycle"
 	appcache "github.com/huynhanx03/judgify/internal/cache"
 	internalent "github.com/huynhanx03/judgify/internal/ent"
@@ -29,7 +27,6 @@ import (
 	identityDelivery "github.com/huynhanx03/judgify/internal/identity/adapters/driven/delivery"
 	"github.com/huynhanx03/judgify/internal/identity/adapters/driven/securityjournal"
 	"github.com/huynhanx03/judgify/internal/identity/adapters/driver/http"
-	"github.com/huynhanx03/judgify/internal/identity/attributemigration"
 	service "github.com/huynhanx03/judgify/internal/identity/usecase"
 	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	"github.com/huynhanx03/judgify/internal/platform/audit"
@@ -39,9 +36,7 @@ import (
 	rootports "github.com/huynhanx03/judgify/internal/ports"
 	tenantdb "github.com/huynhanx03/judgify/internal/tenant/adapters/driven/db"
 	tenanthttp "github.com/huynhanx03/judgify/internal/tenant/adapters/driver/http"
-	"github.com/huynhanx03/judgify/internal/tenant/domain"
 	tenantusecase "github.com/huynhanx03/judgify/internal/tenant/usecase"
-	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 type RegistrationLifecycleFactory func() (rootports.RegistrationLifecycle, error)
@@ -87,6 +82,8 @@ type IdentityContainer struct {
 	TokenLifecycle          ports.TokenLifecycle
 	PasswordReset           ports.PasswordResetLifecycle
 	PasswordResetRepo       ports.PasswordResetRepository
+	TwoFactorRepo           ports.TwoFactorRepository
+	TwoFactorService        *service.TwoFactorService
 	RecoveryContact         ports.RecoveryContactLifecycle
 	RecoveryContactRepo     ports.RecoveryContactStore
 	SecurityEmailRepo       ports.SecurityEmailDeliveryRepository
@@ -98,7 +95,6 @@ type IdentityContainer struct {
 
 	AuthService          ports.AuthenticationService
 	UserService          ports.UserService
-	UserInvitation       ports.UserInvitationService
 	ProfileSchemaService ports.ProfileSchemaService
 	PublicProfileService ports.PublicProfileService
 }
@@ -124,24 +120,17 @@ func NewIdentityContainer(
 	client := dependencies.Database
 	localCache := dependencies.Cache
 	config := dependencies
+	identitySecretKeys := identitySecretKeyRing(config.Authentication, config.JWT.Secret)
 
 	// Repositories
 	userRepo := db.NewUserRepository(client)
 	roleRepo := db.NewRoleRepository(client)
 	attrDefRepo := db.NewAttributeDefinitionRepository(client)
 	profileSchemaRepo := db.NewProfileSchemaRepository(client)
-	communityScope, err := tenantctx.Tenant(domain.CommunityID)
-	if err != nil {
-		return nil, fmt.Errorf("initialize Community tenant scope: %w", err)
-	}
-	if err := profileSchemaRepo.Ensure(tenantctx.WithContext(ctx, communityScope)); err != nil {
-		return nil, fmt.Errorf("initialize profile schema fence: %w", err)
-	}
 	publicProfileRepo, err := db.NewPublicProfileRepository(client)
 	if err != nil {
 		return nil, fmt.Errorf("initialize public profile repository: %w", err)
 	}
-	attributeMigrationRepo := db.NewAttributeValueMigrationRepository(client)
 	attrValueRepo := db.NewUserAttributeValueRepository(client)
 	credentialRepo := db.NewCredentialRepository(client)
 	federatedIdRepo := db.NewFederatedIdentityRepository(client)
@@ -151,6 +140,7 @@ func NewIdentityContainer(
 	issuanceReceiptRepo := db.NewSessionIssuanceReceiptRepository(client)
 	refreshRotationRepo := db.NewRefreshRotationRepository(client)
 	passwordResetRepo := db.NewPasswordResetRepository(client)
+	twoFactorRepo := db.NewTwoFactorRepository(client)
 	recoveryContactRepo := db.NewRecoveryContactRepository(client)
 	securityEmailRepo := db.NewSecurityEmailRepository(client)
 	receiptCleanupRepo := db.NewReceiptCleanupRepository(client)
@@ -244,11 +234,7 @@ func NewIdentityContainer(
 	}
 	securityEmailCodec, err := service.NewSecurityEmailPayloadCodec(
 		service.SecurityEmailPayloadCodecConfig{
-			ActiveKeyID: config.Authentication.SecretKeyID,
-			Keys: map[string][]byte{
-				config.Authentication.SecretKeyID: []byte(config.JWT.Secret),
-			},
-			MaximumCiphertextBytes: config.SecurityEmail.MaximumCiphertextBytes,
+			MaximumPayloadBytes: config.SecurityEmail.MaximumPayloadBytes,
 		},
 	)
 	if err != nil {
@@ -257,9 +243,7 @@ func NewIdentityContainer(
 	recoveryContactProtector, err := service.NewRecoveryContactProtector(
 		service.RecoveryContactProtectorConfig{
 			ActiveKeyID: config.Authentication.SecretKeyID,
-			Keys: map[string][]byte{
-				config.Authentication.SecretKeyID: []byte(config.JWT.Secret),
-			},
+			Keys:        identitySecretKeys,
 		},
 	)
 	if err != nil {
@@ -304,10 +288,31 @@ func NewIdentityContainer(
 			ShortWindow:           config.Authentication.PasswordResetShortWindow,
 			MaximumPerShortWindow: config.Authentication.PasswordResetShortLimit,
 			MaximumPerDay:         config.Authentication.PasswordResetDailyLimit,
+			OTPActiveKeyID:        config.Authentication.SecretKeyID,
+			OTPKeys:               identitySecretKeys,
 		},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("initialize password reset lifecycle: %w", err)
+	}
+	totpProtector, err := service.NewTOTPSecretProtector(service.TOTPSecretProtectorConfig{
+		ActiveKeyID: config.Authentication.SecretKeyID,
+		Keys:        identitySecretKeys,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("initialize TOTP secret protection: %w", err)
+	}
+	twoFactorService, err := service.NewTwoFactorService(
+		twoFactorRepo,
+		userRepo,
+		tokenLifecycle,
+		txMgr,
+		securityMutationJournal,
+		totpProtector,
+		service.TwoFactorConfig{RecentAuthTTL: config.AdminCommand.RecentAuthenticationTTL},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("initialize two-factor service: %w", err)
 	}
 	dispatcherID, err := uuid.NewV7()
 	if err != nil {
@@ -367,24 +372,6 @@ func NewIdentityContainer(
 		return nil, fmt.Errorf("initialize durable oauth protection: %w", err)
 	}
 	profileSchemaService := service.NewProfileSchemaService(profileSchemaRepo, txMgr)
-	userInvitationService, err := service.NewUserInvitationService(
-		userRepo,
-		credentialRepo,
-		roleRepo,
-		authzService,
-		attrValueRepo,
-		profileSchemaService,
-		recoveryContact,
-		recoveryContactRepo,
-		securityEmailRepo,
-		recoveryContactProtector,
-		txMgr,
-		auditRepository,
-		eventing.NewOutbox(),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("initialize user invitation service: %w", err)
-	}
 	caches := appcache.New(localCache)
 	authService := service.NewAuthenticationService(
 		userRepo,
@@ -404,6 +391,7 @@ func NewIdentityContainer(
 		service.WithRecoveryContactLifecycle(recoveryContact),
 		service.WithSecurityMutationJournal(securityMutationJournal),
 		service.WithOAuthDurableLifecycle(oauthDurableRepo, oauthProtector),
+		service.WithTwoFactorService(twoFactorService),
 	)
 	roleService := service.NewRoleService(
 		roleRepo, authzService, txMgr, caches.IdentityRole,
@@ -441,38 +429,10 @@ func NewIdentityContainer(
 	attrDefService := service.NewAttributeDefinitionService(
 		attrDefRepo,
 		caches.IdentityAttributeDefinition,
-		service.WithAttributeDefinitionLifecycle(
-			txMgr,
-			auditRepository,
-			eventing.NewOutbox(),
-		),
-		service.WithAttributeDefinitionMigration(
-			attributeMigrationRepo,
-			operationComponents.Starter,
-			attributemigration.DefaultBatchSize,
-		),
-		service.WithAttributeDefinitionProfileSchema(profileSchemaRepo),
+		txMgr,
+		auditRepository,
+		eventing.NewOutbox(),
 	)
-	attributeMigrationExecutor, err := attributemigration.NewExecutor(
-		attributeMigrationRepo,
-		attrDefService,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("initialize attribute migration executor: %w", err)
-	}
-	if err := attributeMigrationExecutor.Register(operationRegistry); err != nil {
-		return nil, fmt.Errorf("register attribute migration executor: %w", err)
-	}
-	attributeWorkflow, err := attributeadmin.New(
-		attrDefService,
-		authorizationConfirmations,
-		attributeadmin.Config{
-			RecentAuthenticationTTL: config.AdminCommand.RecentAuthenticationTTL,
-		},
-	)
-	if err != nil {
-		return nil, fmt.Errorf("initialize attribute definition workflow: %w", err)
-	}
 	userService := service.NewUserService(
 		userRepo,
 		roleRepo,
@@ -483,7 +443,6 @@ func NewIdentityContainer(
 		service.WithUserLifecycle(
 			auditRepository,
 			eventing.NewOutbox(),
-			recoveryContactRepo,
 		),
 	)
 	userLifecycleWorkflow, err := userlifecycle.New(
@@ -495,16 +454,6 @@ func NewIdentityContainer(
 	)
 	if err != nil {
 		return nil, fmt.Errorf("initialize user lifecycle workflow: %w", err)
-	}
-	userInvitationWorkflow, err := userinvitation.New(
-		userInvitationService,
-		authorizationConfirmations,
-		userinvitation.Config{
-			RecentAuthenticationTTL: config.AdminCommand.RecentAuthenticationTTL,
-		},
-	)
-	if err != nil {
-		return nil, fmt.Errorf("initialize user invitation workflow: %w", err)
 	}
 	publicProfileService, err := service.NewPublicProfileService(
 		publicProfileRepo,
@@ -527,19 +476,18 @@ func NewIdentityContainer(
 	identityHandler := &http.IdentityHandler{
 		AuthorizationHandler:       http.NewAuthorizationHandler(authorizationRuntime),
 		RoleHandler:                http.NewRoleHandler(roleService, authorizationWorkflow, roleMetadataWorkflow),
-		AttributeDefinitionHandler: http.NewAttributeDefinitionHandler(attrDefService, attributeWorkflow),
+		AttributeDefinitionHandler: http.NewAttributeDefinitionHandler(attrDefService),
 		AuthenticationHandler:      http.NewAuthenticationHandler(authService),
 		SessionManagementHandler:   http.NewSessionManagementHandler(sessionManagement),
 		RecoveryContactHandler:     http.NewRecoveryContactHandler(recoveryContact),
+		TwoFactorService:           twoFactorService,
 		UserHandler: http.NewUserHandler(
 			userService,
 			authorizationWorkflow,
 			userLifecycleWorkflow,
-			userInvitationWorkflow,
 		),
 		ProfileSchemaHandler: http.NewProfileSchemaHandler(profileSchemaService),
 		PublicProfileHandler: publicProfileHandler,
-		UserInvitation:       userInvitationService,
 		TenantHandler:        tenanthttp.NewHandler(tenantService),
 		BrowserSession:       browserSession,
 	}
@@ -568,6 +516,8 @@ func NewIdentityContainer(
 		TokenLifecycle:          tokenLifecycle,
 		PasswordReset:           passwordReset,
 		PasswordResetRepo:       passwordResetRepo,
+		TwoFactorRepo:           twoFactorRepo,
+		TwoFactorService:        twoFactorService,
 		RecoveryContact:         recoveryContact,
 		RecoveryContactRepo:     recoveryContactRepo,
 		SecurityEmailRepo:       securityEmailRepo,
@@ -579,10 +529,21 @@ func NewIdentityContainer(
 
 		AuthService:          authService,
 		UserService:          userService,
-		UserInvitation:       userInvitationService,
 		ProfileSchemaService: profileSchemaService,
 		PublicProfileService: publicProfileService,
 	}, nil
+}
+
+func identitySecretKeyRing(
+	authentication configuration.Authentication,
+	masterSecret string,
+) map[string][]byte {
+	keys := make(map[string][]byte, len(authentication.PreviousSecretKeyIDs)+1)
+	keys[authentication.SecretKeyID] = []byte(masterSecret)
+	for _, keyID := range authentication.PreviousSecretKeyIDs {
+		keys[keyID] = []byte(masterSecret)
+	}
+	return keys
 }
 
 func browserSessionConfig(
@@ -737,7 +698,6 @@ func configuredPasswordResetDelivery(
 			identityDelivery.ResendPasswordResetConfig{
 				APIKey: config.APIKey, FromEmail: config.FromEmail, FromName: config.FromName,
 				ResetURL: config.ResetURL, VerificationURL: config.VerificationURL,
-				InvitationURL:            config.InvitationURL,
 				AllowInsecureDevelopment: oauthDevelopmentMode(serverConfig),
 			},
 		)

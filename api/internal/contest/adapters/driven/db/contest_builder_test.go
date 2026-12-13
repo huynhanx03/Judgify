@@ -16,6 +16,6 @@ func TestBuildUpdateContestNeverMutatesLifecycleStatus(t *testing.T) {
 		Status: "running",
 	})
 
-	_, statusWasMutated := update.Mutation().Status()
+	_, statusWasMutated := update.Mutation().StatusID()
 	require.False(t, statusWasMutated, "generic contest updates must not own lifecycle transitions")
 }

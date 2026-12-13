@@ -11,7 +11,6 @@ type Store = *commoncache.Cache
 type Registry struct {
 	ProblemTag                  *Tag
 	ProblemDifficulty           *Difficulty
-	MaterialCategory            *MaterialCategory
 	CultivationLevel            *Level
 	CultivationElement          *Element
 	CultivationRank             *Rank
@@ -26,7 +25,6 @@ func New(store Store) Registry {
 	return Registry{
 		ProblemTag:                  NewTag(store),
 		ProblemDifficulty:           NewDifficulty(store),
-		MaterialCategory:            NewMaterialCategory(store),
 		CultivationLevel:            NewLevel(store),
 		CultivationElement:          NewElement(store),
 		CultivationRank:             NewRank(store),

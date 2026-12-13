@@ -23,6 +23,8 @@ const (
 	SecurityMutationRecoveryContactRemoved            SecurityMutationKind = "recovery_contact_removed"
 	SecurityMutationPasswordResetConsumed             SecurityMutationKind = "password_reset_consumed"
 	SecurityMutationPasswordChanged                   SecurityMutationKind = "password_changed"
+	SecurityMutationTOTPEnabled                       SecurityMutationKind = "totp_enabled"
+	SecurityMutationTOTPDisabled                      SecurityMutationKind = "totp_disabled"
 	SecurityMutationSessionRevoked                    SecurityMutationKind = "session_revoked"
 	SecurityMutationSessionsRevokedAll                SecurityMutationKind = "sessions_revoked_all"
 )

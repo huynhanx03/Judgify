@@ -10,12 +10,13 @@ import (
 
 	submissionports "github.com/huynhanx03/judgify/internal/ports"
 	entity "github.com/huynhanx03/judgify/internal/submission/domain"
+	tenantdomain "github.com/huynhanx03/judgify/internal/tenant/domain"
 	"github.com/huynhanx03/judgify/internal/testutil"
 )
 
 func TestSchedulerWeightedDeficitGivesEveryNonEmptyLaneItsShare(t *testing.T) {
 	scheduler := newTestFairScheduler(t, 300, 1)
-	leases := make([]submissionports.JobLease, 0, 300)
+	leases := make([]submissionports.RunLease, 0, 300)
 	sequence := 1
 	for _, lane := range schedulerLanes {
 		for range 100 {
@@ -32,7 +33,7 @@ func TestSchedulerWeightedDeficitGivesEveryNonEmptyLaneItsShare(t *testing.T) {
 		if err != nil {
 			t.Fatalf("take() error = %v", err)
 		}
-		counts[lease.Job.Lane]++
+		counts[lease.Dispatch.Lane]++
 		wipeRawLeaseToken(&lease)
 	}
 	if counts["contest"] != 60 || counts["regular"] != 35 ||
@@ -44,7 +45,7 @@ func TestSchedulerWeightedDeficitGivesEveryNonEmptyLaneItsShare(t *testing.T) {
 
 func TestSchedulerBorrowsAllCapacityWhenOnlyOneLaneHasWork(t *testing.T) {
 	scheduler := newTestFairScheduler(t, 3, 1)
-	leases := []submissionports.JobLease{
+	leases := []submissionports.RunLease{
 		validScheduledLease(1, "maintenance"),
 		validScheduledLease(2, "maintenance"),
 		validScheduledLease(3, "maintenance"),
@@ -57,8 +58,8 @@ func TestSchedulerBorrowsAllCapacityWhenOnlyOneLaneHasWork(t *testing.T) {
 		if err != nil {
 			t.Fatalf("take %d: %v", index, err)
 		}
-		if lease.Job.Lane != "maintenance" {
-			t.Fatalf("take %d lane = %q, want maintenance", index, lease.Job.Lane)
+		if lease.Dispatch.Lane != "maintenance" {
+			t.Fatalf("take %d lane = %q, want maintenance", index, lease.Dispatch.Lane)
 		}
 		wipeRawLeaseToken(&lease)
 	}
@@ -67,7 +68,7 @@ func TestSchedulerBorrowsAllCapacityWhenOnlyOneLaneHasWork(t *testing.T) {
 
 func TestSchedulerOverloadRejectsWholeBatchWithoutTakingTokenOwnership(t *testing.T) {
 	scheduler := newTestFairScheduler(t, 2, 1)
-	leases := []submissionports.JobLease{
+	leases := []submissionports.RunLease{
 		validScheduledLease(1, "contest"),
 		validScheduledLease(2, "regular"),
 		validScheduledLease(3, "maintenance"),
@@ -93,7 +94,7 @@ func TestSchedulerOverloadRejectsWholeBatchWithoutTakingTokenOwnership(t *testin
 
 func TestSchedulerTransfersAndWipesRawLeaseTokens(t *testing.T) {
 	scheduler := newTestFairScheduler(t, 2, 1)
-	leases := []submissionports.JobLease{
+	leases := []submissionports.RunLease{
 		validScheduledLease(1, "contest"),
 		validScheduledLease(2, "regular"),
 	}
@@ -126,7 +127,7 @@ func TestSchedulerOldestAgeMeasuresLocalQueuePressure(t *testing.T) {
 	scheduler := newTestFairScheduler(t, 1, 1)
 	enqueuedAt := time.Date(2026, time.July, 28, 12, 0, 0, 0, time.UTC)
 	scheduler.now = func() time.Time { return enqueuedAt }
-	leases := []submissionports.JobLease{validScheduledLease(1, "regular")}
+	leases := []submissionports.RunLease{validScheduledLease(1, "regular")}
 	if err := scheduler.TryEnqueueBatch(leases); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
@@ -138,7 +139,7 @@ func TestSchedulerOldestAgeMeasuresLocalQueuePressure(t *testing.T) {
 
 func TestSchedulerRunNeverExceedsConfiguredConcurrency(t *testing.T) {
 	scheduler := newTestFairScheduler(t, 8, 2)
-	leases := make([]submissionports.JobLease, 8)
+	leases := make([]submissionports.RunLease, 8)
 	for index := range leases {
 		leases[index] = validScheduledLease(index+1, schedulerLanes[index%len(schedulerLanes)])
 	}
@@ -151,7 +152,7 @@ func TestSchedulerRunNeverExceedsConfiguredConcurrency(t *testing.T) {
 	var maximum atomic.Int32
 	done := make(chan error, 1)
 	go func() {
-		done <- scheduler.Run(ctx, func(ctx context.Context, _ submissionports.JobLease) {
+		done <- scheduler.Run(ctx, func(ctx context.Context, _ submissionports.RunLease) {
 			current := active.Add(1)
 			for {
 				observed := maximum.Load()
@@ -193,7 +194,7 @@ func TestSchedulerRunNeverExceedsConfiguredConcurrency(t *testing.T) {
 func TestSchedulerRejectsDuplicateLeaseIdentity(t *testing.T) {
 	scheduler := newTestFairScheduler(t, 2, 1)
 	lease := validScheduledLease(1, "contest")
-	err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease, lease})
+	err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease, lease})
 	if !errors.Is(err, ErrSchedulerInvalid) {
 		t.Fatalf("TryEnqueueBatch() error = %v, want invalid", err)
 	}
@@ -208,7 +209,7 @@ func TestSchedulerRetainsIdentityOwnershipWhileHandlerIsRunning(t *testing.T) {
 	lease := validScheduledLease(1, "contest")
 	duplicate := lease
 	duplicate.LeaseToken = append([]byte(nil), lease.LeaseToken...)
-	batch := []submissionports.JobLease{lease}
+	batch := []submissionports.RunLease{lease}
 	if err := scheduler.TryEnqueueBatch(batch); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
@@ -216,7 +217,7 @@ func TestSchedulerRetainsIdentityOwnershipWhileHandlerIsRunning(t *testing.T) {
 	started := make(chan struct{})
 	done := make(chan error, 1)
 	go func() {
-		done <- scheduler.Run(ctx, func(ctx context.Context, _ submissionports.JobLease) {
+		done <- scheduler.Run(ctx, func(ctx context.Context, _ submissionports.RunLease) {
 			close(started)
 			<-ctx.Done()
 		})
@@ -226,7 +227,7 @@ func TestSchedulerRetainsIdentityOwnershipWhileHandlerIsRunning(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("handler did not start")
 	}
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{duplicate}); !errors.Is(err, ErrSchedulerInvalid) {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{duplicate}); !errors.Is(err, ErrSchedulerInvalid) {
 		t.Fatalf("in-flight duplicate error = %v, want invalid", err)
 	}
 	if len(duplicate.LeaseToken) != sha256.Size {
@@ -254,34 +255,34 @@ func newTestFairScheduler(t *testing.T, capacity int, concurrency int) *FairSche
 	return scheduler
 }
 
-func validScheduledLease(sequence int, lane string) submissionports.JobLease {
+func validScheduledLease(sequence int, lane string) submissionports.RunLease {
 	token := make([]byte, sha256.Size)
 	for index := range token {
 		token[index] = byte(sequence + index + 1)
 	}
 	hash := sha256.Sum256(token)
-	jobID := testutil.ID(sequence*10 + 1)
 	submissionID := testutil.ID(sequence*10 + 2)
-	specID := testutil.ID(sequence*10 + 3)
+	runID := testutil.ID(sequence*10 + 3)
 	attemptID := testutil.ID(sequence*10 + 4)
 	workerID := testutil.ID(sequence*10 + 5)
 	bootID := testutil.ID(sequence*10 + 6)
 	now := time.Date(2026, time.July, 28, 11, 0, 0, 0, time.UTC)
-	return submissionports.JobLease{
-		Job: entity.JudgeJob{
-			ID: jobID, SubmissionID: submissionID, Generation: 1,
-			JudgeSpecID: specID, Lane: lane, State: entity.JobLeased,
-			Attempts: 1, MaxAttempts: 5, OriginCID: testutil.ID(sequence*10 + 7).String(),
+	return submissionports.RunLease{
+		TenantID: tenantdomain.CommunityID,
+		Dispatch: entity.RunDispatch{
+			SubmissionID: submissionID, RunID: runID, RunNumber: 1,
+			Lane:      lane,
+			OriginCID: testutil.ID(sequence*10 + 7).String(),
 		},
-		Attempt: entity.JudgeAttempt{
-			ID: attemptID, JobID: jobID, SubmissionID: submissionID,
-			Generation: 1, JudgeSpecID: specID, AttemptNumber: 1,
+		Attempt: entity.RunAttempt{
+			ID: attemptID, SubmissionID: submissionID,
+			RunNumber: 1, RunID: runID, AttemptNumber: 1,
 			LeaseTokenHash: entity.LeaseTokenHash(hash),
 			WorkerID:       workerID, WorkerBootID: bootID,
 			State: entity.AttemptCreated, StartedAt: now,
 		},
-		JudgeSpec: submissionports.JudgeSpecClaim{
-			ID: specID, SubmissionID: submissionID, Generation: 1,
+		RunExecution: submissionports.RunExecutionSnapshot{
+			RunID: runID, SubmissionID: submissionID, RunNumber: 1,
 			UserID: testutil.ID(sequence*10 + 8),
 		},
 		LeaseOwner: "worker-a", LeaseToken: token,

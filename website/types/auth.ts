@@ -13,6 +13,7 @@ import {
 	OAUTH_PROVIDERS,
   PASSWORD_RESET_REQUEST_STATUS,
   RECOVERY_CONTACT_DELIVERY_STATE,
+  RECOVERY_CONTACT_DELIVERY_METHOD,
   RECOVERY_CONTACT_PURPOSE,
   RECOVERY_CONTACT_REAUTHENTICATION_STATUS,
   RECOVERY_CONTACT_STATUS,
@@ -25,10 +26,17 @@ export interface LoginRequest {
   password: string;
 }
 
-/** POST /auth/login response data. */
-export interface LoginResponse {
-  success: true;
+/** Password and OAuth login can stop before cookies are issued for MFA. */
+export interface MFAChallengeResponse {
+	status: "mfa_required";
+	challenge_id: EntityID;
+	expires_at: ISODateTime;
 }
+
+/** POST /auth/login and OAuth finalize response data. */
+export type LoginResponse =
+	| { success: true }
+	| MFAChallengeResponse;
 
 export type OAuthProvider = (typeof OAUTH_PROVIDERS)[number];
 
@@ -49,19 +57,44 @@ export interface OAuthLoginInspectionResponse {
   server_time: ISODateTime;
 }
 
-export interface OAuthOnboardingRequest
-  extends TraitOfferSelectionRequest,
-    ProfileSchemaEvidence {}
+export type OAuthOnboardingRequest = ProfileSchemaEvidence;
 
 export interface OAuthFinalizeLoginRequest {
   onboarding?: OAuthOnboardingRequest;
+}
+
+export type MFAProofMethod = "totp" | "recovery_code";
+
+export interface MFAChallengeRequest {
+	challenge_id: EntityID;
+	method: MFAProofMethod;
+	code: string;
+}
+
+export interface TOTPStatusResponse {
+	enabled: boolean;
+	recovery_codes_remaining: number;
+}
+
+export interface TOTPSetupResponse {
+	setup_id: EntityID;
+	qr_data_url: string;
+	setup_key: string;
+	expires_at: ISODateTime;
+}
+
+export interface TOTPConfirmResponse {
+	enabled: true;
+	recovery_codes: string[];
 }
 
 /** POST /auth/oauth/login/finalize response data. */
 export type OAuthFinalizeLoginResponse = LoginResponse;
 
 /** POST /auth/oauth/link/finalize response data. */
-export type OAuthFinalizeLinkResponse = LoginResponse;
+export interface OAuthFinalizeLinkResponse {
+	success: true;
+}
 
 export interface OAuthIdentity {
   provider: OAuthProvider;
@@ -80,7 +113,7 @@ export interface TraitOfferSelectionRequest {
   root_bone_id: EntityID;
   /** Selected talent IDs (exactly 3 required) */
   talent_ids: EntityID[];
-  /** Durable server-owned offer evidence, bound to the browser pre-session. */
+  /** Durable server-owned offer evidence, bound to the authenticated user. */
   offer_id: EntityID;
   offer_sequence: number;
   catalog_revision_id: EntityID;
@@ -91,9 +124,6 @@ export interface TraitOfferSelectionRequest {
 /** One required, immutable profile definition rendered during onboarding. */
 export interface OnboardingProfileSchemaField {
   definition_id: EntityID;
-  definition_revision_id: EntityID;
-  key: string;
-  /** Versioned presentation order; equal values are ordered by stable key. */
   display_order: number;
   data_type: ProfileAttributeDataType;
   label: string;
@@ -105,37 +135,35 @@ export interface OnboardingProfileSchemaField {
 
 /** Exact server-owned required-profile snapshot used by every account creator. */
 export interface OnboardingProfileSchemaResponse {
-  revision: number;
   checksum: string;
   fields: OnboardingProfileSchemaField[];
   server_time: ISODateTime;
 }
 
 export interface ProfileValueSuggestion {
-  key: string;
+  definition_id: EntityID;
   value: ProfileAttributeValue;
 }
 
 export interface ProfileValueInput {
   definition_id: EntityID;
-  definition_revision_id: EntityID;
   value: ProfileAttributeValue;
 }
 
 /** Optimistic schema evidence echoed by registration and administrative creation. */
 export interface ProfileSchemaEvidence {
-  profile_schema_revision: number;
   profile_schema_checksum: string;
   profile_values: ProfileValueInput[];
 }
 
 /** POST /auth/register request body. */
-export interface RegisterRequest
-  extends TraitOfferSelectionRequest,
-    ProfileSchemaEvidence {
+export interface RegisterRequest extends ProfileSchemaEvidence {
   username: string;
   password: string;
 }
+
+/** POST /onboarding/complete request body. */
+export type CompleteOnboardingRequest = TraitOfferSelectionRequest;
 
 /** POST /auth/register response data. */
 export interface RegisterResponse {
@@ -161,16 +189,20 @@ export interface ChangePasswordResponse {
 /** POST /auth/forgot-password request body. */
 export interface ForgotPasswordRequest {
   username: string;
+	delivery_method?: "link" | "email_code";
 }
 
 /** POST /auth/forgot-password response data. */
 export interface ForgotPasswordResponse {
   status: typeof PASSWORD_RESET_REQUEST_STATUS.ACCEPTED;
+	challenge_id?: EntityID;
 }
 
 /** POST /auth/reset-password request body. */
 export interface ResetPasswordRequest {
-  token: string;
+  token?: string;
+	challenge_id?: EntityID;
+	code?: string;
   new_password: string;
 }
 
@@ -179,21 +211,10 @@ export interface ResetPasswordResponse {
   success: boolean;
 }
 
-/** POST /auth/invitations/activate request body. */
-export interface ActivateUserInvitationRequest {
-  token: string;
-  new_password: string;
-}
-
-/** POST /auth/invitations/activate response data. */
-export interface ActivateUserInvitationResponse {
-  success: true;
-}
-
 /** POST /auth/recovery-contact/verify request body. */
-export interface VerifyRecoveryContactRequest {
-  token: string;
-}
+export type VerifyRecoveryContactRequest =
+  | { token: string }
+  | { challenge_id: EntityID; code: string };
 
 /** POST /auth/recovery-contact/verify response data. */
 export interface VerifyRecoveryContactResponse {
@@ -208,6 +229,9 @@ export type RecoveryContactPurpose =
 
 export type RecoveryContactDeliveryState =
   (typeof RECOVERY_CONTACT_DELIVERY_STATE)[keyof typeof RECOVERY_CONTACT_DELIVERY_STATE];
+
+export type RecoveryContactDeliveryMethod =
+  (typeof RECOVERY_CONTACT_DELIVERY_METHOD)[keyof typeof RECOVERY_CONTACT_DELIVERY_METHOD];
 
 export interface RecoveryContactCurrent {
   status: typeof RECOVERY_CONTACT_STATUS.VERIFIED;
@@ -246,10 +270,12 @@ export interface ReauthenticateRecoveryContactResponse {
 export interface ReplaceRecoveryContactRequest {
   recovery_email: string;
   expected_current_version: number;
+  delivery_method?: RecoveryContactDeliveryMethod;
 }
 
 export interface ResendRecoveryContactRequest {
   expected_pending_version: number;
+  delivery_method?: RecoveryContactDeliveryMethod;
 }
 
 export interface CancelPendingRecoveryContactRequest {

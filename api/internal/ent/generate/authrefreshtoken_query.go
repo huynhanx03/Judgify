@@ -14,29 +14,24 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
 
 // AuthRefreshTokenQuery is the builder for querying AuthRefreshToken entities.
 type AuthRefreshTokenQuery struct {
 	config
-	ctx                     *QueryContext
-	order                   []authrefreshtoken.OrderOption
-	inters                  []Interceptor
-	predicates              []predicate.AuthRefreshToken
-	withSession             *AuthSessionQuery
-	withChildren            *AuthRefreshTokenQuery
-	withParent              *AuthRefreshTokenQuery
-	withReplacedTokens      *AuthRefreshTokenQuery
-	withReplacement         *AuthRefreshTokenQuery
-	withPresentedReceipts   *AuthRefreshReceiptQuery
-	withReplacementReceipts *AuthRefreshReceiptQuery
-	withIssuanceReceipts    *AuthSessionIssuanceReceiptQuery
-	modifiers               []func(*sql.Selector)
+	ctx                *QueryContext
+	order              []authrefreshtoken.OrderOption
+	inters             []Interceptor
+	predicates         []predicate.AuthRefreshToken
+	withSession        *AuthSessionQuery
+	withChildren       *AuthRefreshTokenQuery
+	withParent         *AuthRefreshTokenQuery
+	withReplacedTokens *AuthRefreshTokenQuery
+	withReplacement    *AuthRefreshTokenQuery
+	modifiers          []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -176,72 +171,6 @@ func (_q *AuthRefreshTokenQuery) QueryReplacement() *AuthRefreshTokenQuery {
 			sqlgraph.From(authrefreshtoken.Table, authrefreshtoken.FieldID, selector),
 			sqlgraph.To(authrefreshtoken.Table, authrefreshtoken.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, authrefreshtoken.ReplacementTable, authrefreshtoken.ReplacementColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryPresentedReceipts chains the current query on the "presented_receipts" edge.
-func (_q *AuthRefreshTokenQuery) QueryPresentedReceipts() *AuthRefreshReceiptQuery {
-	query := (&AuthRefreshReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authrefreshtoken.Table, authrefreshtoken.FieldID, selector),
-			sqlgraph.To(authrefreshreceipt.Table, authrefreshreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authrefreshtoken.PresentedReceiptsTable, authrefreshtoken.PresentedReceiptsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryReplacementReceipts chains the current query on the "replacement_receipts" edge.
-func (_q *AuthRefreshTokenQuery) QueryReplacementReceipts() *AuthRefreshReceiptQuery {
-	query := (&AuthRefreshReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authrefreshtoken.Table, authrefreshtoken.FieldID, selector),
-			sqlgraph.To(authrefreshreceipt.Table, authrefreshreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authrefreshtoken.ReplacementReceiptsTable, authrefreshtoken.ReplacementReceiptsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryIssuanceReceipts chains the current query on the "issuance_receipts" edge.
-func (_q *AuthRefreshTokenQuery) QueryIssuanceReceipts() *AuthSessionIssuanceReceiptQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authrefreshtoken.Table, authrefreshtoken.FieldID, selector),
-			sqlgraph.To(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authrefreshtoken.IssuanceReceiptsTable, authrefreshtoken.IssuanceReceiptsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -436,19 +365,16 @@ func (_q *AuthRefreshTokenQuery) Clone() *AuthRefreshTokenQuery {
 		return nil
 	}
 	return &AuthRefreshTokenQuery{
-		config:                  _q.config,
-		ctx:                     _q.ctx.Clone(),
-		order:                   append([]authrefreshtoken.OrderOption{}, _q.order...),
-		inters:                  append([]Interceptor{}, _q.inters...),
-		predicates:              append([]predicate.AuthRefreshToken{}, _q.predicates...),
-		withSession:             _q.withSession.Clone(),
-		withChildren:            _q.withChildren.Clone(),
-		withParent:              _q.withParent.Clone(),
-		withReplacedTokens:      _q.withReplacedTokens.Clone(),
-		withReplacement:         _q.withReplacement.Clone(),
-		withPresentedReceipts:   _q.withPresentedReceipts.Clone(),
-		withReplacementReceipts: _q.withReplacementReceipts.Clone(),
-		withIssuanceReceipts:    _q.withIssuanceReceipts.Clone(),
+		config:             _q.config,
+		ctx:                _q.ctx.Clone(),
+		order:              append([]authrefreshtoken.OrderOption{}, _q.order...),
+		inters:             append([]Interceptor{}, _q.inters...),
+		predicates:         append([]predicate.AuthRefreshToken{}, _q.predicates...),
+		withSession:        _q.withSession.Clone(),
+		withChildren:       _q.withChildren.Clone(),
+		withParent:         _q.withParent.Clone(),
+		withReplacedTokens: _q.withReplacedTokens.Clone(),
+		withReplacement:    _q.withReplacement.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -508,39 +434,6 @@ func (_q *AuthRefreshTokenQuery) WithReplacement(opts ...func(*AuthRefreshTokenQ
 		opt(query)
 	}
 	_q.withReplacement = query
-	return _q
-}
-
-// WithPresentedReceipts tells the query-builder to eager-load the nodes that are connected to
-// the "presented_receipts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuthRefreshTokenQuery) WithPresentedReceipts(opts ...func(*AuthRefreshReceiptQuery)) *AuthRefreshTokenQuery {
-	query := (&AuthRefreshReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withPresentedReceipts = query
-	return _q
-}
-
-// WithReplacementReceipts tells the query-builder to eager-load the nodes that are connected to
-// the "replacement_receipts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuthRefreshTokenQuery) WithReplacementReceipts(opts ...func(*AuthRefreshReceiptQuery)) *AuthRefreshTokenQuery {
-	query := (&AuthRefreshReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withReplacementReceipts = query
-	return _q
-}
-
-// WithIssuanceReceipts tells the query-builder to eager-load the nodes that are connected to
-// the "issuance_receipts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuthRefreshTokenQuery) WithIssuanceReceipts(opts ...func(*AuthSessionIssuanceReceiptQuery)) *AuthRefreshTokenQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withIssuanceReceipts = query
 	return _q
 }
 
@@ -622,15 +515,12 @@ func (_q *AuthRefreshTokenQuery) sqlAll(ctx context.Context, hooks ...queryHook)
 	var (
 		nodes       = []*AuthRefreshToken{}
 		_spec       = _q.querySpec()
-		loadedTypes = [8]bool{
+		loadedTypes = [5]bool{
 			_q.withSession != nil,
 			_q.withChildren != nil,
 			_q.withParent != nil,
 			_q.withReplacedTokens != nil,
 			_q.withReplacement != nil,
-			_q.withPresentedReceipts != nil,
-			_q.withReplacementReceipts != nil,
-			_q.withIssuanceReceipts != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -693,42 +583,6 @@ func (_q *AuthRefreshTokenQuery) sqlAll(ctx context.Context, hooks ...queryHook)
 	if query := _q.withReplacement; query != nil {
 		if err := _q.loadReplacement(ctx, query, nodes, nil,
 			func(n *AuthRefreshToken, e *AuthRefreshToken) { n.Edges.Replacement = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withPresentedReceipts; query != nil {
-		if err := _q.loadPresentedReceipts(ctx, query, nodes,
-			func(n *AuthRefreshToken) { n.Edges.PresentedReceipts = []*AuthRefreshReceipt{} },
-			func(n *AuthRefreshToken, e *AuthRefreshReceipt) {
-				n.Edges.PresentedReceipts = append(n.Edges.PresentedReceipts, e)
-				if !e.Edges.loadedTypes[1] {
-					e.Edges.PresentedToken = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withReplacementReceipts; query != nil {
-		if err := _q.loadReplacementReceipts(ctx, query, nodes,
-			func(n *AuthRefreshToken) { n.Edges.ReplacementReceipts = []*AuthRefreshReceipt{} },
-			func(n *AuthRefreshToken, e *AuthRefreshReceipt) {
-				n.Edges.ReplacementReceipts = append(n.Edges.ReplacementReceipts, e)
-				if !e.Edges.loadedTypes[2] {
-					e.Edges.ReplacementToken = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withIssuanceReceipts; query != nil {
-		if err := _q.loadIssuanceReceipts(ctx, query, nodes,
-			func(n *AuthRefreshToken) { n.Edges.IssuanceReceipts = []*AuthSessionIssuanceReceipt{} },
-			func(n *AuthRefreshToken, e *AuthSessionIssuanceReceipt) {
-				n.Edges.IssuanceReceipts = append(n.Edges.IssuanceReceipts, e)
-				if !e.Edges.loadedTypes[2] {
-					e.Edges.RefreshToken = n
-				}
-			}); err != nil {
 			return nil, err
 		}
 	}
@@ -891,96 +745,6 @@ func (_q *AuthRefreshTokenQuery) loadReplacement(ctx context.Context, query *Aut
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
-	}
-	return nil
-}
-func (_q *AuthRefreshTokenQuery) loadPresentedReceipts(ctx context.Context, query *AuthRefreshReceiptQuery, nodes []*AuthRefreshToken, init func(*AuthRefreshToken), assign func(*AuthRefreshToken, *AuthRefreshReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*AuthRefreshToken)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(authrefreshreceipt.FieldPresentedTokenID)
-	}
-	query.Where(predicate.AuthRefreshReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(authrefreshtoken.PresentedReceiptsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.PresentedTokenID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "presented_token_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *AuthRefreshTokenQuery) loadReplacementReceipts(ctx context.Context, query *AuthRefreshReceiptQuery, nodes []*AuthRefreshToken, init func(*AuthRefreshToken), assign func(*AuthRefreshToken, *AuthRefreshReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*AuthRefreshToken)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(authrefreshreceipt.FieldReplacementTokenID)
-	}
-	query.Where(predicate.AuthRefreshReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(authrefreshtoken.ReplacementReceiptsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ReplacementTokenID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "replacement_token_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *AuthRefreshTokenQuery) loadIssuanceReceipts(ctx context.Context, query *AuthSessionIssuanceReceiptQuery, nodes []*AuthRefreshToken, init func(*AuthRefreshToken), assign func(*AuthRefreshToken, *AuthSessionIssuanceReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*AuthRefreshToken)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(authsessionissuancereceipt.FieldRefreshTokenID)
-	}
-	query.Where(predicate.AuthSessionIssuanceReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(authrefreshtoken.IssuanceReceiptsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.RefreshTokenID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "refresh_token_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
 	}
 	return nil
 }

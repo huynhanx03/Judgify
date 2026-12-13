@@ -1,8 +1,5 @@
 import { entityIDSchema, isoDateTimeSchema } from "@/lib/api/contracts";
-import {
-  PROFILE_ATTRIBUTE_KEY_PATTERN,
-  PROFILE_ATTRIBUTE_LIMITS,
-} from "@/constants/profile-attributes";
+import { PROFILE_ATTRIBUTE_LIMITS } from "@/constants/profile-attributes";
 import {
   arraySchema,
   booleanSchema,
@@ -31,13 +28,6 @@ const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 
 const rawProfileSchemaField = strictObjectSchema({
   definition_id: entityIDSchema,
-  definition_revision_id: entityIDSchema,
-  key: stringSchema({
-    minimumLength: PROFILE_ATTRIBUTE_LIMITS.KEY_MIN_LENGTH,
-    maximumLength: PROFILE_ATTRIBUTE_LIMITS.KEY_MAX_LENGTH,
-    pattern: PROFILE_ATTRIBUTE_KEY_PATTERN,
-    label: "profile attribute key",
-  }),
   display_order: integerSchema({
     minimum: PROFILE_ATTRIBUTE_LIMITS.DISPLAY_ORDER_MIN,
     maximum: PROFILE_ATTRIBUTE_LIMITS.DISPLAY_ORDER_MAX,
@@ -74,7 +64,6 @@ const profileSchemaFieldSchema: Schema<OnboardingProfileSchemaField> = {
 export const onboardingProfileSchemaResponseSchema: Schema<OnboardingProfileSchemaResponse> = {
   parse(value: unknown, path = "$") {
     const response = strictObjectSchema({
-      revision: integerSchema({ minimum: 1, label: "profile schema revision" }),
       checksum: stringSchema({
         minimumLength: 64,
         maximumLength: 64,
@@ -89,22 +78,16 @@ export const onboardingProfileSchemaResponseSchema: Schema<OnboardingProfileSche
     }).parse(value, path);
 
     const definitionIDs = new Set<string>();
-    const revisionIDs = new Set<string>();
-    const keys = new Set<string>();
     let previousField: OnboardingProfileSchemaField | null = null;
     for (const field of response.fields) {
-      if (
-        definitionIDs.has(field.definition_id) ||
-        revisionIDs.has(field.definition_revision_id) ||
-        keys.has(field.key)
-      ) {
+      if (definitionIDs.has(field.definition_id)) {
         throw new TypeError(`${path}.fields: duplicate profile definition`);
       }
       if (
         previousField &&
         (field.display_order < previousField.display_order ||
           (field.display_order === previousField.display_order &&
-            field.key <= previousField.key))
+            field.definition_id <= previousField.definition_id))
       ) {
         throw new TypeError(`${path}.fields: profile definitions are not canonical`);
       }
@@ -112,8 +95,6 @@ export const onboardingProfileSchemaResponseSchema: Schema<OnboardingProfileSche
         throw new TypeError(`${path}.fields: required onboarding field is read-only`);
       }
       definitionIDs.add(field.definition_id);
-      revisionIDs.add(field.definition_revision_id);
-      keys.add(field.key);
       previousField = field;
     }
     return response as OnboardingProfileSchemaResponse;
@@ -121,11 +102,7 @@ export const onboardingProfileSchemaResponseSchema: Schema<OnboardingProfileSche
 };
 
 const profileValueSuggestionSchema = strictObjectSchema({
-  key: stringSchema({
-    minimumLength: PROFILE_ATTRIBUTE_LIMITS.KEY_MIN_LENGTH,
-    maximumLength: PROFILE_ATTRIBUTE_LIMITS.KEY_MAX_LENGTH,
-    pattern: PROFILE_ATTRIBUTE_KEY_PATTERN,
-  }),
+  definition_id: entityIDSchema,
   value: profileAttributeValueSchema,
 });
 
@@ -134,7 +111,7 @@ export const profileValueSuggestionsSchema: Schema<ProfileValueSuggestion[]> = {
     const suggestions = arraySchema(profileValueSuggestionSchema, {
       maximumLength: PROFILE_ATTRIBUTE_LIMITS.SCHEMA_FIELDS,
     }).parse(value, path) as ProfileValueSuggestion[];
-    if (new Set(suggestions.map((suggestion) => suggestion.key)).size !== suggestions.length) {
+    if (new Set(suggestions.map((suggestion) => suggestion.definition_id)).size !== suggestions.length) {
       throw new TypeError(`${path}: duplicate profile suggestion key`);
     }
     return suggestions;

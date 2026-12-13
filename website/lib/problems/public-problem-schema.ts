@@ -16,7 +16,7 @@ import {
 import { JUDGE_CONTENT_LIMITS } from "@/constants/submission";
 import type { DifficultyResponse } from "@/types/difficulty";
 import type { Paginated } from "@/types/api";
-import type { Problem } from "@/types/problem";
+import type { Problem, ProblemStatus } from "@/types/problem";
 import type { SampleTestCaseResponse } from "@/types/submission";
 import type { Tag } from "@/types/tag";
 
@@ -25,6 +25,12 @@ const MAXIMUM_PUBLIC_PROBLEM_PAGE = 100;
 const MAXIMUM_TAGS = 64;
 const MAXIMUM_TAG_ELEMENTS = 16;
 const MAXIMUM_DESCRIPTION_CHARACTERS = 2 * 1024 * 1024;
+const problemStatusSchema: Schema<ProblemStatus> = {
+  parse(value: unknown, path = "$"): ProblemStatus {
+    return integerSchema({ minimum: 0, maximum: 1, label: "problem status" })
+      .parse(value, path) as ProblemStatus;
+  },
+};
 
 const boundedPercentageSchema: Schema<number> = {
   parse(value: unknown, path = "$"): number {
@@ -63,6 +69,7 @@ const tagElementSchema = strictObjectSchema({
 
 export const tagSchema = strictObjectSchema({
   id: entityIDSchema,
+  name_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
   name: stringSchema({ minimumLength: 1, maximumLength: 50 }),
   elements: arraySchema(tagElementSchema, {
     maximumLength: MAXIMUM_TAG_ELEMENTS,
@@ -76,6 +83,7 @@ export const tagListSchema = arraySchema(tagSchema, {
 
 export const difficultySchema = strictObjectSchema({
   id: entityIDSchema,
+  name_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
   name: stringSchema({ minimumLength: 1, maximumLength: 50 }),
   level: integerSchema({
     minimum: 1,
@@ -89,6 +97,7 @@ export const difficultySchema = strictObjectSchema({
   description: optionalSchema(
     stringSchema({ maximumLength: 255 }),
   ),
+  description_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
   version: integerSchema({ minimum: 1, label: "difficulty version" }),
 }) as Schema<DifficultyResponse>;
 
@@ -109,13 +118,7 @@ export const tagPageSchema: Schema<Paginated<Tag>> = strictObjectSchema({
 
 const rawProblemSchema = strictObjectSchema({
   id: entityIDSchema,
-  slug: stringSchema({
-    minimumLength: 1,
-    maximumLength: 128,
-    pattern: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-    label: "problem slug",
-  }),
-  lifecycle: enumSchema(["draft", "published", "archived"] as const),
+  status: problemStatusSchema,
   version: integerSchema({ minimum: 1, label: "problem version" }),
   title: stringSchema({ minimumLength: 1, maximumLength: 300 }),
   description: stringSchema({
@@ -124,10 +127,15 @@ const rawProblemSchema = strictObjectSchema({
   }),
   difficulty_id: entityIDSchema,
   difficulty: optionalSchema(difficultySchema),
-  time_limit_ms: integerSchema({
+  cpu_time_limit_ms: integerSchema({
     minimum: 1,
-    maximum: 120_000,
-    label: "problem time limit",
+    maximum: 30_000,
+    label: "problem CPU time limit",
+  }),
+  wall_time_limit_ms: integerSchema({
+    minimum: 1,
+    maximum: 60_000,
+    label: "problem wall time limit",
   }),
   memory_limit_kb: integerSchema({
     minimum: 1,
@@ -135,7 +143,6 @@ const rawProblemSchema = strictObjectSchema({
     label: "problem memory limit",
   }),
   author_id: entityIDSchema,
-  is_published: booleanSchema,
   submission_count: integerSchema({
     minimum: 0,
     label: "problem submission count",

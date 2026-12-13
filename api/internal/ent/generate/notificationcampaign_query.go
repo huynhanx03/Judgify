@@ -15,9 +15,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaign"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignconfirmation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrecipient"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaigninteraction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -25,15 +24,14 @@ import (
 // NotificationCampaignQuery is the builder for querying NotificationCampaign entities.
 type NotificationCampaignQuery struct {
 	config
-	ctx               *QueryContext
-	order             []notificationcampaign.OrderOption
-	inters            []Interceptor
-	predicates        []predicate.NotificationCampaign
-	withCreator       *UserQuery
-	withRevisions     *NotificationCampaignRevisionQuery
-	withConfirmations *NotificationCampaignConfirmationQuery
-	withRecipients    *NotificationCampaignRecipientQuery
-	modifiers         []func(*sql.Selector)
+	ctx              *QueryContext
+	order            []notificationcampaign.OrderOption
+	inters           []Interceptor
+	predicates       []predicate.NotificationCampaign
+	withCreator      *UserQuery
+	withVersions     *NotificationCampaignVersionQuery
+	withInteractions *NotificationCampaignInteractionQuery
+	modifiers        []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -92,9 +90,9 @@ func (_q *NotificationCampaignQuery) QueryCreator() *UserQuery {
 	return query
 }
 
-// QueryRevisions chains the current query on the "revisions" edge.
-func (_q *NotificationCampaignQuery) QueryRevisions() *NotificationCampaignRevisionQuery {
-	query := (&NotificationCampaignRevisionClient{config: _q.config}).Query()
+// QueryVersions chains the current query on the "versions" edge.
+func (_q *NotificationCampaignQuery) QueryVersions() *NotificationCampaignVersionQuery {
+	query := (&NotificationCampaignVersionClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -105,8 +103,8 @@ func (_q *NotificationCampaignQuery) QueryRevisions() *NotificationCampaignRevis
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(notificationcampaign.Table, notificationcampaign.FieldID, selector),
-			sqlgraph.To(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.RevisionsTable, notificationcampaign.RevisionsColumn),
+			sqlgraph.To(notificationcampaignversion.Table, notificationcampaignversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.VersionsTable, notificationcampaign.VersionsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -114,9 +112,9 @@ func (_q *NotificationCampaignQuery) QueryRevisions() *NotificationCampaignRevis
 	return query
 }
 
-// QueryConfirmations chains the current query on the "confirmations" edge.
-func (_q *NotificationCampaignQuery) QueryConfirmations() *NotificationCampaignConfirmationQuery {
-	query := (&NotificationCampaignConfirmationClient{config: _q.config}).Query()
+// QueryInteractions chains the current query on the "interactions" edge.
+func (_q *NotificationCampaignQuery) QueryInteractions() *NotificationCampaignInteractionQuery {
+	query := (&NotificationCampaignInteractionClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -127,30 +125,8 @@ func (_q *NotificationCampaignQuery) QueryConfirmations() *NotificationCampaignC
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(notificationcampaign.Table, notificationcampaign.FieldID, selector),
-			sqlgraph.To(notificationcampaignconfirmation.Table, notificationcampaignconfirmation.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.ConfirmationsTable, notificationcampaign.ConfirmationsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryRecipients chains the current query on the "recipients" edge.
-func (_q *NotificationCampaignQuery) QueryRecipients() *NotificationCampaignRecipientQuery {
-	query := (&NotificationCampaignRecipientClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notificationcampaign.Table, notificationcampaign.FieldID, selector),
-			sqlgraph.To(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.RecipientsTable, notificationcampaign.RecipientsColumn),
+			sqlgraph.To(notificationcampaigninteraction.Table, notificationcampaigninteraction.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, notificationcampaign.InteractionsTable, notificationcampaign.InteractionsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -345,15 +321,14 @@ func (_q *NotificationCampaignQuery) Clone() *NotificationCampaignQuery {
 		return nil
 	}
 	return &NotificationCampaignQuery{
-		config:            _q.config,
-		ctx:               _q.ctx.Clone(),
-		order:             append([]notificationcampaign.OrderOption{}, _q.order...),
-		inters:            append([]Interceptor{}, _q.inters...),
-		predicates:        append([]predicate.NotificationCampaign{}, _q.predicates...),
-		withCreator:       _q.withCreator.Clone(),
-		withRevisions:     _q.withRevisions.Clone(),
-		withConfirmations: _q.withConfirmations.Clone(),
-		withRecipients:    _q.withRecipients.Clone(),
+		config:           _q.config,
+		ctx:              _q.ctx.Clone(),
+		order:            append([]notificationcampaign.OrderOption{}, _q.order...),
+		inters:           append([]Interceptor{}, _q.inters...),
+		predicates:       append([]predicate.NotificationCampaign{}, _q.predicates...),
+		withCreator:      _q.withCreator.Clone(),
+		withVersions:     _q.withVersions.Clone(),
+		withInteractions: _q.withInteractions.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -372,36 +347,25 @@ func (_q *NotificationCampaignQuery) WithCreator(opts ...func(*UserQuery)) *Noti
 	return _q
 }
 
-// WithRevisions tells the query-builder to eager-load the nodes that are connected to
-// the "revisions" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NotificationCampaignQuery) WithRevisions(opts ...func(*NotificationCampaignRevisionQuery)) *NotificationCampaignQuery {
-	query := (&NotificationCampaignRevisionClient{config: _q.config}).Query()
+// WithVersions tells the query-builder to eager-load the nodes that are connected to
+// the "versions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *NotificationCampaignQuery) WithVersions(opts ...func(*NotificationCampaignVersionQuery)) *NotificationCampaignQuery {
+	query := (&NotificationCampaignVersionClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withRevisions = query
+	_q.withVersions = query
 	return _q
 }
 
-// WithConfirmations tells the query-builder to eager-load the nodes that are connected to
-// the "confirmations" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NotificationCampaignQuery) WithConfirmations(opts ...func(*NotificationCampaignConfirmationQuery)) *NotificationCampaignQuery {
-	query := (&NotificationCampaignConfirmationClient{config: _q.config}).Query()
+// WithInteractions tells the query-builder to eager-load the nodes that are connected to
+// the "interactions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *NotificationCampaignQuery) WithInteractions(opts ...func(*NotificationCampaignInteractionQuery)) *NotificationCampaignQuery {
+	query := (&NotificationCampaignInteractionClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withConfirmations = query
-	return _q
-}
-
-// WithRecipients tells the query-builder to eager-load the nodes that are connected to
-// the "recipients" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NotificationCampaignQuery) WithRecipients(opts ...func(*NotificationCampaignRecipientQuery)) *NotificationCampaignQuery {
-	query := (&NotificationCampaignRecipientClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withRecipients = query
+	_q.withInteractions = query
 	return _q
 }
 
@@ -483,11 +447,10 @@ func (_q *NotificationCampaignQuery) sqlAll(ctx context.Context, hooks ...queryH
 	var (
 		nodes       = []*NotificationCampaign{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [3]bool{
 			_q.withCreator != nil,
-			_q.withRevisions != nil,
-			_q.withConfirmations != nil,
-			_q.withRecipients != nil,
+			_q.withVersions != nil,
+			_q.withInteractions != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -517,11 +480,11 @@ func (_q *NotificationCampaignQuery) sqlAll(ctx context.Context, hooks ...queryH
 			return nil, err
 		}
 	}
-	if query := _q.withRevisions; query != nil {
-		if err := _q.loadRevisions(ctx, query, nodes,
-			func(n *NotificationCampaign) { n.Edges.Revisions = []*NotificationCampaignRevision{} },
-			func(n *NotificationCampaign, e *NotificationCampaignRevision) {
-				n.Edges.Revisions = append(n.Edges.Revisions, e)
+	if query := _q.withVersions; query != nil {
+		if err := _q.loadVersions(ctx, query, nodes,
+			func(n *NotificationCampaign) { n.Edges.Versions = []*NotificationCampaignVersion{} },
+			func(n *NotificationCampaign, e *NotificationCampaignVersion) {
+				n.Edges.Versions = append(n.Edges.Versions, e)
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.Campaign = n
 				}
@@ -529,23 +492,11 @@ func (_q *NotificationCampaignQuery) sqlAll(ctx context.Context, hooks ...queryH
 			return nil, err
 		}
 	}
-	if query := _q.withConfirmations; query != nil {
-		if err := _q.loadConfirmations(ctx, query, nodes,
-			func(n *NotificationCampaign) { n.Edges.Confirmations = []*NotificationCampaignConfirmation{} },
-			func(n *NotificationCampaign, e *NotificationCampaignConfirmation) {
-				n.Edges.Confirmations = append(n.Edges.Confirmations, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Campaign = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withRecipients; query != nil {
-		if err := _q.loadRecipients(ctx, query, nodes,
-			func(n *NotificationCampaign) { n.Edges.Recipients = []*NotificationCampaignRecipient{} },
-			func(n *NotificationCampaign, e *NotificationCampaignRecipient) {
-				n.Edges.Recipients = append(n.Edges.Recipients, e)
+	if query := _q.withInteractions; query != nil {
+		if err := _q.loadInteractions(ctx, query, nodes,
+			func(n *NotificationCampaign) { n.Edges.Interactions = []*NotificationCampaignInteraction{} },
+			func(n *NotificationCampaign, e *NotificationCampaignInteraction) {
+				n.Edges.Interactions = append(n.Edges.Interactions, e)
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.Campaign = n
 				}
@@ -585,7 +536,7 @@ func (_q *NotificationCampaignQuery) loadCreator(ctx context.Context, query *Use
 	}
 	return nil
 }
-func (_q *NotificationCampaignQuery) loadRevisions(ctx context.Context, query *NotificationCampaignRevisionQuery, nodes []*NotificationCampaign, init func(*NotificationCampaign), assign func(*NotificationCampaign, *NotificationCampaignRevision)) error {
+func (_q *NotificationCampaignQuery) loadVersions(ctx context.Context, query *NotificationCampaignVersionQuery, nodes []*NotificationCampaign, init func(*NotificationCampaign), assign func(*NotificationCampaign, *NotificationCampaignVersion)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*NotificationCampaign)
 	for i := range nodes {
@@ -596,10 +547,10 @@ func (_q *NotificationCampaignQuery) loadRevisions(ctx context.Context, query *N
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(notificationcampaignrevision.FieldCampaignID)
+		query.ctx.AppendFieldOnce(notificationcampaignversion.FieldCampaignID)
 	}
-	query.Where(predicate.NotificationCampaignRevision(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(notificationcampaign.RevisionsColumn), fks...))
+	query.Where(predicate.NotificationCampaignVersion(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(notificationcampaign.VersionsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -615,7 +566,7 @@ func (_q *NotificationCampaignQuery) loadRevisions(ctx context.Context, query *N
 	}
 	return nil
 }
-func (_q *NotificationCampaignQuery) loadConfirmations(ctx context.Context, query *NotificationCampaignConfirmationQuery, nodes []*NotificationCampaign, init func(*NotificationCampaign), assign func(*NotificationCampaign, *NotificationCampaignConfirmation)) error {
+func (_q *NotificationCampaignQuery) loadInteractions(ctx context.Context, query *NotificationCampaignInteractionQuery, nodes []*NotificationCampaign, init func(*NotificationCampaign), assign func(*NotificationCampaign, *NotificationCampaignInteraction)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*NotificationCampaign)
 	for i := range nodes {
@@ -626,40 +577,10 @@ func (_q *NotificationCampaignQuery) loadConfirmations(ctx context.Context, quer
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(notificationcampaignconfirmation.FieldCampaignID)
+		query.ctx.AppendFieldOnce(notificationcampaigninteraction.FieldCampaignID)
 	}
-	query.Where(predicate.NotificationCampaignConfirmation(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(notificationcampaign.ConfirmationsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.CampaignID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "campaign_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *NotificationCampaignQuery) loadRecipients(ctx context.Context, query *NotificationCampaignRecipientQuery, nodes []*NotificationCampaign, init func(*NotificationCampaign), assign func(*NotificationCampaign, *NotificationCampaignRecipient)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*NotificationCampaign)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(notificationcampaignrecipient.FieldCampaignID)
-	}
-	query.Where(predicate.NotificationCampaignRecipient(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(notificationcampaign.RecipientsColumn), fks...))
+	query.Where(predicate.NotificationCampaignInteraction(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(notificationcampaign.InteractionsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

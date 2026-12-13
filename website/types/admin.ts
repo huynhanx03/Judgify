@@ -3,15 +3,16 @@
  */
 
 import type { EntityID, ISODateTime } from "@/types/api";
-import type { ProfileSchemaEvidence } from "@/types/auth";
 
 /** Role entity — mirrors BE RoleResponse. */
+export type RoleType = 1 | 2 | 3;
+
 export interface Role {
   id: EntityID;
   key: string;
   name: string;
   description?: string;
-  is_system: boolean;
+  type: RoleType;
   /** Server-owned guard for roles whose policies cannot be edited. */
   is_protected: boolean;
   status: "active" | "archived";
@@ -142,7 +143,6 @@ export const USER_LIFECYCLE_ACTIONS = [
 export type UserLifecycleAction = (typeof USER_LIFECYCLE_ACTIONS)[number];
 
 export const USER_LIFECYCLE_STATUSES = [
-  "invited",
   "active",
   "suspended",
   "deleted",
@@ -160,7 +160,6 @@ export interface UserLifecycleProjection {
   username: string;
   status: UserLifecycleStatus;
   version: number;
-  suspended_at?: ISODateTime;
 }
 
 export interface UserLifecyclePreview {
@@ -255,90 +254,10 @@ export interface AdminUser {
   username: string;
   status: UserLifecycleStatus;
   version: number;
-  suspended_at?: ISODateTime;
   roles: string[];
   authorization_revision: number;
   created_at: ISODateTime;
   updated_at: ISODateTime;
-}
-
-/** Reviewed administrative invitation. The administrator never handles a password. */
-export interface UserInvitationCommandInput extends ProfileSchemaEvidence {
-  username: string;
-  recovery_email: string;
-  roles: string[];
-  reason: string;
-}
-
-export interface UserInvitationPreview {
-  username: string;
-  masked_destination: string;
-  roles: string[];
-  profile_value_count: number;
-}
-
-export interface UserInvitationPreviewResponse {
-  preview: UserInvitationPreview;
-  confirmation_token: string;
-  expires_at: ISODateTime;
-}
-
-export interface UserInvitationReceipt {
-  command_id: EntityID;
-  event_id: EntityID;
-  user: UserLifecycleProjection;
-  roles: string[];
-  profile_value_count: number;
-  invitation_expires_at: ISODateTime;
-  delivery_state: "queued";
-  committed_at: ISODateTime;
-  idempotent_replay: boolean;
-}
-
-export interface ReviewedUserInvitationCommand {
-  command_id: EntityID;
-  attempt_purpose: string;
-  input: UserInvitationCommandInput;
-  review: UserInvitationPreviewResponse;
-}
-
-export interface UserInvitationResendCommandInput {
-  expected_user_version: number;
-  expected_invitation_version: number;
-  reason: string;
-}
-
-export interface UserInvitationResendPreview {
-  user: UserLifecycleProjection;
-  masked_destination: string;
-  expected_invitation_version: number;
-  resulting_invitation_version: number;
-  current_expires_at: ISODateTime;
-}
-
-export interface UserInvitationResendPreviewResponse {
-  preview: UserInvitationResendPreview;
-  confirmation_token: string;
-  expires_at: ISODateTime;
-}
-
-export interface UserInvitationResendReceipt {
-  command_id: EntityID;
-  event_id: EntityID;
-  user: UserLifecycleProjection;
-  invitation_version: number;
-  invitation_expires_at: ISODateTime;
-  delivery_state: "queued";
-  committed_at: ISODateTime;
-  idempotent_replay: boolean;
-}
-
-export interface ReviewedUserInvitationResendCommand {
-  user_id: EntityID;
-  command_id: EntityID;
-  attempt_purpose: string;
-  input: UserInvitationResendCommandInput;
-  review: UserInvitationResendPreviewResponse;
 }
 
 /** Dashboard stats overview. */

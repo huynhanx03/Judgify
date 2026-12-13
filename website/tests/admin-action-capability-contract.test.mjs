@@ -16,7 +16,6 @@ const CRUD_PAGES = [
   ["problems", "PROBLEM"],
   ["contests", "CONTEST"],
   ["materials", "MATERIAL"],
-  ["materials/categories", "MATERIAL_CATEGORY"],
 ];
 
 function crudPageSource(route) {
@@ -36,7 +35,6 @@ function crudPageSource(route) {
   const migratedFeatureRoutes = {
     contests: "modules/admin/contests-page.tsx",
     materials: "modules/admin/materials/materials-page.tsx",
-    "materials/categories": "modules/admin/materials/categories-page.tsx",
   };
   return migratedFeatureRoutes[route] ?? `app/admin/(dashboard)/${route}/page.tsx`;
 }
@@ -114,7 +112,8 @@ test("problem testcase controls are committed through one versioned problem draf
     "utf8",
   );
   assert.match(source, /AUTHORIZATION_RESOURCE\.PROBLEM/);
-  assert.match(source, /problemService\.saveDraft/);
+  assert.match(source, /problemService\.save\(/);
+  assert.match(source, /expected_version/);
   assert.match(source, /groups:\s*value\.groups\.map/);
   assert.doesNotMatch(source, /testCaseService|testcaseService/);
 });

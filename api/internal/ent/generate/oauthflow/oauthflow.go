@@ -36,6 +36,20 @@ const (
 	FieldPkceVerifierCiphertext = "pkce_verifier_ciphertext"
 	// FieldKeyID holds the string denoting the key_id field in the database.
 	FieldKeyID = "key_id"
+	// FieldCompletionTicketID holds the string denoting the completion_ticket_id field in the database.
+	FieldCompletionTicketID = "completion_ticket_id"
+	// FieldTicketHash holds the string denoting the ticket_hash field in the database.
+	FieldTicketHash = "ticket_hash"
+	// FieldProviderSubject holds the string denoting the provider_subject field in the database.
+	FieldProviderSubject = "provider_subject"
+	// FieldProviderProfileCiphertext holds the string denoting the provider_profile_ciphertext field in the database.
+	FieldProviderProfileCiphertext = "provider_profile_ciphertext"
+	// FieldBoundUserID holds the string denoting the bound_user_id field in the database.
+	FieldBoundUserID = "bound_user_id"
+	// FieldCompletionExpiresAt holds the string denoting the completion_expires_at field in the database.
+	FieldCompletionExpiresAt = "completion_expires_at"
+	// FieldCompletionConsumedAt holds the string denoting the completion_consumed_at field in the database.
+	FieldCompletionConsumedAt = "completion_consumed_at"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldExpiresAt holds the string denoting the expires_at field in the database.
@@ -44,8 +58,8 @@ const (
 	FieldConsumedAt = "consumed_at"
 	// EdgeSession holds the string denoting the session edge name in mutations.
 	EdgeSession = "session"
-	// EdgeCompletionTickets holds the string denoting the completion_tickets edge name in mutations.
-	EdgeCompletionTickets = "completion_tickets"
+	// EdgeBoundUser holds the string denoting the bound_user edge name in mutations.
+	EdgeBoundUser = "bound_user"
 	// Table holds the table name of the oauthflow in the database.
 	Table = "oauth_flows"
 	// SessionTable is the table that holds the session relation/edge.
@@ -55,13 +69,13 @@ const (
 	SessionInverseTable = "auth_sessions"
 	// SessionColumn is the table column denoting the session relation/edge.
 	SessionColumn = "session_id"
-	// CompletionTicketsTable is the table that holds the completion_tickets relation/edge.
-	CompletionTicketsTable = "oauth_completion_tickets"
-	// CompletionTicketsInverseTable is the table name for the OAuthCompletionTicket entity.
-	// It exists in this package in order to avoid circular dependency with the "oauthcompletionticket" package.
-	CompletionTicketsInverseTable = "oauth_completion_tickets"
-	// CompletionTicketsColumn is the table column denoting the completion_tickets relation/edge.
-	CompletionTicketsColumn = "flow_id"
+	// BoundUserTable is the table that holds the bound_user relation/edge.
+	BoundUserTable = "oauth_flows"
+	// BoundUserInverseTable is the table name for the User entity.
+	// It exists in this package in order to avoid circular dependency with the "user" package.
+	BoundUserInverseTable = "users"
+	// BoundUserColumn is the table column denoting the bound_user relation/edge.
+	BoundUserColumn = "bound_user_id"
 )
 
 // Columns holds all SQL columns for oauthflow fields.
@@ -77,6 +91,13 @@ var Columns = []string{
 	FieldRedirectURI,
 	FieldPkceVerifierCiphertext,
 	FieldKeyID,
+	FieldCompletionTicketID,
+	FieldTicketHash,
+	FieldProviderSubject,
+	FieldProviderProfileCiphertext,
+	FieldBoundUserID,
+	FieldCompletionExpiresAt,
+	FieldCompletionConsumedAt,
 	FieldStatus,
 	FieldExpiresAt,
 	FieldConsumedAt,
@@ -109,6 +130,10 @@ var (
 	PkceVerifierCiphertextValidator func([]byte) error
 	// KeyIDValidator is a validator for the "key_id" field. It is called by the builders before save.
 	KeyIDValidator func(string) error
+	// TicketHashValidator is a validator for the "ticket_hash" field. It is called by the builders before save.
+	TicketHashValidator func([]byte) error
+	// ProviderSubjectValidator is a validator for the "provider_subject" field. It is called by the builders before save.
+	ProviderSubjectValidator func(string) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -211,6 +236,31 @@ func ByKeyID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldKeyID, opts...).ToFunc()
 }
 
+// ByCompletionTicketID orders the results by the completion_ticket_id field.
+func ByCompletionTicketID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCompletionTicketID, opts...).ToFunc()
+}
+
+// ByProviderSubject orders the results by the provider_subject field.
+func ByProviderSubject(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProviderSubject, opts...).ToFunc()
+}
+
+// ByBoundUserID orders the results by the bound_user_id field.
+func ByBoundUserID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldBoundUserID, opts...).ToFunc()
+}
+
+// ByCompletionExpiresAt orders the results by the completion_expires_at field.
+func ByCompletionExpiresAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCompletionExpiresAt, opts...).ToFunc()
+}
+
+// ByCompletionConsumedAt orders the results by the completion_consumed_at field.
+func ByCompletionConsumedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCompletionConsumedAt, opts...).ToFunc()
+}
+
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
@@ -233,17 +283,10 @@ func BySessionField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
-// ByCompletionTicketsCount orders the results by completion_tickets count.
-func ByCompletionTicketsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByBoundUserField orders the results by bound_user field.
+func ByBoundUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newCompletionTicketsStep(), opts...)
-	}
-}
-
-// ByCompletionTickets orders the results by completion_tickets terms.
-func ByCompletionTickets(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newCompletionTicketsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newBoundUserStep(), sql.OrderByField(field, opts...))
 	}
 }
 func newSessionStep() *sqlgraph.Step {
@@ -253,10 +296,10 @@ func newSessionStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, SessionTable, SessionColumn),
 	)
 }
-func newCompletionTicketsStep() *sqlgraph.Step {
+func newBoundUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(CompletionTicketsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, CompletionTicketsTable, CompletionTicketsColumn),
+		sqlgraph.To(BoundUserInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, BoundUserTable, BoundUserColumn),
 	)
 }

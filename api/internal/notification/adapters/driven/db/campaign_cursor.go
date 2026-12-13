@@ -6,11 +6,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
 const campaignCursorBytes = 24
+const campaignInteractionCursorBytes = 25
 
 func EncodeCampaignCursor(value ports.CampaignCursor) (string, error) {
 	if value.CreatedAt.IsZero() || value.ID == uuid.Nil {
@@ -36,22 +36,27 @@ func DecodeCampaignCursor(value string) (ports.CampaignCursor, error) {
 	return ports.CampaignCursor{CreatedAt: createdAt, ID: id}, nil
 }
 
-func EncodeRecipientCursor(value ports.RecipientCursor) (string, error) {
-	if value.UserID == uuid.Nil {
+func EncodeCampaignInteractionCursor(value ports.CampaignInteractionCursor) (string, error) {
+	if value.OccurredAt.IsZero() || value.UserID == uuid.Nil || value.Type < 0 || value.Type > 1 {
 		return "", ports.ErrInvalidCursor
 	}
-	return base64.RawURLEncoding.EncodeToString(value.UserID[:]), nil
+	encoded := make([]byte, campaignInteractionCursorBytes)
+	binary.BigEndian.PutUint64(encoded[:8], uint64(value.OccurredAt.UTC().UnixNano()))
+	copy(encoded[8:24], value.UserID[:])
+	encoded[24] = byte(value.Type)
+	return base64.RawURLEncoding.EncodeToString(encoded), nil
 }
 
-func DecodeRecipientCursor(value string) (ports.RecipientCursor, error) {
+func DecodeCampaignInteractionCursor(value string) (ports.CampaignInteractionCursor, error) {
 	decoded, err := base64.RawURLEncoding.DecodeString(value)
-	if err != nil || len(decoded) != len(uuid.UUID{}) {
-		return ports.RecipientCursor{}, ports.ErrInvalidCursor
+	if err != nil || len(decoded) != campaignInteractionCursorBytes || decoded[24] > 1 {
+		return ports.CampaignInteractionCursor{}, ports.ErrInvalidCursor
 	}
-	var id uuid.UUID
-	copy(id[:], decoded)
-	if id == uuid.Nil {
-		return ports.RecipientCursor{}, ports.ErrInvalidCursor
+	var userID uuid.UUID
+	copy(userID[:], decoded[8:24])
+	occurredAt := time.Unix(0, int64(binary.BigEndian.Uint64(decoded[:8]))).UTC()
+	if occurredAt.IsZero() || userID == uuid.Nil {
+		return ports.CampaignInteractionCursor{}, ports.ErrInvalidCursor
 	}
-	return ports.RecipientCursor{UserID: id}, nil
+	return ports.CampaignInteractionCursor{OccurredAt: occurredAt, UserID: userID, Type: int8(decoded[24])}, nil
 }

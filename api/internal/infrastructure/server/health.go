@@ -24,7 +24,6 @@ type APIHealthDependencies struct {
 	RealtimeAuthorizationTailer commonhealth.Checker
 	SecurityEmail               commonhealth.Checker
 	ReceiptJanitor              commonhealth.Checker
-	OperationRunner             commonhealth.Checker
 	DebugWindow                 commonhealth.Checker
 }
 
@@ -48,7 +47,6 @@ func NewObservedAPIHealthRegistry(
 		dependencies.RealtimeAuthorizationTailer == nil ||
 		dependencies.SecurityEmail == nil ||
 		dependencies.ReceiptJanitor == nil ||
-		dependencies.OperationRunner == nil ||
 		dependencies.DebugWindow == nil {
 		return nil, nil, ErrInvalidAPIHealth
 	}
@@ -94,11 +92,6 @@ func NewObservedAPIHealthRegistry(
 				"security-email-dispatcher",
 				dependencies.SecurityEmail,
 				"security_email_dispatcher_degraded",
-			),
-			degraded(
-				"operation-runner",
-				dependencies.OperationRunner,
-				"operation_runner_degraded",
 			),
 			critical(
 				"debug-window",

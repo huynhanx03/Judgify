@@ -158,14 +158,8 @@ func (s *traitService) Update(ctx context.Context, id uuid.UUID, command *contra
 		if command.Type != nil {
 			e.Type = *command.Type
 		}
-		if command.Name != nil {
-			e.Name = *command.Name
-		}
 		if command.RarityID != nil {
 			e.RarityID = *command.RarityID
-		}
-		if command.Description != nil {
-			e.Description = *command.Description
 		}
 		if command.DisplayOrder != nil {
 			e.DisplayOrder = *command.DisplayOrder

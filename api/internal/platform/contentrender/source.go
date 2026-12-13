@@ -27,7 +27,7 @@ const (
 
 var (
 	ErrInvalidSourceID        = errors.New("content render: invalid source id")
-	ErrInvalidOwnerRevision   = errors.New("content render: invalid owner revision id")
+	ErrInvalidOwnerContent   = errors.New("content render: invalid owner content id")
 	ErrInvalidCreatedBy       = errors.New("content render: invalid creator id")
 	ErrInvalidSourceKind      = errors.New("content render: invalid source kind")
 	ErrInvalidUTF8            = errors.New("content render: source is not valid UTF-8")
@@ -53,7 +53,7 @@ const (
 // domain-owned raw revisions. It deliberately does not carry authored bytes.
 type Source struct {
 	ID              uuid.UUID
-	OwnerRevisionID uuid.UUID
+	OwnerContentID uuid.UUID
 	Kind            SourceKind
 	Checksum        [32]byte
 	CreatedBy       *uuid.UUID
@@ -65,8 +65,8 @@ func (source Source) Validate() error {
 	if source.ID == uuid.Nil {
 		return ErrInvalidSourceID
 	}
-	if source.OwnerRevisionID == uuid.Nil {
-		return ErrInvalidOwnerRevision
+	if source.OwnerContentID == uuid.Nil {
+		return ErrInvalidOwnerContent
 	}
 	if !source.Kind.Valid() {
 		return ErrInvalidSourceKind

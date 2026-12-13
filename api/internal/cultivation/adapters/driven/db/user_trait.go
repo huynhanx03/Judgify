@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 
 	"entgo.io/ent/dialect/sql"
+	"github.com/huynhanx03/judgify/internal/ent/generate/usertrait"
 
 	commonEnt "github.com/huynhanx03/go-common/pkg/database/ent"
 	d "github.com/huynhanx03/go-common/pkg/dto"
@@ -68,4 +69,8 @@ func (r *UserTraitRepository) Get(ctx context.Context, id uuid.UUID) (*entity.Us
 		return nil, commonEnt.MapEntError(err, userTraitRepoName)
 	}
 	return ToUserTraitEntity(rec), nil
+}
+
+func (r *UserTraitRepository) HasForUser(ctx context.Context, userID uuid.UUID) (bool, error) {
+	return r.client.DB(ctx).UserTrait.Query().Where(usertrait.UserIDEQ(userID)).Exist(ctx)
 }

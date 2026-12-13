@@ -8,8 +8,6 @@ import {
 	stringSchema,
 	type Schema,
 } from "@/lib/api/schema";
-import { operationSchema } from "@/lib/operations/operation-schema";
-import { OPERATION_KIND } from "@/constants/operation";
 import type {
 	ProgressionAdjustmentPreview,
 	ProgressionAdjustmentResult,
@@ -19,9 +17,6 @@ import type {
 	RewardRuleConfiguration,
 	RewardRulePage,
 	RewardRulePublicationPreview,
-	RankingReconciliationStart,
-	RankingReconciliationPreview,
-	RankingReconciliationStatus,
 } from "@/types/progression";
 
 const SAFE_BALANCE = Number.MAX_SAFE_INTEGER;
@@ -31,7 +26,6 @@ const checksumSchema = stringSchema({
 	pattern: /^[0-9a-f]{64}$/,
 	label: "SHA-256 checksum",
 });
-
 const ledgerEntryDocumentSchema: Schema<ProgressionLedgerEntry> = strictObjectSchema({
 	id: entityIDSchema,
 	kind: stringSchema({ minimumLength: 1, maximumLength: 64 }),
@@ -146,61 +140,3 @@ export const rewardRulePreviewSchema: Schema<RewardRulePublicationPreview> = str
 	configuration: rewardConfigurationSchema,
 	preview_checksum: checksumSchema,
 });
-
-const rankingReconciliationStartDocumentSchema: Schema<RankingReconciliationStart> = strictObjectSchema({
-	operation: operationSchema,
-	source_cutoff: isoDateTimeSchema,
-	source_count: integerSchema({ minimum: 0, maximum: SAFE_BALANCE }),
-	repair_count: integerSchema({ minimum: 0, maximum: SAFE_BALANCE }),
-	projection_revision: integerSchema({ minimum: 0 }),
-	idempotent_replay: booleanSchema,
-});
-
-export const rankingReconciliationStartSchema: Schema<RankingReconciliationStart> = {
-	parse(value: unknown, path = "$") {
-		const result = rankingReconciliationStartDocumentSchema.parse(value, path);
-		if (result.operation.kind !== OPERATION_KIND.CULTIVATION_RANKING_RECONCILIATION) {
-			throw new TypeError(`${path}: expected ranking reconciliation operation`);
-		}
-		if (result.repair_count > result.source_count ||
-			result.operation.total !== result.source_count) {
-			throw new TypeError(`${path}: inconsistent ranking reconciliation counts`);
-		}
-		return result;
-	},
-};
-
-const rankingReconciliationPreviewDocumentSchema: Schema<RankingReconciliationPreview> = strictObjectSchema({
-	source_cutoff: isoDateTimeSchema,
-	projection_revision: integerSchema({ minimum: 0 }),
-	source_count: integerSchema({ minimum: 0, maximum: SAFE_BALANCE }),
-	repair_count: integerSchema({ minimum: 0, maximum: SAFE_BALANCE }),
-	preview_checksum: checksumSchema,
-});
-
-export const rankingReconciliationPreviewSchema: Schema<RankingReconciliationPreview> = {
-	parse(value: unknown, path = "$") {
-		const result = rankingReconciliationPreviewDocumentSchema.parse(value, path);
-		if (result.repair_count > result.source_count) {
-			throw new TypeError(`${path}: inconsistent ranking reconciliation counts`);
-		}
-		return result;
-	},
-};
-
-const rankingReconciliationStatusDocumentSchema: Schema<RankingReconciliationStatus> = strictObjectSchema({
-	projection_revision: integerSchema({ minimum: 0 }),
-	last_reconciled_at: optionalSchema(isoDateTimeSchema),
-	latest_operation: optionalSchema(operationSchema),
-});
-
-export const rankingReconciliationStatusSchema: Schema<RankingReconciliationStatus> = {
-	parse(value: unknown, path = "$") {
-		const result = rankingReconciliationStatusDocumentSchema.parse(value, path);
-		if (result.latest_operation &&
-			result.latest_operation.kind !== OPERATION_KIND.CULTIVATION_RANKING_RECONCILIATION) {
-			throw new TypeError(`${path}: expected ranking reconciliation operation`);
-		}
-		return result;
-	},
-};

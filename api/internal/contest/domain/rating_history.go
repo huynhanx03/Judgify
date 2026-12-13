@@ -30,8 +30,9 @@ type RatingHistory struct {
 type RatingParticipantSnapshot struct {
 	UserID                uuid.UUID
 	Username              string
-	SolvedCount           int
+	Score                 int
 	PenaltySeconds        int
+	LastAcceptedElapsedMS *int64
 	PreviousRating        int
 	PreviousRatedContests int
 }

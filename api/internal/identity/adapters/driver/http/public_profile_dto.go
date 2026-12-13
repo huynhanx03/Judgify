@@ -9,11 +9,9 @@ type getPublicProfileRequest struct {
 	Username string `uri:"username" validate:"required,min=3,max=50,alphanum"`
 }
 type updateProfilePrivacyRequest struct {
-	Visibility      string `json:"visibility" validate:"required,oneof=private public"`
-	ExpectedVersion int64  `json:"expected_version" validate:"required,gt=0"`
+	Public *bool `json:"public" validate:"required"`
 }
 type publicProfileAttributeResponse struct {
-	Key         string          `json:"key"`
 	DataType    string          `json:"data_type"`
 	Label       string          `json:"label"`
 	Description string          `json:"description"`
@@ -25,9 +23,7 @@ type publicProfileResponse struct {
 	Attributes []publicProfileAttributeResponse `json:"attributes"`
 }
 type profilePrivacyResponse struct {
-	Visibility string `json:"visibility"`
-	Version    int64  `json:"version"`
-	UpdatedAt  string `json:"updated_at"`
+	Public bool `json:"public"`
 }
 type profilePrivacyMutationReceipt struct {
 	CommandID   string                 `json:"command_id"`

@@ -6,20 +6,18 @@ import (
 	"encoding/json"
 	"errors"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
-	"github.com/huynhanx03/judgify/internal/platform/logging"
-	"go.uber.org/zap"
-
 	"github.com/huynhanx03/judgify/internal/constant"
 	"github.com/huynhanx03/judgify/internal/identity/attributevalue"
 	dto "github.com/huynhanx03/judgify/internal/identity/contract"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
+	logging "github.com/huynhanx03/judgify/internal/platform/logging"
 	"github.com/huynhanx03/judgify/internal/ports"
+	"go.uber.org/zap"
 )
 
 func (s *userService) GetProfileAttributes(
@@ -45,11 +43,9 @@ func (s *userService) GetProfileAttributes(
 	if err != nil {
 		return nil, err
 	}
-	logger.FromContext(ctx).Debug(
-		"self profile attributes loaded",
+	logging.FromContext(ctx).Debug("self profile attributes loaded",
 		zap.String("user_id", userID.String()),
-		zap.Int("attribute_count", len(response.Attributes)),
-	)
+		zap.Int("attribute_count", len(response.Attributes)))
 	return response, nil
 }
 
@@ -63,11 +59,7 @@ func (s *userService) UpdateProfileAttributes(
 		return nil, err
 	}
 	if isNilTokenDependency(s.txMgr) {
-		return nil, apperr.New(
-			apperr.CodeInternalServer,
-			"profile attribute mutation plane unavailable",
-			nil,
-		)
+		return nil, apperr.New(apperr.CodeInternalServer, "profile attribute mutation unavailable", nil)
 	}
 	if ctx == nil || userID == uuid.Nil || req == nil ||
 		len(req.Mutations) == 0 || len(req.Mutations) > 256 {
@@ -86,27 +78,10 @@ func (s *userService) UpdateProfileAttributes(
 		}
 		mutations, planErr := planSelfProfileAttributeMutations(userID, req.Mutations, current)
 		if planErr != nil {
-			logger.FromContext(transactionContext).Debug(
-				"self profile attribute mutation rejected during planning",
-				zap.String("user_id", userID.String()),
-				zap.Int("mutation_count", len(req.Mutations)),
-				zap.Error(planErr),
-			)
 			return planErr
 		}
-		logger.FromContext(transactionContext).Debug(
-			"self profile attribute mutation planned",
-			zap.String("user_id", userID.String()),
-			zap.Int("mutation_count", len(mutations)),
-		)
 		for _, mutation := range mutations {
 			if _, writeErr := writer.ApplyActiveMutation(transactionContext, mutation); writeErr != nil {
-				logger.FromContext(transactionContext).Debug(
-					"self profile attribute mutation rejected during persistence",
-					zap.String("user_id", userID.String()),
-					zap.String("definition_id", mutation.DefinitionID.String()),
-					zap.Error(writeErr),
-				)
 				return mapSelfProfileAttributeMutationError(writeErr, mutation.DefinitionID)
 			}
 		}
@@ -120,17 +95,15 @@ func (s *userService) UpdateProfileAttributes(
 	if err != nil {
 		return nil, err
 	}
-	logger.FromContext(ctx).Info(
-		"self profile attributes updated",
+	logging.FromContext(ctx).Info("self profile attributes updated",
 		zap.String("user_id", userID.String()),
-		zap.Int("mutation_count", len(req.Mutations)),
-	)
+		zap.Int("mutation_count", len(req.Mutations)))
 	return response, nil
 }
 
 func (s *userService) profileAttributeValuePlane() (
 	ports.ActiveProfileAttributeValueReader,
-	ports.RevisionedUserAttributeValueWriter,
+	ports.UserAttributeValueWriter,
 	error,
 ) {
 	if s == nil || isNilTokenDependency(s.attrValueRepo) {
@@ -147,11 +120,11 @@ func planSelfProfileAttributeMutations(
 	userID uuid.UUID,
 	requested []dto.ProfileAttributeMutation,
 	current []ports.ActiveProfileAttributeValue,
-) ([]ports.RevisionedUserAttributeValueMutation, error) {
+) ([]ports.UserAttributeValueMutation, error) {
 	byDefinition := make(map[uuid.UUID]ports.ActiveProfileAttributeValue, len(current))
 	willHaveValue := make(map[uuid.UUID]bool, len(current))
 	for _, attribute := range current {
-		if err := validateActiveProfileAttributeProjection(attribute); err != nil {
+		if validateActiveProfileAttributeProjection(attribute) != nil {
 			return nil, apperr.New(apperr.CodeInternalServer, "invalid profile schema projection", nil)
 		}
 		if _, duplicate := byDefinition[attribute.DefinitionID]; duplicate {
@@ -165,92 +138,61 @@ func planSelfProfileAttributeMutations(
 	sort.Slice(ordered, func(left, right int) bool {
 		return bytes.Compare(ordered[left].DefinitionID[:], ordered[right].DefinitionID[:]) < 0
 	})
-	result := make([]ports.RevisionedUserAttributeValueMutation, 0, len(ordered))
+	result := make([]ports.UserAttributeValueMutation, 0, len(ordered))
 	var previous uuid.UUID
 	for index, request := range ordered {
-		if request.DefinitionID == uuid.Nil ||
-			request.ExpectedDefinitionRevisionID == uuid.Nil ||
-			request.ExpectedValueVersion < 0 ||
-			request.Unset == (len(request.Value) > 0) {
+		if request.DefinitionID == uuid.Nil || request.ExpectedDefinitionVersion < 1 ||
+			request.ExpectedValueVersion < 0 || request.Unset == (len(request.Value) > 0) {
 			return nil, invalidSelfProfileAttributeMutation(request.DefinitionID)
 		}
 		if index > 0 && request.DefinitionID == previous {
-			return nil, apperr.New(
-				apperr.CodeBadRequest,
-				"duplicate profile attribute mutation",
-				nil,
-			).WithDetails(map[string]any{
-				"reason":        "duplicate_definition",
-				"definition_id": request.DefinitionID.String(),
-			})
+			return nil, apperr.New(apperr.CodeBadRequest, "duplicate profile attribute mutation", nil).
+				WithDetails(map[string]any{"reason": "duplicate_definition", "definition_id": request.DefinitionID.String()})
 		}
 		previous = request.DefinitionID
 		attribute, exists := byDefinition[request.DefinitionID]
 		if !exists || attribute.Visibility == entity.AttributeVisibilityAdmin ||
-			attribute.DefinitionRevisionID != request.ExpectedDefinitionRevisionID {
+			attribute.DefinitionVersion != request.ExpectedDefinitionVersion {
 			return nil, profileAttributeConflict(
-				"profile schema changed; reload and try again",
-				"profile_schema_changed",
-				request.DefinitionID,
-				ports.ErrUserAttributeDefinitionRevisionConflict,
-			)
+				"profile schema changed; reload and try again", "profile_schema_changed",
+				request.DefinitionID, ports.ErrUserAttributeDefinitionConflict)
 		}
 		if !attribute.UserEditable {
 			return nil, profileAttributeConflict(
-				"profile attribute is not user editable",
-				"attribute_not_editable",
-				request.DefinitionID,
-				ports.ErrUserAttributeDefinitionRevisionConflict,
-			)
+				"profile attribute is not user editable", "attribute_not_editable",
+				request.DefinitionID, ports.ErrUserAttributeDefinitionConflict)
 		}
-		expectedCurrentVersion := int64(0)
+		expectedValueVersion := int64(0)
 		if attribute.HasValue {
-			expectedCurrentVersion = attribute.ValueVersion
+			expectedValueVersion = attribute.ValueVersion
 		}
-		if request.ExpectedValueVersion != expectedCurrentVersion {
+		if request.ExpectedValueVersion != expectedValueVersion {
 			return nil, profileAttributeConflict(
-				"profile value changed; reload and try again",
-				"profile_value_changed",
-				request.DefinitionID,
-				ports.ErrUserAttributeValueConflict,
-			)
+				"profile value changed; reload and try again", "profile_value_changed",
+				request.DefinitionID, ports.ErrUserAttributeValueConflict)
 		}
-		mutation := ports.RevisionedUserAttributeValueMutation{
-			UserID: userID, DefinitionID: request.DefinitionID,
-			ExpectedDefinitionRevisionID: request.ExpectedDefinitionRevisionID,
-			ExpectedValueVersion:         request.ExpectedValueVersion,
-			Unset:                        request.Unset,
+		mutation := ports.UserAttributeValueMutation{
+			UserID:                    userID,
+			DefinitionID:              request.DefinitionID,
+			ExpectedDefinitionVersion: request.ExpectedDefinitionVersion,
+			ExpectedValueVersion:      request.ExpectedValueVersion,
+			Unset:                     request.Unset,
 		}
 		if !request.Unset {
-			canonical, canonicalErr := attributevalue.Canonicalize(
-				request.Value,
-				profileAttributeRevision(attribute),
-			)
+			canonical, canonicalErr := attributevalue.Canonicalize(request.Value, profileAttributeDefinition(attribute))
 			if canonicalErr != nil {
-				return nil, apperr.New(
-					apperr.CodeParamInvalid,
-					"invalid profile attribute value",
-					canonicalErr,
-				).WithDetails(map[string]any{
-					"reason":        "invalid_attribute_value",
-					"definition_id": request.DefinitionID.String(),
-				})
+				return nil, apperr.New(apperr.CodeParamInvalid, "invalid profile attribute value", canonicalErr).
+					WithDetails(map[string]any{"reason": "invalid_attribute_value", "definition_id": request.DefinitionID.String()})
 			}
-			mutation.CanonicalValue = canonical
+			mutation.Value = canonical
 		}
 		willHaveValue[request.DefinitionID] = !request.Unset
 		result = append(result, mutation)
 	}
 	for _, attribute := range current {
-		if attribute.RequiredOnOnboarding && !willHaveValue[attribute.DefinitionID] {
-			return nil, apperr.New(
-				apperr.CodeParamInvalid,
-				"required profile attribute value is missing",
-				nil,
-			).WithDetails(map[string]any{
-				"reason":        "required_profile_value_missing",
-				"definition_id": attribute.DefinitionID.String(),
-			})
+		if attribute.Required && !willHaveValue[attribute.DefinitionID] {
+			return nil, apperr.New(apperr.CodeParamInvalid, "required profile attribute value is missing", nil).
+				WithDetails(map[string]any{"reason": "required_profile_value_missing", "definition_id": attribute.DefinitionID.String()})
 		}
 	}
 	return result, nil
@@ -274,51 +216,45 @@ func buildProfileAttributesResponse(
 		if err := validateActiveProfileAttributeProjection(attribute); err != nil {
 			return nil, apperr.New(apperr.CodeInternalServer, "invalid profile schema projection", err)
 		}
-		revision := profileAttributeRevision(attribute)
 		item := dto.ProfileAttributeValueResponse{
-			DefinitionID:         attribute.DefinitionID,
-			DefinitionRevisionID: attribute.DefinitionRevisionID,
-			Key:                  attribute.Key, Kind: attribute.Kind,
-			RequiredOnOnboarding: attribute.RequiredOnOnboarding,
-			DataType:             string(attribute.DataType), Label: attribute.Label,
-			Description:  attribute.Description,
-			Visibility:   string(attribute.Visibility),
-			UserEditable: attribute.UserEditable,
-			DisplayOrder: attribute.DisplayOrder,
-			Validation:   append([]byte(nil), attribute.Validation...),
-			HasValue:     attribute.HasValue,
-			ValueVersion: attribute.ValueVersion,
+			DefinitionID:      attribute.DefinitionID,
+			DefinitionVersion: attribute.DefinitionVersion,
+			Kind:              attribute.Kind,
+			Required:          attribute.Required,
+			DataType:          string(attribute.DataType), Label: attribute.Label,
+			Description: attribute.Description, Visibility: string(attribute.Visibility),
+			UserEditable: attribute.UserEditable, DisplayOrder: attribute.DisplayOrder,
+			Validation: append([]byte(nil), attribute.Validation...),
+			HasValue:   attribute.HasValue, ValueVersion: attribute.ValueVersion,
 		}
 		if attribute.HasValue {
-			canonical, err := attributevalue.Canonicalize(attribute.CanonicalValue, revision)
-			if err != nil || !bytes.Equal(canonical, attribute.CanonicalValue) {
+			canonical, err := attributevalue.Canonicalize(attribute.Value, profileAttributeDefinition(attribute))
+			if err != nil || !bytes.Equal(canonical, attribute.Value) {
 				return nil, apperr.New(apperr.CodeInternalServer, "invalid profile value projection", err)
 			}
 			item.Value = append(json.RawMessage(nil), canonical...)
-			legacy, err := attributevalue.LegacyProjection(
-				canonical,
-				attribute.DataType,
-			)
-			if err != nil {
-				return nil, apperr.New(apperr.CodeInternalServer, "invalid profile value projection", err)
-			}
-			switch attribute.Key {
-			case constant.AttributeKeyFirstName:
-				response.Profile.FirstName = legacy
-			case constant.AttributeKeyLastName:
-				response.Profile.LastName = legacy
-			case constant.AttributeKeyGender:
-				gender, parseErr := strconv.Atoi(legacy)
-				if parseErr != nil || gender < 0 || gender > 2 {
-					return nil, apperr.New(
-						apperr.CodeInternalServer,
-						"invalid fixed profile projection",
-						parseErr,
-					)
+			switch attribute.DefinitionID {
+			case constant.AttributeIDFirstName:
+				if err := json.Unmarshal(canonical, &response.Profile.FirstName); err != nil {
+					return nil, apperr.New(apperr.CodeInternalServer, "invalid profile value projection", err)
+				}
+			case constant.AttributeIDLastName:
+				if err := json.Unmarshal(canonical, &response.Profile.LastName); err != nil {
+					return nil, apperr.New(apperr.CodeInternalServer, "invalid profile value projection", err)
+				}
+			case constant.AttributeIDGender:
+				var gender int
+				if err := json.Unmarshal(canonical, &gender); err != nil || gender < 0 || gender > 2 {
+					if err == nil {
+						err = errors.New("gender value is outside the supported range")
+					}
+					return nil, apperr.New(apperr.CodeInternalServer, "invalid fixed profile projection", err)
 				}
 				response.Profile.Gender = gender
-			case constant.AttributeKeyBirthday:
-				response.Profile.Birthday = legacy
+			case constant.AttributeIDBirthday:
+				if err := json.Unmarshal(canonical, &response.Profile.Birthday); err != nil {
+					return nil, apperr.New(apperr.CodeInternalServer, "invalid profile value projection", err)
+				}
 			}
 		}
 		response.Attributes = append(response.Attributes, item)
@@ -327,51 +263,42 @@ func buildProfileAttributesResponse(
 		if response.Attributes[left].DisplayOrder != response.Attributes[right].DisplayOrder {
 			return response.Attributes[left].DisplayOrder < response.Attributes[right].DisplayOrder
 		}
-		if response.Attributes[left].Key != response.Attributes[right].Key {
-			return response.Attributes[left].Key < response.Attributes[right].Key
-		}
-		return bytes.Compare(
-			response.Attributes[left].DefinitionID[:],
-			response.Attributes[right].DefinitionID[:],
-		) < 0
+		return bytes.Compare(response.Attributes[left].DefinitionID[:], response.Attributes[right].DefinitionID[:]) < 0
 	})
 	return response, nil
 }
 
-func validateActiveProfileAttributeProjection(
-	attribute ports.ActiveProfileAttributeValue,
-) error {
-	if attribute.DefinitionID == uuid.Nil || attribute.DefinitionRevisionID == uuid.Nil ||
+func validateActiveProfileAttributeProjection(attribute ports.ActiveProfileAttributeValue) error {
+	definition := profileAttributeDefinition(attribute)
+	if definition.ID == uuid.Nil || attribute.DefinitionVersion < 1 ||
 		(attribute.Kind != "system" && attribute.Kind != "custom") ||
-		strings.TrimSpace(attribute.Key) != attribute.Key ||
-		!attributeDefinitionKeyPattern.MatchString(attribute.Key) ||
 		strings.TrimSpace(attribute.Label) != attribute.Label ||
 		len(attribute.Label) < 2 || len(attribute.Label) > 128 ||
-		len(attribute.Description) > 1024 ||
-		attribute.DisplayOrder < 0 || attribute.DisplayOrder > 10000 ||
-		!attribute.Visibility.Valid() || attribute.Visibility == entity.AttributeVisibilityAdmin ||
-		(attribute.RequiredOnOnboarding && !attribute.UserEditable) ||
-		attributevalue.ValidateRevision(profileAttributeRevision(attribute)) != nil {
+		len(attribute.Description) > 1024 || attribute.DisplayOrder < 0 || attribute.DisplayOrder > 10000 ||
+		attribute.Visibility == entity.AttributeVisibilityAdmin ||
+		(attribute.Required && !attribute.UserEditable) ||
+		attributevalue.ValidateDefinition(definition) != nil {
 		return errors.New("invalid active profile attribute definition")
 	}
 	if attribute.HasValue {
-		if len(attribute.CanonicalValue) == 0 || attribute.ValueVersion < 1 {
+		if len(attribute.Value) == 0 || attribute.ValueVersion < 1 {
 			return errors.New("invalid active profile attribute value")
 		}
 		return nil
 	}
-	if len(attribute.CanonicalValue) != 0 || attribute.ValueVersion != 0 {
+	if len(attribute.Value) != 0 || attribute.ValueVersion != 0 {
 		return errors.New("inconsistent empty profile attribute value")
 	}
 	return nil
 }
 
-func profileAttributeRevision(
-	attribute ports.ActiveProfileAttributeValue,
-) entity.AttributeDefinitionRevision {
-	return entity.AttributeDefinitionRevision{
-		ID:           attribute.DefinitionRevisionID,
-		DefinitionID: attribute.DefinitionID,
+func profileAttributeDefinition(attribute ports.ActiveProfileAttributeValue) entity.AttributeDefinition {
+	return entity.AttributeDefinition{
+		ID:           attribute.DefinitionID,
+		Kind:         attribute.Kind,
+		Required:     attribute.Required,
+		StatusID:     constant.AttributeStatusActiveID,
+		Version:      attribute.DefinitionVersion,
 		DataType:     attribute.DataType,
 		Label:        attribute.Label,
 		Description:  attribute.Description,
@@ -384,43 +311,13 @@ func profileAttributeRevision(
 
 func mapSelfProfileAttributeMutationError(err error, definitionID uuid.UUID) error {
 	switch {
-	case errors.Is(err, ports.ErrUserAttributeMigrationActive):
-		return profileAttributeConflict(
-			"profile attribute migration is active; try again after it completes",
-			"migration_active",
-			definitionID,
-			err,
-		)
-	case errors.Is(err, ports.ErrUserAttributeMigrationConflict):
-		return profileAttributeConflict(
-			"profile value does not satisfy the migration target; reload and try again",
-			"migration_conflict",
-			definitionID,
-			err,
-		)
-	case errors.Is(err, ports.ErrUserAttributeDefinitionRevisionConflict):
-		return profileAttributeConflict(
-			"profile schema changed; reload and try again",
-			"profile_schema_changed",
-			definitionID,
-			err,
-		)
+	case errors.Is(err, ports.ErrUserAttributeDefinitionConflict):
+		return profileAttributeConflict("profile schema changed; reload and try again", "profile_schema_changed", definitionID, err)
 	case errors.Is(err, ports.ErrUserAttributeValueConflict):
-		return profileAttributeConflict(
-			"profile value changed; reload and try again",
-			"profile_value_changed",
-			definitionID,
-			err,
-		)
+		return profileAttributeConflict("profile value changed; reload and try again", "profile_value_changed", definitionID, err)
 	case errors.Is(err, attributevalue.ErrInvalidValue):
-		return apperr.New(
-			apperr.CodeParamInvalid,
-			"invalid profile attribute value",
-			err,
-		).WithDetails(map[string]any{
-			"reason":        "invalid_attribute_value",
-			"definition_id": definitionID.String(),
-		})
+		return apperr.New(apperr.CodeParamInvalid, "invalid profile attribute value", err).
+			WithDetails(map[string]any{"reason": "invalid_attribute_value", "definition_id": definitionID.String()})
 	default:
 		return err
 	}
@@ -431,21 +328,11 @@ func invalidSelfProfileAttributeMutation(definitionID uuid.UUID) error {
 	if definitionID != uuid.Nil {
 		details["definition_id"] = definitionID.String()
 	}
-	return apperr.New(
-		apperr.CodeBadRequest,
-		"invalid profile attribute mutation",
-		nil,
-	).WithDetails(details)
+	return apperr.New(apperr.CodeBadRequest, "invalid profile attribute mutation", nil).WithDetails(details)
 }
 
-func profileAttributeConflict(
-	message string,
-	reason string,
-	definitionID uuid.UUID,
-	cause error,
-) error {
+func profileAttributeConflict(message, reason string, definitionID uuid.UUID, cause error) error {
 	return apperr.New(apperr.CodeConflict, message, cause).WithDetails(map[string]any{
-		"reason":        reason,
-		"definition_id": definitionID.String(),
+		"reason": reason, "definition_id": definitionID.String(),
 	})
 }

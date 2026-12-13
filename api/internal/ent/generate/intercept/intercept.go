@@ -10,18 +10,16 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/activatedjudgecapability"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinitionrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/auditlog"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationaction"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationresource"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationstate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessioncommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/casbinrule"
 	"github.com/huynhanx03/judgify/internal/ent/generate/checkerprofile"
+	"github.com/huynhanx03/judgify/internal/ent/generate/commandreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contentrenderartifact"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contentrendersource"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
@@ -29,65 +27,47 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestclarification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentcommand"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestdraftproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistrationtransition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/conteststanding"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contesttransition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestuserrating"
 	"github.com/huynhanx03/judgify/internal/ent/generate/credential"
 	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationcatalogrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationrankingprivacychange"
-	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationrankingprojection"
-	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationrankingstate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
-	"github.com/huynhanx03/judgify/internal/ent/generate/difficultyrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
-	"github.com/huynhanx03/judgify/internal/ent/generate/elementrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
 	"github.com/huynhanx03/judgify/internal/ent/generate/i18ntranslation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgeattempt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgejob"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgement"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgespec"
-	"github.com/huynhanx03/judgify/internal/ent/generate/judgetestresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeworkercapability"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeworkerinstance"
 	"github.com/huynhanx03/judgify/internal/ent/generate/level"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialcategory"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevisiontag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialslug"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialviewdaily"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaign"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignconfirmation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignexplicituser"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrecipient"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaigninteraction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationinboxstate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationpreference"
-	"github.com/huynhanx03/judgify/internal/ent/generate/oauthcompletionticket"
 	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
 	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffer"
-	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffertalent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operation"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operationbatch"
-	"github.com/huynhanx03/judgify/internal/ent/generate/operationcontrolreceipt"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationinvitation"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationmembership"
 	"github.com/huynhanx03/judgify/internal/ent/generate/outboxevent"
-	"github.com/huynhanx03/judgify/internal/ent/generate/passwordresettoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
-	"github.com/huynhanx03/judgify/internal/ent/generate/problemrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/profileschemastate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/progressionledgerentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rank"
+	"github.com/huynhanx03/judgify/internal/ent/generate/rankingentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rarity"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratinghistory"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingprojectiongeneration"
@@ -95,29 +75,17 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingrunchainentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingsequenceslot"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingstate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/realtimecursorstate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/realtimeevent"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactcommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactverificationtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rewardrulerevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/role"
 	"github.com/huynhanx03/judgify/internal/ent/generate/runtimeprofile"
-	"github.com/huynhanx03/judgify/internal/ent/generate/securityemaildelivery"
 	"github.com/huynhanx03/judgify/internal/ent/generate/solverewardcursor"
-	"github.com/huynhanx03/judgify/internal/ent/generate/solverewardprocessedtransition"
+	"github.com/huynhanx03/judgify/internal/ent/generate/solverewardinbox"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissiontestresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tagrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tagrevisionelement"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantinvitation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantmembership"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantrole"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testasset"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcase"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcasegroup"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcaserevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testsetrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/trait"
 	"github.com/huynhanx03/judgify/internal/ent/generate/traiteffectrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
@@ -125,11 +93,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/userdifficultystats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userelementexp"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userproblemsolve"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userproblemsolvetransition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofiletrait"
-	"github.com/huynhanx03/judgify/internal/ent/generate/usersolvedproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertagstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/usertrait"
@@ -245,33 +209,6 @@ func (f TraverseAttributeDefinition) Traverse(ctx context.Context, q generate.Qu
 	return fmt.Errorf("unexpected query type %T. expect *generate.AttributeDefinitionQuery", q)
 }
 
-// The AttributeDefinitionRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type AttributeDefinitionRevisionFunc func(context.Context, *generate.AttributeDefinitionRevisionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f AttributeDefinitionRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.AttributeDefinitionRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.AttributeDefinitionRevisionQuery", q)
-}
-
-// The TraverseAttributeDefinitionRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseAttributeDefinitionRevision func(context.Context, *generate.AttributeDefinitionRevisionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseAttributeDefinitionRevision) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseAttributeDefinitionRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.AttributeDefinitionRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.AttributeDefinitionRevisionQuery", q)
-}
-
 // The AuditLogFunc type is an adapter to allow the use of ordinary function as a Querier.
 type AuditLogFunc func(context.Context, *generate.AuditLogQuery) (generate.Value, error)
 
@@ -299,31 +236,31 @@ func (f TraverseAuditLog) Traverse(ctx context.Context, q generate.Query) error 
 	return fmt.Errorf("unexpected query type %T. expect *generate.AuditLogQuery", q)
 }
 
-// The AuthRefreshReceiptFunc type is an adapter to allow the use of ordinary function as a Querier.
-type AuthRefreshReceiptFunc func(context.Context, *generate.AuthRefreshReceiptQuery) (generate.Value, error)
+// The AuthChallengeFunc type is an adapter to allow the use of ordinary function as a Querier.
+type AuthChallengeFunc func(context.Context, *generate.AuthChallengeQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f AuthRefreshReceiptFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.AuthRefreshReceiptQuery); ok {
+func (f AuthChallengeFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.AuthChallengeQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.AuthRefreshReceiptQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.AuthChallengeQuery", q)
 }
 
-// The TraverseAuthRefreshReceipt type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseAuthRefreshReceipt func(context.Context, *generate.AuthRefreshReceiptQuery) error
+// The TraverseAuthChallenge type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseAuthChallenge func(context.Context, *generate.AuthChallengeQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseAuthRefreshReceipt) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseAuthChallenge) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseAuthRefreshReceipt) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.AuthRefreshReceiptQuery); ok {
+func (f TraverseAuthChallenge) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.AuthChallengeQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.AuthRefreshReceiptQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.AuthChallengeQuery", q)
 }
 
 // The AuthRefreshTokenFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -378,60 +315,6 @@ func (f TraverseAuthSession) Traverse(ctx context.Context, q generate.Query) err
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.AuthSessionQuery", q)
-}
-
-// The AuthSessionCommandReceiptFunc type is an adapter to allow the use of ordinary function as a Querier.
-type AuthSessionCommandReceiptFunc func(context.Context, *generate.AuthSessionCommandReceiptQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f AuthSessionCommandReceiptFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.AuthSessionCommandReceiptQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.AuthSessionCommandReceiptQuery", q)
-}
-
-// The TraverseAuthSessionCommandReceipt type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseAuthSessionCommandReceipt func(context.Context, *generate.AuthSessionCommandReceiptQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseAuthSessionCommandReceipt) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseAuthSessionCommandReceipt) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.AuthSessionCommandReceiptQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.AuthSessionCommandReceiptQuery", q)
-}
-
-// The AuthSessionIssuanceReceiptFunc type is an adapter to allow the use of ordinary function as a Querier.
-type AuthSessionIssuanceReceiptFunc func(context.Context, *generate.AuthSessionIssuanceReceiptQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f AuthSessionIssuanceReceiptFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.AuthSessionIssuanceReceiptQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.AuthSessionIssuanceReceiptQuery", q)
-}
-
-// The TraverseAuthSessionIssuanceReceipt type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseAuthSessionIssuanceReceipt func(context.Context, *generate.AuthSessionIssuanceReceiptQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseAuthSessionIssuanceReceipt) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseAuthSessionIssuanceReceipt) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.AuthSessionIssuanceReceiptQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.AuthSessionIssuanceReceiptQuery", q)
 }
 
 // The AuthorizationActionFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -567,6 +450,33 @@ func (f TraverseCheckerProfile) Traverse(ctx context.Context, q generate.Query) 
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.CheckerProfileQuery", q)
+}
+
+// The CommandReceiptFunc type is an adapter to allow the use of ordinary function as a Querier.
+type CommandReceiptFunc func(context.Context, *generate.CommandReceiptQuery) (generate.Value, error)
+
+// Query calls f(ctx, q).
+func (f CommandReceiptFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.CommandReceiptQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.CommandReceiptQuery", q)
+}
+
+// The TraverseCommandReceipt type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseCommandReceipt func(context.Context, *generate.CommandReceiptQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseCommandReceipt) Intercept(next generate.Querier) generate.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseCommandReceipt) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.CommandReceiptQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generate.CommandReceiptQuery", q)
 }
 
 // The ContentRenderArtifactFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -758,33 +668,6 @@ func (f TraverseContestContentRevision) Traverse(ctx context.Context, q generate
 	return fmt.Errorf("unexpected query type %T. expect *generate.ContestContentRevisionQuery", q)
 }
 
-// The ContestDraftProblemFunc type is an adapter to allow the use of ordinary function as a Querier.
-type ContestDraftProblemFunc func(context.Context, *generate.ContestDraftProblemQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f ContestDraftProblemFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.ContestDraftProblemQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.ContestDraftProblemQuery", q)
-}
-
-// The TraverseContestDraftProblem type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseContestDraftProblem func(context.Context, *generate.ContestDraftProblemQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseContestDraftProblem) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseContestDraftProblem) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.ContestDraftProblemQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.ContestDraftProblemQuery", q)
-}
-
 // The ContestProblemFunc type is an adapter to allow the use of ordinary function as a Querier.
 type ContestProblemFunc func(context.Context, *generate.ContestProblemQuery) (generate.Value, error)
 
@@ -920,60 +803,6 @@ func (f TraverseContestRegistration) Traverse(ctx context.Context, q generate.Qu
 	return fmt.Errorf("unexpected query type %T. expect *generate.ContestRegistrationQuery", q)
 }
 
-// The ContestRegistrationTransitionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type ContestRegistrationTransitionFunc func(context.Context, *generate.ContestRegistrationTransitionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f ContestRegistrationTransitionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.ContestRegistrationTransitionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.ContestRegistrationTransitionQuery", q)
-}
-
-// The TraverseContestRegistrationTransition type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseContestRegistrationTransition func(context.Context, *generate.ContestRegistrationTransitionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseContestRegistrationTransition) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseContestRegistrationTransition) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.ContestRegistrationTransitionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.ContestRegistrationTransitionQuery", q)
-}
-
-// The ContestScoringAttemptFunc type is an adapter to allow the use of ordinary function as a Querier.
-type ContestScoringAttemptFunc func(context.Context, *generate.ContestScoringAttemptQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f ContestScoringAttemptFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.ContestScoringAttemptQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.ContestScoringAttemptQuery", q)
-}
-
-// The TraverseContestScoringAttempt type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseContestScoringAttempt func(context.Context, *generate.ContestScoringAttemptQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseContestScoringAttempt) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseContestScoringAttempt) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.ContestScoringAttemptQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.ContestScoringAttemptQuery", q)
-}
-
 // The ContestStandingFunc type is an adapter to allow the use of ordinary function as a Querier.
 type ContestStandingFunc func(context.Context, *generate.ContestStandingQuery) (generate.Value, error)
 
@@ -999,33 +828,6 @@ func (f TraverseContestStanding) Traverse(ctx context.Context, q generate.Query)
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.ContestStandingQuery", q)
-}
-
-// The ContestTransitionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type ContestTransitionFunc func(context.Context, *generate.ContestTransitionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f ContestTransitionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.ContestTransitionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.ContestTransitionQuery", q)
-}
-
-// The TraverseContestTransition type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseContestTransition func(context.Context, *generate.ContestTransitionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseContestTransition) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseContestTransition) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.ContestTransitionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.ContestTransitionQuery", q)
 }
 
 // The ContestUserRatingFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -1109,87 +911,6 @@ func (f TraverseCultivationCatalogRevision) Traverse(ctx context.Context, q gene
 	return fmt.Errorf("unexpected query type %T. expect *generate.CultivationCatalogRevisionQuery", q)
 }
 
-// The CultivationRankingPrivacyChangeFunc type is an adapter to allow the use of ordinary function as a Querier.
-type CultivationRankingPrivacyChangeFunc func(context.Context, *generate.CultivationRankingPrivacyChangeQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f CultivationRankingPrivacyChangeFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.CultivationRankingPrivacyChangeQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.CultivationRankingPrivacyChangeQuery", q)
-}
-
-// The TraverseCultivationRankingPrivacyChange type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseCultivationRankingPrivacyChange func(context.Context, *generate.CultivationRankingPrivacyChangeQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseCultivationRankingPrivacyChange) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseCultivationRankingPrivacyChange) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.CultivationRankingPrivacyChangeQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.CultivationRankingPrivacyChangeQuery", q)
-}
-
-// The CultivationRankingProjectionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type CultivationRankingProjectionFunc func(context.Context, *generate.CultivationRankingProjectionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f CultivationRankingProjectionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.CultivationRankingProjectionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.CultivationRankingProjectionQuery", q)
-}
-
-// The TraverseCultivationRankingProjection type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseCultivationRankingProjection func(context.Context, *generate.CultivationRankingProjectionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseCultivationRankingProjection) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseCultivationRankingProjection) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.CultivationRankingProjectionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.CultivationRankingProjectionQuery", q)
-}
-
-// The CultivationRankingStateFunc type is an adapter to allow the use of ordinary function as a Querier.
-type CultivationRankingStateFunc func(context.Context, *generate.CultivationRankingStateQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f CultivationRankingStateFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.CultivationRankingStateQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.CultivationRankingStateQuery", q)
-}
-
-// The TraverseCultivationRankingState type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseCultivationRankingState func(context.Context, *generate.CultivationRankingStateQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseCultivationRankingState) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseCultivationRankingState) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.CultivationRankingStateQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.CultivationRankingStateQuery", q)
-}
-
 // The DifficultyFunc type is an adapter to allow the use of ordinary function as a Querier.
 type DifficultyFunc func(context.Context, *generate.DifficultyQuery) (generate.Value, error)
 
@@ -1217,33 +938,6 @@ func (f TraverseDifficulty) Traverse(ctx context.Context, q generate.Query) erro
 	return fmt.Errorf("unexpected query type %T. expect *generate.DifficultyQuery", q)
 }
 
-// The DifficultyRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type DifficultyRevisionFunc func(context.Context, *generate.DifficultyRevisionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f DifficultyRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.DifficultyRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.DifficultyRevisionQuery", q)
-}
-
-// The TraverseDifficultyRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseDifficultyRevision func(context.Context, *generate.DifficultyRevisionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseDifficultyRevision) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseDifficultyRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.DifficultyRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.DifficultyRevisionQuery", q)
-}
-
 // The ElementFunc type is an adapter to allow the use of ordinary function as a Querier.
 type ElementFunc func(context.Context, *generate.ElementQuery) (generate.Value, error)
 
@@ -1269,33 +963,6 @@ func (f TraverseElement) Traverse(ctx context.Context, q generate.Query) error {
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.ElementQuery", q)
-}
-
-// The ElementRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type ElementRevisionFunc func(context.Context, *generate.ElementRevisionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f ElementRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.ElementRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.ElementRevisionQuery", q)
-}
-
-// The TraverseElementRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseElementRevision func(context.Context, *generate.ElementRevisionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseElementRevision) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseElementRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.ElementRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.ElementRevisionQuery", q)
 }
 
 // The FederatedIdentityFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -1352,114 +1019,6 @@ func (f TraverseI18nTranslation) Traverse(ctx context.Context, q generate.Query)
 	return fmt.Errorf("unexpected query type %T. expect *generate.I18nTranslationQuery", q)
 }
 
-// The JudgeAttemptFunc type is an adapter to allow the use of ordinary function as a Querier.
-type JudgeAttemptFunc func(context.Context, *generate.JudgeAttemptQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f JudgeAttemptFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.JudgeAttemptQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.JudgeAttemptQuery", q)
-}
-
-// The TraverseJudgeAttempt type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseJudgeAttempt func(context.Context, *generate.JudgeAttemptQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseJudgeAttempt) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseJudgeAttempt) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.JudgeAttemptQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.JudgeAttemptQuery", q)
-}
-
-// The JudgeJobFunc type is an adapter to allow the use of ordinary function as a Querier.
-type JudgeJobFunc func(context.Context, *generate.JudgeJobQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f JudgeJobFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.JudgeJobQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.JudgeJobQuery", q)
-}
-
-// The TraverseJudgeJob type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseJudgeJob func(context.Context, *generate.JudgeJobQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseJudgeJob) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseJudgeJob) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.JudgeJobQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.JudgeJobQuery", q)
-}
-
-// The JudgeSpecFunc type is an adapter to allow the use of ordinary function as a Querier.
-type JudgeSpecFunc func(context.Context, *generate.JudgeSpecQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f JudgeSpecFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.JudgeSpecQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.JudgeSpecQuery", q)
-}
-
-// The TraverseJudgeSpec type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseJudgeSpec func(context.Context, *generate.JudgeSpecQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseJudgeSpec) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseJudgeSpec) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.JudgeSpecQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.JudgeSpecQuery", q)
-}
-
-// The JudgeTestResultFunc type is an adapter to allow the use of ordinary function as a Querier.
-type JudgeTestResultFunc func(context.Context, *generate.JudgeTestResultQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f JudgeTestResultFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.JudgeTestResultQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.JudgeTestResultQuery", q)
-}
-
-// The TraverseJudgeTestResult type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseJudgeTestResult func(context.Context, *generate.JudgeTestResultQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseJudgeTestResult) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseJudgeTestResult) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.JudgeTestResultQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.JudgeTestResultQuery", q)
-}
-
 // The JudgeWorkerCapabilityFunc type is an adapter to allow the use of ordinary function as a Querier.
 type JudgeWorkerCapabilityFunc func(context.Context, *generate.JudgeWorkerCapabilityQuery) (generate.Value, error)
 
@@ -1512,33 +1071,6 @@ func (f TraverseJudgeWorkerInstance) Traverse(ctx context.Context, q generate.Qu
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.JudgeWorkerInstanceQuery", q)
-}
-
-// The JudgementFunc type is an adapter to allow the use of ordinary function as a Querier.
-type JudgementFunc func(context.Context, *generate.JudgementQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f JudgementFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.JudgementQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.JudgementQuery", q)
-}
-
-// The TraverseJudgement type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseJudgement func(context.Context, *generate.JudgementQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseJudgement) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseJudgement) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.JudgementQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.JudgementQuery", q)
 }
 
 // The LevelFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -1595,139 +1127,58 @@ func (f TraverseMaterial) Traverse(ctx context.Context, q generate.Query) error 
 	return fmt.Errorf("unexpected query type %T. expect *generate.MaterialQuery", q)
 }
 
-// The MaterialCategoryFunc type is an adapter to allow the use of ordinary function as a Querier.
-type MaterialCategoryFunc func(context.Context, *generate.MaterialCategoryQuery) (generate.Value, error)
+// The MaterialStatsFunc type is an adapter to allow the use of ordinary function as a Querier.
+type MaterialStatsFunc func(context.Context, *generate.MaterialStatsQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f MaterialCategoryFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.MaterialCategoryQuery); ok {
+func (f MaterialStatsFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.MaterialStatsQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.MaterialCategoryQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.MaterialStatsQuery", q)
 }
 
-// The TraverseMaterialCategory type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseMaterialCategory func(context.Context, *generate.MaterialCategoryQuery) error
+// The TraverseMaterialStats type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseMaterialStats func(context.Context, *generate.MaterialStatsQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseMaterialCategory) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseMaterialStats) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseMaterialCategory) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.MaterialCategoryQuery); ok {
+func (f TraverseMaterialStats) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.MaterialStatsQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.MaterialCategoryQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.MaterialStatsQuery", q)
 }
 
-// The MaterialRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type MaterialRevisionFunc func(context.Context, *generate.MaterialRevisionQuery) (generate.Value, error)
+// The MaterialVersionFunc type is an adapter to allow the use of ordinary function as a Querier.
+type MaterialVersionFunc func(context.Context, *generate.MaterialVersionQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f MaterialRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.MaterialRevisionQuery); ok {
+func (f MaterialVersionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.MaterialVersionQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.MaterialRevisionQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.MaterialVersionQuery", q)
 }
 
-// The TraverseMaterialRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseMaterialRevision func(context.Context, *generate.MaterialRevisionQuery) error
+// The TraverseMaterialVersion type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseMaterialVersion func(context.Context, *generate.MaterialVersionQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseMaterialRevision) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseMaterialVersion) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseMaterialRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.MaterialRevisionQuery); ok {
+func (f TraverseMaterialVersion) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.MaterialVersionQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.MaterialRevisionQuery", q)
-}
-
-// The MaterialRevisionTagFunc type is an adapter to allow the use of ordinary function as a Querier.
-type MaterialRevisionTagFunc func(context.Context, *generate.MaterialRevisionTagQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f MaterialRevisionTagFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.MaterialRevisionTagQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.MaterialRevisionTagQuery", q)
-}
-
-// The TraverseMaterialRevisionTag type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseMaterialRevisionTag func(context.Context, *generate.MaterialRevisionTagQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseMaterialRevisionTag) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseMaterialRevisionTag) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.MaterialRevisionTagQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.MaterialRevisionTagQuery", q)
-}
-
-// The MaterialSlugFunc type is an adapter to allow the use of ordinary function as a Querier.
-type MaterialSlugFunc func(context.Context, *generate.MaterialSlugQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f MaterialSlugFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.MaterialSlugQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.MaterialSlugQuery", q)
-}
-
-// The TraverseMaterialSlug type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseMaterialSlug func(context.Context, *generate.MaterialSlugQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseMaterialSlug) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseMaterialSlug) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.MaterialSlugQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.MaterialSlugQuery", q)
-}
-
-// The MaterialViewDailyFunc type is an adapter to allow the use of ordinary function as a Querier.
-type MaterialViewDailyFunc func(context.Context, *generate.MaterialViewDailyQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f MaterialViewDailyFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.MaterialViewDailyQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.MaterialViewDailyQuery", q)
-}
-
-// The TraverseMaterialViewDaily type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseMaterialViewDaily func(context.Context, *generate.MaterialViewDailyQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseMaterialViewDaily) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseMaterialViewDaily) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.MaterialViewDailyQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.MaterialViewDailyQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.MaterialVersionQuery", q)
 }
 
 // The NotificationFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -1784,112 +1235,85 @@ func (f TraverseNotificationCampaign) Traverse(ctx context.Context, q generate.Q
 	return fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignQuery", q)
 }
 
-// The NotificationCampaignConfirmationFunc type is an adapter to allow the use of ordinary function as a Querier.
-type NotificationCampaignConfirmationFunc func(context.Context, *generate.NotificationCampaignConfirmationQuery) (generate.Value, error)
+// The NotificationCampaignInteractionFunc type is an adapter to allow the use of ordinary function as a Querier.
+type NotificationCampaignInteractionFunc func(context.Context, *generate.NotificationCampaignInteractionQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f NotificationCampaignConfirmationFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.NotificationCampaignConfirmationQuery); ok {
+func (f NotificationCampaignInteractionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.NotificationCampaignInteractionQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignConfirmationQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignInteractionQuery", q)
 }
 
-// The TraverseNotificationCampaignConfirmation type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseNotificationCampaignConfirmation func(context.Context, *generate.NotificationCampaignConfirmationQuery) error
+// The TraverseNotificationCampaignInteraction type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseNotificationCampaignInteraction func(context.Context, *generate.NotificationCampaignInteractionQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseNotificationCampaignConfirmation) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseNotificationCampaignInteraction) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseNotificationCampaignConfirmation) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.NotificationCampaignConfirmationQuery); ok {
+func (f TraverseNotificationCampaignInteraction) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.NotificationCampaignInteractionQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignConfirmationQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignInteractionQuery", q)
 }
 
-// The NotificationCampaignExplicitUserFunc type is an adapter to allow the use of ordinary function as a Querier.
-type NotificationCampaignExplicitUserFunc func(context.Context, *generate.NotificationCampaignExplicitUserQuery) (generate.Value, error)
+// The NotificationCampaignStatsFunc type is an adapter to allow the use of ordinary function as a Querier.
+type NotificationCampaignStatsFunc func(context.Context, *generate.NotificationCampaignStatsQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f NotificationCampaignExplicitUserFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.NotificationCampaignExplicitUserQuery); ok {
+func (f NotificationCampaignStatsFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.NotificationCampaignStatsQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignExplicitUserQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignStatsQuery", q)
 }
 
-// The TraverseNotificationCampaignExplicitUser type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseNotificationCampaignExplicitUser func(context.Context, *generate.NotificationCampaignExplicitUserQuery) error
+// The TraverseNotificationCampaignStats type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseNotificationCampaignStats func(context.Context, *generate.NotificationCampaignStatsQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseNotificationCampaignExplicitUser) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseNotificationCampaignStats) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseNotificationCampaignExplicitUser) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.NotificationCampaignExplicitUserQuery); ok {
+func (f TraverseNotificationCampaignStats) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.NotificationCampaignStatsQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignExplicitUserQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignStatsQuery", q)
 }
 
-// The NotificationCampaignRecipientFunc type is an adapter to allow the use of ordinary function as a Querier.
-type NotificationCampaignRecipientFunc func(context.Context, *generate.NotificationCampaignRecipientQuery) (generate.Value, error)
+// The NotificationCampaignVersionFunc type is an adapter to allow the use of ordinary function as a Querier.
+type NotificationCampaignVersionFunc func(context.Context, *generate.NotificationCampaignVersionQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f NotificationCampaignRecipientFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.NotificationCampaignRecipientQuery); ok {
+func (f NotificationCampaignVersionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.NotificationCampaignVersionQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignRecipientQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignVersionQuery", q)
 }
 
-// The TraverseNotificationCampaignRecipient type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseNotificationCampaignRecipient func(context.Context, *generate.NotificationCampaignRecipientQuery) error
+// The TraverseNotificationCampaignVersion type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseNotificationCampaignVersion func(context.Context, *generate.NotificationCampaignVersionQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseNotificationCampaignRecipient) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseNotificationCampaignVersion) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseNotificationCampaignRecipient) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.NotificationCampaignRecipientQuery); ok {
+func (f TraverseNotificationCampaignVersion) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.NotificationCampaignVersionQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignRecipientQuery", q)
-}
-
-// The NotificationCampaignRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type NotificationCampaignRevisionFunc func(context.Context, *generate.NotificationCampaignRevisionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f NotificationCampaignRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.NotificationCampaignRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignRevisionQuery", q)
-}
-
-// The TraverseNotificationCampaignRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseNotificationCampaignRevision func(context.Context, *generate.NotificationCampaignRevisionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseNotificationCampaignRevision) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseNotificationCampaignRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.NotificationCampaignRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignRevisionQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.NotificationCampaignVersionQuery", q)
 }
 
 // The NotificationInboxStateFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -1946,33 +1370,6 @@ func (f TraverseNotificationPreference) Traverse(ctx context.Context, q generate
 	return fmt.Errorf("unexpected query type %T. expect *generate.NotificationPreferenceQuery", q)
 }
 
-// The OAuthCompletionTicketFunc type is an adapter to allow the use of ordinary function as a Querier.
-type OAuthCompletionTicketFunc func(context.Context, *generate.OAuthCompletionTicketQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f OAuthCompletionTicketFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.OAuthCompletionTicketQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.OAuthCompletionTicketQuery", q)
-}
-
-// The TraverseOAuthCompletionTicket type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseOAuthCompletionTicket func(context.Context, *generate.OAuthCompletionTicketQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseOAuthCompletionTicket) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseOAuthCompletionTicket) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.OAuthCompletionTicketQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.OAuthCompletionTicketQuery", q)
-}
-
 // The OAuthFlowFunc type is an adapter to allow the use of ordinary function as a Querier.
 type OAuthFlowFunc func(context.Context, *generate.OAuthFlowQuery) (generate.Value, error)
 
@@ -2025,33 +1422,6 @@ func (f TraverseOnboardingTraitOffer) Traverse(ctx context.Context, q generate.Q
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.OnboardingTraitOfferQuery", q)
-}
-
-// The OnboardingTraitOfferTalentFunc type is an adapter to allow the use of ordinary function as a Querier.
-type OnboardingTraitOfferTalentFunc func(context.Context, *generate.OnboardingTraitOfferTalentQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f OnboardingTraitOfferTalentFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.OnboardingTraitOfferTalentQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.OnboardingTraitOfferTalentQuery", q)
-}
-
-// The TraverseOnboardingTraitOfferTalent type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseOnboardingTraitOfferTalent func(context.Context, *generate.OnboardingTraitOfferTalentQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseOnboardingTraitOfferTalent) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseOnboardingTraitOfferTalent) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.OnboardingTraitOfferTalentQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.OnboardingTraitOfferTalentQuery", q)
 }
 
 // The OperationFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2108,31 +1478,85 @@ func (f TraverseOperationBatch) Traverse(ctx context.Context, q generate.Query) 
 	return fmt.Errorf("unexpected query type %T. expect *generate.OperationBatchQuery", q)
 }
 
-// The OperationControlReceiptFunc type is an adapter to allow the use of ordinary function as a Querier.
-type OperationControlReceiptFunc func(context.Context, *generate.OperationControlReceiptQuery) (generate.Value, error)
+// The OrganizationFunc type is an adapter to allow the use of ordinary function as a Querier.
+type OrganizationFunc func(context.Context, *generate.OrganizationQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f OperationControlReceiptFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.OperationControlReceiptQuery); ok {
+func (f OrganizationFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.OrganizationQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.OperationControlReceiptQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.OrganizationQuery", q)
 }
 
-// The TraverseOperationControlReceipt type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseOperationControlReceipt func(context.Context, *generate.OperationControlReceiptQuery) error
+// The TraverseOrganization type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseOrganization func(context.Context, *generate.OrganizationQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseOperationControlReceipt) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseOrganization) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseOperationControlReceipt) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.OperationControlReceiptQuery); ok {
+func (f TraverseOrganization) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.OrganizationQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.OperationControlReceiptQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.OrganizationQuery", q)
+}
+
+// The OrganizationInvitationFunc type is an adapter to allow the use of ordinary function as a Querier.
+type OrganizationInvitationFunc func(context.Context, *generate.OrganizationInvitationQuery) (generate.Value, error)
+
+// Query calls f(ctx, q).
+func (f OrganizationInvitationFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.OrganizationInvitationQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.OrganizationInvitationQuery", q)
+}
+
+// The TraverseOrganizationInvitation type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseOrganizationInvitation func(context.Context, *generate.OrganizationInvitationQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseOrganizationInvitation) Intercept(next generate.Querier) generate.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseOrganizationInvitation) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.OrganizationInvitationQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generate.OrganizationInvitationQuery", q)
+}
+
+// The OrganizationMembershipFunc type is an adapter to allow the use of ordinary function as a Querier.
+type OrganizationMembershipFunc func(context.Context, *generate.OrganizationMembershipQuery) (generate.Value, error)
+
+// Query calls f(ctx, q).
+func (f OrganizationMembershipFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.OrganizationMembershipQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.OrganizationMembershipQuery", q)
+}
+
+// The TraverseOrganizationMembership type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseOrganizationMembership func(context.Context, *generate.OrganizationMembershipQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseOrganizationMembership) Intercept(next generate.Querier) generate.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseOrganizationMembership) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.OrganizationMembershipQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generate.OrganizationMembershipQuery", q)
 }
 
 // The OutboxEventFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2162,33 +1586,6 @@ func (f TraverseOutboxEvent) Traverse(ctx context.Context, q generate.Query) err
 	return fmt.Errorf("unexpected query type %T. expect *generate.OutboxEventQuery", q)
 }
 
-// The PasswordResetTokenFunc type is an adapter to allow the use of ordinary function as a Querier.
-type PasswordResetTokenFunc func(context.Context, *generate.PasswordResetTokenQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f PasswordResetTokenFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.PasswordResetTokenQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.PasswordResetTokenQuery", q)
-}
-
-// The TraversePasswordResetToken type is an adapter to allow the use of ordinary function as Traverser.
-type TraversePasswordResetToken func(context.Context, *generate.PasswordResetTokenQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraversePasswordResetToken) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraversePasswordResetToken) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.PasswordResetTokenQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.PasswordResetTokenQuery", q)
-}
-
 // The ProblemFunc type is an adapter to allow the use of ordinary function as a Querier.
 type ProblemFunc func(context.Context, *generate.ProblemQuery) (generate.Value, error)
 
@@ -2216,58 +1613,58 @@ func (f TraverseProblem) Traverse(ctx context.Context, q generate.Query) error {
 	return fmt.Errorf("unexpected query type %T. expect *generate.ProblemQuery", q)
 }
 
-// The ProblemRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type ProblemRevisionFunc func(context.Context, *generate.ProblemRevisionQuery) (generate.Value, error)
+// The ProblemStatsFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ProblemStatsFunc func(context.Context, *generate.ProblemStatsQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f ProblemRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.ProblemRevisionQuery); ok {
+func (f ProblemStatsFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.ProblemStatsQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.ProblemRevisionQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.ProblemStatsQuery", q)
 }
 
-// The TraverseProblemRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseProblemRevision func(context.Context, *generate.ProblemRevisionQuery) error
+// The TraverseProblemStats type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseProblemStats func(context.Context, *generate.ProblemStatsQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseProblemRevision) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseProblemStats) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseProblemRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.ProblemRevisionQuery); ok {
+func (f TraverseProblemStats) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.ProblemStatsQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.ProblemRevisionQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.ProblemStatsQuery", q)
 }
 
-// The ProfileSchemaStateFunc type is an adapter to allow the use of ordinary function as a Querier.
-type ProfileSchemaStateFunc func(context.Context, *generate.ProfileSchemaStateQuery) (generate.Value, error)
+// The ProblemVersionFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ProblemVersionFunc func(context.Context, *generate.ProblemVersionQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f ProfileSchemaStateFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.ProfileSchemaStateQuery); ok {
+func (f ProblemVersionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.ProblemVersionQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.ProfileSchemaStateQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.ProblemVersionQuery", q)
 }
 
-// The TraverseProfileSchemaState type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseProfileSchemaState func(context.Context, *generate.ProfileSchemaStateQuery) error
+// The TraverseProblemVersion type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseProblemVersion func(context.Context, *generate.ProblemVersionQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseProfileSchemaState) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseProblemVersion) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseProfileSchemaState) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.ProfileSchemaStateQuery); ok {
+func (f TraverseProblemVersion) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.ProblemVersionQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.ProfileSchemaStateQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.ProblemVersionQuery", q)
 }
 
 // The ProgressionLedgerEntryFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2322,6 +1719,33 @@ func (f TraverseRank) Traverse(ctx context.Context, q generate.Query) error {
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.RankQuery", q)
+}
+
+// The RankingEntryFunc type is an adapter to allow the use of ordinary function as a Querier.
+type RankingEntryFunc func(context.Context, *generate.RankingEntryQuery) (generate.Value, error)
+
+// Query calls f(ctx, q).
+func (f RankingEntryFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.RankingEntryQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.RankingEntryQuery", q)
+}
+
+// The TraverseRankingEntry type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseRankingEntry func(context.Context, *generate.RankingEntryQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseRankingEntry) Intercept(next generate.Querier) generate.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseRankingEntry) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.RankingEntryQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generate.RankingEntryQuery", q)
 }
 
 // The RarityFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2513,33 +1937,6 @@ func (f TraverseRatingState) Traverse(ctx context.Context, q generate.Query) err
 	return fmt.Errorf("unexpected query type %T. expect *generate.RatingStateQuery", q)
 }
 
-// The RealtimeCursorStateFunc type is an adapter to allow the use of ordinary function as a Querier.
-type RealtimeCursorStateFunc func(context.Context, *generate.RealtimeCursorStateQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f RealtimeCursorStateFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.RealtimeCursorStateQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.RealtimeCursorStateQuery", q)
-}
-
-// The TraverseRealtimeCursorState type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseRealtimeCursorState func(context.Context, *generate.RealtimeCursorStateQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseRealtimeCursorState) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseRealtimeCursorState) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.RealtimeCursorStateQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.RealtimeCursorStateQuery", q)
-}
-
 // The RealtimeEventFunc type is an adapter to allow the use of ordinary function as a Querier.
 type RealtimeEventFunc func(context.Context, *generate.RealtimeEventQuery) (generate.Value, error)
 
@@ -2565,60 +1962,6 @@ func (f TraverseRealtimeEvent) Traverse(ctx context.Context, q generate.Query) e
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.RealtimeEventQuery", q)
-}
-
-// The RecoveryContactCommandReceiptFunc type is an adapter to allow the use of ordinary function as a Querier.
-type RecoveryContactCommandReceiptFunc func(context.Context, *generate.RecoveryContactCommandReceiptQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f RecoveryContactCommandReceiptFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.RecoveryContactCommandReceiptQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.RecoveryContactCommandReceiptQuery", q)
-}
-
-// The TraverseRecoveryContactCommandReceipt type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseRecoveryContactCommandReceipt func(context.Context, *generate.RecoveryContactCommandReceiptQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseRecoveryContactCommandReceipt) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseRecoveryContactCommandReceipt) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.RecoveryContactCommandReceiptQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.RecoveryContactCommandReceiptQuery", q)
-}
-
-// The RecoveryContactVerificationTokenFunc type is an adapter to allow the use of ordinary function as a Querier.
-type RecoveryContactVerificationTokenFunc func(context.Context, *generate.RecoveryContactVerificationTokenQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f RecoveryContactVerificationTokenFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.RecoveryContactVerificationTokenQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.RecoveryContactVerificationTokenQuery", q)
-}
-
-// The TraverseRecoveryContactVerificationToken type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseRecoveryContactVerificationToken func(context.Context, *generate.RecoveryContactVerificationTokenQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseRecoveryContactVerificationToken) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseRecoveryContactVerificationToken) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.RecoveryContactVerificationTokenQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.RecoveryContactVerificationTokenQuery", q)
 }
 
 // The RewardRuleRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2702,33 +2045,6 @@ func (f TraverseRuntimeProfile) Traverse(ctx context.Context, q generate.Query) 
 	return fmt.Errorf("unexpected query type %T. expect *generate.RuntimeProfileQuery", q)
 }
 
-// The SecurityEmailDeliveryFunc type is an adapter to allow the use of ordinary function as a Querier.
-type SecurityEmailDeliveryFunc func(context.Context, *generate.SecurityEmailDeliveryQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f SecurityEmailDeliveryFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.SecurityEmailDeliveryQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.SecurityEmailDeliveryQuery", q)
-}
-
-// The TraverseSecurityEmailDelivery type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseSecurityEmailDelivery func(context.Context, *generate.SecurityEmailDeliveryQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseSecurityEmailDelivery) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseSecurityEmailDelivery) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.SecurityEmailDeliveryQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.SecurityEmailDeliveryQuery", q)
-}
-
 // The SolveRewardCursorFunc type is an adapter to allow the use of ordinary function as a Querier.
 type SolveRewardCursorFunc func(context.Context, *generate.SolveRewardCursorQuery) (generate.Value, error)
 
@@ -2756,31 +2072,58 @@ func (f TraverseSolveRewardCursor) Traverse(ctx context.Context, q generate.Quer
 	return fmt.Errorf("unexpected query type %T. expect *generate.SolveRewardCursorQuery", q)
 }
 
-// The SolveRewardProcessedTransitionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type SolveRewardProcessedTransitionFunc func(context.Context, *generate.SolveRewardProcessedTransitionQuery) (generate.Value, error)
+// The SolveRewardInboxFunc type is an adapter to allow the use of ordinary function as a Querier.
+type SolveRewardInboxFunc func(context.Context, *generate.SolveRewardInboxQuery) (generate.Value, error)
 
 // Query calls f(ctx, q).
-func (f SolveRewardProcessedTransitionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.SolveRewardProcessedTransitionQuery); ok {
+func (f SolveRewardInboxFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.SolveRewardInboxQuery); ok {
 		return f(ctx, q)
 	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.SolveRewardProcessedTransitionQuery", q)
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.SolveRewardInboxQuery", q)
 }
 
-// The TraverseSolveRewardProcessedTransition type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseSolveRewardProcessedTransition func(context.Context, *generate.SolveRewardProcessedTransitionQuery) error
+// The TraverseSolveRewardInbox type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseSolveRewardInbox func(context.Context, *generate.SolveRewardInboxQuery) error
 
 // Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseSolveRewardProcessedTransition) Intercept(next generate.Querier) generate.Querier {
+func (f TraverseSolveRewardInbox) Intercept(next generate.Querier) generate.Querier {
 	return next
 }
 
 // Traverse calls f(ctx, q).
-func (f TraverseSolveRewardProcessedTransition) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.SolveRewardProcessedTransitionQuery); ok {
+func (f TraverseSolveRewardInbox) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.SolveRewardInboxQuery); ok {
 		return f(ctx, q)
 	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.SolveRewardProcessedTransitionQuery", q)
+	return fmt.Errorf("unexpected query type %T. expect *generate.SolveRewardInboxQuery", q)
+}
+
+// The StatusFunc type is an adapter to allow the use of ordinary function as a Querier.
+type StatusFunc func(context.Context, *generate.StatusQuery) (generate.Value, error)
+
+// Query calls f(ctx, q).
+func (f StatusFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.StatusQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.StatusQuery", q)
+}
+
+// The TraverseStatus type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseStatus func(context.Context, *generate.StatusQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseStatus) Intercept(next generate.Querier) generate.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseStatus) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.StatusQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generate.StatusQuery", q)
 }
 
 // The SubmissionFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -2810,6 +2153,60 @@ func (f TraverseSubmission) Traverse(ctx context.Context, q generate.Query) erro
 	return fmt.Errorf("unexpected query type %T. expect *generate.SubmissionQuery", q)
 }
 
+// The SubmissionRunFunc type is an adapter to allow the use of ordinary function as a Querier.
+type SubmissionRunFunc func(context.Context, *generate.SubmissionRunQuery) (generate.Value, error)
+
+// Query calls f(ctx, q).
+func (f SubmissionRunFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.SubmissionRunQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.SubmissionRunQuery", q)
+}
+
+// The TraverseSubmissionRun type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseSubmissionRun func(context.Context, *generate.SubmissionRunQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseSubmissionRun) Intercept(next generate.Querier) generate.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseSubmissionRun) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.SubmissionRunQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generate.SubmissionRunQuery", q)
+}
+
+// The SubmissionTestResultFunc type is an adapter to allow the use of ordinary function as a Querier.
+type SubmissionTestResultFunc func(context.Context, *generate.SubmissionTestResultQuery) (generate.Value, error)
+
+// Query calls f(ctx, q).
+func (f SubmissionTestResultFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
+	if q, ok := q.(*generate.SubmissionTestResultQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *generate.SubmissionTestResultQuery", q)
+}
+
+// The TraverseSubmissionTestResult type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseSubmissionTestResult func(context.Context, *generate.SubmissionTestResultQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseSubmissionTestResult) Intercept(next generate.Querier) generate.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseSubmissionTestResult) Traverse(ctx context.Context, q generate.Query) error {
+	if q, ok := q.(*generate.SubmissionTestResultQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *generate.SubmissionTestResultQuery", q)
+}
+
 // The TagFunc type is an adapter to allow the use of ordinary function as a Querier.
 type TagFunc func(context.Context, *generate.TagQuery) (generate.Value, error)
 
@@ -2835,303 +2232,6 @@ func (f TraverseTag) Traverse(ctx context.Context, q generate.Query) error {
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.TagQuery", q)
-}
-
-// The TagRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TagRevisionFunc func(context.Context, *generate.TagRevisionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TagRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TagRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TagRevisionQuery", q)
-}
-
-// The TraverseTagRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTagRevision func(context.Context, *generate.TagRevisionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTagRevision) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTagRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TagRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TagRevisionQuery", q)
-}
-
-// The TagRevisionElementFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TagRevisionElementFunc func(context.Context, *generate.TagRevisionElementQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TagRevisionElementFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TagRevisionElementQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TagRevisionElementQuery", q)
-}
-
-// The TraverseTagRevisionElement type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTagRevisionElement func(context.Context, *generate.TagRevisionElementQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTagRevisionElement) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTagRevisionElement) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TagRevisionElementQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TagRevisionElementQuery", q)
-}
-
-// The TenantFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TenantFunc func(context.Context, *generate.TenantQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TenantFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TenantQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TenantQuery", q)
-}
-
-// The TraverseTenant type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTenant func(context.Context, *generate.TenantQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTenant) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTenant) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TenantQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TenantQuery", q)
-}
-
-// The TenantInvitationFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TenantInvitationFunc func(context.Context, *generate.TenantInvitationQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TenantInvitationFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TenantInvitationQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TenantInvitationQuery", q)
-}
-
-// The TraverseTenantInvitation type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTenantInvitation func(context.Context, *generate.TenantInvitationQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTenantInvitation) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTenantInvitation) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TenantInvitationQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TenantInvitationQuery", q)
-}
-
-// The TenantMembershipFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TenantMembershipFunc func(context.Context, *generate.TenantMembershipQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TenantMembershipFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TenantMembershipQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TenantMembershipQuery", q)
-}
-
-// The TraverseTenantMembership type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTenantMembership func(context.Context, *generate.TenantMembershipQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTenantMembership) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTenantMembership) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TenantMembershipQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TenantMembershipQuery", q)
-}
-
-// The TenantRoleFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TenantRoleFunc func(context.Context, *generate.TenantRoleQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TenantRoleFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TenantRoleQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TenantRoleQuery", q)
-}
-
-// The TraverseTenantRole type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTenantRole func(context.Context, *generate.TenantRoleQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTenantRole) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTenantRole) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TenantRoleQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TenantRoleQuery", q)
-}
-
-// The TestAssetFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TestAssetFunc func(context.Context, *generate.TestAssetQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TestAssetFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TestAssetQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TestAssetQuery", q)
-}
-
-// The TraverseTestAsset type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTestAsset func(context.Context, *generate.TestAssetQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTestAsset) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTestAsset) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TestAssetQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TestAssetQuery", q)
-}
-
-// The TestCaseFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TestCaseFunc func(context.Context, *generate.TestCaseQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TestCaseFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TestCaseQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TestCaseQuery", q)
-}
-
-// The TraverseTestCase type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTestCase func(context.Context, *generate.TestCaseQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTestCase) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTestCase) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TestCaseQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TestCaseQuery", q)
-}
-
-// The TestcaseGroupFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TestcaseGroupFunc func(context.Context, *generate.TestcaseGroupQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TestcaseGroupFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TestcaseGroupQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TestcaseGroupQuery", q)
-}
-
-// The TraverseTestcaseGroup type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTestcaseGroup func(context.Context, *generate.TestcaseGroupQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTestcaseGroup) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTestcaseGroup) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TestcaseGroupQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TestcaseGroupQuery", q)
-}
-
-// The TestcaseRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TestcaseRevisionFunc func(context.Context, *generate.TestcaseRevisionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TestcaseRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TestcaseRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TestcaseRevisionQuery", q)
-}
-
-// The TraverseTestcaseRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTestcaseRevision func(context.Context, *generate.TestcaseRevisionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTestcaseRevision) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTestcaseRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TestcaseRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TestcaseRevisionQuery", q)
-}
-
-// The TestsetRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type TestsetRevisionFunc func(context.Context, *generate.TestsetRevisionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f TestsetRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.TestsetRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.TestsetRevisionQuery", q)
-}
-
-// The TraverseTestsetRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseTestsetRevision func(context.Context, *generate.TestsetRevisionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseTestsetRevision) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseTestsetRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.TestsetRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.TestsetRevisionQuery", q)
 }
 
 // The TraitFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -3323,33 +2423,6 @@ func (f TraverseUserProblemSolve) Traverse(ctx context.Context, q generate.Query
 	return fmt.Errorf("unexpected query type %T. expect *generate.UserProblemSolveQuery", q)
 }
 
-// The UserProblemSolveTransitionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type UserProblemSolveTransitionFunc func(context.Context, *generate.UserProblemSolveTransitionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f UserProblemSolveTransitionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.UserProblemSolveTransitionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.UserProblemSolveTransitionQuery", q)
-}
-
-// The TraverseUserProblemSolveTransition type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseUserProblemSolveTransition func(context.Context, *generate.UserProblemSolveTransitionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseUserProblemSolveTransition) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseUserProblemSolveTransition) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.UserProblemSolveTransitionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.UserProblemSolveTransitionQuery", q)
-}
-
 // The UserRecoveryContactFunc type is an adapter to allow the use of ordinary function as a Querier.
 type UserRecoveryContactFunc func(context.Context, *generate.UserRecoveryContactQuery) (generate.Value, error)
 
@@ -3375,87 +2448,6 @@ func (f TraverseUserRecoveryContact) Traverse(ctx context.Context, q generate.Qu
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *generate.UserRecoveryContactQuery", q)
-}
-
-// The UserRewardProfileRevisionFunc type is an adapter to allow the use of ordinary function as a Querier.
-type UserRewardProfileRevisionFunc func(context.Context, *generate.UserRewardProfileRevisionQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f UserRewardProfileRevisionFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.UserRewardProfileRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.UserRewardProfileRevisionQuery", q)
-}
-
-// The TraverseUserRewardProfileRevision type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseUserRewardProfileRevision func(context.Context, *generate.UserRewardProfileRevisionQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseUserRewardProfileRevision) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseUserRewardProfileRevision) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.UserRewardProfileRevisionQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.UserRewardProfileRevisionQuery", q)
-}
-
-// The UserRewardProfileTraitFunc type is an adapter to allow the use of ordinary function as a Querier.
-type UserRewardProfileTraitFunc func(context.Context, *generate.UserRewardProfileTraitQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f UserRewardProfileTraitFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.UserRewardProfileTraitQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.UserRewardProfileTraitQuery", q)
-}
-
-// The TraverseUserRewardProfileTrait type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseUserRewardProfileTrait func(context.Context, *generate.UserRewardProfileTraitQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseUserRewardProfileTrait) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseUserRewardProfileTrait) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.UserRewardProfileTraitQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.UserRewardProfileTraitQuery", q)
-}
-
-// The UserSolvedProblemFunc type is an adapter to allow the use of ordinary function as a Querier.
-type UserSolvedProblemFunc func(context.Context, *generate.UserSolvedProblemQuery) (generate.Value, error)
-
-// Query calls f(ctx, q).
-func (f UserSolvedProblemFunc) Query(ctx context.Context, q generate.Query) (generate.Value, error) {
-	if q, ok := q.(*generate.UserSolvedProblemQuery); ok {
-		return f(ctx, q)
-	}
-	return nil, fmt.Errorf("unexpected query type %T. expect *generate.UserSolvedProblemQuery", q)
-}
-
-// The TraverseUserSolvedProblem type is an adapter to allow the use of ordinary function as Traverser.
-type TraverseUserSolvedProblem func(context.Context, *generate.UserSolvedProblemQuery) error
-
-// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
-func (f TraverseUserSolvedProblem) Intercept(next generate.Querier) generate.Querier {
-	return next
-}
-
-// Traverse calls f(ctx, q).
-func (f TraverseUserSolvedProblem) Traverse(ctx context.Context, q generate.Query) error {
-	if q, ok := q.(*generate.UserSolvedProblemQuery); ok {
-		return f(ctx, q)
-	}
-	return fmt.Errorf("unexpected query type %T. expect *generate.UserSolvedProblemQuery", q)
 }
 
 // The UserStatsFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -3546,20 +2538,14 @@ func NewQuery(q generate.Query) (Query, error) {
 		return &query[*generate.ActivatedJudgeCapabilityQuery, predicate.ActivatedJudgeCapability, activatedjudgecapability.OrderOption]{typ: generate.TypeActivatedJudgeCapability, tq: q}, nil
 	case *generate.AttributeDefinitionQuery:
 		return &query[*generate.AttributeDefinitionQuery, predicate.AttributeDefinition, attributedefinition.OrderOption]{typ: generate.TypeAttributeDefinition, tq: q}, nil
-	case *generate.AttributeDefinitionRevisionQuery:
-		return &query[*generate.AttributeDefinitionRevisionQuery, predicate.AttributeDefinitionRevision, attributedefinitionrevision.OrderOption]{typ: generate.TypeAttributeDefinitionRevision, tq: q}, nil
 	case *generate.AuditLogQuery:
 		return &query[*generate.AuditLogQuery, predicate.AuditLog, auditlog.OrderOption]{typ: generate.TypeAuditLog, tq: q}, nil
-	case *generate.AuthRefreshReceiptQuery:
-		return &query[*generate.AuthRefreshReceiptQuery, predicate.AuthRefreshReceipt, authrefreshreceipt.OrderOption]{typ: generate.TypeAuthRefreshReceipt, tq: q}, nil
+	case *generate.AuthChallengeQuery:
+		return &query[*generate.AuthChallengeQuery, predicate.AuthChallenge, authchallenge.OrderOption]{typ: generate.TypeAuthChallenge, tq: q}, nil
 	case *generate.AuthRefreshTokenQuery:
 		return &query[*generate.AuthRefreshTokenQuery, predicate.AuthRefreshToken, authrefreshtoken.OrderOption]{typ: generate.TypeAuthRefreshToken, tq: q}, nil
 	case *generate.AuthSessionQuery:
 		return &query[*generate.AuthSessionQuery, predicate.AuthSession, authsession.OrderOption]{typ: generate.TypeAuthSession, tq: q}, nil
-	case *generate.AuthSessionCommandReceiptQuery:
-		return &query[*generate.AuthSessionCommandReceiptQuery, predicate.AuthSessionCommandReceipt, authsessioncommandreceipt.OrderOption]{typ: generate.TypeAuthSessionCommandReceipt, tq: q}, nil
-	case *generate.AuthSessionIssuanceReceiptQuery:
-		return &query[*generate.AuthSessionIssuanceReceiptQuery, predicate.AuthSessionIssuanceReceipt, authsessionissuancereceipt.OrderOption]{typ: generate.TypeAuthSessionIssuanceReceipt, tq: q}, nil
 	case *generate.AuthorizationActionQuery:
 		return &query[*generate.AuthorizationActionQuery, predicate.AuthorizationAction, authorizationaction.OrderOption]{typ: generate.TypeAuthorizationAction, tq: q}, nil
 	case *generate.AuthorizationResourceQuery:
@@ -3570,6 +2556,8 @@ func NewQuery(q generate.Query) (Query, error) {
 		return &query[*generate.CasbinRuleQuery, predicate.CasbinRule, casbinrule.OrderOption]{typ: generate.TypeCasbinRule, tq: q}, nil
 	case *generate.CheckerProfileQuery:
 		return &query[*generate.CheckerProfileQuery, predicate.CheckerProfile, checkerprofile.OrderOption]{typ: generate.TypeCheckerProfile, tq: q}, nil
+	case *generate.CommandReceiptQuery:
+		return &query[*generate.CommandReceiptQuery, predicate.CommandReceipt, commandreceipt.OrderOption]{typ: generate.TypeCommandReceipt, tq: q}, nil
 	case *generate.ContentRenderArtifactQuery:
 		return &query[*generate.ContentRenderArtifactQuery, predicate.ContentRenderArtifact, contentrenderartifact.OrderOption]{typ: generate.TypeContentRenderArtifact, tq: q}, nil
 	case *generate.ContentRenderSourceQuery:
@@ -3584,8 +2572,6 @@ func NewQuery(q generate.Query) (Query, error) {
 		return &query[*generate.ContestContentCommandQuery, predicate.ContestContentCommand, contestcontentcommand.OrderOption]{typ: generate.TypeContestContentCommand, tq: q}, nil
 	case *generate.ContestContentRevisionQuery:
 		return &query[*generate.ContestContentRevisionQuery, predicate.ContestContentRevision, contestcontentrevision.OrderOption]{typ: generate.TypeContestContentRevision, tq: q}, nil
-	case *generate.ContestDraftProblemQuery:
-		return &query[*generate.ContestDraftProblemQuery, predicate.ContestDraftProblem, contestdraftproblem.OrderOption]{typ: generate.TypeContestDraftProblem, tq: q}, nil
 	case *generate.ContestProblemQuery:
 		return &query[*generate.ContestProblemQuery, predicate.ContestProblem, contestproblem.OrderOption]{typ: generate.TypeContestProblem, tq: q}, nil
 	case *generate.ContestProblemResultQuery:
@@ -3596,110 +2582,76 @@ func NewQuery(q generate.Query) (Query, error) {
 		return &query[*generate.ContestRatingRunQuery, predicate.ContestRatingRun, contestratingrun.OrderOption]{typ: generate.TypeContestRatingRun, tq: q}, nil
 	case *generate.ContestRegistrationQuery:
 		return &query[*generate.ContestRegistrationQuery, predicate.ContestRegistration, contestregistration.OrderOption]{typ: generate.TypeContestRegistration, tq: q}, nil
-	case *generate.ContestRegistrationTransitionQuery:
-		return &query[*generate.ContestRegistrationTransitionQuery, predicate.ContestRegistrationTransition, contestregistrationtransition.OrderOption]{typ: generate.TypeContestRegistrationTransition, tq: q}, nil
-	case *generate.ContestScoringAttemptQuery:
-		return &query[*generate.ContestScoringAttemptQuery, predicate.ContestScoringAttempt, contestscoringattempt.OrderOption]{typ: generate.TypeContestScoringAttempt, tq: q}, nil
 	case *generate.ContestStandingQuery:
 		return &query[*generate.ContestStandingQuery, predicate.ContestStanding, conteststanding.OrderOption]{typ: generate.TypeContestStanding, tq: q}, nil
-	case *generate.ContestTransitionQuery:
-		return &query[*generate.ContestTransitionQuery, predicate.ContestTransition, contesttransition.OrderOption]{typ: generate.TypeContestTransition, tq: q}, nil
 	case *generate.ContestUserRatingQuery:
 		return &query[*generate.ContestUserRatingQuery, predicate.ContestUserRating, contestuserrating.OrderOption]{typ: generate.TypeContestUserRating, tq: q}, nil
 	case *generate.CredentialQuery:
 		return &query[*generate.CredentialQuery, predicate.Credential, credential.OrderOption]{typ: generate.TypeCredential, tq: q}, nil
 	case *generate.CultivationCatalogRevisionQuery:
 		return &query[*generate.CultivationCatalogRevisionQuery, predicate.CultivationCatalogRevision, cultivationcatalogrevision.OrderOption]{typ: generate.TypeCultivationCatalogRevision, tq: q}, nil
-	case *generate.CultivationRankingPrivacyChangeQuery:
-		return &query[*generate.CultivationRankingPrivacyChangeQuery, predicate.CultivationRankingPrivacyChange, cultivationrankingprivacychange.OrderOption]{typ: generate.TypeCultivationRankingPrivacyChange, tq: q}, nil
-	case *generate.CultivationRankingProjectionQuery:
-		return &query[*generate.CultivationRankingProjectionQuery, predicate.CultivationRankingProjection, cultivationrankingprojection.OrderOption]{typ: generate.TypeCultivationRankingProjection, tq: q}, nil
-	case *generate.CultivationRankingStateQuery:
-		return &query[*generate.CultivationRankingStateQuery, predicate.CultivationRankingState, cultivationrankingstate.OrderOption]{typ: generate.TypeCultivationRankingState, tq: q}, nil
 	case *generate.DifficultyQuery:
 		return &query[*generate.DifficultyQuery, predicate.Difficulty, difficulty.OrderOption]{typ: generate.TypeDifficulty, tq: q}, nil
-	case *generate.DifficultyRevisionQuery:
-		return &query[*generate.DifficultyRevisionQuery, predicate.DifficultyRevision, difficultyrevision.OrderOption]{typ: generate.TypeDifficultyRevision, tq: q}, nil
 	case *generate.ElementQuery:
 		return &query[*generate.ElementQuery, predicate.Element, element.OrderOption]{typ: generate.TypeElement, tq: q}, nil
-	case *generate.ElementRevisionQuery:
-		return &query[*generate.ElementRevisionQuery, predicate.ElementRevision, elementrevision.OrderOption]{typ: generate.TypeElementRevision, tq: q}, nil
 	case *generate.FederatedIdentityQuery:
 		return &query[*generate.FederatedIdentityQuery, predicate.FederatedIdentity, federatedidentity.OrderOption]{typ: generate.TypeFederatedIdentity, tq: q}, nil
 	case *generate.I18nTranslationQuery:
 		return &query[*generate.I18nTranslationQuery, predicate.I18nTranslation, i18ntranslation.OrderOption]{typ: generate.TypeI18nTranslation, tq: q}, nil
-	case *generate.JudgeAttemptQuery:
-		return &query[*generate.JudgeAttemptQuery, predicate.JudgeAttempt, judgeattempt.OrderOption]{typ: generate.TypeJudgeAttempt, tq: q}, nil
-	case *generate.JudgeJobQuery:
-		return &query[*generate.JudgeJobQuery, predicate.JudgeJob, judgejob.OrderOption]{typ: generate.TypeJudgeJob, tq: q}, nil
-	case *generate.JudgeSpecQuery:
-		return &query[*generate.JudgeSpecQuery, predicate.JudgeSpec, judgespec.OrderOption]{typ: generate.TypeJudgeSpec, tq: q}, nil
-	case *generate.JudgeTestResultQuery:
-		return &query[*generate.JudgeTestResultQuery, predicate.JudgeTestResult, judgetestresult.OrderOption]{typ: generate.TypeJudgeTestResult, tq: q}, nil
 	case *generate.JudgeWorkerCapabilityQuery:
 		return &query[*generate.JudgeWorkerCapabilityQuery, predicate.JudgeWorkerCapability, judgeworkercapability.OrderOption]{typ: generate.TypeJudgeWorkerCapability, tq: q}, nil
 	case *generate.JudgeWorkerInstanceQuery:
 		return &query[*generate.JudgeWorkerInstanceQuery, predicate.JudgeWorkerInstance, judgeworkerinstance.OrderOption]{typ: generate.TypeJudgeWorkerInstance, tq: q}, nil
-	case *generate.JudgementQuery:
-		return &query[*generate.JudgementQuery, predicate.Judgement, judgement.OrderOption]{typ: generate.TypeJudgement, tq: q}, nil
 	case *generate.LevelQuery:
 		return &query[*generate.LevelQuery, predicate.Level, level.OrderOption]{typ: generate.TypeLevel, tq: q}, nil
 	case *generate.MaterialQuery:
 		return &query[*generate.MaterialQuery, predicate.Material, material.OrderOption]{typ: generate.TypeMaterial, tq: q}, nil
-	case *generate.MaterialCategoryQuery:
-		return &query[*generate.MaterialCategoryQuery, predicate.MaterialCategory, materialcategory.OrderOption]{typ: generate.TypeMaterialCategory, tq: q}, nil
-	case *generate.MaterialRevisionQuery:
-		return &query[*generate.MaterialRevisionQuery, predicate.MaterialRevision, materialrevision.OrderOption]{typ: generate.TypeMaterialRevision, tq: q}, nil
-	case *generate.MaterialRevisionTagQuery:
-		return &query[*generate.MaterialRevisionTagQuery, predicate.MaterialRevisionTag, materialrevisiontag.OrderOption]{typ: generate.TypeMaterialRevisionTag, tq: q}, nil
-	case *generate.MaterialSlugQuery:
-		return &query[*generate.MaterialSlugQuery, predicate.MaterialSlug, materialslug.OrderOption]{typ: generate.TypeMaterialSlug, tq: q}, nil
-	case *generate.MaterialViewDailyQuery:
-		return &query[*generate.MaterialViewDailyQuery, predicate.MaterialViewDaily, materialviewdaily.OrderOption]{typ: generate.TypeMaterialViewDaily, tq: q}, nil
+	case *generate.MaterialStatsQuery:
+		return &query[*generate.MaterialStatsQuery, predicate.MaterialStats, materialstats.OrderOption]{typ: generate.TypeMaterialStats, tq: q}, nil
+	case *generate.MaterialVersionQuery:
+		return &query[*generate.MaterialVersionQuery, predicate.MaterialVersion, materialversion.OrderOption]{typ: generate.TypeMaterialVersion, tq: q}, nil
 	case *generate.NotificationQuery:
 		return &query[*generate.NotificationQuery, predicate.Notification, notification.OrderOption]{typ: generate.TypeNotification, tq: q}, nil
 	case *generate.NotificationCampaignQuery:
 		return &query[*generate.NotificationCampaignQuery, predicate.NotificationCampaign, notificationcampaign.OrderOption]{typ: generate.TypeNotificationCampaign, tq: q}, nil
-	case *generate.NotificationCampaignConfirmationQuery:
-		return &query[*generate.NotificationCampaignConfirmationQuery, predicate.NotificationCampaignConfirmation, notificationcampaignconfirmation.OrderOption]{typ: generate.TypeNotificationCampaignConfirmation, tq: q}, nil
-	case *generate.NotificationCampaignExplicitUserQuery:
-		return &query[*generate.NotificationCampaignExplicitUserQuery, predicate.NotificationCampaignExplicitUser, notificationcampaignexplicituser.OrderOption]{typ: generate.TypeNotificationCampaignExplicitUser, tq: q}, nil
-	case *generate.NotificationCampaignRecipientQuery:
-		return &query[*generate.NotificationCampaignRecipientQuery, predicate.NotificationCampaignRecipient, notificationcampaignrecipient.OrderOption]{typ: generate.TypeNotificationCampaignRecipient, tq: q}, nil
-	case *generate.NotificationCampaignRevisionQuery:
-		return &query[*generate.NotificationCampaignRevisionQuery, predicate.NotificationCampaignRevision, notificationcampaignrevision.OrderOption]{typ: generate.TypeNotificationCampaignRevision, tq: q}, nil
+	case *generate.NotificationCampaignInteractionQuery:
+		return &query[*generate.NotificationCampaignInteractionQuery, predicate.NotificationCampaignInteraction, notificationcampaigninteraction.OrderOption]{typ: generate.TypeNotificationCampaignInteraction, tq: q}, nil
+	case *generate.NotificationCampaignStatsQuery:
+		return &query[*generate.NotificationCampaignStatsQuery, predicate.NotificationCampaignStats, notificationcampaignstats.OrderOption]{typ: generate.TypeNotificationCampaignStats, tq: q}, nil
+	case *generate.NotificationCampaignVersionQuery:
+		return &query[*generate.NotificationCampaignVersionQuery, predicate.NotificationCampaignVersion, notificationcampaignversion.OrderOption]{typ: generate.TypeNotificationCampaignVersion, tq: q}, nil
 	case *generate.NotificationInboxStateQuery:
 		return &query[*generate.NotificationInboxStateQuery, predicate.NotificationInboxState, notificationinboxstate.OrderOption]{typ: generate.TypeNotificationInboxState, tq: q}, nil
 	case *generate.NotificationPreferenceQuery:
 		return &query[*generate.NotificationPreferenceQuery, predicate.NotificationPreference, notificationpreference.OrderOption]{typ: generate.TypeNotificationPreference, tq: q}, nil
-	case *generate.OAuthCompletionTicketQuery:
-		return &query[*generate.OAuthCompletionTicketQuery, predicate.OAuthCompletionTicket, oauthcompletionticket.OrderOption]{typ: generate.TypeOAuthCompletionTicket, tq: q}, nil
 	case *generate.OAuthFlowQuery:
 		return &query[*generate.OAuthFlowQuery, predicate.OAuthFlow, oauthflow.OrderOption]{typ: generate.TypeOAuthFlow, tq: q}, nil
 	case *generate.OnboardingTraitOfferQuery:
 		return &query[*generate.OnboardingTraitOfferQuery, predicate.OnboardingTraitOffer, onboardingtraitoffer.OrderOption]{typ: generate.TypeOnboardingTraitOffer, tq: q}, nil
-	case *generate.OnboardingTraitOfferTalentQuery:
-		return &query[*generate.OnboardingTraitOfferTalentQuery, predicate.OnboardingTraitOfferTalent, onboardingtraitoffertalent.OrderOption]{typ: generate.TypeOnboardingTraitOfferTalent, tq: q}, nil
 	case *generate.OperationQuery:
 		return &query[*generate.OperationQuery, predicate.Operation, operation.OrderOption]{typ: generate.TypeOperation, tq: q}, nil
 	case *generate.OperationBatchQuery:
 		return &query[*generate.OperationBatchQuery, predicate.OperationBatch, operationbatch.OrderOption]{typ: generate.TypeOperationBatch, tq: q}, nil
-	case *generate.OperationControlReceiptQuery:
-		return &query[*generate.OperationControlReceiptQuery, predicate.OperationControlReceipt, operationcontrolreceipt.OrderOption]{typ: generate.TypeOperationControlReceipt, tq: q}, nil
+	case *generate.OrganizationQuery:
+		return &query[*generate.OrganizationQuery, predicate.Organization, organization.OrderOption]{typ: generate.TypeOrganization, tq: q}, nil
+	case *generate.OrganizationInvitationQuery:
+		return &query[*generate.OrganizationInvitationQuery, predicate.OrganizationInvitation, organizationinvitation.OrderOption]{typ: generate.TypeOrganizationInvitation, tq: q}, nil
+	case *generate.OrganizationMembershipQuery:
+		return &query[*generate.OrganizationMembershipQuery, predicate.OrganizationMembership, organizationmembership.OrderOption]{typ: generate.TypeOrganizationMembership, tq: q}, nil
 	case *generate.OutboxEventQuery:
 		return &query[*generate.OutboxEventQuery, predicate.OutboxEvent, outboxevent.OrderOption]{typ: generate.TypeOutboxEvent, tq: q}, nil
-	case *generate.PasswordResetTokenQuery:
-		return &query[*generate.PasswordResetTokenQuery, predicate.PasswordResetToken, passwordresettoken.OrderOption]{typ: generate.TypePasswordResetToken, tq: q}, nil
 	case *generate.ProblemQuery:
 		return &query[*generate.ProblemQuery, predicate.Problem, problem.OrderOption]{typ: generate.TypeProblem, tq: q}, nil
-	case *generate.ProblemRevisionQuery:
-		return &query[*generate.ProblemRevisionQuery, predicate.ProblemRevision, problemrevision.OrderOption]{typ: generate.TypeProblemRevision, tq: q}, nil
-	case *generate.ProfileSchemaStateQuery:
-		return &query[*generate.ProfileSchemaStateQuery, predicate.ProfileSchemaState, profileschemastate.OrderOption]{typ: generate.TypeProfileSchemaState, tq: q}, nil
+	case *generate.ProblemStatsQuery:
+		return &query[*generate.ProblemStatsQuery, predicate.ProblemStats, problemstats.OrderOption]{typ: generate.TypeProblemStats, tq: q}, nil
+	case *generate.ProblemVersionQuery:
+		return &query[*generate.ProblemVersionQuery, predicate.ProblemVersion, problemversion.OrderOption]{typ: generate.TypeProblemVersion, tq: q}, nil
 	case *generate.ProgressionLedgerEntryQuery:
 		return &query[*generate.ProgressionLedgerEntryQuery, predicate.ProgressionLedgerEntry, progressionledgerentry.OrderOption]{typ: generate.TypeProgressionLedgerEntry, tq: q}, nil
 	case *generate.RankQuery:
 		return &query[*generate.RankQuery, predicate.Rank, rank.OrderOption]{typ: generate.TypeRank, tq: q}, nil
+	case *generate.RankingEntryQuery:
+		return &query[*generate.RankingEntryQuery, predicate.RankingEntry, rankingentry.OrderOption]{typ: generate.TypeRankingEntry, tq: q}, nil
 	case *generate.RarityQuery:
 		return &query[*generate.RarityQuery, predicate.Rarity, rarity.OrderOption]{typ: generate.TypeRarity, tq: q}, nil
 	case *generate.RatingHistoryQuery:
@@ -3714,52 +2666,28 @@ func NewQuery(q generate.Query) (Query, error) {
 		return &query[*generate.RatingSequenceSlotQuery, predicate.RatingSequenceSlot, ratingsequenceslot.OrderOption]{typ: generate.TypeRatingSequenceSlot, tq: q}, nil
 	case *generate.RatingStateQuery:
 		return &query[*generate.RatingStateQuery, predicate.RatingState, ratingstate.OrderOption]{typ: generate.TypeRatingState, tq: q}, nil
-	case *generate.RealtimeCursorStateQuery:
-		return &query[*generate.RealtimeCursorStateQuery, predicate.RealtimeCursorState, realtimecursorstate.OrderOption]{typ: generate.TypeRealtimeCursorState, tq: q}, nil
 	case *generate.RealtimeEventQuery:
 		return &query[*generate.RealtimeEventQuery, predicate.RealtimeEvent, realtimeevent.OrderOption]{typ: generate.TypeRealtimeEvent, tq: q}, nil
-	case *generate.RecoveryContactCommandReceiptQuery:
-		return &query[*generate.RecoveryContactCommandReceiptQuery, predicate.RecoveryContactCommandReceipt, recoverycontactcommandreceipt.OrderOption]{typ: generate.TypeRecoveryContactCommandReceipt, tq: q}, nil
-	case *generate.RecoveryContactVerificationTokenQuery:
-		return &query[*generate.RecoveryContactVerificationTokenQuery, predicate.RecoveryContactVerificationToken, recoverycontactverificationtoken.OrderOption]{typ: generate.TypeRecoveryContactVerificationToken, tq: q}, nil
 	case *generate.RewardRuleRevisionQuery:
 		return &query[*generate.RewardRuleRevisionQuery, predicate.RewardRuleRevision, rewardrulerevision.OrderOption]{typ: generate.TypeRewardRuleRevision, tq: q}, nil
 	case *generate.RoleQuery:
 		return &query[*generate.RoleQuery, predicate.Role, role.OrderOption]{typ: generate.TypeRole, tq: q}, nil
 	case *generate.RuntimeProfileQuery:
 		return &query[*generate.RuntimeProfileQuery, predicate.RuntimeProfile, runtimeprofile.OrderOption]{typ: generate.TypeRuntimeProfile, tq: q}, nil
-	case *generate.SecurityEmailDeliveryQuery:
-		return &query[*generate.SecurityEmailDeliveryQuery, predicate.SecurityEmailDelivery, securityemaildelivery.OrderOption]{typ: generate.TypeSecurityEmailDelivery, tq: q}, nil
 	case *generate.SolveRewardCursorQuery:
 		return &query[*generate.SolveRewardCursorQuery, predicate.SolveRewardCursor, solverewardcursor.OrderOption]{typ: generate.TypeSolveRewardCursor, tq: q}, nil
-	case *generate.SolveRewardProcessedTransitionQuery:
-		return &query[*generate.SolveRewardProcessedTransitionQuery, predicate.SolveRewardProcessedTransition, solverewardprocessedtransition.OrderOption]{typ: generate.TypeSolveRewardProcessedTransition, tq: q}, nil
+	case *generate.SolveRewardInboxQuery:
+		return &query[*generate.SolveRewardInboxQuery, predicate.SolveRewardInbox, solverewardinbox.OrderOption]{typ: generate.TypeSolveRewardInbox, tq: q}, nil
+	case *generate.StatusQuery:
+		return &query[*generate.StatusQuery, predicate.Status, status.OrderOption]{typ: generate.TypeStatus, tq: q}, nil
 	case *generate.SubmissionQuery:
 		return &query[*generate.SubmissionQuery, predicate.Submission, submission.OrderOption]{typ: generate.TypeSubmission, tq: q}, nil
+	case *generate.SubmissionRunQuery:
+		return &query[*generate.SubmissionRunQuery, predicate.SubmissionRun, submissionrun.OrderOption]{typ: generate.TypeSubmissionRun, tq: q}, nil
+	case *generate.SubmissionTestResultQuery:
+		return &query[*generate.SubmissionTestResultQuery, predicate.SubmissionTestResult, submissiontestresult.OrderOption]{typ: generate.TypeSubmissionTestResult, tq: q}, nil
 	case *generate.TagQuery:
 		return &query[*generate.TagQuery, predicate.Tag, tag.OrderOption]{typ: generate.TypeTag, tq: q}, nil
-	case *generate.TagRevisionQuery:
-		return &query[*generate.TagRevisionQuery, predicate.TagRevision, tagrevision.OrderOption]{typ: generate.TypeTagRevision, tq: q}, nil
-	case *generate.TagRevisionElementQuery:
-		return &query[*generate.TagRevisionElementQuery, predicate.TagRevisionElement, tagrevisionelement.OrderOption]{typ: generate.TypeTagRevisionElement, tq: q}, nil
-	case *generate.TenantQuery:
-		return &query[*generate.TenantQuery, predicate.Tenant, tenant.OrderOption]{typ: generate.TypeTenant, tq: q}, nil
-	case *generate.TenantInvitationQuery:
-		return &query[*generate.TenantInvitationQuery, predicate.TenantInvitation, tenantinvitation.OrderOption]{typ: generate.TypeTenantInvitation, tq: q}, nil
-	case *generate.TenantMembershipQuery:
-		return &query[*generate.TenantMembershipQuery, predicate.TenantMembership, tenantmembership.OrderOption]{typ: generate.TypeTenantMembership, tq: q}, nil
-	case *generate.TenantRoleQuery:
-		return &query[*generate.TenantRoleQuery, predicate.TenantRole, tenantrole.OrderOption]{typ: generate.TypeTenantRole, tq: q}, nil
-	case *generate.TestAssetQuery:
-		return &query[*generate.TestAssetQuery, predicate.TestAsset, testasset.OrderOption]{typ: generate.TypeTestAsset, tq: q}, nil
-	case *generate.TestCaseQuery:
-		return &query[*generate.TestCaseQuery, predicate.TestCase, testcase.OrderOption]{typ: generate.TypeTestCase, tq: q}, nil
-	case *generate.TestcaseGroupQuery:
-		return &query[*generate.TestcaseGroupQuery, predicate.TestcaseGroup, testcasegroup.OrderOption]{typ: generate.TypeTestcaseGroup, tq: q}, nil
-	case *generate.TestcaseRevisionQuery:
-		return &query[*generate.TestcaseRevisionQuery, predicate.TestcaseRevision, testcaserevision.OrderOption]{typ: generate.TypeTestcaseRevision, tq: q}, nil
-	case *generate.TestsetRevisionQuery:
-		return &query[*generate.TestsetRevisionQuery, predicate.TestsetRevision, testsetrevision.OrderOption]{typ: generate.TypeTestsetRevision, tq: q}, nil
 	case *generate.TraitQuery:
 		return &query[*generate.TraitQuery, predicate.Trait, trait.OrderOption]{typ: generate.TypeTrait, tq: q}, nil
 	case *generate.TraitEffectRevisionQuery:
@@ -3774,16 +2702,8 @@ func NewQuery(q generate.Query) (Query, error) {
 		return &query[*generate.UserElementExpQuery, predicate.UserElementExp, userelementexp.OrderOption]{typ: generate.TypeUserElementExp, tq: q}, nil
 	case *generate.UserProblemSolveQuery:
 		return &query[*generate.UserProblemSolveQuery, predicate.UserProblemSolve, userproblemsolve.OrderOption]{typ: generate.TypeUserProblemSolve, tq: q}, nil
-	case *generate.UserProblemSolveTransitionQuery:
-		return &query[*generate.UserProblemSolveTransitionQuery, predicate.UserProblemSolveTransition, userproblemsolvetransition.OrderOption]{typ: generate.TypeUserProblemSolveTransition, tq: q}, nil
 	case *generate.UserRecoveryContactQuery:
 		return &query[*generate.UserRecoveryContactQuery, predicate.UserRecoveryContact, userrecoverycontact.OrderOption]{typ: generate.TypeUserRecoveryContact, tq: q}, nil
-	case *generate.UserRewardProfileRevisionQuery:
-		return &query[*generate.UserRewardProfileRevisionQuery, predicate.UserRewardProfileRevision, userrewardprofilerevision.OrderOption]{typ: generate.TypeUserRewardProfileRevision, tq: q}, nil
-	case *generate.UserRewardProfileTraitQuery:
-		return &query[*generate.UserRewardProfileTraitQuery, predicate.UserRewardProfileTrait, userrewardprofiletrait.OrderOption]{typ: generate.TypeUserRewardProfileTrait, tq: q}, nil
-	case *generate.UserSolvedProblemQuery:
-		return &query[*generate.UserSolvedProblemQuery, predicate.UserSolvedProblem, usersolvedproblem.OrderOption]{typ: generate.TypeUserSolvedProblem, tq: q}, nil
 	case *generate.UserStatsQuery:
 		return &query[*generate.UserStatsQuery, predicate.UserStats, userstats.OrderOption]{typ: generate.TypeUserStats, tq: q}, nil
 	case *generate.UserTagStatsQuery:

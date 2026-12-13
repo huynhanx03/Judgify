@@ -18,8 +18,6 @@ type SolveRewardCursor struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
 	// SolveID holds the value of the "solve_id" field.
 	SolveID uuid.UUID `json:"solve_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
@@ -32,12 +30,10 @@ type SolveRewardCursor struct {
 	CurrentStatus solverewardcursor.CurrentStatus `json:"current_status,omitempty"`
 	// ActiveLedgerEntryID holds the value of the "active_ledger_entry_id" field.
 	ActiveLedgerEntryID *uuid.UUID `json:"active_ledger_entry_id,omitempty"`
-	// LastTransitionID holds the value of the "last_transition_id" field.
-	LastTransitionID *uuid.UUID `json:"last_transition_id,omitempty"`
 	// LastEventID holds the value of the "last_event_id" field.
 	LastEventID *uuid.UUID `json:"last_event_id,omitempty"`
-	// LastTransitionHash holds the value of the "last_transition_hash" field.
-	LastTransitionHash *[]byte `json:"last_transition_hash,omitempty"`
+	// LastEventHash holds the value of the "last_event_hash" field.
+	LastEventHash *[]byte `json:"last_event_hash,omitempty"`
 	// ReconciliationState holds the value of the "reconciliation_state" field.
 	ReconciliationState solverewardcursor.ReconciliationState `json:"reconciliation_state,omitempty"`
 	// MissingFromVersion holds the value of the "missing_from_version" field.
@@ -56,9 +52,9 @@ func (*SolveRewardCursor) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case solverewardcursor.FieldActiveLedgerEntryID, solverewardcursor.FieldLastTransitionID, solverewardcursor.FieldLastEventID:
+		case solverewardcursor.FieldActiveLedgerEntryID, solverewardcursor.FieldLastEventID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case solverewardcursor.FieldLastTransitionHash:
+		case solverewardcursor.FieldLastEventHash:
 			values[i] = new([]byte)
 		case solverewardcursor.FieldLastAppliedVersion, solverewardcursor.FieldMissingFromVersion, solverewardcursor.FieldMissingToVersion:
 			values[i] = new(sql.NullInt64)
@@ -66,7 +62,7 @@ func (*SolveRewardCursor) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case solverewardcursor.FieldCreatedAt, solverewardcursor.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
-		case solverewardcursor.FieldID, solverewardcursor.FieldTenantID, solverewardcursor.FieldSolveID, solverewardcursor.FieldUserID, solverewardcursor.FieldProblemID:
+		case solverewardcursor.FieldID, solverewardcursor.FieldSolveID, solverewardcursor.FieldUserID, solverewardcursor.FieldProblemID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -88,12 +84,6 @@ func (_m *SolveRewardCursor) assignValues(columns []string, values []any) error 
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
-			}
-		case solverewardcursor.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
 			}
 		case solverewardcursor.FieldSolveID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -132,13 +122,6 @@ func (_m *SolveRewardCursor) assignValues(columns []string, values []any) error 
 				_m.ActiveLedgerEntryID = new(uuid.UUID)
 				*_m.ActiveLedgerEntryID = *value.S.(*uuid.UUID)
 			}
-		case solverewardcursor.FieldLastTransitionID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field last_transition_id", values[i])
-			} else if value.Valid {
-				_m.LastTransitionID = new(uuid.UUID)
-				*_m.LastTransitionID = *value.S.(*uuid.UUID)
-			}
 		case solverewardcursor.FieldLastEventID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
 				return fmt.Errorf("unexpected type %T for field last_event_id", values[i])
@@ -146,11 +129,11 @@ func (_m *SolveRewardCursor) assignValues(columns []string, values []any) error 
 				_m.LastEventID = new(uuid.UUID)
 				*_m.LastEventID = *value.S.(*uuid.UUID)
 			}
-		case solverewardcursor.FieldLastTransitionHash:
+		case solverewardcursor.FieldLastEventHash:
 			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field last_transition_hash", values[i])
+				return fmt.Errorf("unexpected type %T for field last_event_hash", values[i])
 			} else if value != nil {
-				_m.LastTransitionHash = value
+				_m.LastEventHash = value
 			}
 		case solverewardcursor.FieldReconciliationState:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -220,9 +203,6 @@ func (_m *SolveRewardCursor) String() string {
 	var builder strings.Builder
 	builder.WriteString("SolveRewardCursor(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
-	builder.WriteString(", ")
 	builder.WriteString("solve_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SolveID))
 	builder.WriteString(", ")
@@ -243,18 +223,13 @@ func (_m *SolveRewardCursor) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.LastTransitionID; v != nil {
-		builder.WriteString("last_transition_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
 	if v := _m.LastEventID; v != nil {
 		builder.WriteString("last_event_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.LastTransitionHash; v != nil {
-		builder.WriteString("last_transition_hash=")
+	if v := _m.LastEventHash; v != nil {
+		builder.WriteString("last_event_hash=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

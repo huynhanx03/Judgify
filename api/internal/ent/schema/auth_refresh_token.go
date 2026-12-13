@@ -54,9 +54,6 @@ func (AuthRefreshToken) Edges() []ent.Edge {
 			Field("replaced_by_id").
 			Unique().
 			From("replaced_tokens"),
-		edge.To("presented_receipts", AuthRefreshReceipt.Type),
-		edge.To("replacement_receipts", AuthRefreshReceipt.Type),
-		edge.To("issuance_receipts", AuthSessionIssuanceReceipt.Type),
 	}
 }
 

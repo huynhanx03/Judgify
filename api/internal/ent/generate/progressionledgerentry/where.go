@@ -56,11 +56,6 @@ func IDLTE(id uuid.UUID) predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(sql.FieldLTE(FieldID, id))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldTenantID, v))
-}
-
 // UserID applies equality check predicate on the "user_id" field. It's identical to UserIDEQ.
 func UserID(v uuid.UUID) predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldUserID, v))
@@ -81,11 +76,6 @@ func SourceAggregateVersion(v int64) predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldSourceAggregateVersion, v))
 }
 
-// SourceTransitionID applies equality check predicate on the "source_transition_id" field. It's identical to SourceTransitionIDEQ.
-func SourceTransitionID(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldSourceTransitionID, v))
-}
-
 // SourceEventID applies equality check predicate on the "source_event_id" field. It's identical to SourceEventIDEQ.
 func SourceEventID(v uuid.UUID) predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldSourceEventID, v))
@@ -99,11 +89,6 @@ func ReversedEntryID(v uuid.UUID) predicate.ProgressionLedgerEntry {
 // RewardRuleRevisionID applies equality check predicate on the "reward_rule_revision_id" field. It's identical to RewardRuleRevisionIDEQ.
 func RewardRuleRevisionID(v uuid.UUID) predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldRewardRuleRevisionID, v))
-}
-
-// RewardProfileRevisionID applies equality check predicate on the "reward_profile_revision_id" field. It's identical to RewardProfileRevisionIDEQ.
-func RewardProfileRevisionID(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldRewardProfileRevisionID, v))
 }
 
 // TotalExpDelta applies equality check predicate on the "total_exp_delta" field. It's identical to TotalExpDeltaEQ.
@@ -144,46 +129,6 @@ func OccurredAt(v time.Time) predicate.ProgressionLedgerEntry {
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldCreatedAt, v))
-}
-
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldTenantID, v))
-}
-
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldNEQ(FieldTenantID, v))
-}
-
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldIn(FieldTenantID, vs...))
-}
-
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldLTE(FieldTenantID, v))
 }
 
 // UserIDEQ applies the EQ predicate on the "user_id" field.
@@ -391,46 +336,6 @@ func SourceAggregateVersionLTE(v int64) predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(sql.FieldLTE(FieldSourceAggregateVersion, v))
 }
 
-// SourceTransitionIDEQ applies the EQ predicate on the "source_transition_id" field.
-func SourceTransitionIDEQ(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldSourceTransitionID, v))
-}
-
-// SourceTransitionIDNEQ applies the NEQ predicate on the "source_transition_id" field.
-func SourceTransitionIDNEQ(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldNEQ(FieldSourceTransitionID, v))
-}
-
-// SourceTransitionIDIn applies the In predicate on the "source_transition_id" field.
-func SourceTransitionIDIn(vs ...uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldIn(FieldSourceTransitionID, vs...))
-}
-
-// SourceTransitionIDNotIn applies the NotIn predicate on the "source_transition_id" field.
-func SourceTransitionIDNotIn(vs ...uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldNotIn(FieldSourceTransitionID, vs...))
-}
-
-// SourceTransitionIDGT applies the GT predicate on the "source_transition_id" field.
-func SourceTransitionIDGT(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldGT(FieldSourceTransitionID, v))
-}
-
-// SourceTransitionIDGTE applies the GTE predicate on the "source_transition_id" field.
-func SourceTransitionIDGTE(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldGTE(FieldSourceTransitionID, v))
-}
-
-// SourceTransitionIDLT applies the LT predicate on the "source_transition_id" field.
-func SourceTransitionIDLT(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldLT(FieldSourceTransitionID, v))
-}
-
-// SourceTransitionIDLTE applies the LTE predicate on the "source_transition_id" field.
-func SourceTransitionIDLTE(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldLTE(FieldSourceTransitionID, v))
-}
-
 // SourceEventIDEQ applies the EQ predicate on the "source_event_id" field.
 func SourceEventIDEQ(v uuid.UUID) predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldSourceEventID, v))
@@ -529,36 +434,6 @@ func RewardRuleRevisionIDIsNil() predicate.ProgressionLedgerEntry {
 // RewardRuleRevisionIDNotNil applies the NotNil predicate on the "reward_rule_revision_id" field.
 func RewardRuleRevisionIDNotNil() predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(sql.FieldNotNull(FieldRewardRuleRevisionID))
-}
-
-// RewardProfileRevisionIDEQ applies the EQ predicate on the "reward_profile_revision_id" field.
-func RewardProfileRevisionIDEQ(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldEQ(FieldRewardProfileRevisionID, v))
-}
-
-// RewardProfileRevisionIDNEQ applies the NEQ predicate on the "reward_profile_revision_id" field.
-func RewardProfileRevisionIDNEQ(v uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldNEQ(FieldRewardProfileRevisionID, v))
-}
-
-// RewardProfileRevisionIDIn applies the In predicate on the "reward_profile_revision_id" field.
-func RewardProfileRevisionIDIn(vs ...uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldIn(FieldRewardProfileRevisionID, vs...))
-}
-
-// RewardProfileRevisionIDNotIn applies the NotIn predicate on the "reward_profile_revision_id" field.
-func RewardProfileRevisionIDNotIn(vs ...uuid.UUID) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldNotIn(FieldRewardProfileRevisionID, vs...))
-}
-
-// RewardProfileRevisionIDIsNil applies the IsNil predicate on the "reward_profile_revision_id" field.
-func RewardProfileRevisionIDIsNil() predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldIsNull(FieldRewardProfileRevisionID))
-}
-
-// RewardProfileRevisionIDNotNil applies the NotNil predicate on the "reward_profile_revision_id" field.
-func RewardProfileRevisionIDNotNil() predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(sql.FieldNotNull(FieldRewardProfileRevisionID))
 }
 
 // TotalExpDeltaEQ applies the EQ predicate on the "total_exp_delta" field.
@@ -967,29 +842,6 @@ func HasRewardRuleRevision() predicate.ProgressionLedgerEntry {
 func HasRewardRuleRevisionWith(preds ...predicate.RewardRuleRevision) predicate.ProgressionLedgerEntry {
 	return predicate.ProgressionLedgerEntry(func(s *sql.Selector) {
 		step := newRewardRuleRevisionStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasRewardProfileRevision applies the HasEdge predicate on the "reward_profile_revision" edge.
-func HasRewardProfileRevision() predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, RewardProfileRevisionTable, RewardProfileRevisionColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasRewardProfileRevisionWith applies the HasEdge predicate on the "reward_profile_revision" edge with a given conditions (other predicates).
-func HasRewardProfileRevisionWith(preds ...predicate.UserRewardProfileRevision) predicate.ProgressionLedgerEntry {
-	return predicate.ProgressionLedgerEntry(func(s *sql.Selector) {
-		step := newRewardProfileRevisionStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

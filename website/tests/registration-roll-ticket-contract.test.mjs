@@ -9,9 +9,10 @@ async function source(relativePath) {
   return readFile(path.join(ROOT, relativePath), "utf8");
 }
 
-test("registration submits only the durable evidence returned by the active offer", async () => {
-  const [flow, section, parser, rules, authTypes, cultivationTypes, cultivationService] = await Promise.all([
+test("registration completes before an account-owned trait offer is issued", async () => {
+  const [flow, onboarding, section, parser, rules, authTypes, cultivationTypes, cultivationService] = await Promise.all([
     source("modules/auth/RegisterFlow.tsx"),
+    source("modules/auth/onboarding-client.tsx"),
     source("modules/auth/sections/trait-selection-section.tsx"),
     source("lib/auth/registration-trait-offer.ts"),
     source("constants/registration.ts"),
@@ -32,16 +33,19 @@ test("registration submits only the durable evidence returned by the active offe
   assert.match(parser, /trait\.type !== "talent"/);
   assert.match(parser, /response\.root_bone\.type !== "root_bone"/);
   assert.match(parser, /serverExpiresAtEpochMs - serverTimeEpochMs/);
-  assert.match(flow, /setTraitOffer\(offer\)/);
-  assert.match(flow, /offer_id:\s*traitOffer\.id/);
-  assert.match(flow, /offer_checksum:\s*traitOffer\.offerChecksum/);
-  assert.match(flow, /REGISTRATION_TRAIT_RULES\.SELECTED_TALENT_COUNT/);
+  assert.match(flow, /register\([\s\S]*APP_ROUTES\.ONBOARDING/);
+  assert.doesNotMatch(flow, /createTraitOffer|setTraitOffer|offer_id/);
+  assert.match(onboarding, /cultivationService\.createTraitOffer\(userID, controller\.signal\)/);
+  assert.match(onboarding, /setOffer\(nextOffer\)/);
+  assert.match(onboarding, /offer_id:\s*offer\.id/);
+  assert.match(onboarding, /offer_checksum:\s*offer\.offerChecksum/);
+  assert.match(onboarding, /REGISTRATION_TRAIT_RULES\.SELECTED_TALENT_COUNT/);
   assert.match(section, /REGISTRATION_TRAIT_RULES\.SELECTED_TALENT_COUNT/);
-  assert.match(flow, /rolledTalents\.some\(\(talent\) => talent\.id === id\)/);
-  assert.match(flow, /rollRequestSequence\.current/);
-  assert.match(flow, /rollAbortControllerRef/);
-  assert.doesNotMatch(flow, /hasAutoRolled|rollTraits\(\);\s*\}\s*,/);
-  assert.doesNotMatch(`${flow}\n${parser}`, /(?:localStorage|sessionStorage|document\.cookie)/);
+  assert.match(onboarding, /offer\?\.talents\.some\(\(talent\) => talent\.id === id\)/);
+  assert.match(onboarding, /offerRequestRef\.current/);
+  assert.match(onboarding, /offerAbortRef/);
+  assert.doesNotMatch(onboarding, /hasAutoRolled|rollTraits\(\);\s*\}\s*,/);
+  assert.doesNotMatch(`${flow}\n${onboarding}\n${parser}`, /(?:localStorage|sessionStorage|document\.cookie)/);
   assert.match(cultivationService, /api<TraitOfferResponse, never>\(ONBOARDING_TRAIT_API\.CREATE_OFFER/);
   assert.match(cultivationService, /method: "POST"/);
   assert.match(cultivationService, /auth: "none"/);

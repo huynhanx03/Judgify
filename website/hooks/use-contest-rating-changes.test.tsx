@@ -83,7 +83,9 @@ test("refreshes rating data for both projection lifecycle events and rejects mal
 
   act(() => calculated({}, {}));
   act(() => activated({}, {}));
-  assert.equal(dependencies.retry.mock.calls.length, 2);
+  act(() => dependencies.onState?.("open"));
+  act(() => dependencies.onTopicState?.("subscribed"));
+  assert.equal(dependencies.retry.mock.calls.length, 4);
   assert.equal(dependencies.subscribeToTopic.mock.calls[0][0], "contest:contest-1:public");
   assert.equal(dependencies.parse.mock.calls[0][2], CONTEST_ID);
 
@@ -91,7 +93,7 @@ test("refreshes rating data for both projection lifecycle events and rejects mal
     throw new TypeError("wrong contest");
   });
   act(() => calculated({}, {}));
-  assert.equal(dependencies.retry.mock.calls.length, 2);
+  assert.equal(dependencies.retry.mock.calls.length, 4);
 
   unmount();
   assert.equal(dependencies.releaseTopic.mock.calls.length, 1);
@@ -100,6 +102,29 @@ test("refreshes rating data for both projection lifecycle events and rejects mal
 
 test("does not attach a rating stream without both a contest and an enabled view", () => {
   renderHook(() => useContestRatingChanges(null, true));
+  assert.equal(dependencies.subscribe.mock.calls.length, 0);
+  assert.equal(dependencies.subscribeToTopic.mock.calls.length, 0);
+});
+
+test("defers hidden-page refreshes and does not attach a disabled contest stream", () => {
+  const visibility = vi.spyOn(document, "visibilityState", "get");
+  visibility.mockReturnValue("hidden");
+  const { unmount } = renderHook(() => useContestRatingChanges(CONTEST_ID, true));
+  const calculated = dependencies.events.get(EVENT_CONTEST_RATING_CALCULATED_V1)!;
+
+  act(() => calculated({}, {}));
+  act(() => dependencies.onState?.("closed"));
+  act(() => dependencies.onTopicState?.("unsubscribed"));
+  act(() => window.dispatchEvent(new Event("focus")));
+  assert.equal(dependencies.retry.mock.calls.length, 0);
+
+  visibility.mockReturnValue("visible");
+  act(() => window.dispatchEvent(new Event("focus")));
+  assert.equal(dependencies.retry.mock.calls.length, 1);
+  unmount();
+
+  resetDependencies();
+  renderHook(() => useContestRatingChanges(CONTEST_ID, false));
   assert.equal(dependencies.subscribe.mock.calls.length, 0);
   assert.equal(dependencies.subscribeToTopic.mock.calls.length, 0);
 });

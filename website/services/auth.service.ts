@@ -1,25 +1,30 @@
 import { AUTH_API } from "@/constants/api/auth";
+import { RECOVERY_CONTACT_DELIVERY_METHOD } from "@/constants/identity";
 import { api } from "@/lib/api/client";
 import { commandAttemptStore } from "@/lib/api/idempotency";
+import { runIdempotentCommand } from "@/lib/api/idempotent-command";
 import { preSessionBootstrap } from "@/lib/auth/pre-session";
 import { ApiError } from "@/lib/api/error";
 import {
-  activateUserInvitationResponseSchema,
   commandSuccessSchema,
   forgotPasswordResponseSchema,
+  loginResponseSchema,
   oauthLoginInspectionSchema,
   oauthStartSchema,
   oauthIdentityListSchema,
   reauthenticateRecoveryContactResponseSchema,
   recoveryContactResponseSchema,
   verifyRecoveryContactResponseSchema,
+  totpConfirmResponseSchema,
+  totpSetupResponseSchema,
+  totpStatusResponseSchema,
 } from "@/lib/auth/auth-schema";
 import { onboardingProfileSchemaResponseSchema } from "@/lib/auth/onboarding-profile-schema";
 import type {
-  ActivateUserInvitationRequest,
-  ActivateUserInvitationResponse,
   ForgotPasswordResponse,
   ChangePasswordResponse,
+  CompleteOnboardingRequest,
+  ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
   OAuthFinalizeLinkResponse,
@@ -31,11 +36,18 @@ import type {
   OAuthProvider,
   OAuthStartResponse,
   ReauthenticateRecoveryContactResponse,
+  RecoveryContactDeliveryMethod,
   RecoveryContactResponse,
+  ResendRecoveryContactRequest,
   RegisterRequest,
   RegisterResponse,
   ResetPasswordResponse,
   VerifyRecoveryContactResponse,
+  VerifyRecoveryContactRequest,
+  MFAChallengeRequest,
+  TOTPConfirmResponse,
+  TOTPSetupResponse,
+  TOTPStatusResponse,
 } from "@/types/auth";
 
 function issuancePurpose(prefix: string, provider?: string): string {
@@ -92,7 +104,7 @@ export const authService = {
         auth: "none",
         retryUnauthorized: false,
         idempotencyKey: key,
-        schema: commandSuccessSchema,
+        schema: loginResponseSchema,
       });
     return idempotencyKey
       ? execute(idempotencyKey)
@@ -116,6 +128,20 @@ export const authService = {
     return idempotencyKey
       ? execute(idempotencyKey)
       : runRecoverableIssuance("password-registration", execute);
+  },
+
+  completeOnboarding(
+    userId: string,
+    request: CompleteOnboardingRequest,
+  ): Promise<{ success: true }> {
+    return runIdempotentCommand(`onboarding-complete-${userId}`, (idempotencyKey) =>
+      api<{ success: true }, CompleteOnboardingRequest>(AUTH_API.ONBOARDING_COMPLETE, {
+        method: "POST",
+        body: request,
+        idempotencyKey,
+        schema: commandSuccessSchema,
+      }),
+    );
   },
 
   async startOAuth(provider: OAuthProvider): Promise<OAuthStartResponse> {
@@ -154,7 +180,7 @@ export const authService = {
           auth: "none",
           retryUnauthorized: false,
           idempotencyKey: key,
-          schema: commandSuccessSchema,
+          schema: loginResponseSchema,
         },
       );
     return idempotencyKey
@@ -236,13 +262,81 @@ export const authService = {
     );
   },
 
-  async forgotPassword(username: string): Promise<ForgotPasswordResponse> {
-    return runRecoverableIssuance("password-recovery-request", (key) =>
-      api<ForgotPasswordResponse, { username: string }>(
+  async verifyMFA(request: MFAChallengeRequest): Promise<{ success: true }> {
+    return runRecoverableIssuance(
+      `mfa-challenge-${request.challenge_id}`,
+      (idempotencyKey) =>
+        api<{ success: true }, MFAChallengeRequest>(AUTH_API.MFA_VERIFY, {
+          method: "POST",
+          body: request,
+          auth: "none",
+          retryUnauthorized: false,
+          idempotencyKey,
+          schema: commandSuccessSchema,
+        }),
+    );
+  },
+
+  getTOTPStatus(signal?: AbortSignal): Promise<TOTPStatusResponse> {
+    return api<TOTPStatusResponse, never>(AUTH_API.TOTP_STATUS, {
+      method: "GET",
+      signal,
+      retryUnauthorized: true,
+      schema: totpStatusResponseSchema,
+    });
+  },
+
+  setupTOTP(): Promise<TOTPSetupResponse> {
+    return runRecoverableIssuance("totp-setup", (idempotencyKey) =>
+      api<TOTPSetupResponse, never>(AUTH_API.TOTP_SETUP, {
+        method: "POST",
+        idempotencyKey,
+        retryUnauthorized: false,
+        schema: totpSetupResponseSchema,
+      }),
+    );
+  },
+
+  confirmTOTP(setupID: string, code: string): Promise<TOTPConfirmResponse> {
+    return runRecoverableIssuance("totp-confirm", (idempotencyKey) =>
+      api<TOTPConfirmResponse, { setup_id: string; code: string }>(
+        AUTH_API.TOTP_CONFIRM,
+        {
+          method: "POST",
+          body: { setup_id: setupID, code },
+          idempotencyKey,
+          retryUnauthorized: false,
+          schema: totpConfirmResponseSchema,
+        },
+      ),
+    );
+  },
+
+  disableTOTP(method: "totp" | "recovery_code", code: string): Promise<{ success: true }> {
+    return runRecoverableIssuance("totp-disable", (idempotencyKey) =>
+      api<{ success: true }, { method: "totp" | "recovery_code"; code: string }>(
+        AUTH_API.TOTP_DISABLE,
+        {
+          method: "POST",
+          body: { method, code },
+          idempotencyKey,
+          retryUnauthorized: false,
+          schema: commandSuccessSchema,
+        },
+      ),
+    );
+  },
+
+  async forgotPassword(
+    username: string,
+    deliveryMethod: ForgotPasswordRequest["delivery_method"] = "link",
+  ): Promise<ForgotPasswordResponse> {
+    const response = await runRecoverableIssuance("password-recovery-request", (key) =>
+      api<ForgotPasswordResponse, ForgotPasswordRequest>(
         AUTH_API.FORGOT_PASSWORD,
         {
           method: "POST",
-          body: { username },
+          body: { username, delivery_method: deliveryMethod },
           auth: "none",
           retryUnauthorized: false,
           idempotencyKey: key,
@@ -250,6 +344,10 @@ export const authService = {
         },
       ),
     );
+    if (deliveryMethod === "email_code" && !response.challenge_id) {
+      throw new TypeError("email-code recovery response omitted its challenge ID");
+    }
+    return response;
   },
 
   async resetPassword(
@@ -271,34 +369,40 @@ export const authService = {
     );
   },
 
-  async activateUserInvitation(
-    token: string,
+  async resetPasswordWithCode(
+    challengeID: string,
+    code: string,
     newPassword: string,
-  ): Promise<ActivateUserInvitationResponse> {
-    return runRecoverableIssuance("account-invitation-activation", (key) =>
-      api<ActivateUserInvitationResponse, ActivateUserInvitationRequest>(
-        AUTH_API.ACTIVATE_INVITATION,
-        {
-          method: "POST",
-          body: { token, new_password: newPassword },
-          auth: "none",
-          retryUnauthorized: false,
-          idempotencyKey: key,
-          schema: activateUserInvitationResponseSchema,
+  ): Promise<ResetPasswordResponse> {
+    return runRecoverableIssuance(`password-reset-${challengeID}`, (key) =>
+      api<ResetPasswordResponse, {
+        challenge_id: string;
+        code: string;
+        new_password: string;
+      }>(AUTH_API.RESET_PASSWORD, {
+        method: "POST",
+        body: {
+          challenge_id: challengeID,
+          code,
+          new_password: newPassword,
         },
-      ),
+        auth: "none",
+        retryUnauthorized: false,
+        idempotencyKey: key,
+        schema: commandSuccessSchema,
+      }),
     );
   },
 
   async verifyRecoveryContact(
-    token: string,
+		proof: VerifyRecoveryContactRequest,
   ): Promise<VerifyRecoveryContactResponse> {
     return runRecoverableIssuance("recovery-contact-verification", (key) =>
-      api<VerifyRecoveryContactResponse, { token: string }>(
+		  api<VerifyRecoveryContactResponse, VerifyRecoveryContactRequest>(
         AUTH_API.VERIFY_RECOVERY_CONTACT,
         {
           method: "POST",
-          body: { token },
+          body: proof,
           auth: "none",
           retryUnauthorized: false,
           idempotencyKey: key,
@@ -335,16 +439,22 @@ export const authService = {
   replaceRecoveryContact(
     recoveryEmail: string,
     expectedCurrentVersion: number,
+    deliveryMethod: RecoveryContactDeliveryMethod = RECOVERY_CONTACT_DELIVERY_METHOD.LINK,
   ): Promise<RecoveryContactResponse> {
     return runRecoverableIssuance("recovery-contact-replacement", (key) =>
       api<
         RecoveryContactResponse,
-        { recovery_email: string; expected_current_version: number }
+        {
+          recovery_email: string;
+          expected_current_version: number;
+          delivery_method: RecoveryContactDeliveryMethod;
+        }
       >(AUTH_API.RECOVERY_CONTACT, {
         method: "PUT",
         body: {
           recovery_email: recoveryEmail,
           expected_current_version: expectedCurrentVersion,
+          delivery_method: deliveryMethod,
         },
         idempotencyKey: key,
         schema: recoveryContactResponseSchema,
@@ -354,13 +464,17 @@ export const authService = {
 
   resendRecoveryContactVerification(
     expectedPendingVersion: number,
+    deliveryMethod: RecoveryContactDeliveryMethod = RECOVERY_CONTACT_DELIVERY_METHOD.LINK,
   ): Promise<RecoveryContactResponse> {
     return runRecoverableIssuance("recovery-contact-resend", (key) =>
-      api<RecoveryContactResponse, { expected_pending_version: number }>(
+      api<RecoveryContactResponse, ResendRecoveryContactRequest>(
         AUTH_API.RECOVERY_CONTACT_RESEND,
         {
           method: "POST",
-          body: { expected_pending_version: expectedPendingVersion },
+          body: {
+            expected_pending_version: expectedPendingVersion,
+            delivery_method: deliveryMethod,
+          },
           idempotencyKey: key,
           schema: recoveryContactResponseSchema,
         },

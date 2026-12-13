@@ -338,12 +338,12 @@ func (_q *ContestStandingQuery) WithUser(opts ...func(*UserQuery)) *ContestStand
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		Version int64 `json:"version,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.ContestStanding.Query().
-//		GroupBy(conteststanding.FieldTenantID).
+//		GroupBy(conteststanding.FieldVersion).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *ContestStandingQuery) GroupBy(field string, fields ...string) *ContestStandingGroupBy {
@@ -361,11 +361,11 @@ func (_q *ContestStandingQuery) GroupBy(field string, fields ...string) *Contest
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		Version int64 `json:"version,omitempty"`
 //	}
 //
 //	client.ContestStanding.Query().
-//		Select(conteststanding.FieldTenantID).
+//		Select(conteststanding.FieldVersion).
 //		Scan(ctx, &v)
 func (_q *ContestStandingQuery) Select(fields ...string) *ContestStandingSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

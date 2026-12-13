@@ -38,9 +38,9 @@ func (_c *JudgeWorkerCapabilityCreate) SetBootID(v uuid.UUID) *JudgeWorkerCapabi
 	return _c
 }
 
-// SetJudgeSpecProtocol sets the "judge_spec_protocol" field.
-func (_c *JudgeWorkerCapabilityCreate) SetJudgeSpecProtocol(v string) *JudgeWorkerCapabilityCreate {
-	_c.mutation.SetJudgeSpecProtocol(v)
+// SetRunExecutionProtocol sets the "run_execution_protocol" field.
+func (_c *JudgeWorkerCapabilityCreate) SetRunExecutionProtocol(v string) *JudgeWorkerCapabilityCreate {
+	_c.mutation.SetRunExecutionProtocol(v)
 	return _c
 }
 
@@ -143,12 +143,6 @@ func (_c *JudgeWorkerCapabilityCreate) SetGoldenChecksum(v string) *JudgeWorkerC
 // SetProbedAt sets the "probed_at" field.
 func (_c *JudgeWorkerCapabilityCreate) SetProbedAt(v time.Time) *JudgeWorkerCapabilityCreate {
 	_c.mutation.SetProbedAt(v)
-	return _c
-}
-
-// SetPassing sets the "passing" field.
-func (_c *JudgeWorkerCapabilityCreate) SetPassing(v bool) *JudgeWorkerCapabilityCreate {
-	_c.mutation.SetPassing(v)
 	return _c
 }
 
@@ -262,12 +256,12 @@ func (_c *JudgeWorkerCapabilityCreate) check() error {
 	if _, ok := _c.mutation.BootID(); !ok {
 		return &ValidationError{Name: "boot_id", err: errors.New(`generate: missing required field "JudgeWorkerCapability.boot_id"`)}
 	}
-	if _, ok := _c.mutation.JudgeSpecProtocol(); !ok {
-		return &ValidationError{Name: "judge_spec_protocol", err: errors.New(`generate: missing required field "JudgeWorkerCapability.judge_spec_protocol"`)}
+	if _, ok := _c.mutation.RunExecutionProtocol(); !ok {
+		return &ValidationError{Name: "run_execution_protocol", err: errors.New(`generate: missing required field "JudgeWorkerCapability.run_execution_protocol"`)}
 	}
-	if v, ok := _c.mutation.JudgeSpecProtocol(); ok {
-		if err := judgeworkercapability.JudgeSpecProtocolValidator(v); err != nil {
-			return &ValidationError{Name: "judge_spec_protocol", err: fmt.Errorf(`generate: validator failed for field "JudgeWorkerCapability.judge_spec_protocol": %w`, err)}
+	if v, ok := _c.mutation.RunExecutionProtocol(); ok {
+		if err := judgeworkercapability.RunExecutionProtocolValidator(v); err != nil {
+			return &ValidationError{Name: "run_execution_protocol", err: fmt.Errorf(`generate: validator failed for field "JudgeWorkerCapability.run_execution_protocol": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.RuntimeKey(); !ok {
@@ -401,9 +395,6 @@ func (_c *JudgeWorkerCapabilityCreate) check() error {
 	if _, ok := _c.mutation.ProbedAt(); !ok {
 		return &ValidationError{Name: "probed_at", err: errors.New(`generate: missing required field "JudgeWorkerCapability.probed_at"`)}
 	}
-	if _, ok := _c.mutation.Passing(); !ok {
-		return &ValidationError{Name: "passing", err: errors.New(`generate: missing required field "JudgeWorkerCapability.passing"`)}
-	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`generate: missing required field "JudgeWorkerCapability.created_at"`)}
 	}
@@ -450,9 +441,9 @@ func (_c *JudgeWorkerCapabilityCreate) createSpec() (*JudgeWorkerCapability, *sq
 		_spec.SetField(judgeworkercapability.FieldBootID, field.TypeUUID, value)
 		_node.BootID = value
 	}
-	if value, ok := _c.mutation.JudgeSpecProtocol(); ok {
-		_spec.SetField(judgeworkercapability.FieldJudgeSpecProtocol, field.TypeString, value)
-		_node.JudgeSpecProtocol = value
+	if value, ok := _c.mutation.RunExecutionProtocol(); ok {
+		_spec.SetField(judgeworkercapability.FieldRunExecutionProtocol, field.TypeString, value)
+		_node.RunExecutionProtocol = value
 	}
 	if value, ok := _c.mutation.RuntimeKey(); ok {
 		_spec.SetField(judgeworkercapability.FieldRuntimeKey, field.TypeString, value)
@@ -521,10 +512,6 @@ func (_c *JudgeWorkerCapabilityCreate) createSpec() (*JudgeWorkerCapability, *sq
 	if value, ok := _c.mutation.ProbedAt(); ok {
 		_spec.SetField(judgeworkercapability.FieldProbedAt, field.TypeTime, value)
 		_node.ProbedAt = value
-	}
-	if value, ok := _c.mutation.Passing(); ok {
-		_spec.SetField(judgeworkercapability.FieldPassing, field.TypeBool, value)
-		_node.Passing = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(judgeworkercapability.FieldCreatedAt, field.TypeTime, value)
@@ -638,8 +625,8 @@ func (u *JudgeWorkerCapabilityUpsertOne) UpdateNewValues() *JudgeWorkerCapabilit
 		if _, exists := u.create.mutation.BootID(); exists {
 			s.SetIgnore(judgeworkercapability.FieldBootID)
 		}
-		if _, exists := u.create.mutation.JudgeSpecProtocol(); exists {
-			s.SetIgnore(judgeworkercapability.FieldJudgeSpecProtocol)
+		if _, exists := u.create.mutation.RunExecutionProtocol(); exists {
+			s.SetIgnore(judgeworkercapability.FieldRunExecutionProtocol)
 		}
 		if _, exists := u.create.mutation.RuntimeKey(); exists {
 			s.SetIgnore(judgeworkercapability.FieldRuntimeKey)
@@ -691,9 +678,6 @@ func (u *JudgeWorkerCapabilityUpsertOne) UpdateNewValues() *JudgeWorkerCapabilit
 		}
 		if _, exists := u.create.mutation.ProbedAt(); exists {
 			s.SetIgnore(judgeworkercapability.FieldProbedAt)
-		}
-		if _, exists := u.create.mutation.Passing(); exists {
-			s.SetIgnore(judgeworkercapability.FieldPassing)
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(judgeworkercapability.FieldCreatedAt)
@@ -918,8 +902,8 @@ func (u *JudgeWorkerCapabilityUpsertBulk) UpdateNewValues() *JudgeWorkerCapabili
 			if _, exists := b.mutation.BootID(); exists {
 				s.SetIgnore(judgeworkercapability.FieldBootID)
 			}
-			if _, exists := b.mutation.JudgeSpecProtocol(); exists {
-				s.SetIgnore(judgeworkercapability.FieldJudgeSpecProtocol)
+			if _, exists := b.mutation.RunExecutionProtocol(); exists {
+				s.SetIgnore(judgeworkercapability.FieldRunExecutionProtocol)
 			}
 			if _, exists := b.mutation.RuntimeKey(); exists {
 				s.SetIgnore(judgeworkercapability.FieldRuntimeKey)
@@ -971,9 +955,6 @@ func (u *JudgeWorkerCapabilityUpsertBulk) UpdateNewValues() *JudgeWorkerCapabili
 			}
 			if _, exists := b.mutation.ProbedAt(); exists {
 				s.SetIgnore(judgeworkercapability.FieldProbedAt)
-			}
-			if _, exists := b.mutation.Passing(); exists {
-				s.SetIgnore(judgeworkercapability.FieldPassing)
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(judgeworkercapability.FieldCreatedAt)

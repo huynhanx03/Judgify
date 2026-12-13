@@ -32,6 +32,8 @@ type (
 	JWT                  = gcsettings.JWT
 	Snowflake            = gcsettings.Snowflake
 	SnowflakeNode        = gcsettings.SnowflakeNode
+	Temporal             = gcsettings.Temporal
+	TemporalWorker       = gcsettings.TemporalWorker
 )
 
 const (
@@ -43,25 +45,27 @@ const (
 // Config is the application configuration for the Judgify API,
 // composing shared blocks from go-common with Judgify-specific sections.
 type Config struct {
-	Server               Server               `mapstructure:"server"`
-	Logger               Logger               `mapstructure:"logger"`
-	Database             Database             `mapstructure:"database"`
-	Migration            Migration            `mapstructure:"migration"`
-	Observability        Observability        `mapstructure:"observability"`
-	SnowflakeNode        SnowflakeNode        `mapstructure:"snowflake_node"`
-	JWT                  JWT                  `mapstructure:"jwt"`
-	Authentication       Authentication       `mapstructure:"authentication"`
-	Google               Google               `mapstructure:"google"`
-	GitHub               GitHub               `mapstructure:"github"`
-	Resend               Resend               `mapstructure:"resend"`
-	SecurityEmail        SecurityEmail        `mapstructure:"security_email"`
-	FCM                  FCM                  `mapstructure:"fcm"`
-	Judge                Judge                `mapstructure:"judge"`
-	Forge                Forge                `mapstructure:"forge"`
-	Outbox               Outbox               `mapstructure:"outbox"`
-	Operation            Operation            `mapstructure:"operation"`
-	AdminCommand         AdminCommand         `mapstructure:"admin_command"`
-	NotificationCampaign NotificationCampaign `mapstructure:"notification_campaign"`
+	Server         Server         `mapstructure:"server"`
+	Logger         Logger         `mapstructure:"logger"`
+	Database       Database       `mapstructure:"database"`
+	ObjectStorage  ObjectStorage  `mapstructure:"object_storage"`
+	Migration      Migration      `mapstructure:"migration"`
+	Observability  Observability  `mapstructure:"observability"`
+	SnowflakeNode  SnowflakeNode  `mapstructure:"snowflake_node"`
+	JWT            JWT            `mapstructure:"jwt"`
+	Authentication Authentication `mapstructure:"authentication"`
+	Google         Google         `mapstructure:"google"`
+	GitHub         GitHub         `mapstructure:"github"`
+	Resend         Resend         `mapstructure:"resend"`
+	SecurityEmail  SecurityEmail  `mapstructure:"security_email"`
+	FCM            FCM            `mapstructure:"fcm"`
+	Judge          Judge          `mapstructure:"judge"`
+	NATS           NATS           `mapstructure:"nats"`
+	Outbox         Outbox         `mapstructure:"outbox"`
+	Temporal       Temporal       `mapstructure:"temporal"`
+	TemporalWorker TemporalWorker `mapstructure:"temporal_worker"`
+	Operation      Operation      `mapstructure:"operation"`
+	AdminCommand   AdminCommand   `mapstructure:"admin_command"`
 }
 
 // Migration bounds the finite operator-only schema migration command. Zero
@@ -70,6 +74,20 @@ type Migration struct {
 	ApplyTimeoutSeconds   int `mapstructure:"apply_timeout_seconds"`
 	LockTimeoutSeconds    int `mapstructure:"lock_timeout_seconds"`
 	ConnectTimeoutSeconds int `mapstructure:"connect_timeout_seconds"`
+}
+
+// ObjectStorage contains the S3-compatible connection used for immutable
+// judge packages. The bucket is provisioned by infrastructure, not by API
+// startup.
+type ObjectStorage struct {
+	Endpoint          string `mapstructure:"endpoint"`
+	Bucket            string `mapstructure:"bucket"`
+	Region            string `mapstructure:"region"`
+	AccessKey         string `mapstructure:"access_key"`
+	SecretKey         string `mapstructure:"secret_key"`
+	Secure            bool   `mapstructure:"secure"`
+	CacheDirectory    string `mapstructure:"cache_directory"`
+	CacheMaximumBytes int64  `mapstructure:"cache_maximum_bytes"`
 }
 
 // Observability defines immutable build identity plus one private probe
@@ -92,12 +110,14 @@ type Observability struct {
 // Authentication contains Judgify's application-level session and token
 // policy. Cryptographic material stays in JWT.Secret so deployments have one
 // secret source; distinct HMAC and AEAD keys are derived with domain-separated
-// labels by the identity package.
+// labels by the identity package. PreviousSecretKeyIDs retains derived keys
+// during a key-ID rotation; SecretKeyID selects keys used for new records.
 type Authentication struct {
 	Issuer                          string        `mapstructure:"issuer"`
 	Audience                        string        `mapstructure:"audience"`
 	SigningKeyID                    string        `mapstructure:"signing_key_id"`
 	SecretKeyID                     string        `mapstructure:"secret_key_id"`
+	PreviousSecretKeyIDs            []string      `mapstructure:"previous_secret_key_ids"`
 	AccessTTL                       time.Duration `mapstructure:"access_ttl"`
 	RefreshTTL                      time.Duration `mapstructure:"refresh_ttl"`
 	SessionIdleTTL                  time.Duration `mapstructure:"session_idle_ttl"`
@@ -183,21 +203,6 @@ type Judge struct {
 	MaximumAttempts        uint32        `mapstructure:"maximum_attempts"`
 }
 
-// Forge configures the worker-owned local solve-reward delivery buffer.
-// PostgreSQL remains canonical; topic and group names are Judgify-owned
-// deployment identities rather than shared-library policy.
-type Forge struct {
-	DataDir           string        `mapstructure:"data_dir"`
-	Topic             string        `mapstructure:"topic"`
-	ConsumerGroup     string        `mapstructure:"consumer_group"`
-	MaxMessageBytes   int           `mapstructure:"max_message_bytes"`
-	MaxSegmentBytes   int64         `mapstructure:"max_segment_bytes"`
-	MaxStorageBytes   int64         `mapstructure:"max_storage_bytes"`
-	RetentionBytes    int64         `mapstructure:"retention_bytes"`
-	RetentionTime     time.Duration `mapstructure:"retention_time"`
-	RetentionInterval time.Duration `mapstructure:"retention_interval"`
-}
-
 // Outbox configures the role-owned durable PostgreSQL event dispatchers and
 // bounded projection-repair loops. Durations are decoded from human-readable
 // config values.
@@ -221,16 +226,6 @@ type Outbox struct {
 	MaxReconcileBatches int           `mapstructure:"max_reconcile_batches"`
 }
 
-// NotificationCampaign bounds the single-machine operation worker and the
-// reviewed audience confirmation window. Confirmation keys are derived from
-// JWT.Secret and therefore are not duplicated in configuration.
-type NotificationCampaign struct {
-	MaximumRecipients       int           `mapstructure:"maximum_recipients"`
-	BatchSize               int           `mapstructure:"batch_size"`
-	ConfirmationTTL         time.Duration `mapstructure:"confirmation_ttl"`
-	RecentAuthenticationTTL time.Duration `mapstructure:"recent_authentication_ttl"`
-}
-
 // AdminCommand configures the common reviewed-command security window. The
 // HMAC key is domain-separated from JWT.Secret by admincommand.
 type AdminCommand struct {
@@ -238,13 +233,12 @@ type AdminCommand struct {
 	RecentAuthenticationTTL time.Duration `mapstructure:"recent_authentication_ttl"`
 }
 
-// Operation configures the domain-neutral, single-host durable work runner.
+// Operation configures domain-neutral durable operation batch execution.
 // Domain batch semantics remain registered in code and never enter config.
 type Operation struct {
 	OwnerPrefix     string        `mapstructure:"owner_prefix"`
 	LeaseDuration   time.Duration `mapstructure:"lease_duration"`
 	BatchTimeout    time.Duration `mapstructure:"batch_timeout"`
-	IdleWait        time.Duration `mapstructure:"idle_wait"`
 	RetryInitial    time.Duration `mapstructure:"retry_initial"`
 	RetryMaximum    time.Duration `mapstructure:"retry_maximum"`
 	MaximumAttempts uint32        `mapstructure:"maximum_attempts"`
@@ -271,26 +265,25 @@ type Resend struct {
 	FromName        string `mapstructure:"from_name"`
 	ResetURL        string `mapstructure:"reset_url"`
 	VerificationURL string `mapstructure:"verification_url"`
-	InvitationURL   string `mapstructure:"invitation_url"`
 }
 
 // SecurityEmail configures the durable, API-owned security-email dispatcher.
-// Provider secrets remain in Resend; this section contains only bounded
-// operational policy and encrypted-payload limits.
+// Provider secrets remain in Resend; this section contains bounded worker
+// policy and a limit for ordinary JSON payloads stored in the outbox.
 type SecurityEmail struct {
-	OwnerPrefix            string        `mapstructure:"owner_prefix"`
-	PollInterval           time.Duration `mapstructure:"poll_interval"`
-	ClaimTimeout           time.Duration `mapstructure:"claim_timeout"`
-	DeliveryTimeout        time.Duration `mapstructure:"delivery_timeout"`
-	FinalizeTimeout        time.Duration `mapstructure:"finalize_timeout"`
-	LeaseDuration          time.Duration `mapstructure:"lease_duration"`
-	BatchSize              int           `mapstructure:"batch_size"`
-	Concurrency            int           `mapstructure:"concurrency"`
-	MaximumAttempts        uint32        `mapstructure:"maximum_attempts"`
-	RetryInitial           time.Duration `mapstructure:"retry_initial"`
-	RetryMaximum           time.Duration `mapstructure:"retry_maximum"`
-	RetryMultiplier        float64       `mapstructure:"retry_multiplier"`
-	MaximumCiphertextBytes int           `mapstructure:"maximum_ciphertext_bytes"`
+	OwnerPrefix         string        `mapstructure:"owner_prefix"`
+	PollInterval        time.Duration `mapstructure:"poll_interval"`
+	ClaimTimeout        time.Duration `mapstructure:"claim_timeout"`
+	DeliveryTimeout     time.Duration `mapstructure:"delivery_timeout"`
+	FinalizeTimeout     time.Duration `mapstructure:"finalize_timeout"`
+	LeaseDuration       time.Duration `mapstructure:"lease_duration"`
+	BatchSize           int           `mapstructure:"batch_size"`
+	Concurrency         int           `mapstructure:"concurrency"`
+	MaximumAttempts     uint32        `mapstructure:"maximum_attempts"`
+	RetryInitial        time.Duration `mapstructure:"retry_initial"`
+	RetryMaximum        time.Duration `mapstructure:"retry_maximum"`
+	RetryMultiplier     float64       `mapstructure:"retry_multiplier"`
+	MaximumPayloadBytes int           `mapstructure:"maximum_payload_bytes"`
 }
 
 // FCM is the configuration for Firebase Cloud Messaging
@@ -366,6 +359,21 @@ var secretBindings = []secretBinding{
 		fileEnv:  "RESEND_API_KEY_FILE",
 		profiles: []Profile{ProfileAPI, ProfileAll},
 	},
+	{
+		field: "nats.token", directEnv: "NATS_TOKEN",
+		fileEnv:  "NATS_TOKEN_FILE",
+		profiles: []Profile{ProfileAPI, ProfileJudgeWorker, ProfileAll},
+	},
+	{
+		field: "temporal.api_key", directEnv: "TEMPORAL_API_KEY",
+		fileEnv:  "TEMPORAL_API_KEY_FILE",
+		profiles: []Profile{ProfileJudgeWorker, ProfileAll},
+	},
+	{
+		field: "object_storage.secret_key", directEnv: "OBJECT_STORAGE_SECRET_KEY",
+		fileEnv:  "OBJECT_STORAGE_SECRET_KEY_FILE",
+		profiles: []Profile{ProfileAPI, ProfileJudgeWorker, ProfileAll},
+	},
 }
 
 // Load reads config/<GO_ENV>.yaml, merges local environment values, and reads
@@ -429,14 +437,59 @@ func Load(
 		{"resend.from_name", "RESEND_FROM_NAME"},
 		{"resend.reset_url", "RESEND_RESET_URL"},
 		{"resend.verification_url", "RESEND_VERIFICATION_URL"},
-		{"resend.invitation_url", "RESEND_INVITATION_URL"},
+		{"nats.name", "NATS_NAME"},
+		{"object_storage.endpoint", "OBJECT_STORAGE_ENDPOINT"},
+		{"object_storage.bucket", "OBJECT_STORAGE_BUCKET"},
+		{"object_storage.region", "OBJECT_STORAGE_REGION"},
+		{"object_storage.access_key", "OBJECT_STORAGE_ACCESS_KEY"},
+		{"object_storage.secure", "OBJECT_STORAGE_SECURE"},
+		{"object_storage.cache_directory", "OBJECT_STORAGE_CACHE_DIRECTORY"},
+		{"object_storage.cache_maximum_bytes", "OBJECT_STORAGE_CACHE_MAXIMUM_BYTES"},
+		{"nats.credentials_file", "NATS_CREDENTIALS_FILE"},
+		{"nats.tls", "NATS_TLS"},
+		{"nats.root_ca_file", "NATS_ROOT_CA_FILE"},
+		{"nats.client_cert_file", "NATS_CLIENT_CERT_FILE"},
+		{"nats.client_key_file", "NATS_CLIENT_KEY_FILE"},
+		{"nats.connect_timeout", "NATS_CONNECT_TIMEOUT"},
+		{"nats.reconnect_wait", "NATS_RECONNECT_WAIT"},
+		{"nats.max_reconnects", "NATS_MAX_RECONNECTS"},
+		{"nats.jobs.workers", "NATS_JOBS_WORKERS"},
+		{"nats.jobs.queue_capacity", "NATS_JOBS_QUEUE_CAPACITY"},
+		{"nats.jobs.batch_size", "NATS_JOBS_BATCH_SIZE"},
+		{"nats.jobs.max_bytes", "NATS_JOBS_MAX_BYTES"},
+		{"nats.jobs.fetch_wait", "NATS_JOBS_FETCH_WAIT"},
+		{"nats.jobs.batch_wait", "NATS_JOBS_BATCH_WAIT"},
+		{"nats.jobs.ack_wait", "NATS_JOBS_ACK_WAIT"},
+		{"nats.jobs.retry_delay", "NATS_JOBS_RETRY_DELAY"},
+		{"nats.jobs.progress_interval", "NATS_JOBS_PROGRESS_INTERVAL"},
+		{"nats.events.workers", "NATS_EVENTS_WORKERS"},
+		{"nats.events.queue_capacity", "NATS_EVENTS_QUEUE_CAPACITY"},
+		{"nats.events.batch_size", "NATS_EVENTS_BATCH_SIZE"},
+		{"nats.events.max_bytes", "NATS_EVENTS_MAX_BYTES"},
+		{"nats.events.fetch_wait", "NATS_EVENTS_FETCH_WAIT"},
+		{"nats.events.batch_wait", "NATS_EVENTS_BATCH_WAIT"},
+		{"nats.events.ack_wait", "NATS_EVENTS_ACK_WAIT"},
+		{"nats.events.retry_delay", "NATS_EVENTS_RETRY_DELAY"},
+		{"nats.events.progress_interval", "NATS_EVENTS_PROGRESS_INTERVAL"},
+		{"nats.parking.jobs_subject", "NATS_PARKING_JOBS_SUBJECT"},
+		{"temporal.address", "TEMPORAL_ADDRESS"},
+		{"temporal.namespace", "TEMPORAL_NAMESPACE"},
+		{"temporal.tls_enabled", "TEMPORAL_TLS_ENABLED"},
+		{"temporal.server_name", "TEMPORAL_SERVER_NAME"},
+		{"temporal.ca_file", "TEMPORAL_CA_FILE"},
+		{"temporal.cert_file", "TEMPORAL_CERT_FILE"},
+		{"temporal.key_file", "TEMPORAL_KEY_FILE"},
+		{"temporal.dial_timeout_seconds", "TEMPORAL_DIAL_TIMEOUT_SECONDS"},
+		{"temporal_worker.name", "TEMPORAL_WORKER_NAME"},
+		{"temporal_worker.task_queue", "TEMPORAL_WORKER_TASK_QUEUE"},
+		{"temporal_worker.shutdown_timeout_seconds", "TEMPORAL_WORKER_SHUTDOWN_TIMEOUT_SECONDS"},
 	} {
 		if err := bindEnvironmentValue(loader, binding[0], binding[1]); err != nil {
 			return Config{}, err
 		}
 	}
-	if profile == ProfileJudgeWorker || profile == ProfileAll {
-		if err := bindEnvironmentValue(loader, "forge.data_dir", "FORGE_DATA_DIR"); err != nil {
+	if profile == ProfileAPI || profile == ProfileJudgeWorker || profile == ProfileAll {
+		if err := bindEnvironmentValue(loader, "nats.urls", "NATS_URLS"); err != nil {
 			return Config{}, err
 		}
 	}

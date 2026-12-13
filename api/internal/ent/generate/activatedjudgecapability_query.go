@@ -4,6 +4,7 @@ package generate
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -16,17 +17,19 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/activatedjudgecapability"
 	"github.com/huynhanx03/judgify/internal/ent/generate/judgeworkercapability"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 )
 
 // ActivatedJudgeCapabilityQuery is the builder for querying ActivatedJudgeCapability entities.
 type ActivatedJudgeCapabilityQuery struct {
 	config
-	ctx               *QueryContext
-	order             []activatedjudgecapability.OrderOption
-	inters            []Interceptor
-	predicates        []predicate.ActivatedJudgeCapability
-	withProofEvidence *JudgeWorkerCapabilityQuery
-	modifiers         []func(*sql.Selector)
+	ctx                *QueryContext
+	order              []activatedjudgecapability.OrderOption
+	inters             []Interceptor
+	predicates         []predicate.ActivatedJudgeCapability
+	withProofEvidence  *JudgeWorkerCapabilityQuery
+	withSubmissionRuns *SubmissionRunQuery
+	modifiers          []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -78,6 +81,28 @@ func (_q *ActivatedJudgeCapabilityQuery) QueryProofEvidence() *JudgeWorkerCapabi
 			sqlgraph.From(activatedjudgecapability.Table, activatedjudgecapability.FieldID, selector),
 			sqlgraph.To(judgeworkercapability.Table, judgeworkercapability.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, activatedjudgecapability.ProofEvidenceTable, activatedjudgecapability.ProofEvidenceColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
+// QuerySubmissionRuns chains the current query on the "submission_runs" edge.
+func (_q *ActivatedJudgeCapabilityQuery) QuerySubmissionRuns() *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(activatedjudgecapability.Table, activatedjudgecapability.FieldID, selector),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, activatedjudgecapability.SubmissionRunsTable, activatedjudgecapability.SubmissionRunsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -272,12 +297,13 @@ func (_q *ActivatedJudgeCapabilityQuery) Clone() *ActivatedJudgeCapabilityQuery 
 		return nil
 	}
 	return &ActivatedJudgeCapabilityQuery{
-		config:            _q.config,
-		ctx:               _q.ctx.Clone(),
-		order:             append([]activatedjudgecapability.OrderOption{}, _q.order...),
-		inters:            append([]Interceptor{}, _q.inters...),
-		predicates:        append([]predicate.ActivatedJudgeCapability{}, _q.predicates...),
-		withProofEvidence: _q.withProofEvidence.Clone(),
+		config:             _q.config,
+		ctx:                _q.ctx.Clone(),
+		order:              append([]activatedjudgecapability.OrderOption{}, _q.order...),
+		inters:             append([]Interceptor{}, _q.inters...),
+		predicates:         append([]predicate.ActivatedJudgeCapability{}, _q.predicates...),
+		withProofEvidence:  _q.withProofEvidence.Clone(),
+		withSubmissionRuns: _q.withSubmissionRuns.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -293,6 +319,17 @@ func (_q *ActivatedJudgeCapabilityQuery) WithProofEvidence(opts ...func(*JudgeWo
 		opt(query)
 	}
 	_q.withProofEvidence = query
+	return _q
+}
+
+// WithSubmissionRuns tells the query-builder to eager-load the nodes that are connected to
+// the "submission_runs" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *ActivatedJudgeCapabilityQuery) WithSubmissionRuns(opts ...func(*SubmissionRunQuery)) *ActivatedJudgeCapabilityQuery {
+	query := (&SubmissionRunClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSubmissionRuns = query
 	return _q
 }
 
@@ -374,8 +411,9 @@ func (_q *ActivatedJudgeCapabilityQuery) sqlAll(ctx context.Context, hooks ...qu
 	var (
 		nodes       = []*ActivatedJudgeCapability{}
 		_spec       = _q.querySpec()
-		loadedTypes = [1]bool{
+		loadedTypes = [2]bool{
 			_q.withProofEvidence != nil,
+			_q.withSubmissionRuns != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -402,6 +440,18 @@ func (_q *ActivatedJudgeCapabilityQuery) sqlAll(ctx context.Context, hooks ...qu
 	if query := _q.withProofEvidence; query != nil {
 		if err := _q.loadProofEvidence(ctx, query, nodes, nil,
 			func(n *ActivatedJudgeCapability, e *JudgeWorkerCapability) { n.Edges.ProofEvidence = e }); err != nil {
+			return nil, err
+		}
+	}
+	if query := _q.withSubmissionRuns; query != nil {
+		if err := _q.loadSubmissionRuns(ctx, query, nodes,
+			func(n *ActivatedJudgeCapability) { n.Edges.SubmissionRuns = []*SubmissionRun{} },
+			func(n *ActivatedJudgeCapability, e *SubmissionRun) {
+				n.Edges.SubmissionRuns = append(n.Edges.SubmissionRuns, e)
+				if !e.Edges.loadedTypes[3] {
+					e.Edges.ActivatedCapability = n
+				}
+			}); err != nil {
 			return nil, err
 		}
 	}
@@ -434,6 +484,36 @@ func (_q *ActivatedJudgeCapabilityQuery) loadProofEvidence(ctx context.Context, 
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
+	}
+	return nil
+}
+func (_q *ActivatedJudgeCapabilityQuery) loadSubmissionRuns(ctx context.Context, query *SubmissionRunQuery, nodes []*ActivatedJudgeCapability, init func(*ActivatedJudgeCapability), assign func(*ActivatedJudgeCapability, *SubmissionRun)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*ActivatedJudgeCapability)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(submissionrun.FieldActivatedCapabilityID)
+	}
+	query.Where(predicate.SubmissionRun(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(activatedjudgecapability.SubmissionRunsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ActivatedCapabilityID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "activated_capability_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
 	}
 	return nil
 }

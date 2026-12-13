@@ -20,45 +20,23 @@ func TestJudgifyAppendOnlyDDLIsDeterministicAndProtectsTheClosedCatalog(t *testi
 
 	tables := AppendOnlyTables()
 	require.Equal(t, []string{
-		"attribute_definition_revisions",
 		"audit_logs",
 		"content_render_artifacts",
 		"content_render_sources",
 		"contest_content_revisions",
-		"contest_problems",
-		"contest_registration_transitions",
-		"contest_transitions",
 		"cultivation_catalog_revisions",
-		"cultivation_ranking_privacy_changes",
-		"difficulty_revisions",
-		"element_revisions",
-		"judge_specs",
-		"judge_test_results",
 		"judge_worker_capabilities",
-		"material_revision_tags",
-		"material_revisions",
-		"notification_campaign_explicit_users",
-		"notification_campaign_revisions",
-		"onboarding_trait_offer_talents",
+		"material_versions",
+		"notification_campaign_interactions",
+		"notification_campaign_versions",
 		"operation_batches",
-		"operation_control_receipts",
-		"problem_revisions",
+		"problem_versions",
 		"progression_ledger_entries",
 		"reward_rule_revisions",
-		"solve_reward_processed_transitions",
-		"submission_judgements",
-		"tag_revision_elements",
-		"tag_revisions",
-		"test_assets",
-		"testcase_groups",
-		"testcase_revisions",
-		"testset_revisions",
+		"submission_test_results",
 		"trait_effect_revisions",
-		"user_problem_solve_transitions",
-		"user_reward_profile_revisions",
-		"user_reward_profile_traits",
 	}, tables)
-	require.NotContains(t, tables, "test_cases", "the legacy compatibility table remains mutable during cutover")
+	require.NotContains(t, tables, "test_cases", "the legacy compatibility table is not part of the current model")
 	for _, table := range tables {
 		require.Equal(t, 1, strings.Count(first, `CREATE TRIGGER "`+table+`_append_only"`))
 		require.Equal(t, 1, strings.Count(first,
@@ -67,7 +45,7 @@ func TestJudgifyAppendOnlyDDLIsDeterministicAndProtectsTheClosedCatalog(t *testi
 	}
 
 	tables[0] = "mutated"
-	require.Equal(t, "attribute_definition_revisions", AppendOnlyTables()[0], "catalog result must not alias package state")
+	require.Equal(t, "audit_logs", AppendOnlyTables()[0], "catalog result must not alias package state")
 }
 
 func TestPostgreSQLAppendOnlyDDLRejectsUnsafeOrAmbiguousIdentifiers(t *testing.T) {
@@ -93,4 +71,33 @@ func TestPostgreSQLAppendOnlyDDLRejectsUnsafeOrAmbiguousIdentifiers(t *testing.T
 			require.Error(t, err)
 		})
 	}
+}
+
+func TestContestChildGuardUsesContestOwnershipWithoutCopiedTenantColumn(t *testing.T) {
+	t.Parallel()
+
+	ddl, err := JudgifyContestProblemDDL("public", 50)
+	require.NoError(t, err)
+	require.Contains(t, ddl, `NEW.contest_id IS DISTINCT FROM OLD.contest_id`)
+	require.NotContains(t, ddl, `NEW.tenant_id`)
+	require.Contains(t, ddl, `FROM "public"."contests" WHERE id = NEW.contest_id FOR UPDATE`)
+}
+
+func TestOutboxPayloadGuardOnlyAllowsTerminalSecurityEmailErasure(t *testing.T) {
+	t.Parallel()
+
+	ddl, err := JudgifyOutboxPayloadDDL("public")
+	require.NoError(t, err)
+	for _, invariant := range []string{
+		`NEW.payload_expires_at IS DISTINCT FROM OLD.payload_expires_at`,
+		`identity.security_email.password_reset.v1`,
+		`identity.security_email.recovery_contact_verification.v1`,
+		`OLD.state NOT IN ('pending', 'leased')`,
+		`NEW.state NOT IN ('published', 'dead', 'cancelled')`,
+		`BEFORE UPDATE OF payload, payload_expires_at, payload_erased_at ON "public"."outbox_events"`,
+	} {
+		require.Contains(t, ddl, invariant)
+	}
+	_, err = JudgifyOutboxPayloadDDL(`public"; DROP TABLE users; --`)
+	require.Error(t, err)
 }

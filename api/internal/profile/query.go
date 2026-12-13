@@ -122,11 +122,7 @@ func validateProjection(projection Projection) error {
 		}
 	}
 
-	if projection.RewardProfile.ID == uuid.Nil || projection.RewardProfile.Revision < 1 ||
-		len(projection.RewardProfile.Checksum) != 64 ||
-		(projection.RewardProfile.Source != "onboarding" &&
-			projection.RewardProfile.Source != "administrative") ||
-		projection.RewardProfile.EffectiveAt.IsZero() ||
+	if projection.RewardProfile.EffectiveAt.IsZero() ||
 		len(projection.RewardProfile.Traits) != MaximumTraits {
 		return invalidProjection("invalid reward profile")
 	}
@@ -247,13 +243,6 @@ func buildProfile(
 		Rating:   projection.Stats.Rating,
 		Level:    resolveLevel(levels, projection.Stats.TotalExp),
 		Rank:     resolveRank(ranks, projection.Stats.Rating),
-		RewardProfile: &identitydto.RewardProfileInfo{
-			ID:          projection.RewardProfile.ID,
-			Revision:    projection.RewardProfile.Revision,
-			Checksum:    projection.RewardProfile.Checksum,
-			Source:      projection.RewardProfile.Source,
-			EffectiveAt: projection.RewardProfile.EffectiveAt.UTC().Format(time.RFC3339Nano),
-		},
 		Talents:  make([]identitydto.TraitInfo, 0, 3),
 		Elements: make([]identitydto.ElementExp, 0, len(projection.Elements)),
 	}

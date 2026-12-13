@@ -7,17 +7,17 @@ import (
 	"github.com/google/uuid"
 )
 
-var ErrInvalidJobTransition = errors.New("submission: invalid job transition")
+var ErrInvalidAttemptTransition = errors.New("submission: invalid attempt transition")
 
-type JobState string
+type DispatchState string
 
 const (
-	JobReady     JobState = "ready"
-	JobLeased    JobState = "leased"
-	JobRetryWait JobState = "retry_wait"
-	JobDone      JobState = "done"
-	JobCancelled JobState = "cancelled"
-	JobDead      JobState = "dead"
+	DispatchReady     DispatchState = "ready"
+	DispatchLeased    DispatchState = "leased"
+	DispatchRetryWait DispatchState = "retry_wait"
+	DispatchDone      DispatchState = "done"
+	DispatchCancelled DispatchState = "cancelled"
+	DispatchDead      DispatchState = "dead"
 )
 
 type AttemptState string
@@ -40,26 +40,20 @@ type LeaseTokenHash [32]byte
 
 func (hash LeaseTokenHash) Valid() bool { return hash != (LeaseTokenHash{}) }
 
-type JudgeJob struct {
-	ID                uuid.UUID
+type RunDispatch struct {
 	SubmissionID      uuid.UUID
-	Generation        int64
-	JudgeSpecID       uuid.UUID
+	RunID             uuid.UUID
+	RunNumber         int64
 	Lane              string
-	State             JobState
-	AvailableAt       time.Time
-	Attempts          uint32
-	MaxAttempts       uint32
 	OriginCID         string
 	OriginTraceparent string
 }
 
-type JudgeAttempt struct {
+type RunAttempt struct {
 	ID             uuid.UUID
-	JobID          uuid.UUID
 	SubmissionID   uuid.UUID
-	Generation     int64
-	JudgeSpecID    uuid.UUID
+	RunNumber      int64
+	RunID          uuid.UUID
 	AttemptNumber  uint32
 	LeaseTokenHash LeaseTokenHash
 	WorkerID       uuid.UUID
@@ -67,24 +61,6 @@ type JudgeAttempt struct {
 	State          AttemptState
 	StartedAt      time.Time
 	FinishedAt     *time.Time
-}
-
-// TransitionJobState accepts exactly the durable state-machine edges.
-func TransitionJobState(current, next JobState) (JobState, error) {
-	valid := false
-	switch current {
-	case JobReady:
-		valid = next == JobLeased || next == JobCancelled
-	case JobLeased:
-		valid = next == JobDone || next == JobRetryWait ||
-			next == JobCancelled || next == JobDead
-	case JobRetryWait:
-		valid = next == JobReady || next == JobCancelled || next == JobDead
-	}
-	if !valid {
-		return "", ErrInvalidJobTransition
-	}
-	return next, nil
 }
 
 // TransitionAttemptState keeps infrastructure failures distinct from every
@@ -104,7 +80,7 @@ func TransitionAttemptState(current, next AttemptState) (AttemptState, error) {
 		valid = next == AttemptSucceeded || attemptFailureState(next)
 	}
 	if !valid {
-		return "", ErrInvalidJobTransition
+		return "", ErrInvalidAttemptTransition
 	}
 	return next, nil
 }

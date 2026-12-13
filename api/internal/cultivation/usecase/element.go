@@ -86,14 +86,8 @@ func (s *elementService) Update(ctx context.Context, id uuid.UUID, req *contract
 			return platformmutation.Command{}, err
 		}
 		before := elementDocument(e)
-		if req.Name != nil {
-			e.Name = *req.Name
-		}
 		if req.Code != nil {
 			e.Code = *req.Code
-		}
-		if req.Description != nil {
-			e.Description = *req.Description
 		}
 		if err := s.elementRepo.Update(txCtx, e); err != nil {
 			return platformmutation.Command{}, err

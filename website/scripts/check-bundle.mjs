@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 
+import { spawn } from "node:child_process";
 import { gzipSync } from "node:zlib";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import net from "node:net";
 import path from "node:path";
 import process from "node:process";
 
 const ROOT = process.cwd();
 const NEXT_ROOT = path.join(ROOT, ".next");
-const ROUTE_MANIFEST = path.join(NEXT_ROOT, "app-path-routes-manifest.json");
-const BUILD_MANIFEST = path.join(NEXT_ROOT, "build-manifest.json");
+const SERVER = path.join(NEXT_ROOT, "standalone", "server.js");
 const OUTPUT = path.join(ROOT, "test-results", "bundle-budget.json");
 // Measured against the current stack. The framework floor alone — react-dom,
 // the Next.js client runtime, the webpack runtime and main-app — is ~126 KB
 // compressed, so this budget buys roughly 154 KB for product code. Lower it
 // when a reduction lands; never raise it to absorb a regression.
 const PUBLIC_ROUTE_BUDGET_BYTES = 280 * 1024;
-const ORDINARY_PUBLIC_ROUTES = [
+const PUBLIC_ROUTES = [
   "/",
   "/about",
   "/arena",
@@ -27,105 +28,132 @@ const ORDINARY_PUBLIC_ROUTES = [
   "/forgot-password",
 ];
 
-async function json(file) {
-  try {
-    return JSON.parse(await readFile(file, "utf8"));
-  } catch (error) {
-    if (error?.code === "ENOENT") {
-      throw new Error(`missing production build artifact: ${path.relative(ROOT, file)}`);
-    }
-    throw error;
-  }
-}
-
-function clientManifestPath(appPath) {
-  const segment = appPath.replace(/^\//, "");
-  const directory = segment === "page" ? "" : segment.replace(/\/page$/, "");
-  return path.join(
-    NEXT_ROOT,
-    "server",
-    "app",
-    directory,
-    "page_client-reference-manifest.js",
+async function freePort() {
+  const listener = net.createServer();
+  await new Promise((resolve, reject) => {
+    listener.once("error", reject);
+    listener.listen(0, "127.0.0.1", resolve);
+  });
+  const { port } = listener.address();
+  await new Promise((resolve, reject) =>
+    listener.close((error) => (error ? reject(error) : resolve())),
   );
+  return port;
 }
 
-async function clientManifest(appPath) {
-  const file = clientManifestPath(appPath);
-  const source = await readFile(file, "utf8");
-  const marker = `__RSC_MANIFEST[${JSON.stringify(appPath)}]=`;
-  const start = source.indexOf(marker);
-  if (start < 0) throw new Error(`cannot parse ${path.relative(ROOT, file)}`);
-  return JSON.parse(source.slice(start + marker.length).trim().replace(/;$/, ""));
-}
-
-function javascriptChunks(manifest) {
-  const chunks = new Set();
-  for (const clientModule of Object.values(manifest.clientModules ?? {})) {
-    for (const chunk of clientModule.chunks ?? []) {
-      if (typeof chunk === "string" && chunk.endsWith(".js")) chunks.add(chunk);
+async function startServer() {
+  await stat(SERVER).catch(() => {
+    throw new Error("missing standalone production server; run the production build first");
+  });
+  const port = await freePort();
+  const server = spawn(process.execPath, [SERVER], {
+    cwd: ROOT,
+    env: { ...process.env, HOSTNAME: "127.0.0.1", PORT: String(port) },
+    stdio: "ignore",
+  });
+  const baseURL = `http://127.0.0.1:${port}`;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    if (server.exitCode !== null) {
+      throw new Error("standalone production server exited before starting");
     }
+    try {
+      const response = await fetch(baseURL, { signal: AbortSignal.timeout(1_000) });
+      if (response.ok) return { server, baseURL };
+    } catch {
+      // The listener can take a moment to finish booting after spawn.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  return chunks;
+  server.kill("SIGTERM");
+  throw new Error("standalone production server did not become ready");
 }
 
-async function chunkSize(relative) {
-  const file = path.join(NEXT_ROOT, relative);
+function scriptAssets(html) {
+  const assets = new Map();
+  const tags = html.matchAll(/<(script|link)\b([^>]*)>/gi);
+  for (const [, tag, attributes] of tags) {
+    const source = attributes.match(
+      tag.toLowerCase() === "script"
+        ? /\bsrc="([^"]+)"/i
+        : /\bhref="([^"]+)"/i,
+    )?.[1];
+    if (!source) continue;
+    if (tag.toLowerCase() === "link" && !/\bas="script"/i.test(attributes)) continue;
+    const url = new URL(source, "http://localhost");
+    if (!url.pathname.startsWith("/_next/static/") || !url.pathname.endsWith(".js")) continue;
+    const polyfill = /\bnomodule\b/i.test(attributes);
+    assets.set(url.pathname, { file: url.pathname, polyfill });
+  }
+  return assets;
+}
+
+async function chunkSize(asset) {
+  const file = path.join(NEXT_ROOT, asset.file.replace(/^\/_next\//, ""));
   const content = await readFile(file);
   return {
-    file: relative,
-    bytes: (await stat(file)).size,
+    file: asset.file,
+    bytes: content.byteLength,
     gzipBytes: gzipSync(content, { level: 9 }).byteLength,
+    polyfill: asset.polyfill,
   };
 }
 
-const routes = await json(ROUTE_MANIFEST);
-const build = await json(BUILD_MANIFEST);
-// Next.js serves polyfillFiles behind `nomodule`, so every browser this product
-// supports skips them. They are still measured and reported below, but charging
-// them to the budget would overstate what a real client downloads.
-const polyfillChunks = new Set(build.polyfillFiles ?? []);
-const rootChunks = new Set([...polyfillChunks, ...(build.rootMainFiles ?? [])]);
+const { server, baseURL } = await startServer();
 const results = [];
 const failures = [];
 
-for (const route of ORDINARY_PUBLIC_ROUTES) {
-  const match = Object.entries(routes).find(([, publicRoute]) => publicRoute === route);
-  if (!match) {
-    failures.push(`${route}: route is absent from the production manifest`);
-    continue;
+try {
+  for (const route of PUBLIC_ROUTES) {
+    const response = await fetch(new URL(route, baseURL), {
+      headers: { accept: "text/html" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) {
+      failures.push(`${route}: production server returned HTTP ${response.status}`);
+      continue;
+    }
+    const html = await response.text();
+    const assets = scriptAssets(html);
+    if (assets.size === 0) {
+      failures.push(`${route}: production HTML references no JavaScript assets`);
+      continue;
+    }
+    const sizes = await Promise.all([...assets.values()].map(chunkSize));
+    const budgeted = sizes.filter((item) => !item.polyfill);
+    const gzipBytes = budgeted.reduce((total, item) => total + item.gzipBytes, 0);
+    const bytes = budgeted.reduce((total, item) => total + item.bytes, 0);
+    const polyfillGzipBytes = sizes
+      .filter((item) => item.polyfill)
+      .reduce((total, item) => total + item.gzipBytes, 0);
+    results.push({
+      route,
+      budgetBytes: PUBLIC_ROUTE_BUDGET_BYTES,
+      bytes,
+      gzipBytes,
+      polyfillGzipBytes,
+      legacyGzipBytes: gzipBytes + polyfillGzipBytes,
+      chunks: sizes,
+    });
+    if (gzipBytes > PUBLIC_ROUTE_BUDGET_BYTES) {
+      failures.push(
+        `${route}: ${gzipBytes} compressed bytes exceeds ${PUBLIC_ROUTE_BUDGET_BYTES}`,
+      );
+    }
   }
-  const [appPath] = match;
-  const manifest = await clientManifest(appPath);
-  const chunks = new Set([...rootChunks, ...javascriptChunks(manifest)]);
-  const sizes = await Promise.all([...chunks].sort().map(chunkSize));
-  const budgeted = sizes.filter((item) => !polyfillChunks.has(item.file));
-  const gzipBytes = budgeted.reduce((total, item) => total + item.gzipBytes, 0);
-  const bytes = budgeted.reduce((total, item) => total + item.bytes, 0);
-  const polyfillGzipBytes = sizes
-    .filter((item) => polyfillChunks.has(item.file))
-    .reduce((total, item) => total + item.gzipBytes, 0);
-  results.push({
-    route,
-    budgetBytes: PUBLIC_ROUTE_BUDGET_BYTES,
-    bytes,
-    gzipBytes,
-    polyfillGzipBytes,
-    legacyGzipBytes: gzipBytes + polyfillGzipBytes,
-    chunks: sizes,
-  });
-  if (gzipBytes > PUBLIC_ROUTE_BUDGET_BYTES) {
-    failures.push(
-      `${route}: ${gzipBytes} compressed bytes exceeds ${PUBLIC_ROUTE_BUDGET_BYTES}`,
-    );
-  }
+} finally {
+  server.kill("SIGTERM");
+  await Promise.race([
+    new Promise((resolve) => server.once("exit", resolve)),
+    new Promise((resolve) => setTimeout(resolve, 1_000)),
+  ]);
+  if (server.exitCode === null) server.kill("SIGKILL");
 }
 
 const report = {
-  version: 1,
+  version: 2,
   metric:
-    "sum of unique initial JavaScript chunks compressed with gzip level 9, " +
-    "excluding the nomodule polyfill bundle (reported separately as polyfillGzipBytes)",
+    "unique JavaScript assets referenced by production route HTML, compressed with gzip level 9; " +
+    "nomodule polyfills are reported separately and excluded from the modern-browser budget",
   generatedAt: new Date().toISOString(),
   routes: results,
   failures,

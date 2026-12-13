@@ -9,14 +9,22 @@ import {
 } from "@/lib/cultivation/catalog-schema";
 import type { Paginated, QueryOptions } from "@/types/api";
 import type { RankResponse } from "@/types/cultivation";
+import {
+  saveCatalogTranslations,
+  type CatalogTranslations,
+} from "@/services/catalog-i18n.service";
 
 type CreateRankInput = {
-  name: string;
+  name_key: string;
+  description_key?: string;
+  translations: CatalogTranslations;
   min_rating: number;
-  description?: string;
 };
 
-type UpdateRankInput = Partial<CreateRankInput>;
+type UpdateRankInput = {
+  translations: CatalogTranslations;
+  min_rating?: number;
+};
 
 export const rankService = {
   find(
@@ -40,23 +48,35 @@ export const rankService = {
     });
   },
 
-  create(data: CreateRankInput): Promise<RankResponse> {
-    return api<RankResponse, CreateRankInput>(RANK_API.CREATE, {
+  async create(data: CreateRankInput): Promise<RankResponse> {
+    const { translations, ...body } = data;
+    const created = await api<RankResponse, typeof body>(RANK_API.CREATE, {
       method: "POST",
-      body: data,
+      body,
       schema: rankSchema,
     });
+    await saveCatalogTranslations("cultivation", {
+      name: created.name_key ?? body.name_key,
+      description: created.description_key ?? body.description_key,
+    }, translations, false);
+    return created;
   },
 
-  update(id: string, data: UpdateRankInput): Promise<RankResponse> {
-    return api<RankResponse, UpdateRankInput>(
+  async update(id: string, data: UpdateRankInput): Promise<RankResponse> {
+    const { translations, ...body } = data;
+    const updated = await api<RankResponse, typeof body>(
       RANK_API.UPDATE(entityIDSchema.parse(id)),
       {
         method: "PUT",
-        body: data,
+        body,
         schema: rankSchema,
       },
     );
+    await saveCatalogTranslations("cultivation", {
+      name: updated.name_key!,
+      description: updated.description_key,
+    }, translations, true);
+    return updated;
   },
 
   async delete(id: string): Promise<void> {

@@ -9,11 +9,11 @@ import (
 
 func TestToUpdateRankCommandParsesHTTPID(t *testing.T) {
 	id := uuid.New()
-	name := "Silver"
+	minRating := 1200
 
-	actualID, command, err := toUpdateRankCommand(&updateRankRequest{ID: id.String(), Name: &name})
+	actualID, command, err := toUpdateRankCommand(&updateRankRequest{ID: id.String(), MinRating: &minRating})
 
 	require.NoError(t, err)
 	require.Equal(t, id, actualID)
-	require.Equal(t, &name, command.Name)
+	require.Equal(t, &minRating, command.MinRating)
 }

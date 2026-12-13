@@ -30,8 +30,8 @@ const (
 	FieldAuditID = "audit_id"
 	// FieldReason holds the string denoting the reason field in the database.
 	FieldReason = "reason"
-	// FieldJudgeSpecProtocol holds the string denoting the judge_spec_protocol field in the database.
-	FieldJudgeSpecProtocol = "judge_spec_protocol"
+	// FieldRunExecutionProtocol holds the string denoting the run_execution_protocol field in the database.
+	FieldRunExecutionProtocol = "run_execution_protocol"
 	// FieldRuntimeKey holds the string denoting the runtime_key field in the database.
 	FieldRuntimeKey = "runtime_key"
 	// FieldRuntimeProfileVersion holds the string denoting the runtime_profile_version field in the database.
@@ -84,6 +84,8 @@ const (
 	FieldRetirementReason = "retirement_reason"
 	// EdgeProofEvidence holds the string denoting the proof_evidence edge name in mutations.
 	EdgeProofEvidence = "proof_evidence"
+	// EdgeSubmissionRuns holds the string denoting the submission_runs edge name in mutations.
+	EdgeSubmissionRuns = "submission_runs"
 	// Table holds the table name of the activatedjudgecapability in the database.
 	Table = "activated_judge_capabilities"
 	// ProofEvidenceTable is the table that holds the proof_evidence relation/edge.
@@ -93,6 +95,13 @@ const (
 	ProofEvidenceInverseTable = "judge_worker_capabilities"
 	// ProofEvidenceColumn is the table column denoting the proof_evidence relation/edge.
 	ProofEvidenceColumn = "proof_evidence_id"
+	// SubmissionRunsTable is the table that holds the submission_runs relation/edge.
+	SubmissionRunsTable = "submission_runs"
+	// SubmissionRunsInverseTable is the table name for the SubmissionRun entity.
+	// It exists in this package in order to avoid circular dependency with the "submissionrun" package.
+	SubmissionRunsInverseTable = "submission_runs"
+	// SubmissionRunsColumn is the table column denoting the submission_runs relation/edge.
+	SubmissionRunsColumn = "activated_capability_id"
 )
 
 // Columns holds all SQL columns for activatedjudgecapability fields.
@@ -105,7 +114,7 @@ var Columns = []string{
 	FieldActorID,
 	FieldAuditID,
 	FieldReason,
-	FieldJudgeSpecProtocol,
+	FieldRunExecutionProtocol,
 	FieldRuntimeKey,
 	FieldRuntimeProfileVersion,
 	FieldCompilerVersion,
@@ -156,8 +165,8 @@ var (
 	ApprovedReleaseManifestChecksumValidator func(string) error
 	// ReasonValidator is a validator for the "reason" field. It is called by the builders before save.
 	ReasonValidator func(string) error
-	// JudgeSpecProtocolValidator is a validator for the "judge_spec_protocol" field. It is called by the builders before save.
-	JudgeSpecProtocolValidator func(string) error
+	// RunExecutionProtocolValidator is a validator for the "run_execution_protocol" field. It is called by the builders before save.
+	RunExecutionProtocolValidator func(string) error
 	// RuntimeKeyValidator is a validator for the "runtime_key" field. It is called by the builders before save.
 	RuntimeKeyValidator func(string) error
 	// RuntimeProfileVersionValidator is a validator for the "runtime_profile_version" field. It is called by the builders before save.
@@ -265,9 +274,9 @@ func ByReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReason, opts...).ToFunc()
 }
 
-// ByJudgeSpecProtocol orders the results by the judge_spec_protocol field.
-func ByJudgeSpecProtocol(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldJudgeSpecProtocol, opts...).ToFunc()
+// ByRunExecutionProtocol orders the results by the run_execution_protocol field.
+func ByRunExecutionProtocol(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRunExecutionProtocol, opts...).ToFunc()
 }
 
 // ByRuntimeKey orders the results by the runtime_key field.
@@ -401,10 +410,31 @@ func ByProofEvidenceField(field string, opts ...sql.OrderTermOption) OrderOption
 		sqlgraph.OrderByNeighborTerms(s, newProofEvidenceStep(), sql.OrderByField(field, opts...))
 	}
 }
+
+// BySubmissionRunsCount orders the results by submission_runs count.
+func BySubmissionRunsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSubmissionRunsStep(), opts...)
+	}
+}
+
+// BySubmissionRuns orders the results by submission_runs terms.
+func BySubmissionRuns(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSubmissionRunsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newProofEvidenceStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ProofEvidenceInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, ProofEvidenceTable, ProofEvidenceColumn),
+	)
+}
+func newSubmissionRunsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SubmissionRunsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SubmissionRunsTable, SubmissionRunsColumn),
 	)
 }

@@ -13,10 +13,11 @@ var (
 		attributedefinition.FieldID,
 		attributedefinition.FieldCreatedAt,
 		attributedefinition.FieldUpdatedAt,
-		attributedefinition.FieldKey,
+		attributedefinition.FieldLabel,
+		attributedefinition.FieldDescription,
 		attributedefinition.FieldKind,
-		attributedefinition.FieldRequiredOnOnboarding,
-		attributedefinition.FieldStatus,
+		attributedefinition.FieldRequired,
+		attributedefinition.FieldStatusID,
 		attributedefinition.FieldVersion,
 	}
 	credentialQueryColumns = []string{
@@ -44,7 +45,7 @@ var (
 		role.FieldUpdatedAt,
 		role.FieldKey,
 		role.FieldName,
-		role.FieldIsSystem,
+		role.FieldType,
 		role.FieldStatus,
 		role.FieldVersion,
 	}
@@ -53,7 +54,6 @@ var (
 		user.FieldCreatedAt,
 		user.FieldUpdatedAt,
 		user.FieldUsername,
-		user.FieldStatus,
-		user.FieldSuspendedAt,
+		user.FieldStatusID,
 	}
 )

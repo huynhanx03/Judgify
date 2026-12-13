@@ -26,8 +26,8 @@ func toCreateProblemCommand(request *CreateProblemRequest) (contract.CreateProbl
 		return contract.CreateProblemCommand{}, err
 	}
 	return contract.CreateProblemCommand{
-		Slug: request.Slug, Title: request.Title, Description: request.Description,
-		DifficultyID: difficultyID, TimeLimitMs: request.TimeLimitMs,
+		Title: request.Title, Description: request.Description,
+		DifficultyID: difficultyID, CPUTimeLimitMs: request.CPUTimeLimitMs,
 		MemoryLimitKb: request.MemoryLimitKb, TagIDs: tagIDs,
 	}, nil
 }
@@ -49,10 +49,12 @@ func toProblemResponse(result *contract.ProblemResult) *ProblemResponse {
 		return nil
 	}
 	response := &ProblemResponse{
-		ID: result.ID.String(), TenantID: result.TenantID.String(), Slug: result.Slug, Lifecycle: result.Lifecycle, Version: result.Version,
+		ID: result.ID.String(), TenantID: result.TenantID.String(), Status: result.Status, Version: result.Version,
 		Title: result.Title, Description: result.Description, DifficultyID: result.DifficultyID.String(),
-		Difficulty: toDifficultyResponse(result.Difficulty), TimeLimitMs: result.TimeLimitMs,
-		MemoryLimitKb: result.MemoryLimitKb, AuthorID: result.AuthorID.String(), IsPublished: result.IsPublished,
+		Difficulty: toDifficultyResponse(result.Difficulty), CPUTimeLimitMs: result.CPUTimeLimitMs,
+		WallTimeLimitMs: result.WallTimeLimitMs, MemoryLimitKb: result.MemoryLimitKb,
+		OutputLimitBytes: result.OutputLimitBytes, ProcessLimit: result.ProcessLimit,
+		AuthorID:        result.AuthorID.String(),
 		SubmissionCount: result.SubmissionCount, AcceptedCount: result.AcceptedCount,
 		AcceptanceRate: result.AcceptanceRate, IsSolved: result.IsSolved, CreatedAt: result.CreatedAt, UpdatedAt: result.UpdatedAt,
 	}

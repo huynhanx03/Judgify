@@ -20,7 +20,10 @@ func toLevelResponse(result *contract.LevelResponse) *levelResponse {
 	if result == nil {
 		return nil
 	}
-	return &levelResponse{ID: result.ID.String(), Name: result.Name, MinExp: result.MinExp, Description: result.Description}
+	return &levelResponse{
+		ID: result.ID.String(), Name: result.Name, NameKey: result.Name,
+		MinExp: result.MinExp, Description: result.Description, DescriptionKey: result.Description,
+	}
 }
 
 func toLevelResponses(results []*contract.LevelResponse) []*levelResponse {
@@ -39,7 +42,7 @@ func toLevelPage(result *d.Paginated[*contract.LevelResponse]) *d.Paginated[*lev
 }
 
 func toCreateLevelCommand(request *createLevelRequest) *contract.CreateLevelCommand {
-	return &contract.CreateLevelCommand{Name: request.Name, MinExp: request.MinExp, Description: request.Description}
+	return &contract.CreateLevelCommand{Name: request.NameKey, MinExp: request.MinExp, Description: request.DescriptionKey}
 }
 
 func toUpdateLevelCommand(request *updateLevelRequest) (uuid.UUID, *contract.UpdateLevelCommand, error) {
@@ -47,5 +50,5 @@ func toUpdateLevelCommand(request *updateLevelRequest) (uuid.UUID, *contract.Upd
 	if err != nil {
 		return uuid.Nil, nil, fmt.Errorf("parse level id: %w", err)
 	}
-	return id, &contract.UpdateLevelCommand{Name: request.Name, MinExp: request.MinExp, Description: request.Description}, nil
+	return id, &contract.UpdateLevelCommand{MinExp: request.MinExp}, nil
 }

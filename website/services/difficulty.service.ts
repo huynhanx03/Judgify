@@ -9,6 +9,10 @@ import {
   difficultySchema,
 } from "@/lib/problems/public-problem-schema";
 import { voidSchema } from "@/lib/api/schema";
+import {
+  saveCatalogTranslations,
+  type CatalogTranslations,
+} from "@/services/catalog-i18n.service";
 
 export const difficultyService = {
   async find(
@@ -34,30 +38,42 @@ export const difficultyService = {
     });
   },
   async create(data: {
-    name: string;
+    name_key: string;
+    description_key?: string;
+    translations: CatalogTranslations;
     level: number;
     exp_reward?: number;
-    description?: string;
   }): Promise<DifficultyResponse> {
-    return api<DifficultyResponse, typeof data>(DIFFICULTY_API.CREATE, {
+    const { translations, ...body } = data;
+    const created = await api<DifficultyResponse, typeof body>(DIFFICULTY_API.CREATE, {
       method: "POST",
-      body: data,
+      body,
       schema: difficultySchema,
     });
+    await saveCatalogTranslations("problem", {
+      name: created.name_key ?? body.name_key,
+      description: created.description_key ?? body.description_key,
+    }, translations, false);
+    return created;
   },
   async update(
     id: string,
     data: {
-      name?: string;
+      translations: CatalogTranslations;
       level?: number;
       exp_reward?: number;
-      description?: string;
     }
   ): Promise<DifficultyResponse> {
-    return api<DifficultyResponse, typeof data>(
+    const { translations, ...body } = data;
+    const updated = await api<DifficultyResponse, typeof body>(
       DIFFICULTY_API.UPDATE(entityIDSchema.parse(id)),
-      { method: "PUT", body: data, schema: difficultySchema },
+      { method: "PUT", body, schema: difficultySchema },
     );
+    await saveCatalogTranslations("problem", {
+      name: updated.name_key!,
+      description: updated.description_key,
+    }, translations, true);
+    return updated;
   },
   async delete(id: string): Promise<void> {
     await api<void, never>(DIFFICULTY_API.DELETE(entityIDSchema.parse(id)), {

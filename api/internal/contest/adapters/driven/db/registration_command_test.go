@@ -14,7 +14,6 @@ import (
 
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
-	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -24,29 +23,31 @@ func TestRegistrationCommandLocksContestBeforeCapacityAndAppendsReceipt(t *testi
 	driver := entsql.OpenDB(dialect.Postgres, database)
 	client := generate.NewClient(generate.Driver(driver))
 	t.Cleanup(func() { _ = client.Close() })
-	repository, err := NewRegistrationCommandRepository(dbent.WrapClient(client, nil))
+	wrapped := dbent.WrapClient(client, nil)
+	repository, err := NewRegistrationCommandRepository(wrapped)
 	require.NoError(t, err)
 
 	contestID, userID, actorID, commandID := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	now := time.Date(2026, time.July, 28, 3, 0, 0, 0, time.UTC)
 	mock.ExpectBegin()
+	mock.ExpectExec(`SELECT pg_catalog.set_config`).WithArgs(sqlmock.AnyArg()).WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(`FROM contests.*FOR UPDATE`).WillReturnRows(sqlmock.NewRows([]string{
-		"status", "version", "registration_mode", "registration_opens_at", "registration_closes_at", "max_participants",
-	}).AddRow("upcoming", 2, "registered", now.Add(-time.Hour), now.Add(time.Hour), 1))
-	mock.ExpectQuery(`FROM contest_registration_transitions`).WillReturnRows(sqlmock.NewRows([]string{
-		"registration_id", "command_hash", "registration_version", "official_submission_count", "to_status", "source", "occurred_at",
+		"status_id", "version", "registration_mode", "registration_opens_at", "registration_closes_at", "max_participants",
+	}).AddRow(51, 2, "registered", now.Add(-time.Hour), now.Add(time.Hour), 1))
+	mock.ExpectQuery(`FROM command_receipts`).WillReturnRows(sqlmock.NewRows([]string{
+		"request_fingerprint", "result_payload",
 	}))
 	mock.ExpectQuery(`FROM contest_registrations.*FOR UPDATE`).WillReturnRows(sqlmock.NewRows([]string{
-		"id", "status", "source", "version", "official_submission_count",
+		"id", "status_id", "source", "version", "official_submission_count",
 	}))
 	mock.ExpectQuery(`SELECT clock_timestamp\(\)`).WillReturnRows(sqlmock.NewRows([]string{"clock_timestamp"}).AddRow(now))
-	mock.ExpectQuery(`SELECT COUNT\(\*\).*status = 'registered'`).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+	mock.ExpectQuery(`SELECT COUNT\(\*\).*status_id = \$2`).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	mock.ExpectExec(`INSERT INTO contest_registrations`).WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`INSERT INTO contest_registration_transitions`).WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectExec(`INSERT INTO command_receipts`).WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
 	var result ports.RegistrationResult
-	err = platformtx.NewEntUnitOfWork(client).Within(context.Background(), func(txCtx context.Context) error {
+	err = wrapped.UnitOfWork().Within(contestTenantContext(t), func(txCtx context.Context) error {
 		var applyErr error
 		result, applyErr = repository.Apply(txCtx, ports.RegistrationCommand{
 			ContestID: contestID, UserID: userID, ExpectedContestVersion: 2,

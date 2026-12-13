@@ -18,7 +18,7 @@ func toNotificationID(request *notificationIDRequest) (uuid.UUID, error) {
 
 func toNotificationListQuery(request *notificationListRequest) *contract.ListRequest {
 	return &contract.ListRequest{
-		Cursor: request.Cursor, Limit: request.Limit, IncludeArchived: request.IncludeArchived,
+		Cursor: request.Cursor, Limit: request.Limit,
 	}
 }
 
@@ -47,24 +47,17 @@ func toPreferenceResponses(results []contract.PreferenceResponse) []preferenceRe
 	}
 	return values
 }
-func toCampaignContentResponse(result *contract.CampaignContentResponse) *campaignContentResponse {
-	if result == nil {
-		return nil
-	}
-	return &campaignContentResponse{NotificationID: result.NotificationID.String(), RevisionID: result.RevisionID.String(), Title: result.Title, SanitizedHTML: result.SanitizedHTML, ActionPath: result.ActionPath}
-}
 func toNotificationResponse(result *contract.NotificationResponse) *notificationResponse {
 	if result == nil {
 		return nil
 	}
-	return &notificationResponse{ID: result.ID.String(), Type: result.Type, Category: result.Category, ContentKind: result.ContentKind, TitleKey: result.TitleKey, BodyKey: result.BodyKey, Params: result.Params, CampaignRevisionID: toNotificationUUIDPointer(result.CampaignRevisionID), CampaignTitle: result.CampaignTitle, ActionPath: result.ActionPath, Version: result.Version, CreatedAt: result.CreatedAt, ReadAt: result.ReadAt, ArchivedAt: result.ArchivedAt, ExpiresAt: result.ExpiresAt}
-}
-func toNotificationUUIDPointer(value *uuid.UUID) *string {
-	if value == nil {
-		return nil
+	return &notificationResponse{
+		ID: result.ID.String(), Kind: result.Kind, Type: result.Type,
+		Category: result.Category, TitleKey: result.TitleKey, BodyKey: result.BodyKey,
+		Params: result.Params, Title: result.Title, SanitizedHTML: result.SanitizedHTML,
+		ActionPath: result.ActionPath, Version: result.Version,
+		CreatedAt: result.CreatedAt, ReadAt: result.ReadAt,
 	}
-	result := value.String()
-	return &result
 }
 func toNotificationListResponse(result *contract.ListResponse) *notificationListResponse {
 	if result == nil {

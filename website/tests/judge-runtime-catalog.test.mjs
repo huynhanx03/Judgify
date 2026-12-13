@@ -127,7 +127,7 @@ test("submission intake sends the exact runtime-key command behind a recoverable
 
   const createRequest = types.slice(
     types.indexOf("interface CreateSubmissionBase"),
-    types.indexOf("export type SubmissionGenerationPhase"),
+    types.indexOf("export type SubmissionRunPhase"),
   );
   assert.match(createRequest, /runtime_key:\s*RuntimeKey/);
   assert.match(createRequest, /contest_problem_id:\s*EntityID/);

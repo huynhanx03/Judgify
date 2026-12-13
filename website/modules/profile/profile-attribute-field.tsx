@@ -57,7 +57,7 @@ export function ProfileAttributeField({
             <Label htmlFor={inputID} className="font-semibold">
               {attribute.label}
             </Label>
-            {attribute.required_on_onboarding ? (
+            {attribute.required ? (
               <Badge variant="secondary" className="text-[10px] uppercase tracking-wide">
                 {TEXT.PROFILE.ATTRIBUTES.REQUIRED}
               </Badge>
@@ -131,7 +131,7 @@ export function ProfileAttributeField({
           <SelectContent>
             {enumValues.map((option, index) => (
               <SelectItem key={`${index}-${String(option)}`} value={String(index)}>
-                {profileAttributeOptionLabel(attribute.key, option)}
+                {profileAttributeOptionLabel(attribute.definition_id, option)}
               </SelectItem>
             ))}
           </SelectContent>

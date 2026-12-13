@@ -92,12 +92,19 @@ func TestCreateRarity_RepoError(t *testing.T) {
 
 func TestUpdateRarity_Success(t *testing.T) {
 	svc, repo := newRarityTestEnv(t)
-	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Rarity{ID: testutil.ID(1), Name: "Common"}, nil)
-	repo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(nil)
-	newName := "Uncommon"
-	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateRarityCommand{Name: &newName})
+	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Rarity{ID: testutil.ID(1), Name: "Common", Code: "common", Weight: 50}, nil)
+	newCode := "uncommon"
+	newWeight := 25
+	repo.EXPECT().Update(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, current *entity.Rarity) error {
+		assert.Equal(t, "uncommon", current.Code)
+		assert.Equal(t, 25, current.Weight)
+		return nil
+	})
+	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateRarityCommand{Code: &newCode, Weight: &newWeight})
 	assert.NoError(t, err)
-	assert.Equal(t, "Uncommon", resp.Name)
+	assert.Equal(t, "Common", resp.Name, "translation identity remains immutable during catalog updates")
+	assert.Equal(t, "uncommon", resp.Code)
+	assert.Equal(t, 25, resp.Weight)
 }
 
 func TestUpdateRarity_NotFound(t *testing.T) {

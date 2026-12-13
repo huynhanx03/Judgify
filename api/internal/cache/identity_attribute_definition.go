@@ -22,14 +22,11 @@ func NewAttributeDefinition(store Store) *AttributeDefinition {
 func (c *AttributeDefinition) Get(ctx context.Context, id uuid.UUID, load ports.AttributeDefinitionCacheLoader) (*entity.AttributeDefinition, error) {
 	return commoncache.Fetch[*entity.AttributeDefinition](ctx, c.store, tenantKey(ctx, constant.CacheKeyPrefixAttrID+id.String()), constant.EntityCacheTTL, func(loadCtx context.Context) (*entity.AttributeDefinition, error) { return load(loadCtx) })
 }
-func (c *AttributeDefinition) Invalidate(ctx context.Context, id uuid.UUID, key string) error {
+func (c *AttributeDefinition) Invalidate(ctx context.Context, id uuid.UUID) error {
 	return platformtx.AfterCommitOrNow(ctx, func(deleteCtx context.Context) error {
-		keys := make([]string, 0, 2)
+		keys := make([]string, 0, 1)
 		if id != uuid.Nil {
 			keys = append(keys, tenantKey(ctx, constant.CacheKeyPrefixAttrID+id.String()))
-		}
-		if key != "" {
-			keys = append(keys, tenantKey(ctx, constant.CacheKeyPrefixAttrKey+key))
 		}
 		return c.store.DeleteAll(deleteCtx, keys...)
 	})

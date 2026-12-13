@@ -59,15 +59,9 @@ type AuthRefreshTokenEdges struct {
 	ReplacedTokens []*AuthRefreshToken `json:"replaced_tokens,omitempty"`
 	// Replacement holds the value of the replacement edge.
 	Replacement *AuthRefreshToken `json:"replacement,omitempty"`
-	// PresentedReceipts holds the value of the presented_receipts edge.
-	PresentedReceipts []*AuthRefreshReceipt `json:"presented_receipts,omitempty"`
-	// ReplacementReceipts holds the value of the replacement_receipts edge.
-	ReplacementReceipts []*AuthRefreshReceipt `json:"replacement_receipts,omitempty"`
-	// IssuanceReceipts holds the value of the issuance_receipts edge.
-	IssuanceReceipts []*AuthSessionIssuanceReceipt `json:"issuance_receipts,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [5]bool
 }
 
 // SessionOrErr returns the Session value or an error if the edge
@@ -119,33 +113,6 @@ func (e AuthRefreshTokenEdges) ReplacementOrErr() (*AuthRefreshToken, error) {
 		return nil, &NotFoundError{label: authrefreshtoken.Label}
 	}
 	return nil, &NotLoadedError{edge: "replacement"}
-}
-
-// PresentedReceiptsOrErr returns the PresentedReceipts value or an error if the edge
-// was not loaded in eager-loading.
-func (e AuthRefreshTokenEdges) PresentedReceiptsOrErr() ([]*AuthRefreshReceipt, error) {
-	if e.loadedTypes[5] {
-		return e.PresentedReceipts, nil
-	}
-	return nil, &NotLoadedError{edge: "presented_receipts"}
-}
-
-// ReplacementReceiptsOrErr returns the ReplacementReceipts value or an error if the edge
-// was not loaded in eager-loading.
-func (e AuthRefreshTokenEdges) ReplacementReceiptsOrErr() ([]*AuthRefreshReceipt, error) {
-	if e.loadedTypes[6] {
-		return e.ReplacementReceipts, nil
-	}
-	return nil, &NotLoadedError{edge: "replacement_receipts"}
-}
-
-// IssuanceReceiptsOrErr returns the IssuanceReceipts value or an error if the edge
-// was not loaded in eager-loading.
-func (e AuthRefreshTokenEdges) IssuanceReceiptsOrErr() ([]*AuthSessionIssuanceReceipt, error) {
-	if e.loadedTypes[7] {
-		return e.IssuanceReceipts, nil
-	}
-	return nil, &NotLoadedError{edge: "issuance_receipts"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -290,21 +257,6 @@ func (_m *AuthRefreshToken) QueryReplacedTokens() *AuthRefreshTokenQuery {
 // QueryReplacement queries the "replacement" edge of the AuthRefreshToken entity.
 func (_m *AuthRefreshToken) QueryReplacement() *AuthRefreshTokenQuery {
 	return NewAuthRefreshTokenClient(_m.config).QueryReplacement(_m)
-}
-
-// QueryPresentedReceipts queries the "presented_receipts" edge of the AuthRefreshToken entity.
-func (_m *AuthRefreshToken) QueryPresentedReceipts() *AuthRefreshReceiptQuery {
-	return NewAuthRefreshTokenClient(_m.config).QueryPresentedReceipts(_m)
-}
-
-// QueryReplacementReceipts queries the "replacement_receipts" edge of the AuthRefreshToken entity.
-func (_m *AuthRefreshToken) QueryReplacementReceipts() *AuthRefreshReceiptQuery {
-	return NewAuthRefreshTokenClient(_m.config).QueryReplacementReceipts(_m)
-}
-
-// QueryIssuanceReceipts queries the "issuance_receipts" edge of the AuthRefreshToken entity.
-func (_m *AuthRefreshToken) QueryIssuanceReceipts() *AuthSessionIssuanceReceiptQuery {
-	return NewAuthRefreshTokenClient(_m.config).QueryIssuanceReceipts(_m)
 }
 
 // Update returns a builder for updating this AuthRefreshToken.

@@ -79,6 +79,7 @@ WORKDIR /app
 USER 65532:65532
 FROM runtime AS api
 COPY --from=builder --chown=65532:65532 /out/server /usr/local/bin/server
+COPY --from=builder --chown=65532:65532 /workspace/Judgify/api/config/dev.yaml /app/config/dev.yaml
 ENTRYPOINT ["/usr/local/bin/server"]
 EXPOSE 8000
 
@@ -88,6 +89,7 @@ ENTRYPOINT ["/usr/local/bin/migrate"]
 
 FROM runtime AS worker
 COPY --from=builder --chown=65532:65532 /out/judge-worker /usr/local/bin/judge-worker
+COPY --from=builder --chown=65532:65532 /workspace/Judgify/api/config/dev.yaml /app/config/dev.yaml
 COPY --from=docker_cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=builder --chown=65532:65532 /out/judgify-capability-inspector /usr/local/bin/judgify-capability-inspector
 ENTRYPOINT ["/usr/local/bin/judge-worker"]

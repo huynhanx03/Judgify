@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 
+	"github.com/huynhanx03/judgify/internal/constant"
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
@@ -19,8 +20,8 @@ import (
 
 func TestSessionManagementDoesNotPersistReceiptForAlreadyTerminalTarget(t *testing.T) {
 	client, mock := newReceiptCleanupMockClient(t)
-	repository := NewSessionManagementRepository(dbent.WrapClient(client, zap.NewNop())).(*SessionManagementRepository)
-	unitOfWork := platformtx.NewEntUnitOfWork(client)
+	wrapper := dbent.WrapClient(client, zap.NewNop())
+	repository := NewSessionManagementRepository(wrapper).(*SessionManagementRepository)
 	now := time.Date(2026, 7, 26, 10, 0, 0, 0, time.UTC)
 	userID := uuid.New()
 	actorSessionID := uuid.New()
@@ -29,9 +30,9 @@ func TestSessionManagementDoesNotPersistReceiptForAlreadyTerminalTarget(t *testi
 	mock.ExpectBegin()
 	mock.ExpectQuery(`SELECT .* FROM "users" WHERE .*"id".* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{
-			user.FieldID, user.FieldStatus, user.FieldSecurityVersion, user.FieldDeletedAt,
-		}).AddRow(userID, user.StatusActive, int64(1), nil))
-	mock.ExpectQuery(`SELECT .* FROM "auth_session_command_receipts" WHERE .* LIMIT 2 FOR UPDATE`).
+			user.FieldID, user.FieldStatusID, user.FieldSecurityVersion, user.FieldDeletedAt,
+		}).AddRow(userID, constant.UserStatusActiveID, int64(1), nil))
+	mock.ExpectQuery(`SELECT .* FROM "command_receipts" WHERE .* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 	mock.ExpectQuery(`SELECT .* FROM "auth_sessions" WHERE .* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{authsession.FieldID}).AddRow(actorSessionID))
@@ -42,7 +43,7 @@ func TestSessionManagementDoesNotPersistReceiptForAlreadyTerminalTarget(t *testi
 	mock.ExpectCommit()
 
 	var mutation ports.SessionManagementMutation
-	err := unitOfWork.Within(context.Background(), func(txCtx context.Context) error {
+	err := wrapper.DoInTx(context.Background(), func(txCtx context.Context) error {
 		var revokeErr error
 		mutation, revokeErr = repository.RevokeOwned(
 			txCtx,
@@ -63,8 +64,8 @@ func TestSessionManagementDoesNotPersistReceiptForAlreadyTerminalTarget(t *testi
 
 func TestSessionManagementLogoutAllLocksSessionsBeforeRefreshTokens(t *testing.T) {
 	client, mock := newReceiptCleanupMockClient(t)
-	repository := NewSessionManagementRepository(dbent.WrapClient(client, zap.NewNop())).(*SessionManagementRepository)
-	unitOfWork := platformtx.NewEntUnitOfWork(client)
+	wrapper := dbent.WrapClient(client, zap.NewNop())
+	repository := NewSessionManagementRepository(wrapper).(*SessionManagementRepository)
 	now := time.Date(2026, 7, 26, 10, 30, 0, 0, time.UTC)
 	userID := uuid.New()
 	actorSessionID := uuid.New()
@@ -74,9 +75,9 @@ func TestSessionManagementLogoutAllLocksSessionsBeforeRefreshTokens(t *testing.T
 	mock.ExpectBegin()
 	mock.ExpectQuery(`SELECT .* FROM "users" WHERE .*"id".* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{
-			user.FieldID, user.FieldStatus, user.FieldSecurityVersion, user.FieldDeletedAt,
-		}).AddRow(userID, user.StatusActive, int64(1), nil))
-	mock.ExpectQuery(`SELECT .* FROM "auth_session_command_receipts" WHERE .* LIMIT 2 FOR UPDATE`).
+			user.FieldID, user.FieldStatusID, user.FieldSecurityVersion, user.FieldDeletedAt,
+		}).AddRow(userID, constant.UserStatusActiveID, int64(1), nil))
+	mock.ExpectQuery(`SELECT .* FROM "command_receipts" WHERE .* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
 	mock.ExpectQuery(`SELECT .* FROM "auth_sessions" WHERE .* LIMIT 2 FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{authsession.FieldID}).AddRow(actorSessionID))
@@ -84,7 +85,7 @@ func TestSessionManagementLogoutAllLocksSessionsBeforeRefreshTokens(t *testing.T
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(`SELECT .* FROM "users" WHERE .*"id".*`).
 		WillReturnRows(sqlmock.NewRows(user.Columns).AddRow(
-			userID, now.Add(-time.Hour), now, nil, nil, "alice", user.StatusActive, int64(2), "private", int64(1), now, nil, nil,
+			userID, now.Add(-time.Hour), now, nil, nil, "alice", constant.UserStatusActiveID, int64(2), false,
 		))
 	// This order is the PostgreSQL row-lock contract shared with token lifecycle:
 	// every affected session row must be acquired before any of its token rows.
@@ -92,12 +93,12 @@ func TestSessionManagementLogoutAllLocksSessionsBeforeRefreshTokens(t *testing.T
 		WillReturnResult(sqlmock.NewResult(0, 2))
 	mock.ExpectExec(`UPDATE "auth_refresh_tokens" SET .*"status".*"revoked_at".* WHERE .*`).
 		WillReturnResult(sqlmock.NewResult(0, 2))
-	mock.ExpectExec(`INSERT INTO "auth_session_command_receipts" .*`).
+	mock.ExpectExec(`INSERT INTO "command_receipts" .*`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
 	var mutation ports.SessionManagementMutation
-	err := unitOfWork.Within(context.Background(), func(txCtx context.Context) error {
+	err := wrapper.DoInTx(context.Background(), func(txCtx context.Context) error {
 		var mutationErr error
 		mutation, mutationErr = repository.LogoutAll(
 			txCtx,

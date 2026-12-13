@@ -34,7 +34,6 @@ func ToContestResponse(
 		ScoringPolicy:              string(contest.ScoringPolicy),
 		ScoringPolicyVersion:       contest.ScoringPolicyVersion,
 		StandingsProjectionVersion: contest.StandingsProjectionVersion,
-		FreezeStandingsAt:          contest.FreezeStandingsAt,
 		Rated:                      contest.Rated,
 		RatingAlgorithmVersion:     contest.RatingAlgorithmVersion,
 		PublishedAt:                contest.PublishedAt,
@@ -53,7 +52,6 @@ func ToContestResponse(
 		for index, problem := range draftProblems {
 			response.DraftProblems[index] = contract.ContestDraftProblemResponse{
 				ProblemID:          problem.ProblemID,
-				ProblemSlug:        problem.ProblemSlug,
 				ProblemTitle:       problem.ProblemTitle,
 				DisplayOrder:       problem.DisplayOrder,
 				Alias:              problem.Alias,

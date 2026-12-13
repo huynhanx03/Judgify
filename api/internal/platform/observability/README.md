@@ -10,9 +10,8 @@ provides only the bounded registry and exposition transport.
 - Durable gauges are refreshed from PostgreSQL immediately before a scrape.
 - Process, WebSocket and worker gauges are read from lock-safe aggregate
   snapshots. IDs, CIDs, paths, SQL, payloads and error text are never labels.
-- The worker-owned solve-reward Forge bridge exports only fixed `main`/`dlq`
-  storage and segment classes plus aggregate consumer lag and retained DLQ
-  records. Configured topic/group names and event identities are never labels.
+- Queue depth and acknowledgement pressure are read from JetStream durable
+  consumer snapshots; consumer names are a closed code-owned label set.
 - One process permits at most 32 named collectors. A scrape has one shared
   two-second context deadline. Concurrent scrapes do not start duplicate
   database work; they export the registry's current bounded state while the

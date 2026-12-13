@@ -11,17 +11,13 @@ func ToUserAttributeValueEntity(m *generate.UserAttributeValue) *entity.UserAttr
 		return nil
 	}
 	return &entity.UserAttributeValue{
-		ID:                   m.ID,
-		UserID:               m.UserID,
-		AttributeID:          m.AttributeID,
-		Value:                m.Value,
-		DefinitionRevisionID: m.DefinitionRevisionID,
-		SourceRevisionID:     m.SourceRevisionID,
-		CanonicalValue:       append([]byte(nil), m.CanonicalValue...),
-		SourceValueVersion:   m.SourceValueVersion,
-		Version:              m.Version,
-		Definition:           ToAttributeDefinitionEntity(m.Edges.Definition),
-		CreatedAt:            m.CreatedAt,
-		UpdatedAt:            m.UpdatedAt,
+		ID:          m.ID,
+		UserID:      m.UserID,
+		AttributeID: m.AttributeID,
+		Value:       append([]byte(nil), m.Value...),
+		Version:     m.Version,
+		Definition:  ToAttributeDefinitionEntity(m.Edges.Definition),
+		CreatedAt:   m.CreatedAt,
+		UpdatedAt:   m.UpdatedAt,
 	}
 }

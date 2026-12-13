@@ -9,6 +9,10 @@ import {
   tagPageSchema,
   tagSchema,
 } from "@/lib/problems/public-problem-schema";
+import {
+  saveCatalogTranslations,
+  type CatalogTranslations,
+} from "@/services/catalog-i18n.service";
 
 export const tagService = {
   async find(
@@ -30,30 +34,53 @@ export const tagService = {
       schema: tagListSchema,
     });
   },
-  async create(data: { name: string; element_ids?: string[] }): Promise<Tag> {
-    return api<Tag, { name: string; element_ids?: string[] }>(TAG_API.CREATE, {
+  async create(data: {
+    name_key: string;
+    translations: CatalogTranslations;
+    element_ids?: string[];
+  }): Promise<Tag> {
+    const { translations, ...input } = data;
+    const created = await api<Tag, typeof input>(TAG_API.CREATE, {
       method: "POST",
       body: {
-        ...data,
-        element_ids: data.element_ids?.map((id) => entityIDSchema.parse(id)),
+        ...input,
+        element_ids: input.element_ids?.map((id) => entityIDSchema.parse(id)),
       },
       schema: tagSchema,
     });
+    await saveCatalogTranslations(
+      "problem",
+      { name: created.name_key ?? input.name_key },
+      translations,
+      false,
+    );
+    return created;
   },
-  async update(id: string, data: { name?: string; element_ids?: string[] }): Promise<Tag> {
-    return api<Tag, { name?: string; element_ids?: string[] }>(
+  async update(id: string, data: {
+    translations: CatalogTranslations;
+    element_ids?: string[];
+  }): Promise<Tag> {
+    const { translations, ...input } = data;
+    const updated = await api<Tag, typeof input>(
       TAG_API.UPDATE(entityIDSchema.parse(id)),
       {
         method: "PUT",
         body: {
-          ...data,
-          element_ids: data.element_ids?.map((elementID) =>
+          ...input,
+          element_ids: input.element_ids?.map((elementID) =>
             entityIDSchema.parse(elementID),
           ),
         },
         schema: tagSchema,
       },
     );
+    await saveCatalogTranslations(
+      "problem",
+      { name: updated.name_key! },
+      translations,
+      true,
+    );
+    return updated;
   },
   async delete(id: string): Promise<void> {
     await api<void, never>(TAG_API.DELETE(entityIDSchema.parse(id)), {

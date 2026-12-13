@@ -25,6 +25,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingsequenceslot"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingstate"
 	"github.com/huynhanx03/judgify/internal/ports"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 // PrepareRerating captures the complete active rating fence. It performs no
@@ -287,15 +288,34 @@ func (repository *RatingLedgerRepository) PrepareReratingSequence(
 	if err != nil {
 		return nil, fmt.Errorf("resolve rerating sequence slot: %w", err)
 	}
+	organizationIDs, err := client.Organization.Query().IDs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load organizations for rerating contest: %w", err)
+	}
+	allOrganizations, err := tenantctx.All(organizationIDs)
+	if err != nil {
+		return nil, fmt.Errorf("resolve organizations for rerating contest: %w", err)
+	}
+	allOrganizationsCtx := tenantctx.WithContext(ctx, allOrganizations)
+	contestIdentity, err := client.Contest.Query().
+		Where(contest.IDEQ(slot.ContestID)).
+		Only(allOrganizationsCtx)
+	if err != nil {
+		return nil, fmt.Errorf("resolve rerating contest tenant: %w", err)
+	}
+	contestCtx, err := tenantctx.WithTenantID(ctx, contestIdentity.TenantID)
+	if err != nil {
+		return nil, fmt.Errorf("scope rerating contest: %w", err)
+	}
 	contestRecord, err := client.Contest.Query().
 		Where(
 			contest.IDEQ(slot.ContestID),
-			contest.StatusEQ(contest.StatusEnded),
+			contest.StatusIDEQ(contestStateID(entity.ContestEnded)),
 			contest.RatedEQ(true),
 			contest.RatingCompletedAtNotNil(),
 		).
 		Modify(func(selector *entsql.Selector) { selector.ForUpdate() }).
-		Only(ctx)
+		Only(contestCtx)
 	if err != nil {
 		return nil, fmt.Errorf("lock rerated contest: %w", err)
 	}
@@ -304,14 +324,14 @@ func (repository *RatingLedgerRepository) PrepareReratingSequence(
 		return nil, ports.ErrRatingReratingConflict
 	}
 	if err := repository.ensureScoringFinal(
-		ctx,
+		contestCtx,
 		client,
 		contestRecord.ID,
 	); err != nil {
 		return nil, err
 	}
 	participants, err := repository.loadParticipants(
-		ctx,
+		contestCtx,
 		client,
 		contestRecord.ID,
 		plan.TargetProjectionGenerationID,
@@ -657,13 +677,14 @@ func (repository *RatingLedgerRepository) verifyReratingTarget(
 		    target_run.algorithm_version <> $3 OR
 		    target_run.standings_projection_version <>
 		      contest.standings_projection_version OR
-		    contest.status <> 'ended' OR
+		    contest.status_id <> $4 OR
 		    contest.rated IS NOT TRUE OR
 		    contest.rating_completed_at IS NULL
 		  )`,
 		plan.TargetRunChainID,
 		plan.FromSequence,
 		plan.AlgorithmVersion,
+		contestStateID(entity.ContestEnded),
 	)
 	if err != nil {
 		return fmt.Errorf("verify rerated suffix inputs: %w", err)
@@ -817,12 +838,14 @@ func (repository *RatingLedgerRepository) reconcileActivatedUserStats(
 			WHERE projection_generation_id = $2
 		),
 		target AS (
-			SELECT user_id, rating
+			SELECT user_id, rating, rated_contest_count
 			FROM contest_user_ratings
 			WHERE projection_generation_id = $2
 		)
 		UPDATE user_stats AS stats
 		SET rating = COALESCE(target.rating, 1200),
+		    rating_version = COALESCE(target.rated_contest_count, 0),
+		    rating_updated_at = $3,
 		    updated_at = $3
 		FROM affected
 		LEFT JOIN target ON target.user_id = affected.user_id
@@ -879,6 +902,76 @@ func (repository *RatingLedgerRepository) reconcileActivatedUserStats(
 			ports.ErrRatingReratingInvariant,
 			ErrRatingLedgerInvariant,
 		)
+	}
+	if err := repository.rebuildCompatibilityRatingHistory(
+		ctx,
+		client,
+		plan,
+	); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (repository *RatingLedgerRepository) rebuildCompatibilityRatingHistory(
+	ctx context.Context,
+	client *generate.Client,
+	plan entity.RatingReratingPlan,
+) error {
+	if _, err := client.RatingHistory.ExecContext(ctx, `
+		DELETE FROM rating_histories
+		WHERE rating_sequence BETWEEN $1 AND $2`,
+		plan.FromSequence,
+		plan.ThroughSequence,
+	); err != nil {
+		return fmt.Errorf("remove superseded rating history: %w", err)
+	}
+	if _, err := client.RatingHistory.ExecContext(ctx, `
+		INSERT INTO rating_histories (
+			id,
+			rating_sequence,
+			run_version,
+			old_rating,
+			new_rating,
+			rank_position,
+			prior_rated_contest_count,
+			actual_rank,
+			expected_rank,
+			delta,
+			algorithm_version,
+			contest_id,
+			rating_run_id,
+			user_id
+		)
+		SELECT
+			gen_random_uuid(),
+			entry.rating_sequence,
+			run.run_version,
+			result.prior_rating,
+			result.new_rating,
+			result.rank_position,
+			result.prior_rated_contest_count,
+			result.actual_rank,
+			result.expected_rank,
+			result.delta,
+			run.algorithm_version,
+			run.contest_id,
+			run.id,
+			result.user_id
+		FROM rating_run_chain_entries AS entry
+		JOIN contest_rating_runs AS run
+		  ON run.id = entry.rating_run_id
+		JOIN contest_rating_results AS result
+		  ON result.rating_run_id = run.id
+		WHERE entry.chain_id = $1
+		  AND entry.rating_sequence BETWEEN $2 AND $3
+		  AND run.status = 'applied'
+		ORDER BY entry.rating_sequence, result.user_id`,
+		plan.TargetRunChainID,
+		plan.FromSequence,
+		plan.ThroughSequence,
+	); err != nil {
+		return fmt.Errorf("rebuild active rating history: %w", err)
 	}
 	return nil
 }

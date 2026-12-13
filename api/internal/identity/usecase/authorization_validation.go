@@ -22,9 +22,11 @@ import (
 )
 
 const (
-	protectedSuperadminRoleKey = identityconstant.ProtectedSuperadminRoleKey
-	maxRolePolicyRules         = 256
-	maxAuthorizationReason     = 500
+	protectedSuperadminRoleKey       = identityconstant.ProtectedSuperadminRoleKey
+	maxRolePolicyRules               = 256
+	maxAuthorizationReason           = 500
+	maxAuthorizationCatalogResources = 128
+	maxAuthorizationCatalogActions   = 1024
 )
 
 var (
@@ -53,8 +55,6 @@ func normalizeRolePolicies(roleKey string, rules []dto.PolicyRule) ([]dto.Policy
 			if roleKey != protectedSuperadminRoleKey || resource != "*" || action != "*" {
 				return nil, ErrInvalidAuthorizationMutation
 			}
-		} else if !permissions.Contains(resource, action) {
-			return nil, ErrInvalidAuthorizationMutation
 		}
 
 		key := resource + "\x00" + action
@@ -91,6 +91,104 @@ func normalizeRoleKeys(roles []string) ([]string, error) {
 	}
 	slices.Sort(normalized)
 	return normalized, nil
+}
+
+func normalizeAuthorizationCatalog(
+	resources []dto.AuthorizationCatalogResource,
+) ([]dto.AuthorizationCatalogResource, error) {
+	if len(resources) == 0 || len(resources) > maxAuthorizationCatalogResources {
+		return nil, ErrInvalidAuthorizationMutation
+	}
+	seenResources := make(map[string]struct{}, len(resources))
+	normalized := make([]dto.AuthorizationCatalogResource, len(resources))
+	totalActions := 0
+	for resourceIndex, resource := range resources {
+		if !validCatalogKey(resource.Key) ||
+			!validCatalogLabel(resource.Label, 128) ||
+			!validCatalogDescription(resource.Description) ||
+			resource.DisplayOrder < 0 || resource.DisplayOrder > 10000 {
+			return nil, ErrInvalidAuthorizationMutation
+		}
+		if _, duplicate := seenResources[resource.Key]; duplicate {
+			return nil, ErrInvalidAuthorizationMutation
+		}
+		seenResources[resource.Key] = struct{}{}
+		if len(resource.Actions) > maxAuthorizationCatalogActions-totalActions {
+			return nil, ErrInvalidAuthorizationMutation
+		}
+		totalActions += len(resource.Actions)
+		seenActions := make(map[string]struct{}, len(resource.Actions))
+		actions := append([]dto.AuthorizationCatalogAction(nil), resource.Actions...)
+		for actionIndex := range actions {
+			action := &actions[actionIndex]
+			if !validCatalogKey(action.Key) ||
+				!validCatalogLabel(action.Label, 128) ||
+				!validCatalogDescription(action.Description) ||
+				action.DisplayOrder < 0 || action.DisplayOrder > 10000 {
+				return nil, ErrInvalidAuthorizationMutation
+			}
+			if _, duplicate := seenActions[action.Key]; duplicate {
+				return nil, ErrInvalidAuthorizationMutation
+			}
+			seenActions[action.Key] = struct{}{}
+			action.Active = action.Active && resource.Active
+		}
+		slices.SortFunc(actions, func(left, right dto.AuthorizationCatalogAction) int {
+			if left.DisplayOrder != right.DisplayOrder {
+				return left.DisplayOrder - right.DisplayOrder
+			}
+			return strings.Compare(left.Key, right.Key)
+		})
+		normalized[resourceIndex] = resource
+		normalized[resourceIndex].Label = strings.TrimSpace(resource.Label)
+		normalized[resourceIndex].Description = strings.TrimSpace(resource.Description)
+		normalized[resourceIndex].Actions = actions
+	}
+	slices.SortFunc(normalized, func(left, right dto.AuthorizationCatalogResource) int {
+		if left.DisplayOrder != right.DisplayOrder {
+			return left.DisplayOrder - right.DisplayOrder
+		}
+		return strings.Compare(left.Key, right.Key)
+	})
+	return normalized, nil
+}
+
+func validCatalogKey(value string) bool {
+	if value == "" || len(value) > 64 || value[0] < 'a' || value[0] > 'z' {
+		return false
+	}
+	colon := strings.IndexByte(value, ':')
+	if colon == len(value)-1 || colon >= 0 && strings.IndexByte(value[colon+1:], ':') >= 0 {
+		return false
+	}
+	for index := 1; index < len(value); index++ {
+		character := value[index]
+		if character >= 'a' && character <= 'z' ||
+			character >= '0' && character <= '9' ||
+			character == '_' || character == '-' || character == ':' {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+func validCatalogLabel(value string, maximum int) bool {
+	return value == strings.TrimSpace(value) && value != "" &&
+		len(value) <= maximum && utf8.ValidString(value) && noControlCharacters(value)
+}
+
+func validCatalogDescription(value string) bool {
+	return len(value) <= 1024 && utf8.ValidString(value) && noControlCharacters(value)
+}
+
+func noControlCharacters(value string) bool {
+	for _, character := range value {
+		if unicode.IsControl(character) {
+			return false
+		}
+	}
+	return true
 }
 
 func normalizeReason(reason string) (string, error) {
@@ -138,19 +236,30 @@ func validateAuthorizationSnapshot(
 		return ErrInvalidAuthorizationMutation
 	}
 	roles := make(map[string]struct{})
+	organizationRoles := make(map[uuid.UUID]map[string]struct{})
 	users := make(map[uuid.UUID]struct{})
 	roleGraph := make(map[string][]string)
 	superadminUsers := make(map[uuid.UUID]struct{})
 	hasSuperadminWildcard := false
+	catalog, err := repository.AuthorizationCatalog(ctx)
+	if err != nil {
+		return fmt.Errorf("load authorization catalog for policy validation: %w", err)
+	}
+	capabilities := activeAuthorizationCapabilities(catalog)
 
 	for _, rule := range snapshot.Rules {
 		if rule.V4 != "" || rule.V5 != "" {
 			return ErrInvalidAuthorizationMutation
 		}
 		if strings.HasPrefix(rule.V1, "tenant:") || strings.HasPrefix(rule.V2, "tenant:") {
-			if !validTenantAuthorizationRule(rule) {
+			organizationID, roleKey, scoped := tenantAuthorizationRole(rule)
+			if !validTenantAuthorizationRule(rule, capabilities) || !scoped {
 				return ErrInvalidAuthorizationMutation
 			}
+			if organizationRoles[organizationID] == nil {
+				organizationRoles[organizationID] = make(map[string]struct{})
+			}
+			organizationRoles[organizationID][roleKey] = struct{}{}
 			continue
 		}
 		switch rule.Type {
@@ -168,7 +277,7 @@ func validateAuthorizationSnapshot(
 					return ErrInvalidAuthorizationMutation
 				}
 				hasSuperadminWildcard = true
-			} else if !permissions.Contains(rule.V2, rule.V3) {
+			} else if !hasAuthorizationCapability(capabilities, rule.V2, rule.V3) {
 				return ErrInvalidAuthorizationMutation
 			}
 		case "g":
@@ -234,6 +343,18 @@ func validateAuthorizationSnapshot(
 			return ErrInvalidAuthorizationMutation
 		}
 	}
+	for organizationID, scoped := range organizationRoles {
+		keys := mapKeys(scoped)
+		active, lookupErr := repository.ActiveOrganizationRoleKeys(ctx, organizationID, keys)
+		if lookupErr != nil {
+			return fmt.Errorf("validate active organization roles: %w", lookupErr)
+		}
+		for _, key := range keys {
+			if !active[key] {
+				return ErrInvalidAuthorizationMutation
+			}
+		}
+	}
 
 	userIDs := uuidMapKeys(users)
 	eligibleUsers, err := repository.AuthorizationEligibleUserIDs(ctx, userIDs)
@@ -266,7 +387,7 @@ func validateAuthorizationSnapshot(
 	return nil
 }
 
-func validTenantAuthorizationRule(rule authcasbin.PolicyRule) bool {
+func validTenantAuthorizationRule(rule authcasbin.PolicyRule, capabilities map[string]map[string]struct{}) bool {
 	validDomain := func(value string) bool {
 		if !strings.HasPrefix(value, "tenant:") {
 			return false
@@ -278,7 +399,7 @@ func validTenantAuthorizationRule(rule authcasbin.PolicyRule) bool {
 	case "p":
 		roleKey, ok := parseRoleSubject(rule.V0)
 		return ok && roleKey != protectedSuperadminRoleKey && validDomain(rule.V1) &&
-			permissions.Contains(rule.V2, rule.V3) && rule.V4 == "" && rule.V5 == ""
+			hasAuthorizationCapability(capabilities, rule.V2, rule.V3) && rule.V4 == "" && rule.V5 == ""
 	case "g":
 		_, userOK := parseUserSubject(rule.V0)
 		roleKey, roleOK := parseRoleSubject(rule.V1)
@@ -287,6 +408,51 @@ func validTenantAuthorizationRule(rule authcasbin.PolicyRule) bool {
 	default:
 		return false
 	}
+}
+
+func tenantAuthorizationRole(rule authcasbin.PolicyRule) (uuid.UUID, string, bool) {
+	var domain, subject string
+	switch rule.Type {
+	case "p":
+		domain, subject = rule.V1, rule.V0
+	case "g":
+		domain, subject = rule.V2, rule.V1
+	default:
+		return uuid.Nil, "", false
+	}
+	idValue := strings.TrimPrefix(domain, "tenant:")
+	organizationID, err := uuid.Parse(idValue)
+	roleKey, roleOK := parseRoleSubject(subject)
+	if err != nil || organizationID == uuid.Nil || organizationID.String() != idValue || !roleOK {
+		return uuid.Nil, "", false
+	}
+	return organizationID, roleKey, true
+}
+
+func activeAuthorizationCapabilities(catalog []dto.AuthorizationCatalogResource) map[string]map[string]struct{} {
+	capabilities := make(map[string]map[string]struct{}, len(catalog))
+	for _, resource := range catalog {
+		if !resource.Active {
+			continue
+		}
+		actions := make(map[string]struct{}, len(resource.Actions))
+		for _, action := range resource.Actions {
+			if action.Active {
+				actions[action.Key] = struct{}{}
+			}
+		}
+		capabilities[resource.Key] = actions
+	}
+	return capabilities
+}
+
+func hasAuthorizationCapability(capabilities map[string]map[string]struct{}, resource, action string) bool {
+	actions, exists := capabilities[resource]
+	if !exists {
+		return false
+	}
+	_, exists = actions[action]
+	return exists
 }
 
 func validAuthorizationScopeKey(value string) bool {
@@ -310,12 +476,13 @@ func validAuthorizationScopeValue(value string) bool {
 // not have before the transaction.
 func validateAuthorizationTransition(
 	ctx context.Context,
+	repository ports.AuthorizationPolicyRepository,
 	before authcasbin.Snapshot,
 	after authcasbin.Snapshot,
 	actor *authentication.Principal,
 	systemInitialUser *uuid.UUID,
 ) error {
-	if ctx == nil || before.Revision <= 0 || after.Revision != before.Revision+1 {
+	if ctx == nil || repository == nil || before.Revision <= 0 || after.Revision != before.Revision+1 {
 		return ErrInvalidAuthorizationMutation
 	}
 	if actor == nil {
@@ -385,20 +552,30 @@ func validateAuthorizationTransition(
 
 	// A role assignment can grant through role inheritance, so comparing only
 	// the literal grouping rule is insufficient. Check every newly affected
-	// subject against the closed, code-owned capability catalog.
+	// subject against the active persisted capability catalog.
+	catalog, catalogErr := repository.AuthorizationCatalog(ctx)
+	if catalogErr != nil {
+		return fmt.Errorf("load authorization catalog for transition validation: %w", catalogErr)
+	}
 	for _, subject := range subjectsWithAddedGrouping(added) {
 		target := transitionPrincipal(subject)
-		for _, resource := range permissions.Catalog() {
+		for _, resource := range catalog {
+			if !resource.Active {
+				continue
+			}
 			for _, action := range resource.Actions {
-				wasAllowed, beforeErr := runtimeAllows(ctx, beforeRuntime, target, resource.Key, action)
-				isAllowed, afterErr := runtimeAllows(ctx, afterRuntime, target, resource.Key, action)
+				if !action.Active {
+					continue
+				}
+				wasAllowed, beforeErr := runtimeAllows(ctx, beforeRuntime, target, resource.Key, action.Key)
+				isAllowed, afterErr := runtimeAllows(ctx, afterRuntime, target, resource.Key, action.Key)
 				if beforeErr != nil || afterErr != nil {
 					return ErrAuthorizationPrivilegeEscalation
 				}
 				if wasAllowed || !isAllowed {
 					continue
 				}
-				actorAllowed, actorErr := runtimeAllows(ctx, beforeRuntime, principal, resource.Key, action)
+				actorAllowed, actorErr := runtimeAllows(ctx, beforeRuntime, principal, resource.Key, action.Key)
 				if actorErr != nil || !actorAllowed {
 					return ErrAuthorizationPrivilegeEscalation
 				}
@@ -428,14 +605,19 @@ func validateSystemInitialRoleAssignment(
 		return ErrUnauthorizedSystemAuthorizationMutation
 	}
 	subject := userSubject(userID.String())
-	if len(roleKeysForSubject(before.Rules, subject)) != 0 {
-		return ErrUnauthorizedSystemAuthorizationMutation
-	}
-	roles := roleKeysForSubject(after.Rules, subject)
-	if len(roles) != 1 || roles[0] != defaultRoleKey {
-		return ErrUnauthorizedSystemAuthorizationMutation
-	}
+	beforeRoles := roleKeysForSubject(before.Rules, subject)
+	afterRoles := roleKeysForSubject(after.Rules, subject)
 	added, removed := authorizationRuleDelta(before.Rules, after.Rules)
+	if slices.Equal(beforeRoles, []string{defaultRoleKey}) &&
+		slices.Equal(afterRoles, beforeRoles) && len(added) == 0 && len(removed) == 0 {
+		return nil
+	}
+	if len(beforeRoles) != 0 {
+		return ErrUnauthorizedSystemAuthorizationMutation
+	}
+	if len(afterRoles) != 1 || afterRoles[0] != defaultRoleKey {
+		return ErrUnauthorizedSystemAuthorizationMutation
+	}
 	if len(removed) != 0 || len(added) != 1 ||
 		added[0].Type != "g" || added[0].V0 != subject ||
 		added[0].V1 != roleSubject(defaultRoleKey) ||

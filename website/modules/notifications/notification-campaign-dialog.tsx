@@ -1,13 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  CircleAlert,
-  ExternalLink,
-  LoaderCircle,
-  Megaphone,
-  RefreshCw,
-} from "lucide-react";
+import { ExternalLink, Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,13 +11,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { CAMPAIGN_INTERACTION } from "@/constants/notification-campaign";
 import { TEXT } from "@/constants/text";
-import { useRetryableResource } from "@/hooks/use-retryable-resource";
-import { notificationService } from "@/services/notification.service";
-import type {
-  Notification,
-  NotificationCampaignContent,
-} from "@/types/notification";
+import { notificationCampaignService } from "@/services/notification-campaign.service";
+import type { Notification } from "@/types/notification";
 
 interface NotificationCampaignDialogProps {
   open: boolean;
@@ -36,26 +27,13 @@ export function NotificationCampaignDialog({
   notification,
   onOpenChange,
 }: NotificationCampaignDialogProps) {
-  const resource = useRetryableResource<NotificationCampaignContent | null>({
-    resetKey: `${notification.id}:${notification.campaign_revision_id}`,
-    enabled: open,
-    initialData: null,
-    load: async (signal) => {
-      const result = await notificationService.campaignContent(
-        notification.id,
-        signal,
-      );
-      if (
-        result.notification_id !== notification.id ||
-        result.revision_id !== notification.campaign_revision_id
-      ) {
-        throw new TypeError("notification campaign identity mismatch");
-      }
-      return result;
-    },
-  });
-  const content = resource.data;
-  const state = resource.status;
+  const recordClick = () => {
+    if (notification.kind === 1) {
+      void notificationCampaignService
+        .recordInteraction(notification.id, CAMPAIGN_INTERACTION.CLICK)
+        .catch(() => undefined);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -65,7 +43,7 @@ export function NotificationCampaignDialog({
             <Megaphone className="size-5" aria-hidden="true" />
           </div>
           <DialogTitle>
-            {content?.title ?? TEXT.NOTIFICATION.CAMPAIGN.DIALOG_TITLE}
+            {notification.title ?? TEXT.NOTIFICATION.CAMPAIGN.DIALOG_TITLE}
           </DialogTitle>
           <DialogDescription>
             {TEXT.NOTIFICATION.CAMPAIGN.DIALOG_DESCRIPTION}
@@ -73,71 +51,18 @@ export function NotificationCampaignDialog({
         </DialogHeader>
 
         <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
-          {state === "loading" ? (
-            <div
-              className="flex min-h-64 flex-col items-center justify-center text-center"
-              role="status"
-            >
-              <LoaderCircle
-                className="size-7 animate-spin text-primary motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-              <p className="mt-3 text-sm text-muted-foreground">
-                {TEXT.NOTIFICATION.CAMPAIGN.LOADING}
-              </p>
-            </div>
-          ) : null}
-
-          {state === "error" ? (
-            <div
-              className="flex min-h-64 flex-col items-center justify-center text-center"
-              role="alert"
-            >
-              <div className="flex size-12 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
-                <CircleAlert className="size-5" aria-hidden="true" />
-              </div>
-              <h2 className="mt-4 font-semibold">
-                {TEXT.NOTIFICATION.CAMPAIGN.ERROR_TITLE}
-              </h2>
-              <p className="mt-1 max-w-md text-sm leading-6 text-muted-foreground">
-                {TEXT.NOTIFICATION.CAMPAIGN.ERROR_DESCRIPTION}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                className="mt-4"
-                onClick={resource.retry}
-              >
-                <RefreshCw className="size-4" aria-hidden="true" />
-                {TEXT.COMMON.RETRY}
-              </Button>
-            </div>
-          ) : null}
-
-          {state === "ready" && content ? (
-            <>
-              {/* The API serves an immutable artifact sanitized by the server. */}
-              <article
-                className="prose max-w-none dark:prose-invert"
-                dangerouslySetInnerHTML={{ __html: content.sanitized_html }}
-              />
-              <p className="mt-8 border-t border-border pt-4 font-mono text-[11px] text-muted-foreground">
-                {TEXT.NOTIFICATION.CAMPAIGN.REVISION(content.revision_id)}
-              </p>
-            </>
-          ) : null}
+          <article
+            className="prose max-w-none dark:prose-invert"
+            dangerouslySetInnerHTML={{ __html: notification.sanitized_html ?? "" }}
+          />
         </div>
 
         <DialogFooter className="border-t border-border bg-background/95 px-5 py-4 sm:px-7">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-          >
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {TEXT.COMMON.CLOSE}
           </Button>
-          {content?.action_path ? (
-            <Button render={<Link href={content.action_path} />}>
+          {notification.action_path ? (
+            <Button render={<Link href={notification.action_path} onClick={recordClick} />}>
               <ExternalLink className="size-4" aria-hidden="true" />
               {TEXT.NOTIFICATION.OPEN_ACTION}
             </Button>

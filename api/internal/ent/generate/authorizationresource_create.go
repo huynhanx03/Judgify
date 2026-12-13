@@ -107,6 +107,20 @@ func (_c *AuthorizationResourceCreate) SetNillableCatalogRevision(v *int64) *Aut
 	return _c
 }
 
+// SetActive sets the "active" field.
+func (_c *AuthorizationResourceCreate) SetActive(v bool) *AuthorizationResourceCreate {
+	_c.mutation.SetActive(v)
+	return _c
+}
+
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_c *AuthorizationResourceCreate) SetNillableActive(v *bool) *AuthorizationResourceCreate {
+	if v != nil {
+		_c.SetActive(*v)
+	}
+	return _c
+}
+
 // SetID sets the "id" field.
 func (_c *AuthorizationResourceCreate) SetID(v uuid.UUID) *AuthorizationResourceCreate {
 	_c.mutation.SetID(v)
@@ -187,6 +201,10 @@ func (_c *AuthorizationResourceCreate) defaults() {
 		v := authorizationresource.DefaultCatalogRevision
 		_c.mutation.SetCatalogRevision(v)
 	}
+	if _, ok := _c.mutation.Active(); !ok {
+		v := authorizationresource.DefaultActive
+		_c.mutation.SetActive(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := authorizationresource.DefaultID()
 		_c.mutation.SetID(v)
@@ -237,6 +255,9 @@ func (_c *AuthorizationResourceCreate) check() error {
 		if err := authorizationresource.CatalogRevisionValidator(v); err != nil {
 			return &ValidationError{Name: "catalog_revision", err: fmt.Errorf(`generate: validator failed for field "AuthorizationResource.catalog_revision": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.Active(); !ok {
+		return &ValidationError{Name: "active", err: errors.New(`generate: missing required field "AuthorizationResource.active"`)}
 	}
 	return nil
 }
@@ -301,6 +322,10 @@ func (_c *AuthorizationResourceCreate) createSpec() (*AuthorizationResource, *sq
 	if value, ok := _c.mutation.CatalogRevision(); ok {
 		_spec.SetField(authorizationresource.FieldCatalogRevision, field.TypeInt64, value)
 		_node.CatalogRevision = value
+	}
+	if value, ok := _c.mutation.Active(); ok {
+		_spec.SetField(authorizationresource.FieldActive, field.TypeBool, value)
+		_node.Active = value
 	}
 	if nodes := _c.mutation.ActionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -448,6 +473,18 @@ func (u *AuthorizationResourceUpsert) AddCatalogRevision(v int64) *Authorization
 	return u
 }
 
+// SetActive sets the "active" field.
+func (u *AuthorizationResourceUpsert) SetActive(v bool) *AuthorizationResourceUpsert {
+	u.Set(authorizationresource.FieldActive, v)
+	return u
+}
+
+// UpdateActive sets the "active" field to the value that was provided on create.
+func (u *AuthorizationResourceUpsert) UpdateActive() *AuthorizationResourceUpsert {
+	u.SetExcluded(authorizationresource.FieldActive)
+	return u
+}
+
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -590,6 +627,20 @@ func (u *AuthorizationResourceUpsertOne) AddCatalogRevision(v int64) *Authorizat
 func (u *AuthorizationResourceUpsertOne) UpdateCatalogRevision() *AuthorizationResourceUpsertOne {
 	return u.Update(func(s *AuthorizationResourceUpsert) {
 		s.UpdateCatalogRevision()
+	})
+}
+
+// SetActive sets the "active" field.
+func (u *AuthorizationResourceUpsertOne) SetActive(v bool) *AuthorizationResourceUpsertOne {
+	return u.Update(func(s *AuthorizationResourceUpsert) {
+		s.SetActive(v)
+	})
+}
+
+// UpdateActive sets the "active" field to the value that was provided on create.
+func (u *AuthorizationResourceUpsertOne) UpdateActive() *AuthorizationResourceUpsertOne {
+	return u.Update(func(s *AuthorizationResourceUpsert) {
+		s.UpdateActive()
 	})
 }
 
@@ -902,6 +953,20 @@ func (u *AuthorizationResourceUpsertBulk) AddCatalogRevision(v int64) *Authoriza
 func (u *AuthorizationResourceUpsertBulk) UpdateCatalogRevision() *AuthorizationResourceUpsertBulk {
 	return u.Update(func(s *AuthorizationResourceUpsert) {
 		s.UpdateCatalogRevision()
+	})
+}
+
+// SetActive sets the "active" field.
+func (u *AuthorizationResourceUpsertBulk) SetActive(v bool) *AuthorizationResourceUpsertBulk {
+	return u.Update(func(s *AuthorizationResourceUpsert) {
+		s.SetActive(v)
+	})
+}
+
+// UpdateActive sets the "active" field to the value that was provided on create.
+func (u *AuthorizationResourceUpsertBulk) UpdateActive() *AuthorizationResourceUpsertBulk {
+	return u.Update(func(s *AuthorizationResourceUpsert) {
+		s.UpdateActive()
 	})
 }
 

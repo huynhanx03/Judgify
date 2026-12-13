@@ -13,6 +13,11 @@ type sqlQueryer interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }
 
+type sqlExecutor interface {
+	sqlQueryer
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+}
+
 type singleRow struct {
 	rows *sql.Rows
 	err  error

@@ -43,7 +43,7 @@ type ActivationRequest struct {
 }
 
 // ActivatedCapability is the durable relation later intake reads before
-// emitting a JudgeSpec. Proof fields are filled by the store from a fresh,
+// emitting a RunExecution. Proof fields are filled by the store from a fresh,
 // claims-enabled exact worker row; they are never supplied by the operator.
 type ActivatedCapability struct {
 	ID                              uuid.UUID

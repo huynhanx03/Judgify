@@ -63,7 +63,7 @@ func (compiler *Compiler) Compile(
 	request CompileRequest,
 ) (CompileOutcome, error) {
 	if compiler == nil || compiler.supervisor == nil || compiler.stager == nil ||
-		ctx == nil || ctx.Err() != nil || request.Identity.JobID == uuid.Nil ||
+		ctx == nil || ctx.Err() != nil || request.Identity.RunID == uuid.Nil ||
 		request.Identity.AttemptID == uuid.Nil ||
 		request.Identity.WorkerBootID == uuid.Nil ||
 		!request.RuntimeProfile.Active ||

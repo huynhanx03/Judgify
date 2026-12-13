@@ -9,14 +9,14 @@ async function source(relativePath) {
   return readFile(path.join(ROOT, relativePath), "utf8");
 }
 
-test("password reset consumes only a fragment token and erases browser-visible secrets", async () => {
+test("password reset consumes one fragment proof and erases browser-visible credentials", async () => {
   const [page, helper, authLayout] = await Promise.all([
     source("modules/auth/reset-password-page.tsx"),
     source("lib/auth/one-time-token.ts"),
     source("app/(auth)/layout.tsx"),
   ]);
 
-  assert.match(page, /consumeOneTimeTokenFragment/);
+  assert.match(page, /consumePasswordResetProofFragment/);
   assert.match(page, /tokenConsumedRef\.current/);
   assert.match(helper, /location\.hash/);
   assert.match(helper, /history\.replaceState/);

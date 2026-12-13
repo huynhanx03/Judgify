@@ -5,6 +5,7 @@ import (
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 
 	e "github.com/huynhanx03/go-common/pkg/database/ent"
 
@@ -21,6 +22,7 @@ func (Role) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		e.UUIDMixin{},
 		e.TimeMixin{},
+		e.VersionMixin{},
 		mixin.SoftDeleteMixin{},
 	}
 }
@@ -28,8 +30,8 @@ func (Role) Mixin() []ent.Mixin {
 // Fields of the Role.
 func (Role) Fields() []ent.Field {
 	return []ent.Field{
+		field.Int8("type").Comment("Role scope: 1=system, 2=tenant, 3=team"),
 		field.String("key").
-			Unique().
 			NotEmpty().
 			Comment("Stable authorization key used by Casbin, for example admin, teacher, student"),
 		field.String("name").
@@ -37,15 +39,9 @@ func (Role) Fields() []ent.Field {
 		field.String("description").
 			Optional().
 			Nillable(),
-		field.Bool("is_system").
-			Default(false).
-			Comment("System roles are seeded and should not be deleted casually"),
 		field.Enum("status").
 			Values("active", "archived").
 			Default("active"),
-		field.Int64("version").
-			Min(1).
-			Default(1),
 	}
 }
 
@@ -54,9 +50,17 @@ func (Role) Edges() []ent.Edge {
 	return nil
 }
 
+func (Role) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("type", "key").Unique(),
+		index.Fields("type", "status"),
+	}
+}
+
 func (Role) Annotations() []entschema.Annotation {
 	return []entschema.Annotation{
 		entsql.Checks(map[string]string{
+			"role_type_closed":   "type IN (1, 2, 3)",
 			"role_status_closed": "status IN ('active', 'archived')",
 		}),
 	}

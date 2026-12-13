@@ -130,7 +130,7 @@ func TestRequestHashBindsBothContestIdentities(t *testing.T) {
 func TestExactReplayReturnsBeforeMutableAdmissionChecks(t *testing.T) {
 	t.Parallel()
 	want := Result{
-		SubmissionID: uuid.New(), Generation: 1, Phase: entity.PhaseQueued,
+		SubmissionID: uuid.New(), RunNumber: 1, Phase: entity.PhaseQueued,
 		AggregateVersion: 1, SubmittedAt: time.Now().UTC(),
 		CorrelationID: "original-cid",
 	}
@@ -186,7 +186,7 @@ func TestContestCommandUsesReservationTimeAndVerifiesExactSnapshot(t *testing.T)
 		[]string{"gate", "identity", "admission", "contest", "problem", "capability", "writer"},
 		order,
 	)
-	require.NotNil(t, problem.request.ExpectedProblemRevisionID)
+	require.NotNil(t, problem.request.ExpectedProblemVersionID)
 	require.NotNil(t, problem.request.ExpectedTestsetRevisionID)
 	require.Equal(t, contest.checkerConfig, problem.request.ExpectedCheckerConfig)
 	require.Equal(t, contest.allowedRuntimes, problem.request.ExpectedAllowedRuntimeKeys)
@@ -339,7 +339,7 @@ func (fake *contestFake) ReserveContestSubmission(
 		fake.allowedRuntimes = []string{"go"}
 	}
 	return contestports.ContestSubmissionReservation{
-		ProblemRevisionID: uuid.New(), TestsetRevisionID: uuid.New(),
+		ProblemVersionID: uuid.New(), TestsetRevisionID: uuid.New(),
 		SubmittedAt: fake.submittedAt, ContestSubmissionSequence: 1,
 		ScoringPolicy: contestentity.ScoringPolicyICPC, ScoringPolicyVersion: 1,
 		Lane: "contest", CheckerKey: "exact", CheckerVersion: "v1",
@@ -416,7 +416,7 @@ func (fake writerFake) Persist(
 		sequence = &value
 	}
 	return Result{
-		SubmissionID: uuid.New(), Generation: 1, Phase: entity.PhaseQueued,
+		SubmissionID: uuid.New(), RunNumber: 1, Phase: entity.PhaseQueued,
 		AggregateVersion: 1, SubmittedAt: write.SubmittedAt,
 		ContestSequence: sequence, CorrelationID: write.Command.CorrelationID,
 	}, nil
@@ -440,14 +440,14 @@ func validProblemSnapshot(request ProblemRequest) ProblemSnapshot {
 	testsetID := uuid.New()
 	checkerConfig := json.RawMessage(`{}`)
 	allowedRuntimes := []string{"go"}
-	if request.ExpectedProblemRevisionID != nil {
-		revisionID = *request.ExpectedProblemRevisionID
+	if request.ExpectedProblemVersionID != nil {
+		revisionID = *request.ExpectedProblemVersionID
 		testsetID = *request.ExpectedTestsetRevisionID
 		checkerConfig = append(json.RawMessage(nil), request.ExpectedCheckerConfig...)
 		allowedRuntimes = append([]string(nil), request.ExpectedAllowedRuntimeKeys...)
 	}
 	return ProblemSnapshot{
-		ProblemID: request.ProblemID, ProblemRevisionID: revisionID,
+		ProblemID: request.ProblemID, ProblemVersionID: revisionID,
 		TestsetRevisionID: testsetID, CheckerKey: "exact", CheckerVersion: "v1",
 		CheckerConfig: checkerConfig, AllowedRuntimeKeys: allowedRuntimes,
 		RewardSnapshot:         json.RawMessage(`{"base_exp":100}`),
@@ -459,10 +459,11 @@ func validProblemSnapshot(request ProblemRequest) ProblemSnapshot {
 
 func validCapabilitySnapshot() CapabilitySnapshot {
 	return CapabilitySnapshot{
+		ActivatedCapabilityID:           uuid.New(),
 		ReleaseID:                       "judge-release.2026.07.28.1",
 		ApprovedReleaseManifestChecksum: "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
 		Language:                        "go",
-		JudgeSpecProtocol:               "judge-spec.v1",
+		RunExecutionProtocol:            "run-execution.v1",
 		RuntimeProfileVersion:           "2026.07.1", CompilerVersion: "go1.24.5",
 		RuntimeBootstrapVersion: "go-module-workspace.v1",
 		SandboxImageDigest:      "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

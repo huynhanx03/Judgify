@@ -31,9 +31,9 @@ func (_c *ContentRenderSourceCreate) SetTenantID(v uuid.UUID) *ContentRenderSour
 	return _c
 }
 
-// SetOwnerRevisionID sets the "owner_revision_id" field.
-func (_c *ContentRenderSourceCreate) SetOwnerRevisionID(v uuid.UUID) *ContentRenderSourceCreate {
-	_c.mutation.SetOwnerRevisionID(v)
+// SetOwnerContentID sets the "owner_content_id" field.
+func (_c *ContentRenderSourceCreate) SetOwnerContentID(v uuid.UUID) *ContentRenderSourceCreate {
+	_c.mutation.SetOwnerContentID(v)
 	return _c
 }
 
@@ -165,8 +165,8 @@ func (_c *ContentRenderSourceCreate) check() error {
 	if _, ok := _c.mutation.TenantID(); !ok {
 		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "ContentRenderSource.tenant_id"`)}
 	}
-	if _, ok := _c.mutation.OwnerRevisionID(); !ok {
-		return &ValidationError{Name: "owner_revision_id", err: errors.New(`generate: missing required field "ContentRenderSource.owner_revision_id"`)}
+	if _, ok := _c.mutation.OwnerContentID(); !ok {
+		return &ValidationError{Name: "owner_content_id", err: errors.New(`generate: missing required field "ContentRenderSource.owner_content_id"`)}
 	}
 	if _, ok := _c.mutation.SourceKind(); !ok {
 		return &ValidationError{Name: "source_kind", err: errors.New(`generate: missing required field "ContentRenderSource.source_kind"`)}
@@ -227,9 +227,9 @@ func (_c *ContentRenderSourceCreate) createSpec() (*ContentRenderSource, *sqlgra
 		_spec.SetField(contentrendersource.FieldTenantID, field.TypeUUID, value)
 		_node.TenantID = value
 	}
-	if value, ok := _c.mutation.OwnerRevisionID(); ok {
-		_spec.SetField(contentrendersource.FieldOwnerRevisionID, field.TypeUUID, value)
-		_node.OwnerRevisionID = value
+	if value, ok := _c.mutation.OwnerContentID(); ok {
+		_spec.SetField(contentrendersource.FieldOwnerContentID, field.TypeUUID, value)
+		_node.OwnerContentID = value
 	}
 	if value, ok := _c.mutation.SourceKind(); ok {
 		_spec.SetField(contentrendersource.FieldSourceKind, field.TypeEnum, value)
@@ -335,8 +335,8 @@ func (u *ContentRenderSourceUpsertOne) UpdateNewValues() *ContentRenderSourceUps
 		if _, exists := u.create.mutation.TenantID(); exists {
 			s.SetIgnore(contentrendersource.FieldTenantID)
 		}
-		if _, exists := u.create.mutation.OwnerRevisionID(); exists {
-			s.SetIgnore(contentrendersource.FieldOwnerRevisionID)
+		if _, exists := u.create.mutation.OwnerContentID(); exists {
+			s.SetIgnore(contentrendersource.FieldOwnerContentID)
 		}
 		if _, exists := u.create.mutation.SourceKind(); exists {
 			s.SetIgnore(contentrendersource.FieldSourceKind)
@@ -567,8 +567,8 @@ func (u *ContentRenderSourceUpsertBulk) UpdateNewValues() *ContentRenderSourceUp
 			if _, exists := b.mutation.TenantID(); exists {
 				s.SetIgnore(contentrendersource.FieldTenantID)
 			}
-			if _, exists := b.mutation.OwnerRevisionID(); exists {
-				s.SetIgnore(contentrendersource.FieldOwnerRevisionID)
+			if _, exists := b.mutation.OwnerContentID(); exists {
+				s.SetIgnore(contentrendersource.FieldOwnerContentID)
 			}
 			if _, exists := b.mutation.SourceKind(); exists {
 				s.SetIgnore(contentrendersource.FieldSourceKind)

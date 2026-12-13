@@ -13,9 +13,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
 	"github.com/huynhanx03/judgify/internal/ent/generate/outboxevent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
 )
 
 // OutboxEventQuery is the builder for querying OutboxEvent entities.
@@ -25,7 +25,7 @@ type OutboxEventQuery struct {
 	order      []outboxevent.OrderOption
 	inters     []Interceptor
 	predicates []predicate.OutboxEvent
-	withTenant *TenantQuery
+	withTenant *OrganizationQuery
 	modifiers  []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -64,8 +64,8 @@ func (_q *OutboxEventQuery) Order(o ...outboxevent.OrderOption) *OutboxEventQuer
 }
 
 // QueryTenant chains the current query on the "tenant" edge.
-func (_q *OutboxEventQuery) QueryTenant() *TenantQuery {
-	query := (&TenantClient{config: _q.config}).Query()
+func (_q *OutboxEventQuery) QueryTenant() *OrganizationQuery {
+	query := (&OrganizationClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -76,7 +76,7 @@ func (_q *OutboxEventQuery) QueryTenant() *TenantQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(outboxevent.Table, outboxevent.FieldID, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldID),
+			sqlgraph.To(organization.Table, organization.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, outboxevent.TenantTable, outboxevent.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
@@ -287,8 +287,8 @@ func (_q *OutboxEventQuery) Clone() *OutboxEventQuery {
 
 // WithTenant tells the query-builder to eager-load the nodes that are connected to
 // the "tenant" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OutboxEventQuery) WithTenant(opts ...func(*TenantQuery)) *OutboxEventQuery {
-	query := (&TenantClient{config: _q.config}).Query()
+func (_q *OutboxEventQuery) WithTenant(opts ...func(*OrganizationQuery)) *OutboxEventQuery {
+	query := (&OrganizationClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
@@ -401,14 +401,14 @@ func (_q *OutboxEventQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	}
 	if query := _q.withTenant; query != nil {
 		if err := _q.loadTenant(ctx, query, nodes, nil,
-			func(n *OutboxEvent, e *Tenant) { n.Edges.Tenant = e }); err != nil {
+			func(n *OutboxEvent, e *Organization) { n.Edges.Tenant = e }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *OutboxEventQuery) loadTenant(ctx context.Context, query *TenantQuery, nodes []*OutboxEvent, init func(*OutboxEvent), assign func(*OutboxEvent, *Tenant)) error {
+func (_q *OutboxEventQuery) loadTenant(ctx context.Context, query *OrganizationQuery, nodes []*OutboxEvent, init func(*OutboxEvent), assign func(*OutboxEvent, *Organization)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*OutboxEvent)
 	for i := range nodes {
@@ -424,7 +424,7 @@ func (_q *OutboxEventQuery) loadTenant(ctx context.Context, query *TenantQuery, 
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IDIn(ids...))
+	query.Where(organization.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err

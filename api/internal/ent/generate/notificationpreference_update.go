@@ -29,20 +29,6 @@ func (_u *NotificationPreferenceUpdate) Where(ps ...predicate.NotificationPrefer
 	return _u
 }
 
-// SetInApp sets the "in_app" field.
-func (_u *NotificationPreferenceUpdate) SetInApp(v bool) *NotificationPreferenceUpdate {
-	_u.mutation.SetInApp(v)
-	return _u
-}
-
-// SetNillableInApp sets the "in_app" field if the given value is not nil.
-func (_u *NotificationPreferenceUpdate) SetNillableInApp(v *bool) *NotificationPreferenceUpdate {
-	if v != nil {
-		_u.SetInApp(*v)
-	}
-	return _u
-}
-
 // SetVersion sets the "version" field.
 func (_u *NotificationPreferenceUpdate) SetVersion(v int64) *NotificationPreferenceUpdate {
 	_u.mutation.ResetVersion()
@@ -61,6 +47,20 @@ func (_u *NotificationPreferenceUpdate) SetNillableVersion(v *int64) *Notificati
 // AddVersion adds value to the "version" field.
 func (_u *NotificationPreferenceUpdate) AddVersion(v int64) *NotificationPreferenceUpdate {
 	_u.mutation.AddVersion(v)
+	return _u
+}
+
+// SetInApp sets the "in_app" field.
+func (_u *NotificationPreferenceUpdate) SetInApp(v bool) *NotificationPreferenceUpdate {
+	_u.mutation.SetInApp(v)
+	return _u
+}
+
+// SetNillableInApp sets the "in_app" field if the given value is not nil.
+func (_u *NotificationPreferenceUpdate) SetNillableInApp(v *bool) *NotificationPreferenceUpdate {
+	if v != nil {
+		_u.SetInApp(*v)
+	}
 	return _u
 }
 
@@ -141,14 +141,14 @@ func (_u *NotificationPreferenceUpdate) sqlSave(ctx context.Context) (_node int,
 			}
 		}
 	}
-	if value, ok := _u.mutation.InApp(); ok {
-		_spec.SetField(notificationpreference.FieldInApp, field.TypeBool, value)
-	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(notificationpreference.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedVersion(); ok {
 		_spec.AddField(notificationpreference.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.InApp(); ok {
+		_spec.SetField(notificationpreference.FieldInApp, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(notificationpreference.FieldUpdatedAt, field.TypeTime, value)
@@ -175,20 +175,6 @@ type NotificationPreferenceUpdateOne struct {
 	modifiers []func(*sql.UpdateBuilder)
 }
 
-// SetInApp sets the "in_app" field.
-func (_u *NotificationPreferenceUpdateOne) SetInApp(v bool) *NotificationPreferenceUpdateOne {
-	_u.mutation.SetInApp(v)
-	return _u
-}
-
-// SetNillableInApp sets the "in_app" field if the given value is not nil.
-func (_u *NotificationPreferenceUpdateOne) SetNillableInApp(v *bool) *NotificationPreferenceUpdateOne {
-	if v != nil {
-		_u.SetInApp(*v)
-	}
-	return _u
-}
-
 // SetVersion sets the "version" field.
 func (_u *NotificationPreferenceUpdateOne) SetVersion(v int64) *NotificationPreferenceUpdateOne {
 	_u.mutation.ResetVersion()
@@ -207,6 +193,20 @@ func (_u *NotificationPreferenceUpdateOne) SetNillableVersion(v *int64) *Notific
 // AddVersion adds value to the "version" field.
 func (_u *NotificationPreferenceUpdateOne) AddVersion(v int64) *NotificationPreferenceUpdateOne {
 	_u.mutation.AddVersion(v)
+	return _u
+}
+
+// SetInApp sets the "in_app" field.
+func (_u *NotificationPreferenceUpdateOne) SetInApp(v bool) *NotificationPreferenceUpdateOne {
+	_u.mutation.SetInApp(v)
+	return _u
+}
+
+// SetNillableInApp sets the "in_app" field if the given value is not nil.
+func (_u *NotificationPreferenceUpdateOne) SetNillableInApp(v *bool) *NotificationPreferenceUpdateOne {
+	if v != nil {
+		_u.SetInApp(*v)
+	}
 	return _u
 }
 
@@ -317,14 +317,14 @@ func (_u *NotificationPreferenceUpdateOne) sqlSave(ctx context.Context) (_node *
 			}
 		}
 	}
-	if value, ok := _u.mutation.InApp(); ok {
-		_spec.SetField(notificationpreference.FieldInApp, field.TypeBool, value)
-	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(notificationpreference.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedVersion(); ok {
 		_spec.AddField(notificationpreference.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.InApp(); ok {
+		_spec.SetField(notificationpreference.FieldInApp, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(notificationpreference.FieldUpdatedAt, field.TypeTime, value)

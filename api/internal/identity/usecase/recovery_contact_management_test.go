@@ -261,11 +261,7 @@ func TestRecoveryContactReplacementKeepsCurrentLiveAndStagesProtectedCandidate(t
 	require.Len(t, scheduler.intents, 1)
 	delivery := scheduler.intents[0]
 	scheduler.mu.Unlock()
-	message, err := codec.OpenRecoveryContactVerification(SecurityEmailPayloadMetadata{
-		DeliveryID: delivery.ID, CredentialID: delivery.VerificationTokenID, Kind: delivery.Kind,
-		ProviderIdempotencyKey: delivery.ProviderIdempotencyKey, ExpiresAt: delivery.PayloadExpiresAt,
-	}, delivery.KeyID, delivery.PayloadCiphertext, now)
-	require.NoError(t, err)
+	message := decodeRecoveryContactIntent(t, codec, delivery, now)
 	require.Equal(t, "next@example.com", message.Recipient)
 	mutations := service.journal.(*securityMutationJournalCapture).snapshot()
 	require.Len(t, mutations, 1)

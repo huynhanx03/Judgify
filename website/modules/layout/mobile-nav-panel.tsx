@@ -45,7 +45,7 @@ export function MobileNavPanel({
         <TenantSelector mobile />
         <div className="px-4 pt-3">
           <button type="button" className="min-h-10 rounded-md border border-border px-3 text-sm" onClick={() => setLanguage(language === "vi" ? "en" : "vi")}>
-            {language === "vi" ? "English" : "Tiếng Việt"}
+            {language === "vi" ? t("NAV.LANGUAGE_EN") : t("NAV.LANGUAGE_VI")}
           </button>
         </div>
         <nav

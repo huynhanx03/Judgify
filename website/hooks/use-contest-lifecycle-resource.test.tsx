@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, test, vi } from "vitest";
 
-import { EVENT_CONTEST_LIFECYCLE_CHANGED_V1 } from "@/constants/realtime";
+import {
+  COMMUNITY_TENANT_ID,
+  EVENT_CONTEST_LIFECYCLE_CHANGED_V1,
+} from "@/constants/realtime";
 import { useContestLifecycleResource } from "@/hooks/use-contest-lifecycle-resource";
 
 const dependencies = vi.hoisted(() => ({
@@ -84,7 +87,10 @@ test("reconciles only valid lifecycle invalidations while visible and cleans up 
   const eventCallback = dependencies.onEvent!;
 
   assert.equal(dependencies.subscribe.mock.calls[0][0], EVENT_CONTEST_LIFECYCLE_CHANGED_V1);
-  assert.equal(dependencies.subscribeToTopic.mock.calls[0][0], "contest:lifecycle");
+  assert.equal(
+    dependencies.subscribeToTopic.mock.calls[0][0],
+    `contest:lifecycle:${COMMUNITY_TENANT_ID}`,
+  );
   act(() => eventCallback({}, {}));
   act(() => dependencies.onResync?.());
   act(() => dependencies.onState?.("open"));

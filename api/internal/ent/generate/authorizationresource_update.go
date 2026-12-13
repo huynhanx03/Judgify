@@ -113,6 +113,20 @@ func (_u *AuthorizationResourceUpdate) AddCatalogRevision(v int64) *Authorizatio
 	return _u
 }
 
+// SetActive sets the "active" field.
+func (_u *AuthorizationResourceUpdate) SetActive(v bool) *AuthorizationResourceUpdate {
+	_u.mutation.SetActive(v)
+	return _u
+}
+
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *AuthorizationResourceUpdate) SetNillableActive(v *bool) *AuthorizationResourceUpdate {
+	if v != nil {
+		_u.SetActive(*v)
+	}
+	return _u
+}
+
 // AddActionIDs adds the "actions" edge to the AuthorizationAction entity by IDs.
 func (_u *AuthorizationResourceUpdate) AddActionIDs(ids ...uuid.UUID) *AuthorizationResourceUpdate {
 	_u.mutation.AddActionIDs(ids...)
@@ -256,6 +270,9 @@ func (_u *AuthorizationResourceUpdate) sqlSave(ctx context.Context) (_node int, 
 	}
 	if value, ok := _u.mutation.AddedCatalogRevision(); ok {
 		_spec.AddField(authorizationresource.FieldCatalogRevision, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(authorizationresource.FieldActive, field.TypeBool, value)
 	}
 	if _u.mutation.ActionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -403,6 +420,20 @@ func (_u *AuthorizationResourceUpdateOne) SetNillableCatalogRevision(v *int64) *
 // AddCatalogRevision adds value to the "catalog_revision" field.
 func (_u *AuthorizationResourceUpdateOne) AddCatalogRevision(v int64) *AuthorizationResourceUpdateOne {
 	_u.mutation.AddCatalogRevision(v)
+	return _u
+}
+
+// SetActive sets the "active" field.
+func (_u *AuthorizationResourceUpdateOne) SetActive(v bool) *AuthorizationResourceUpdateOne {
+	_u.mutation.SetActive(v)
+	return _u
+}
+
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *AuthorizationResourceUpdateOne) SetNillableActive(v *bool) *AuthorizationResourceUpdateOne {
+	if v != nil {
+		_u.SetActive(*v)
+	}
 	return _u
 }
 
@@ -579,6 +610,9 @@ func (_u *AuthorizationResourceUpdateOne) sqlSave(ctx context.Context) (_node *A
 	}
 	if value, ok := _u.mutation.AddedCatalogRevision(); ok {
 		_spec.AddField(authorizationresource.FieldCatalogRevision, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(authorizationresource.FieldActive, field.TypeBool, value)
 	}
 	if _u.mutation.ActionsCleared() {
 		edge := &sqlgraph.EdgeSpec{

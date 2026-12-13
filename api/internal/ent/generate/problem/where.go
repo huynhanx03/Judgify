@@ -66,14 +66,9 @@ func UpdatedAt(v time.Time) predicate.Problem {
 	return predicate.Problem(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// DeletedAt applies equality check predicate on the "deleted_at" field. It's identical to DeletedAtEQ.
-func DeletedAt(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDeletedAt, v))
-}
-
-// DeletedBy applies equality check predicate on the "deleted_by" field. It's identical to DeletedByEQ.
-func DeletedBy(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDeletedBy, v))
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldVersion, v))
 }
 
 // TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
@@ -81,74 +76,9 @@ func TenantID(v uuid.UUID) predicate.Problem {
 	return predicate.Problem(sql.FieldEQ(FieldTenantID, v))
 }
 
-// Slug applies equality check predicate on the "slug" field. It's identical to SlugEQ.
-func Slug(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldSlug, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldVersion, v))
-}
-
-// TagMappingID applies equality check predicate on the "tag_mapping_id" field. It's identical to TagMappingIDEQ.
-func TagMappingID(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldTagMappingID, v))
-}
-
-// ElementMappingID applies equality check predicate on the "element_mapping_id" field. It's identical to ElementMappingIDEQ.
-func ElementMappingID(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldElementMappingID, v))
-}
-
-// DraftRevisionID applies equality check predicate on the "draft_revision_id" field. It's identical to DraftRevisionIDEQ.
-func DraftRevisionID(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDraftRevisionID, v))
-}
-
-// DraftRenderSourceID applies equality check predicate on the "draft_render_source_id" field. It's identical to DraftRenderSourceIDEQ.
-func DraftRenderSourceID(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDraftRenderSourceID, v))
-}
-
-// DraftRenderSourceChecksum applies equality check predicate on the "draft_render_source_checksum" field. It's identical to DraftRenderSourceChecksumEQ.
-func DraftRenderSourceChecksum(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDraftRenderSourceChecksum, v))
-}
-
-// DraftRenderArtifactID applies equality check predicate on the "draft_render_artifact_id" field. It's identical to DraftRenderArtifactIDEQ.
-func DraftRenderArtifactID(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDraftRenderArtifactID, v))
-}
-
-// PublishedRevisionID applies equality check predicate on the "published_revision_id" field. It's identical to PublishedRevisionIDEQ.
-func PublishedRevisionID(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedRevisionID, v))
-}
-
-// PublishedRenderSourceID applies equality check predicate on the "published_render_source_id" field. It's identical to PublishedRenderSourceIDEQ.
-func PublishedRenderSourceID(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedRenderSourceID, v))
-}
-
-// PublishedRenderSourceChecksum applies equality check predicate on the "published_render_source_checksum" field. It's identical to PublishedRenderSourceChecksumEQ.
-func PublishedRenderSourceChecksum(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedRenderSourceChecksum, v))
-}
-
-// PublishedRenderArtifactID applies equality check predicate on the "published_render_artifact_id" field. It's identical to PublishedRenderArtifactIDEQ.
-func PublishedRenderArtifactID(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedRenderArtifactID, v))
-}
-
-// PublishedAt applies equality check predicate on the "published_at" field. It's identical to PublishedAtEQ.
-func PublishedAt(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedAt, v))
-}
-
-// ArchivedAt applies equality check predicate on the "archived_at" field. It's identical to ArchivedAtEQ.
-func ArchivedAt(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldArchivedAt, v))
+// AuthorID applies equality check predicate on the "author_id" field. It's identical to AuthorIDEQ.
+func AuthorID(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldAuthorID, v))
 }
 
 // Title applies equality check predicate on the "title" field. It's identical to TitleEQ.
@@ -166,9 +96,19 @@ func DifficultyID(v uuid.UUID) predicate.Problem {
 	return predicate.Problem(sql.FieldEQ(FieldDifficultyID, v))
 }
 
-// TimeLimitMs applies equality check predicate on the "time_limit_ms" field. It's identical to TimeLimitMsEQ.
-func TimeLimitMs(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldTimeLimitMs, v))
+// StatusID applies equality check predicate on the "status_id" field. It's identical to StatusIDEQ.
+func StatusID(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldStatusID, v))
+}
+
+// CPUTimeLimitMs applies equality check predicate on the "cpu_time_limit_ms" field. It's identical to CPUTimeLimitMsEQ.
+func CPUTimeLimitMs(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldCPUTimeLimitMs, v))
+}
+
+// WallTimeLimitMs applies equality check predicate on the "wall_time_limit_ms" field. It's identical to WallTimeLimitMsEQ.
+func WallTimeLimitMs(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldWallTimeLimitMs, v))
 }
 
 // MemoryLimitKB applies equality check predicate on the "memory_limit_kb" field. It's identical to MemoryLimitKBEQ.
@@ -176,24 +116,39 @@ func MemoryLimitKB(v int) predicate.Problem {
 	return predicate.Problem(sql.FieldEQ(FieldMemoryLimitKB, v))
 }
 
-// AuthorID applies equality check predicate on the "author_id" field. It's identical to AuthorIDEQ.
-func AuthorID(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldAuthorID, v))
+// OutputLimitBytes applies equality check predicate on the "output_limit_bytes" field. It's identical to OutputLimitBytesEQ.
+func OutputLimitBytes(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldOutputLimitBytes, v))
 }
 
-// IsPublished applies equality check predicate on the "is_published" field. It's identical to IsPublishedEQ.
-func IsPublished(v bool) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldIsPublished, v))
+// ProcessLimit applies equality check predicate on the "process_limit" field. It's identical to ProcessLimitEQ.
+func ProcessLimit(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldProcessLimit, v))
 }
 
-// SubmissionCount applies equality check predicate on the "submission_count" field. It's identical to SubmissionCountEQ.
-func SubmissionCount(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldSubmissionCount, v))
+// CheckerKey applies equality check predicate on the "checker_key" field. It's identical to CheckerKeyEQ.
+func CheckerKey(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldCheckerKey, v))
 }
 
-// AcceptedCount applies equality check predicate on the "accepted_count" field. It's identical to AcceptedCountEQ.
-func AcceptedCount(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldAcceptedCount, v))
+// CheckerVersion applies equality check predicate on the "checker_version" field. It's identical to CheckerVersionEQ.
+func CheckerVersion(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldCheckerVersion, v))
+}
+
+// TestPackageSha256 applies equality check predicate on the "test_package_sha256" field. It's identical to TestPackageSha256EQ.
+func TestPackageSha256(v []byte) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldTestPackageSha256, v))
+}
+
+// TestCount applies equality check predicate on the "test_count" field. It's identical to TestCountEQ.
+func TestCount(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldTestCount, v))
+}
+
+// RenderArtifactID applies equality check predicate on the "render_artifact_id" field. It's identical to RenderArtifactIDEQ.
+func RenderArtifactID(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldRenderArtifactID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -276,129 +231,44 @@ func UpdatedAtLTE(v time.Time) predicate.Problem {
 	return predicate.Problem(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
-// DeletedAtEQ applies the EQ predicate on the "deleted_at" field.
-func DeletedAtEQ(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDeletedAt, v))
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldVersion, v))
 }
 
-// DeletedAtNEQ applies the NEQ predicate on the "deleted_at" field.
-func DeletedAtNEQ(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldDeletedAt, v))
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldVersion, v))
 }
 
-// DeletedAtIn applies the In predicate on the "deleted_at" field.
-func DeletedAtIn(vs ...time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldDeletedAt, vs...))
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldVersion, vs...))
 }
 
-// DeletedAtNotIn applies the NotIn predicate on the "deleted_at" field.
-func DeletedAtNotIn(vs ...time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldDeletedAt, vs...))
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldVersion, vs...))
 }
 
-// DeletedAtGT applies the GT predicate on the "deleted_at" field.
-func DeletedAtGT(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldDeletedAt, v))
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldVersion, v))
 }
 
-// DeletedAtGTE applies the GTE predicate on the "deleted_at" field.
-func DeletedAtGTE(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldDeletedAt, v))
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldVersion, v))
 }
 
-// DeletedAtLT applies the LT predicate on the "deleted_at" field.
-func DeletedAtLT(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldDeletedAt, v))
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldVersion, v))
 }
 
-// DeletedAtLTE applies the LTE predicate on the "deleted_at" field.
-func DeletedAtLTE(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldDeletedAt, v))
-}
-
-// DeletedAtIsNil applies the IsNil predicate on the "deleted_at" field.
-func DeletedAtIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldDeletedAt))
-}
-
-// DeletedAtNotNil applies the NotNil predicate on the "deleted_at" field.
-func DeletedAtNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldDeletedAt))
-}
-
-// DeletedByEQ applies the EQ predicate on the "deleted_by" field.
-func DeletedByEQ(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDeletedBy, v))
-}
-
-// DeletedByNEQ applies the NEQ predicate on the "deleted_by" field.
-func DeletedByNEQ(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldDeletedBy, v))
-}
-
-// DeletedByIn applies the In predicate on the "deleted_by" field.
-func DeletedByIn(vs ...string) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldDeletedBy, vs...))
-}
-
-// DeletedByNotIn applies the NotIn predicate on the "deleted_by" field.
-func DeletedByNotIn(vs ...string) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldDeletedBy, vs...))
-}
-
-// DeletedByGT applies the GT predicate on the "deleted_by" field.
-func DeletedByGT(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldDeletedBy, v))
-}
-
-// DeletedByGTE applies the GTE predicate on the "deleted_by" field.
-func DeletedByGTE(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldDeletedBy, v))
-}
-
-// DeletedByLT applies the LT predicate on the "deleted_by" field.
-func DeletedByLT(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldDeletedBy, v))
-}
-
-// DeletedByLTE applies the LTE predicate on the "deleted_by" field.
-func DeletedByLTE(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldDeletedBy, v))
-}
-
-// DeletedByContains applies the Contains predicate on the "deleted_by" field.
-func DeletedByContains(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldContains(FieldDeletedBy, v))
-}
-
-// DeletedByHasPrefix applies the HasPrefix predicate on the "deleted_by" field.
-func DeletedByHasPrefix(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldHasPrefix(FieldDeletedBy, v))
-}
-
-// DeletedByHasSuffix applies the HasSuffix predicate on the "deleted_by" field.
-func DeletedByHasSuffix(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldHasSuffix(FieldDeletedBy, v))
-}
-
-// DeletedByIsNil applies the IsNil predicate on the "deleted_by" field.
-func DeletedByIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldDeletedBy))
-}
-
-// DeletedByNotNil applies the NotNil predicate on the "deleted_by" field.
-func DeletedByNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldDeletedBy))
-}
-
-// DeletedByEqualFold applies the EqualFold predicate on the "deleted_by" field.
-func DeletedByEqualFold(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldEqualFold(FieldDeletedBy, v))
-}
-
-// DeletedByContainsFold applies the ContainsFold predicate on the "deleted_by" field.
-func DeletedByContainsFold(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldContainsFold(FieldDeletedBy, v))
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldVersion, v))
 }
 
 // TenantIDEQ applies the EQ predicate on the "tenant_id" field.
@@ -441,769 +311,24 @@ func TenantIDLTE(v uuid.UUID) predicate.Problem {
 	return predicate.Problem(sql.FieldLTE(FieldTenantID, v))
 }
 
-// SlugEQ applies the EQ predicate on the "slug" field.
-func SlugEQ(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldSlug, v))
+// AuthorIDEQ applies the EQ predicate on the "author_id" field.
+func AuthorIDEQ(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldAuthorID, v))
 }
 
-// SlugNEQ applies the NEQ predicate on the "slug" field.
-func SlugNEQ(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldSlug, v))
+// AuthorIDNEQ applies the NEQ predicate on the "author_id" field.
+func AuthorIDNEQ(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldAuthorID, v))
 }
 
-// SlugIn applies the In predicate on the "slug" field.
-func SlugIn(vs ...string) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldSlug, vs...))
+// AuthorIDIn applies the In predicate on the "author_id" field.
+func AuthorIDIn(vs ...uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldAuthorID, vs...))
 }
 
-// SlugNotIn applies the NotIn predicate on the "slug" field.
-func SlugNotIn(vs ...string) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldSlug, vs...))
-}
-
-// SlugGT applies the GT predicate on the "slug" field.
-func SlugGT(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldSlug, v))
-}
-
-// SlugGTE applies the GTE predicate on the "slug" field.
-func SlugGTE(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldSlug, v))
-}
-
-// SlugLT applies the LT predicate on the "slug" field.
-func SlugLT(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldSlug, v))
-}
-
-// SlugLTE applies the LTE predicate on the "slug" field.
-func SlugLTE(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldSlug, v))
-}
-
-// SlugContains applies the Contains predicate on the "slug" field.
-func SlugContains(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldContains(FieldSlug, v))
-}
-
-// SlugHasPrefix applies the HasPrefix predicate on the "slug" field.
-func SlugHasPrefix(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldHasPrefix(FieldSlug, v))
-}
-
-// SlugHasSuffix applies the HasSuffix predicate on the "slug" field.
-func SlugHasSuffix(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldHasSuffix(FieldSlug, v))
-}
-
-// SlugEqualFold applies the EqualFold predicate on the "slug" field.
-func SlugEqualFold(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldEqualFold(FieldSlug, v))
-}
-
-// SlugContainsFold applies the ContainsFold predicate on the "slug" field.
-func SlugContainsFold(v string) predicate.Problem {
-	return predicate.Problem(sql.FieldContainsFold(FieldSlug, v))
-}
-
-// LifecycleEQ applies the EQ predicate on the "lifecycle" field.
-func LifecycleEQ(v Lifecycle) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldLifecycle, v))
-}
-
-// LifecycleNEQ applies the NEQ predicate on the "lifecycle" field.
-func LifecycleNEQ(v Lifecycle) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldLifecycle, v))
-}
-
-// LifecycleIn applies the In predicate on the "lifecycle" field.
-func LifecycleIn(vs ...Lifecycle) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldLifecycle, vs...))
-}
-
-// LifecycleNotIn applies the NotIn predicate on the "lifecycle" field.
-func LifecycleNotIn(vs ...Lifecycle) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldLifecycle, vs...))
-}
-
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldVersion, v))
-}
-
-// TagMappingIDEQ applies the EQ predicate on the "tag_mapping_id" field.
-func TagMappingIDEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldTagMappingID, v))
-}
-
-// TagMappingIDNEQ applies the NEQ predicate on the "tag_mapping_id" field.
-func TagMappingIDNEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldTagMappingID, v))
-}
-
-// TagMappingIDIn applies the In predicate on the "tag_mapping_id" field.
-func TagMappingIDIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldTagMappingID, vs...))
-}
-
-// TagMappingIDNotIn applies the NotIn predicate on the "tag_mapping_id" field.
-func TagMappingIDNotIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldTagMappingID, vs...))
-}
-
-// TagMappingIDGT applies the GT predicate on the "tag_mapping_id" field.
-func TagMappingIDGT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldTagMappingID, v))
-}
-
-// TagMappingIDGTE applies the GTE predicate on the "tag_mapping_id" field.
-func TagMappingIDGTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldTagMappingID, v))
-}
-
-// TagMappingIDLT applies the LT predicate on the "tag_mapping_id" field.
-func TagMappingIDLT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldTagMappingID, v))
-}
-
-// TagMappingIDLTE applies the LTE predicate on the "tag_mapping_id" field.
-func TagMappingIDLTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldTagMappingID, v))
-}
-
-// ElementMappingIDEQ applies the EQ predicate on the "element_mapping_id" field.
-func ElementMappingIDEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldElementMappingID, v))
-}
-
-// ElementMappingIDNEQ applies the NEQ predicate on the "element_mapping_id" field.
-func ElementMappingIDNEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldElementMappingID, v))
-}
-
-// ElementMappingIDIn applies the In predicate on the "element_mapping_id" field.
-func ElementMappingIDIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldElementMappingID, vs...))
-}
-
-// ElementMappingIDNotIn applies the NotIn predicate on the "element_mapping_id" field.
-func ElementMappingIDNotIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldElementMappingID, vs...))
-}
-
-// ElementMappingIDGT applies the GT predicate on the "element_mapping_id" field.
-func ElementMappingIDGT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldElementMappingID, v))
-}
-
-// ElementMappingIDGTE applies the GTE predicate on the "element_mapping_id" field.
-func ElementMappingIDGTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldElementMappingID, v))
-}
-
-// ElementMappingIDLT applies the LT predicate on the "element_mapping_id" field.
-func ElementMappingIDLT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldElementMappingID, v))
-}
-
-// ElementMappingIDLTE applies the LTE predicate on the "element_mapping_id" field.
-func ElementMappingIDLTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldElementMappingID, v))
-}
-
-// DraftRevisionIDEQ applies the EQ predicate on the "draft_revision_id" field.
-func DraftRevisionIDEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDraftRevisionID, v))
-}
-
-// DraftRevisionIDNEQ applies the NEQ predicate on the "draft_revision_id" field.
-func DraftRevisionIDNEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldDraftRevisionID, v))
-}
-
-// DraftRevisionIDIn applies the In predicate on the "draft_revision_id" field.
-func DraftRevisionIDIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldDraftRevisionID, vs...))
-}
-
-// DraftRevisionIDNotIn applies the NotIn predicate on the "draft_revision_id" field.
-func DraftRevisionIDNotIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldDraftRevisionID, vs...))
-}
-
-// DraftRevisionIDGT applies the GT predicate on the "draft_revision_id" field.
-func DraftRevisionIDGT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldDraftRevisionID, v))
-}
-
-// DraftRevisionIDGTE applies the GTE predicate on the "draft_revision_id" field.
-func DraftRevisionIDGTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldDraftRevisionID, v))
-}
-
-// DraftRevisionIDLT applies the LT predicate on the "draft_revision_id" field.
-func DraftRevisionIDLT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldDraftRevisionID, v))
-}
-
-// DraftRevisionIDLTE applies the LTE predicate on the "draft_revision_id" field.
-func DraftRevisionIDLTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldDraftRevisionID, v))
-}
-
-// DraftRevisionIDIsNil applies the IsNil predicate on the "draft_revision_id" field.
-func DraftRevisionIDIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldDraftRevisionID))
-}
-
-// DraftRevisionIDNotNil applies the NotNil predicate on the "draft_revision_id" field.
-func DraftRevisionIDNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldDraftRevisionID))
-}
-
-// DraftRenderSourceIDEQ applies the EQ predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDraftRenderSourceID, v))
-}
-
-// DraftRenderSourceIDNEQ applies the NEQ predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDNEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldDraftRenderSourceID, v))
-}
-
-// DraftRenderSourceIDIn applies the In predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldDraftRenderSourceID, vs...))
-}
-
-// DraftRenderSourceIDNotIn applies the NotIn predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDNotIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldDraftRenderSourceID, vs...))
-}
-
-// DraftRenderSourceIDGT applies the GT predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDGT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldDraftRenderSourceID, v))
-}
-
-// DraftRenderSourceIDGTE applies the GTE predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDGTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldDraftRenderSourceID, v))
-}
-
-// DraftRenderSourceIDLT applies the LT predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDLT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldDraftRenderSourceID, v))
-}
-
-// DraftRenderSourceIDLTE applies the LTE predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDLTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldDraftRenderSourceID, v))
-}
-
-// DraftRenderSourceIDIsNil applies the IsNil predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldDraftRenderSourceID))
-}
-
-// DraftRenderSourceIDNotNil applies the NotNil predicate on the "draft_render_source_id" field.
-func DraftRenderSourceIDNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldDraftRenderSourceID))
-}
-
-// DraftRenderSourceKindEQ applies the EQ predicate on the "draft_render_source_kind" field.
-func DraftRenderSourceKindEQ(v DraftRenderSourceKind) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDraftRenderSourceKind, v))
-}
-
-// DraftRenderSourceKindNEQ applies the NEQ predicate on the "draft_render_source_kind" field.
-func DraftRenderSourceKindNEQ(v DraftRenderSourceKind) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldDraftRenderSourceKind, v))
-}
-
-// DraftRenderSourceKindIn applies the In predicate on the "draft_render_source_kind" field.
-func DraftRenderSourceKindIn(vs ...DraftRenderSourceKind) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldDraftRenderSourceKind, vs...))
-}
-
-// DraftRenderSourceKindNotIn applies the NotIn predicate on the "draft_render_source_kind" field.
-func DraftRenderSourceKindNotIn(vs ...DraftRenderSourceKind) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldDraftRenderSourceKind, vs...))
-}
-
-// DraftRenderSourceKindIsNil applies the IsNil predicate on the "draft_render_source_kind" field.
-func DraftRenderSourceKindIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldDraftRenderSourceKind))
-}
-
-// DraftRenderSourceKindNotNil applies the NotNil predicate on the "draft_render_source_kind" field.
-func DraftRenderSourceKindNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldDraftRenderSourceKind))
-}
-
-// DraftRenderSourceChecksumEQ applies the EQ predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumEQ(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDraftRenderSourceChecksum, v))
-}
-
-// DraftRenderSourceChecksumNEQ applies the NEQ predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumNEQ(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldDraftRenderSourceChecksum, v))
-}
-
-// DraftRenderSourceChecksumIn applies the In predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumIn(vs ...[]byte) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldDraftRenderSourceChecksum, vs...))
-}
-
-// DraftRenderSourceChecksumNotIn applies the NotIn predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumNotIn(vs ...[]byte) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldDraftRenderSourceChecksum, vs...))
-}
-
-// DraftRenderSourceChecksumGT applies the GT predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumGT(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldDraftRenderSourceChecksum, v))
-}
-
-// DraftRenderSourceChecksumGTE applies the GTE predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumGTE(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldDraftRenderSourceChecksum, v))
-}
-
-// DraftRenderSourceChecksumLT applies the LT predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumLT(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldDraftRenderSourceChecksum, v))
-}
-
-// DraftRenderSourceChecksumLTE applies the LTE predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumLTE(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldDraftRenderSourceChecksum, v))
-}
-
-// DraftRenderSourceChecksumIsNil applies the IsNil predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldDraftRenderSourceChecksum))
-}
-
-// DraftRenderSourceChecksumNotNil applies the NotNil predicate on the "draft_render_source_checksum" field.
-func DraftRenderSourceChecksumNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldDraftRenderSourceChecksum))
-}
-
-// DraftRenderArtifactIDEQ applies the EQ predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldDraftRenderArtifactID, v))
-}
-
-// DraftRenderArtifactIDNEQ applies the NEQ predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDNEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldDraftRenderArtifactID, v))
-}
-
-// DraftRenderArtifactIDIn applies the In predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldDraftRenderArtifactID, vs...))
-}
-
-// DraftRenderArtifactIDNotIn applies the NotIn predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDNotIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldDraftRenderArtifactID, vs...))
-}
-
-// DraftRenderArtifactIDGT applies the GT predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDGT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldDraftRenderArtifactID, v))
-}
-
-// DraftRenderArtifactIDGTE applies the GTE predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDGTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldDraftRenderArtifactID, v))
-}
-
-// DraftRenderArtifactIDLT applies the LT predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDLT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldDraftRenderArtifactID, v))
-}
-
-// DraftRenderArtifactIDLTE applies the LTE predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDLTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldDraftRenderArtifactID, v))
-}
-
-// DraftRenderArtifactIDIsNil applies the IsNil predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldDraftRenderArtifactID))
-}
-
-// DraftRenderArtifactIDNotNil applies the NotNil predicate on the "draft_render_artifact_id" field.
-func DraftRenderArtifactIDNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldDraftRenderArtifactID))
-}
-
-// PublishedRevisionIDEQ applies the EQ predicate on the "published_revision_id" field.
-func PublishedRevisionIDEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedRevisionID, v))
-}
-
-// PublishedRevisionIDNEQ applies the NEQ predicate on the "published_revision_id" field.
-func PublishedRevisionIDNEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldPublishedRevisionID, v))
-}
-
-// PublishedRevisionIDIn applies the In predicate on the "published_revision_id" field.
-func PublishedRevisionIDIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldPublishedRevisionID, vs...))
-}
-
-// PublishedRevisionIDNotIn applies the NotIn predicate on the "published_revision_id" field.
-func PublishedRevisionIDNotIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldPublishedRevisionID, vs...))
-}
-
-// PublishedRevisionIDGT applies the GT predicate on the "published_revision_id" field.
-func PublishedRevisionIDGT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldPublishedRevisionID, v))
-}
-
-// PublishedRevisionIDGTE applies the GTE predicate on the "published_revision_id" field.
-func PublishedRevisionIDGTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldPublishedRevisionID, v))
-}
-
-// PublishedRevisionIDLT applies the LT predicate on the "published_revision_id" field.
-func PublishedRevisionIDLT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldPublishedRevisionID, v))
-}
-
-// PublishedRevisionIDLTE applies the LTE predicate on the "published_revision_id" field.
-func PublishedRevisionIDLTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldPublishedRevisionID, v))
-}
-
-// PublishedRevisionIDIsNil applies the IsNil predicate on the "published_revision_id" field.
-func PublishedRevisionIDIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldPublishedRevisionID))
-}
-
-// PublishedRevisionIDNotNil applies the NotNil predicate on the "published_revision_id" field.
-func PublishedRevisionIDNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldPublishedRevisionID))
-}
-
-// PublishedRenderSourceIDEQ applies the EQ predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedRenderSourceID, v))
-}
-
-// PublishedRenderSourceIDNEQ applies the NEQ predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDNEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldPublishedRenderSourceID, v))
-}
-
-// PublishedRenderSourceIDIn applies the In predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldPublishedRenderSourceID, vs...))
-}
-
-// PublishedRenderSourceIDNotIn applies the NotIn predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDNotIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldPublishedRenderSourceID, vs...))
-}
-
-// PublishedRenderSourceIDGT applies the GT predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDGT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldPublishedRenderSourceID, v))
-}
-
-// PublishedRenderSourceIDGTE applies the GTE predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDGTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldPublishedRenderSourceID, v))
-}
-
-// PublishedRenderSourceIDLT applies the LT predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDLT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldPublishedRenderSourceID, v))
-}
-
-// PublishedRenderSourceIDLTE applies the LTE predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDLTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldPublishedRenderSourceID, v))
-}
-
-// PublishedRenderSourceIDIsNil applies the IsNil predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldPublishedRenderSourceID))
-}
-
-// PublishedRenderSourceIDNotNil applies the NotNil predicate on the "published_render_source_id" field.
-func PublishedRenderSourceIDNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldPublishedRenderSourceID))
-}
-
-// PublishedRenderSourceKindEQ applies the EQ predicate on the "published_render_source_kind" field.
-func PublishedRenderSourceKindEQ(v PublishedRenderSourceKind) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedRenderSourceKind, v))
-}
-
-// PublishedRenderSourceKindNEQ applies the NEQ predicate on the "published_render_source_kind" field.
-func PublishedRenderSourceKindNEQ(v PublishedRenderSourceKind) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldPublishedRenderSourceKind, v))
-}
-
-// PublishedRenderSourceKindIn applies the In predicate on the "published_render_source_kind" field.
-func PublishedRenderSourceKindIn(vs ...PublishedRenderSourceKind) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldPublishedRenderSourceKind, vs...))
-}
-
-// PublishedRenderSourceKindNotIn applies the NotIn predicate on the "published_render_source_kind" field.
-func PublishedRenderSourceKindNotIn(vs ...PublishedRenderSourceKind) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldPublishedRenderSourceKind, vs...))
-}
-
-// PublishedRenderSourceKindIsNil applies the IsNil predicate on the "published_render_source_kind" field.
-func PublishedRenderSourceKindIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldPublishedRenderSourceKind))
-}
-
-// PublishedRenderSourceKindNotNil applies the NotNil predicate on the "published_render_source_kind" field.
-func PublishedRenderSourceKindNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldPublishedRenderSourceKind))
-}
-
-// PublishedRenderSourceChecksumEQ applies the EQ predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumEQ(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedRenderSourceChecksum, v))
-}
-
-// PublishedRenderSourceChecksumNEQ applies the NEQ predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumNEQ(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldPublishedRenderSourceChecksum, v))
-}
-
-// PublishedRenderSourceChecksumIn applies the In predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumIn(vs ...[]byte) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldPublishedRenderSourceChecksum, vs...))
-}
-
-// PublishedRenderSourceChecksumNotIn applies the NotIn predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumNotIn(vs ...[]byte) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldPublishedRenderSourceChecksum, vs...))
-}
-
-// PublishedRenderSourceChecksumGT applies the GT predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumGT(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldPublishedRenderSourceChecksum, v))
-}
-
-// PublishedRenderSourceChecksumGTE applies the GTE predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumGTE(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldPublishedRenderSourceChecksum, v))
-}
-
-// PublishedRenderSourceChecksumLT applies the LT predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumLT(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldPublishedRenderSourceChecksum, v))
-}
-
-// PublishedRenderSourceChecksumLTE applies the LTE predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumLTE(v []byte) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldPublishedRenderSourceChecksum, v))
-}
-
-// PublishedRenderSourceChecksumIsNil applies the IsNil predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldPublishedRenderSourceChecksum))
-}
-
-// PublishedRenderSourceChecksumNotNil applies the NotNil predicate on the "published_render_source_checksum" field.
-func PublishedRenderSourceChecksumNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldPublishedRenderSourceChecksum))
-}
-
-// PublishedRenderArtifactIDEQ applies the EQ predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedRenderArtifactID, v))
-}
-
-// PublishedRenderArtifactIDNEQ applies the NEQ predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDNEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldPublishedRenderArtifactID, v))
-}
-
-// PublishedRenderArtifactIDIn applies the In predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldPublishedRenderArtifactID, vs...))
-}
-
-// PublishedRenderArtifactIDNotIn applies the NotIn predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDNotIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldPublishedRenderArtifactID, vs...))
-}
-
-// PublishedRenderArtifactIDGT applies the GT predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDGT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldPublishedRenderArtifactID, v))
-}
-
-// PublishedRenderArtifactIDGTE applies the GTE predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDGTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldPublishedRenderArtifactID, v))
-}
-
-// PublishedRenderArtifactIDLT applies the LT predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDLT(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldPublishedRenderArtifactID, v))
-}
-
-// PublishedRenderArtifactIDLTE applies the LTE predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDLTE(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldPublishedRenderArtifactID, v))
-}
-
-// PublishedRenderArtifactIDIsNil applies the IsNil predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldPublishedRenderArtifactID))
-}
-
-// PublishedRenderArtifactIDNotNil applies the NotNil predicate on the "published_render_artifact_id" field.
-func PublishedRenderArtifactIDNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldPublishedRenderArtifactID))
-}
-
-// PublishedAtEQ applies the EQ predicate on the "published_at" field.
-func PublishedAtEQ(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldPublishedAt, v))
-}
-
-// PublishedAtNEQ applies the NEQ predicate on the "published_at" field.
-func PublishedAtNEQ(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldPublishedAt, v))
-}
-
-// PublishedAtIn applies the In predicate on the "published_at" field.
-func PublishedAtIn(vs ...time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldPublishedAt, vs...))
-}
-
-// PublishedAtNotIn applies the NotIn predicate on the "published_at" field.
-func PublishedAtNotIn(vs ...time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldPublishedAt, vs...))
-}
-
-// PublishedAtGT applies the GT predicate on the "published_at" field.
-func PublishedAtGT(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldPublishedAt, v))
-}
-
-// PublishedAtGTE applies the GTE predicate on the "published_at" field.
-func PublishedAtGTE(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldPublishedAt, v))
-}
-
-// PublishedAtLT applies the LT predicate on the "published_at" field.
-func PublishedAtLT(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldPublishedAt, v))
-}
-
-// PublishedAtLTE applies the LTE predicate on the "published_at" field.
-func PublishedAtLTE(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldPublishedAt, v))
-}
-
-// PublishedAtIsNil applies the IsNil predicate on the "published_at" field.
-func PublishedAtIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldPublishedAt))
-}
-
-// PublishedAtNotNil applies the NotNil predicate on the "published_at" field.
-func PublishedAtNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldPublishedAt))
-}
-
-// ArchivedAtEQ applies the EQ predicate on the "archived_at" field.
-func ArchivedAtEQ(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldArchivedAt, v))
-}
-
-// ArchivedAtNEQ applies the NEQ predicate on the "archived_at" field.
-func ArchivedAtNEQ(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldArchivedAt, v))
-}
-
-// ArchivedAtIn applies the In predicate on the "archived_at" field.
-func ArchivedAtIn(vs ...time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldArchivedAt, vs...))
-}
-
-// ArchivedAtNotIn applies the NotIn predicate on the "archived_at" field.
-func ArchivedAtNotIn(vs ...time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldArchivedAt, vs...))
-}
-
-// ArchivedAtGT applies the GT predicate on the "archived_at" field.
-func ArchivedAtGT(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldArchivedAt, v))
-}
-
-// ArchivedAtGTE applies the GTE predicate on the "archived_at" field.
-func ArchivedAtGTE(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldArchivedAt, v))
-}
-
-// ArchivedAtLT applies the LT predicate on the "archived_at" field.
-func ArchivedAtLT(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldArchivedAt, v))
-}
-
-// ArchivedAtLTE applies the LTE predicate on the "archived_at" field.
-func ArchivedAtLTE(v time.Time) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldArchivedAt, v))
-}
-
-// ArchivedAtIsNil applies the IsNil predicate on the "archived_at" field.
-func ArchivedAtIsNil() predicate.Problem {
-	return predicate.Problem(sql.FieldIsNull(FieldArchivedAt))
-}
-
-// ArchivedAtNotNil applies the NotNil predicate on the "archived_at" field.
-func ArchivedAtNotNil() predicate.Problem {
-	return predicate.Problem(sql.FieldNotNull(FieldArchivedAt))
+// AuthorIDNotIn applies the NotIn predicate on the "author_id" field.
+func AuthorIDNotIn(vs ...uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldAuthorID, vs...))
 }
 
 // TitleEQ applies the EQ predicate on the "title" field.
@@ -1356,44 +481,104 @@ func DifficultyIDNotIn(vs ...uuid.UUID) predicate.Problem {
 	return predicate.Problem(sql.FieldNotIn(FieldDifficultyID, vs...))
 }
 
-// TimeLimitMsEQ applies the EQ predicate on the "time_limit_ms" field.
-func TimeLimitMsEQ(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldTimeLimitMs, v))
+// StatusIDEQ applies the EQ predicate on the "status_id" field.
+func StatusIDEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldStatusID, v))
 }
 
-// TimeLimitMsNEQ applies the NEQ predicate on the "time_limit_ms" field.
-func TimeLimitMsNEQ(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldTimeLimitMs, v))
+// StatusIDNEQ applies the NEQ predicate on the "status_id" field.
+func StatusIDNEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldStatusID, v))
 }
 
-// TimeLimitMsIn applies the In predicate on the "time_limit_ms" field.
-func TimeLimitMsIn(vs ...int) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldTimeLimitMs, vs...))
+// StatusIDIn applies the In predicate on the "status_id" field.
+func StatusIDIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldStatusID, vs...))
 }
 
-// TimeLimitMsNotIn applies the NotIn predicate on the "time_limit_ms" field.
-func TimeLimitMsNotIn(vs ...int) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldTimeLimitMs, vs...))
+// StatusIDNotIn applies the NotIn predicate on the "status_id" field.
+func StatusIDNotIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldStatusID, vs...))
 }
 
-// TimeLimitMsGT applies the GT predicate on the "time_limit_ms" field.
-func TimeLimitMsGT(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldTimeLimitMs, v))
+// CPUTimeLimitMsEQ applies the EQ predicate on the "cpu_time_limit_ms" field.
+func CPUTimeLimitMsEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldCPUTimeLimitMs, v))
 }
 
-// TimeLimitMsGTE applies the GTE predicate on the "time_limit_ms" field.
-func TimeLimitMsGTE(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldTimeLimitMs, v))
+// CPUTimeLimitMsNEQ applies the NEQ predicate on the "cpu_time_limit_ms" field.
+func CPUTimeLimitMsNEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldCPUTimeLimitMs, v))
 }
 
-// TimeLimitMsLT applies the LT predicate on the "time_limit_ms" field.
-func TimeLimitMsLT(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldTimeLimitMs, v))
+// CPUTimeLimitMsIn applies the In predicate on the "cpu_time_limit_ms" field.
+func CPUTimeLimitMsIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldCPUTimeLimitMs, vs...))
 }
 
-// TimeLimitMsLTE applies the LTE predicate on the "time_limit_ms" field.
-func TimeLimitMsLTE(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldTimeLimitMs, v))
+// CPUTimeLimitMsNotIn applies the NotIn predicate on the "cpu_time_limit_ms" field.
+func CPUTimeLimitMsNotIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldCPUTimeLimitMs, vs...))
+}
+
+// CPUTimeLimitMsGT applies the GT predicate on the "cpu_time_limit_ms" field.
+func CPUTimeLimitMsGT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldCPUTimeLimitMs, v))
+}
+
+// CPUTimeLimitMsGTE applies the GTE predicate on the "cpu_time_limit_ms" field.
+func CPUTimeLimitMsGTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldCPUTimeLimitMs, v))
+}
+
+// CPUTimeLimitMsLT applies the LT predicate on the "cpu_time_limit_ms" field.
+func CPUTimeLimitMsLT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldCPUTimeLimitMs, v))
+}
+
+// CPUTimeLimitMsLTE applies the LTE predicate on the "cpu_time_limit_ms" field.
+func CPUTimeLimitMsLTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldCPUTimeLimitMs, v))
+}
+
+// WallTimeLimitMsEQ applies the EQ predicate on the "wall_time_limit_ms" field.
+func WallTimeLimitMsEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldWallTimeLimitMs, v))
+}
+
+// WallTimeLimitMsNEQ applies the NEQ predicate on the "wall_time_limit_ms" field.
+func WallTimeLimitMsNEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldWallTimeLimitMs, v))
+}
+
+// WallTimeLimitMsIn applies the In predicate on the "wall_time_limit_ms" field.
+func WallTimeLimitMsIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldWallTimeLimitMs, vs...))
+}
+
+// WallTimeLimitMsNotIn applies the NotIn predicate on the "wall_time_limit_ms" field.
+func WallTimeLimitMsNotIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldWallTimeLimitMs, vs...))
+}
+
+// WallTimeLimitMsGT applies the GT predicate on the "wall_time_limit_ms" field.
+func WallTimeLimitMsGT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldWallTimeLimitMs, v))
+}
+
+// WallTimeLimitMsGTE applies the GTE predicate on the "wall_time_limit_ms" field.
+func WallTimeLimitMsGTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldWallTimeLimitMs, v))
+}
+
+// WallTimeLimitMsLT applies the LT predicate on the "wall_time_limit_ms" field.
+func WallTimeLimitMsLT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldWallTimeLimitMs, v))
+}
+
+// WallTimeLimitMsLTE applies the LTE predicate on the "wall_time_limit_ms" field.
+func WallTimeLimitMsLTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldWallTimeLimitMs, v))
 }
 
 // MemoryLimitKBEQ applies the EQ predicate on the "memory_limit_kb" field.
@@ -1436,114 +621,354 @@ func MemoryLimitKBLTE(v int) predicate.Problem {
 	return predicate.Problem(sql.FieldLTE(FieldMemoryLimitKB, v))
 }
 
-// AuthorIDEQ applies the EQ predicate on the "author_id" field.
-func AuthorIDEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldAuthorID, v))
+// OutputLimitBytesEQ applies the EQ predicate on the "output_limit_bytes" field.
+func OutputLimitBytesEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldOutputLimitBytes, v))
 }
 
-// AuthorIDNEQ applies the NEQ predicate on the "author_id" field.
-func AuthorIDNEQ(v uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldAuthorID, v))
+// OutputLimitBytesNEQ applies the NEQ predicate on the "output_limit_bytes" field.
+func OutputLimitBytesNEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldOutputLimitBytes, v))
 }
 
-// AuthorIDIn applies the In predicate on the "author_id" field.
-func AuthorIDIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldAuthorID, vs...))
+// OutputLimitBytesIn applies the In predicate on the "output_limit_bytes" field.
+func OutputLimitBytesIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldOutputLimitBytes, vs...))
 }
 
-// AuthorIDNotIn applies the NotIn predicate on the "author_id" field.
-func AuthorIDNotIn(vs ...uuid.UUID) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldAuthorID, vs...))
+// OutputLimitBytesNotIn applies the NotIn predicate on the "output_limit_bytes" field.
+func OutputLimitBytesNotIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldOutputLimitBytes, vs...))
 }
 
-// IsPublishedEQ applies the EQ predicate on the "is_published" field.
-func IsPublishedEQ(v bool) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldIsPublished, v))
+// OutputLimitBytesGT applies the GT predicate on the "output_limit_bytes" field.
+func OutputLimitBytesGT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldOutputLimitBytes, v))
 }
 
-// IsPublishedNEQ applies the NEQ predicate on the "is_published" field.
-func IsPublishedNEQ(v bool) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldIsPublished, v))
+// OutputLimitBytesGTE applies the GTE predicate on the "output_limit_bytes" field.
+func OutputLimitBytesGTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldOutputLimitBytes, v))
 }
 
-// SubmissionCountEQ applies the EQ predicate on the "submission_count" field.
-func SubmissionCountEQ(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldSubmissionCount, v))
+// OutputLimitBytesLT applies the LT predicate on the "output_limit_bytes" field.
+func OutputLimitBytesLT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldOutputLimitBytes, v))
 }
 
-// SubmissionCountNEQ applies the NEQ predicate on the "submission_count" field.
-func SubmissionCountNEQ(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldSubmissionCount, v))
+// OutputLimitBytesLTE applies the LTE predicate on the "output_limit_bytes" field.
+func OutputLimitBytesLTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldOutputLimitBytes, v))
 }
 
-// SubmissionCountIn applies the In predicate on the "submission_count" field.
-func SubmissionCountIn(vs ...int) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldSubmissionCount, vs...))
+// ProcessLimitEQ applies the EQ predicate on the "process_limit" field.
+func ProcessLimitEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldProcessLimit, v))
 }
 
-// SubmissionCountNotIn applies the NotIn predicate on the "submission_count" field.
-func SubmissionCountNotIn(vs ...int) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldSubmissionCount, vs...))
+// ProcessLimitNEQ applies the NEQ predicate on the "process_limit" field.
+func ProcessLimitNEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldProcessLimit, v))
 }
 
-// SubmissionCountGT applies the GT predicate on the "submission_count" field.
-func SubmissionCountGT(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldSubmissionCount, v))
+// ProcessLimitIn applies the In predicate on the "process_limit" field.
+func ProcessLimitIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldProcessLimit, vs...))
 }
 
-// SubmissionCountGTE applies the GTE predicate on the "submission_count" field.
-func SubmissionCountGTE(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldSubmissionCount, v))
+// ProcessLimitNotIn applies the NotIn predicate on the "process_limit" field.
+func ProcessLimitNotIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldProcessLimit, vs...))
 }
 
-// SubmissionCountLT applies the LT predicate on the "submission_count" field.
-func SubmissionCountLT(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldSubmissionCount, v))
+// ProcessLimitGT applies the GT predicate on the "process_limit" field.
+func ProcessLimitGT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldProcessLimit, v))
 }
 
-// SubmissionCountLTE applies the LTE predicate on the "submission_count" field.
-func SubmissionCountLTE(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldSubmissionCount, v))
+// ProcessLimitGTE applies the GTE predicate on the "process_limit" field.
+func ProcessLimitGTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldProcessLimit, v))
 }
 
-// AcceptedCountEQ applies the EQ predicate on the "accepted_count" field.
-func AcceptedCountEQ(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldEQ(FieldAcceptedCount, v))
+// ProcessLimitLT applies the LT predicate on the "process_limit" field.
+func ProcessLimitLT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldProcessLimit, v))
 }
 
-// AcceptedCountNEQ applies the NEQ predicate on the "accepted_count" field.
-func AcceptedCountNEQ(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldNEQ(FieldAcceptedCount, v))
+// ProcessLimitLTE applies the LTE predicate on the "process_limit" field.
+func ProcessLimitLTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldProcessLimit, v))
 }
 
-// AcceptedCountIn applies the In predicate on the "accepted_count" field.
-func AcceptedCountIn(vs ...int) predicate.Problem {
-	return predicate.Problem(sql.FieldIn(FieldAcceptedCount, vs...))
+// CheckerKeyEQ applies the EQ predicate on the "checker_key" field.
+func CheckerKeyEQ(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldCheckerKey, v))
 }
 
-// AcceptedCountNotIn applies the NotIn predicate on the "accepted_count" field.
-func AcceptedCountNotIn(vs ...int) predicate.Problem {
-	return predicate.Problem(sql.FieldNotIn(FieldAcceptedCount, vs...))
+// CheckerKeyNEQ applies the NEQ predicate on the "checker_key" field.
+func CheckerKeyNEQ(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldCheckerKey, v))
 }
 
-// AcceptedCountGT applies the GT predicate on the "accepted_count" field.
-func AcceptedCountGT(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldGT(FieldAcceptedCount, v))
+// CheckerKeyIn applies the In predicate on the "checker_key" field.
+func CheckerKeyIn(vs ...string) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldCheckerKey, vs...))
 }
 
-// AcceptedCountGTE applies the GTE predicate on the "accepted_count" field.
-func AcceptedCountGTE(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldGTE(FieldAcceptedCount, v))
+// CheckerKeyNotIn applies the NotIn predicate on the "checker_key" field.
+func CheckerKeyNotIn(vs ...string) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldCheckerKey, vs...))
 }
 
-// AcceptedCountLT applies the LT predicate on the "accepted_count" field.
-func AcceptedCountLT(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldLT(FieldAcceptedCount, v))
+// CheckerKeyGT applies the GT predicate on the "checker_key" field.
+func CheckerKeyGT(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldCheckerKey, v))
 }
 
-// AcceptedCountLTE applies the LTE predicate on the "accepted_count" field.
-func AcceptedCountLTE(v int) predicate.Problem {
-	return predicate.Problem(sql.FieldLTE(FieldAcceptedCount, v))
+// CheckerKeyGTE applies the GTE predicate on the "checker_key" field.
+func CheckerKeyGTE(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldCheckerKey, v))
+}
+
+// CheckerKeyLT applies the LT predicate on the "checker_key" field.
+func CheckerKeyLT(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldCheckerKey, v))
+}
+
+// CheckerKeyLTE applies the LTE predicate on the "checker_key" field.
+func CheckerKeyLTE(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldCheckerKey, v))
+}
+
+// CheckerKeyContains applies the Contains predicate on the "checker_key" field.
+func CheckerKeyContains(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldContains(FieldCheckerKey, v))
+}
+
+// CheckerKeyHasPrefix applies the HasPrefix predicate on the "checker_key" field.
+func CheckerKeyHasPrefix(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldHasPrefix(FieldCheckerKey, v))
+}
+
+// CheckerKeyHasSuffix applies the HasSuffix predicate on the "checker_key" field.
+func CheckerKeyHasSuffix(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldHasSuffix(FieldCheckerKey, v))
+}
+
+// CheckerKeyEqualFold applies the EqualFold predicate on the "checker_key" field.
+func CheckerKeyEqualFold(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldEqualFold(FieldCheckerKey, v))
+}
+
+// CheckerKeyContainsFold applies the ContainsFold predicate on the "checker_key" field.
+func CheckerKeyContainsFold(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldContainsFold(FieldCheckerKey, v))
+}
+
+// CheckerVersionEQ applies the EQ predicate on the "checker_version" field.
+func CheckerVersionEQ(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldCheckerVersion, v))
+}
+
+// CheckerVersionNEQ applies the NEQ predicate on the "checker_version" field.
+func CheckerVersionNEQ(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldCheckerVersion, v))
+}
+
+// CheckerVersionIn applies the In predicate on the "checker_version" field.
+func CheckerVersionIn(vs ...string) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldCheckerVersion, vs...))
+}
+
+// CheckerVersionNotIn applies the NotIn predicate on the "checker_version" field.
+func CheckerVersionNotIn(vs ...string) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldCheckerVersion, vs...))
+}
+
+// CheckerVersionGT applies the GT predicate on the "checker_version" field.
+func CheckerVersionGT(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldCheckerVersion, v))
+}
+
+// CheckerVersionGTE applies the GTE predicate on the "checker_version" field.
+func CheckerVersionGTE(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldCheckerVersion, v))
+}
+
+// CheckerVersionLT applies the LT predicate on the "checker_version" field.
+func CheckerVersionLT(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldCheckerVersion, v))
+}
+
+// CheckerVersionLTE applies the LTE predicate on the "checker_version" field.
+func CheckerVersionLTE(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldCheckerVersion, v))
+}
+
+// CheckerVersionContains applies the Contains predicate on the "checker_version" field.
+func CheckerVersionContains(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldContains(FieldCheckerVersion, v))
+}
+
+// CheckerVersionHasPrefix applies the HasPrefix predicate on the "checker_version" field.
+func CheckerVersionHasPrefix(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldHasPrefix(FieldCheckerVersion, v))
+}
+
+// CheckerVersionHasSuffix applies the HasSuffix predicate on the "checker_version" field.
+func CheckerVersionHasSuffix(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldHasSuffix(FieldCheckerVersion, v))
+}
+
+// CheckerVersionEqualFold applies the EqualFold predicate on the "checker_version" field.
+func CheckerVersionEqualFold(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldEqualFold(FieldCheckerVersion, v))
+}
+
+// CheckerVersionContainsFold applies the ContainsFold predicate on the "checker_version" field.
+func CheckerVersionContainsFold(v string) predicate.Problem {
+	return predicate.Problem(sql.FieldContainsFold(FieldCheckerVersion, v))
+}
+
+// TestPackageSha256EQ applies the EQ predicate on the "test_package_sha256" field.
+func TestPackageSha256EQ(v []byte) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldTestPackageSha256, v))
+}
+
+// TestPackageSha256NEQ applies the NEQ predicate on the "test_package_sha256" field.
+func TestPackageSha256NEQ(v []byte) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldTestPackageSha256, v))
+}
+
+// TestPackageSha256In applies the In predicate on the "test_package_sha256" field.
+func TestPackageSha256In(vs ...[]byte) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldTestPackageSha256, vs...))
+}
+
+// TestPackageSha256NotIn applies the NotIn predicate on the "test_package_sha256" field.
+func TestPackageSha256NotIn(vs ...[]byte) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldTestPackageSha256, vs...))
+}
+
+// TestPackageSha256GT applies the GT predicate on the "test_package_sha256" field.
+func TestPackageSha256GT(v []byte) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldTestPackageSha256, v))
+}
+
+// TestPackageSha256GTE applies the GTE predicate on the "test_package_sha256" field.
+func TestPackageSha256GTE(v []byte) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldTestPackageSha256, v))
+}
+
+// TestPackageSha256LT applies the LT predicate on the "test_package_sha256" field.
+func TestPackageSha256LT(v []byte) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldTestPackageSha256, v))
+}
+
+// TestPackageSha256LTE applies the LTE predicate on the "test_package_sha256" field.
+func TestPackageSha256LTE(v []byte) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldTestPackageSha256, v))
+}
+
+// TestPackageSha256IsNil applies the IsNil predicate on the "test_package_sha256" field.
+func TestPackageSha256IsNil() predicate.Problem {
+	return predicate.Problem(sql.FieldIsNull(FieldTestPackageSha256))
+}
+
+// TestPackageSha256NotNil applies the NotNil predicate on the "test_package_sha256" field.
+func TestPackageSha256NotNil() predicate.Problem {
+	return predicate.Problem(sql.FieldNotNull(FieldTestPackageSha256))
+}
+
+// TestCountEQ applies the EQ predicate on the "test_count" field.
+func TestCountEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldTestCount, v))
+}
+
+// TestCountNEQ applies the NEQ predicate on the "test_count" field.
+func TestCountNEQ(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldTestCount, v))
+}
+
+// TestCountIn applies the In predicate on the "test_count" field.
+func TestCountIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldTestCount, vs...))
+}
+
+// TestCountNotIn applies the NotIn predicate on the "test_count" field.
+func TestCountNotIn(vs ...int) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldTestCount, vs...))
+}
+
+// TestCountGT applies the GT predicate on the "test_count" field.
+func TestCountGT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldTestCount, v))
+}
+
+// TestCountGTE applies the GTE predicate on the "test_count" field.
+func TestCountGTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldTestCount, v))
+}
+
+// TestCountLT applies the LT predicate on the "test_count" field.
+func TestCountLT(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldTestCount, v))
+}
+
+// TestCountLTE applies the LTE predicate on the "test_count" field.
+func TestCountLTE(v int) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldTestCount, v))
+}
+
+// RenderArtifactIDEQ applies the EQ predicate on the "render_artifact_id" field.
+func RenderArtifactIDEQ(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldEQ(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDNEQ applies the NEQ predicate on the "render_artifact_id" field.
+func RenderArtifactIDNEQ(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldNEQ(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDIn applies the In predicate on the "render_artifact_id" field.
+func RenderArtifactIDIn(vs ...uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldIn(FieldRenderArtifactID, vs...))
+}
+
+// RenderArtifactIDNotIn applies the NotIn predicate on the "render_artifact_id" field.
+func RenderArtifactIDNotIn(vs ...uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldNotIn(FieldRenderArtifactID, vs...))
+}
+
+// RenderArtifactIDGT applies the GT predicate on the "render_artifact_id" field.
+func RenderArtifactIDGT(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldGT(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDGTE applies the GTE predicate on the "render_artifact_id" field.
+func RenderArtifactIDGTE(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldGTE(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDLT applies the LT predicate on the "render_artifact_id" field.
+func RenderArtifactIDLT(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldLT(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDLTE applies the LTE predicate on the "render_artifact_id" field.
+func RenderArtifactIDLTE(v uuid.UUID) predicate.Problem {
+	return predicate.Problem(sql.FieldLTE(FieldRenderArtifactID, v))
+}
+
+// RenderArtifactIDIsNil applies the IsNil predicate on the "render_artifact_id" field.
+func RenderArtifactIDIsNil() predicate.Problem {
+	return predicate.Problem(sql.FieldIsNull(FieldRenderArtifactID))
+}
+
+// RenderArtifactIDNotNil applies the NotNil predicate on the "render_artifact_id" field.
+func RenderArtifactIDNotNil() predicate.Problem {
+	return predicate.Problem(sql.FieldNotNull(FieldRenderArtifactID))
 }
 
 // HasAuthor applies the HasEdge predicate on the "author" edge.
@@ -1592,21 +1017,21 @@ func HasDifficultyWith(preds ...predicate.Difficulty) predicate.Problem {
 	})
 }
 
-// HasTestCases applies the HasEdge predicate on the "test_cases" edge.
-func HasTestCases() predicate.Problem {
+// HasVersions applies the HasEdge predicate on the "versions" edge.
+func HasVersions() predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, TestCasesTable, TestCasesColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, VersionsTable, VersionsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasTestCasesWith applies the HasEdge predicate on the "test_cases" edge with a given conditions (other predicates).
-func HasTestCasesWith(preds ...predicate.TestCase) predicate.Problem {
+// HasVersionsWith applies the HasEdge predicate on the "versions" edge with a given conditions (other predicates).
+func HasVersionsWith(preds ...predicate.ProblemVersion) predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
-		step := newTestCasesStep()
+		step := newVersionsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -1615,21 +1040,21 @@ func HasTestCasesWith(preds ...predicate.TestCase) predicate.Problem {
 	})
 }
 
-// HasRevisions applies the HasEdge predicate on the "revisions" edge.
-func HasRevisions() predicate.Problem {
+// HasStatusEntry applies the HasEdge predicate on the "status_entry" edge.
+func HasStatusEntry() predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, RevisionsTable, RevisionsColumn),
+			sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasRevisionsWith applies the HasEdge predicate on the "revisions" edge with a given conditions (other predicates).
-func HasRevisionsWith(preds ...predicate.ProblemRevision) predicate.Problem {
+// HasStatusEntryWith applies the HasEdge predicate on the "status_entry" edge with a given conditions (other predicates).
+func HasStatusEntryWith(preds ...predicate.Status) predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
-		step := newRevisionsStep()
+		step := newStatusEntryStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -1638,21 +1063,21 @@ func HasRevisionsWith(preds ...predicate.ProblemRevision) predicate.Problem {
 	})
 }
 
-// HasTestsetRevisions applies the HasEdge predicate on the "testset_revisions" edge.
-func HasTestsetRevisions() predicate.Problem {
+// HasStats applies the HasEdge predicate on the "stats" edge.
+func HasStats() predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, TestsetRevisionsTable, TestsetRevisionsColumn),
+			sqlgraph.Edge(sqlgraph.O2O, false, StatsTable, StatsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasTestsetRevisionsWith applies the HasEdge predicate on the "testset_revisions" edge with a given conditions (other predicates).
-func HasTestsetRevisionsWith(preds ...predicate.TestsetRevision) predicate.Problem {
+// HasStatsWith applies the HasEdge predicate on the "stats" edge with a given conditions (other predicates).
+func HasStatsWith(preds ...predicate.ProblemStats) predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
-		step := newTestsetRevisionsStep()
+		step := newStatsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -1661,44 +1086,21 @@ func HasTestsetRevisionsWith(preds ...predicate.TestsetRevision) predicate.Probl
 	})
 }
 
-// HasContestDraftMemberships applies the HasEdge predicate on the "contest_draft_memberships" edge.
-func HasContestDraftMemberships() predicate.Problem {
+// HasContestMemberships applies the HasEdge predicate on the "contest_memberships" edge.
+func HasContestMemberships() predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ContestDraftMembershipsTable, ContestDraftMembershipsColumn),
+			sqlgraph.Edge(sqlgraph.O2M, false, ContestMembershipsTable, ContestMembershipsColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasContestDraftMembershipsWith applies the HasEdge predicate on the "contest_draft_memberships" edge with a given conditions (other predicates).
-func HasContestDraftMembershipsWith(preds ...predicate.ContestDraftProblem) predicate.Problem {
+// HasContestMembershipsWith applies the HasEdge predicate on the "contest_memberships" edge with a given conditions (other predicates).
+func HasContestMembershipsWith(preds ...predicate.ContestProblem) predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
-		step := newContestDraftMembershipsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasContestProblemSnapshots applies the HasEdge predicate on the "contest_problem_snapshots" edge.
-func HasContestProblemSnapshots() predicate.Problem {
-	return predicate.Problem(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ContestProblemSnapshotsTable, ContestProblemSnapshotsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasContestProblemSnapshotsWith applies the HasEdge predicate on the "contest_problem_snapshots" edge with a given conditions (other predicates).
-func HasContestProblemSnapshotsWith(preds ...predicate.ContestProblem) predicate.Problem {
-	return predicate.Problem(func(s *sql.Selector) {
-		step := newContestProblemSnapshotsStep()
+		step := newContestMembershipsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)
@@ -1730,52 +1132,6 @@ func HasSubmissionsWith(preds ...predicate.Submission) predicate.Problem {
 	})
 }
 
-// HasContestScoringAttempts applies the HasEdge predicate on the "contest_scoring_attempts" edge.
-func HasContestScoringAttempts() predicate.Problem {
-	return predicate.Problem(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ContestScoringAttemptsTable, ContestScoringAttemptsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasContestScoringAttemptsWith applies the HasEdge predicate on the "contest_scoring_attempts" edge with a given conditions (other predicates).
-func HasContestScoringAttemptsWith(preds ...predicate.ContestScoringAttempt) predicate.Problem {
-	return predicate.Problem(func(s *sql.Selector) {
-		step := newContestScoringAttemptsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasContestProblemResults applies the HasEdge predicate on the "contest_problem_results" edge.
-func HasContestProblemResults() predicate.Problem {
-	return predicate.Problem(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ContestProblemResultsTable, ContestProblemResultsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasContestProblemResultsWith applies the HasEdge predicate on the "contest_problem_results" edge with a given conditions (other predicates).
-func HasContestProblemResultsWith(preds ...predicate.ContestProblemResult) predicate.Problem {
-	return predicate.Problem(func(s *sql.Selector) {
-		step := newContestProblemResultsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // HasTags applies the HasEdge predicate on the "tags" edge.
 func HasTags() predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
@@ -1791,29 +1147,6 @@ func HasTags() predicate.Problem {
 func HasTagsWith(preds ...predicate.Tag) predicate.Problem {
 	return predicate.Problem(func(s *sql.Selector) {
 		step := newTagsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasSolvers applies the HasEdge predicate on the "solvers" edge.
-func HasSolvers() predicate.Problem {
-	return predicate.Problem(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, SolversTable, SolversColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasSolversWith applies the HasEdge predicate on the "solvers" edge with a given conditions (other predicates).
-func HasSolversWith(preds ...predicate.UserSolvedProblem) predicate.Problem {
-	return predicate.Problem(func(s *sql.Selector) {
-		step := newSolversStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

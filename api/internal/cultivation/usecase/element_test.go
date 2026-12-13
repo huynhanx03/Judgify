@@ -88,12 +88,16 @@ func TestCreateElement_RepoError(t *testing.T) {
 
 func TestUpdateElement_Success(t *testing.T) {
 	svc, repo := newElementTestEnv(t)
-	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Element{ID: testutil.ID(1), Name: "Fire"}, nil)
-	repo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(nil)
-	newName := "Water"
-	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateElementCommand{Name: &newName})
+	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Element{ID: testutil.ID(1), Name: "Fire", Code: "fire"}, nil)
+	repo.EXPECT().Update(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, current *entity.Element) error {
+		assert.Equal(t, "water", current.Code)
+		return nil
+	})
+	newCode := "water"
+	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateElementCommand{Code: &newCode})
 	assert.NoError(t, err)
-	assert.Equal(t, "Water", resp.Name)
+	assert.Equal(t, "Fire", resp.Name, "translation identity remains immutable during catalog updates")
+	assert.Equal(t, "water", resp.Code)
 }
 
 func TestUpdateElement_NotFound(t *testing.T) {
@@ -109,7 +113,7 @@ func TestUpdateElement_RepoError(t *testing.T) {
 	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Element{ID: testutil.ID(1)}, nil)
 	repo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(apperr.New(apperr.CodeDatabaseError, "err", nil))
 	n := "x"
-	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateElementCommand{Name: &n})
+	resp, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateElementCommand{Code: &n})
 	assert.Nil(t, resp)
 	assert.Error(t, err)
 }
@@ -118,8 +122,8 @@ func TestUpdateElementMapsVersionConflictToSafeConflict(t *testing.T) {
 	svc, repo := newElementTestEnv(t)
 	repo.EXPECT().Get(gomock.Any(), testutil.ID(1)).Return(&entity.Element{ID: testutil.ID(1), Name: "Fire", Version: 1}, nil)
 	repo.EXPECT().Update(gomock.Any(), gomock.Any()).Return(ports.ErrElementVersionConflict)
-	name := "Water"
-	response, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateElementCommand{Name: &name})
+	code := "water"
+	response, err := svc.Update(context.Background(), testutil.ID(1), &cultivationDTO.UpdateElementCommand{Code: &code})
 	require.Nil(t, response)
 	require.ErrorIs(t, err, ports.ErrElementVersionConflict)
 	var appError *apperr.AppError

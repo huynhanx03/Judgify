@@ -37,7 +37,7 @@ type GetRoleRequest struct {
 type ArchiveRoleRequest = UpdateRoleRequest
 
 // RoleMetadataPreview is the exact role projection reviewed before a mutable
-// metadata command is applied. Keys and system ownership are server-owned.
+// metadata command is applied. Keys and type are server-owned.
 type RoleMetadataPreview struct {
 	Action           string
 	RoleID           uuid.UUID
@@ -70,7 +70,7 @@ type RoleResponse struct {
 	Key         string
 	Name        string
 	Description string
-	IsSystem    bool
+	Type        int8
 	IsProtected bool
 	Status      string
 	Version     int64

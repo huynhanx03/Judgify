@@ -34,7 +34,7 @@ func stringProgressionUUID(value *uuid.UUID) *string {
 func toProgressionLedgerPageResponse(page ports.ProgressionLedgerPage) *progressionLedgerPageResponse {
 	entries := make([]progressionLedgerEntryResponse, len(page.Entries))
 	for i, e := range page.Entries {
-		entries[i] = progressionLedgerEntryResponse{ID: e.ID.String(), Kind: e.Kind, SourceType: e.SourceType, SourceAggregateID: e.SourceAggregateID.String(), SourceVersion: e.SourceVersion, ReversedEntryID: stringProgressionUUID(e.ReversedEntryID), RewardRuleRevisionID: stringProgressionUUID(e.RewardRuleRevisionID), RewardProfileRevisionID: stringProgressionUUID(e.RewardProfileRevisionID), SourceChecksum: fmt.Sprintf("%x", e.SourceChecksum), Delta: e.Delta, BalanceBefore: e.BalanceBefore, BalanceAfter: e.BalanceAfter, ProgressionVersion: e.ProgressionVersion, IncidentID: e.IncidentID, Reason: e.Reason, CorrelationID: e.CorrelationID, OccurredAt: e.OccurredAt}
+		entries[i] = progressionLedgerEntryResponse{ID: e.ID.String(), Kind: e.Kind, SourceType: e.SourceType, SourceAggregateID: e.SourceAggregateID.String(), SourceVersion: e.SourceVersion, ReversedEntryID: stringProgressionUUID(e.ReversedEntryID), RewardRuleRevisionID: stringProgressionUUID(e.RewardRuleRevisionID), SourceChecksum: fmt.Sprintf("%x", e.SourceChecksum), Delta: e.Delta, BalanceBefore: e.BalanceBefore, BalanceAfter: e.BalanceAfter, ProgressionVersion: e.ProgressionVersion, IncidentID: e.IncidentID, Reason: e.Reason, CorrelationID: e.CorrelationID, OccurredAt: e.OccurredAt}
 	}
 	return &progressionLedgerPageResponse{Entries: entries, NextCursor: stringProgressionUUID(page.NextCursor)}
 }

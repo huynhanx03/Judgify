@@ -16,7 +16,7 @@ import (
 
 func TestJobServiceClaimsOnlyMeasuredFreeLocalCapacity(t *testing.T) {
 	repository := &jobServiceRepository{
-		leases: []ports.JobLease{
+		leases: []ports.RunLease{
 			jobServiceLease(1),
 			jobServiceLease(2),
 		},
@@ -46,7 +46,7 @@ func TestJobServiceClaimsOnlyMeasuredFreeLocalCapacity(t *testing.T) {
 }
 
 func TestJobServiceNeverClaimsPastConfiguredLocalDepth(t *testing.T) {
-	repository := &jobServiceRepository{leases: []ports.JobLease{jobServiceLease(1)}}
+	repository := &jobServiceRepository{leases: []ports.RunLease{jobServiceLease(1)}}
 	sink := &jobServiceSink{remaining: 32, depth: 7}
 	service := newTestJobService(t, repository, sink, CapacitySnapshot{
 		FreeSandboxes: 32, DiskAvailableBytes: 1 << 30,
@@ -115,7 +115,7 @@ func TestJobServiceRejectsConcurrentClaimLoopInsteadOfBlocking(t *testing.T) {
 	entered := make(chan struct{})
 	release := make(chan struct{})
 	repository := &jobServiceRepository{
-		claim: func(context.Context, ports.JobClaimRequest) ([]ports.JobLease, error) {
+		claim: func(context.Context, ports.RunClaimRequest) ([]ports.RunLease, error) {
 			close(entered)
 			<-release
 			return nil, nil
@@ -149,7 +149,7 @@ func TestJobServiceRejectsConcurrentClaimLoopInsteadOfBlocking(t *testing.T) {
 func TestJobServiceWipesClaimedTokensWhenLocalHandoffFails(t *testing.T) {
 	lease := jobServiceLease(1)
 	rawToken := lease.LeaseToken
-	repository := &jobServiceRepository{leases: []ports.JobLease{lease}}
+	repository := &jobServiceRepository{leases: []ports.RunLease{lease}}
 	sinkErr := errors.New("scheduler overloaded")
 	service := newTestJobService(
 		t,
@@ -197,7 +197,7 @@ func TestJobServiceBuildsWorkerAndLeaseHeartbeatsFromOneBootIdentity(t *testing.
 		t.Fatal("worker heartbeat did not preserve configured boot identity")
 	}
 	heartbeat := repository.leaseHeartbeat
-	if heartbeat.JobID != lease.Job.ID || heartbeat.AttemptID != lease.Attempt.ID ||
+	if heartbeat.RunID != lease.Dispatch.RunID || heartbeat.AttemptID != lease.Attempt.ID ||
 		heartbeat.WorkerID != service.config.WorkerID ||
 		heartbeat.WorkerBootID != service.config.WorkerBootID ||
 		heartbeat.LeaseOwner != service.config.LeaseOwner ||
@@ -239,7 +239,7 @@ func TestJobServicePassesBoundedReaperPolicy(t *testing.T) {
 
 func TestJobServiceEmitsOnlyClosedAggregateLeaseOutcomes(t *testing.T) {
 	repository := &jobServiceRepository{
-		leases:     []ports.JobLease{jobServiceLease(1), jobServiceLease(2)},
+		leases:     []ports.RunLease{jobServiceLease(1), jobServiceLease(2)},
 		reapResult: ports.ReapResult{Promoted: 1, Retried: 2, Dead: 1, Cancelled: 1},
 	}
 	service := newTestJobService(
@@ -276,7 +276,7 @@ func TestJobServiceAcknowledgesOnlyAValidLeaseCapability(t *testing.T) {
 	if err := service.AcknowledgeCancellation(context.Background(), lease); err != nil {
 		t.Fatalf("AcknowledgeCancellation() error = %v", err)
 	}
-	if repository.cancellationLease.Job.ID != lease.Job.ID ||
+	if repository.cancellationLease.Dispatch.RunID != lease.Dispatch.RunID ||
 		repository.cancellationLease.Attempt.ID != lease.Attempt.ID {
 		t.Fatalf("acknowledged lease = %#v, want exact capability", repository.cancellationLease)
 	}
@@ -290,7 +290,7 @@ func TestJobServiceTransitionsWithExactAggregateVersion(t *testing.T) {
 	lease := jobServiceLease(1)
 	repository := &jobServiceRepository{
 		transitionResult: entity.SubmissionState{
-			ID: lease.Job.SubmissionID, LatestGeneration: lease.Job.Generation,
+			ID: lease.Dispatch.SubmissionID, LatestRunNumber: lease.Dispatch.RunNumber,
 			LatestPhase: entity.PhaseCompiling, AggregateVersion: 3,
 		},
 	}
@@ -372,14 +372,14 @@ func TestJobServiceRejectsUnsafeIncidentBeforeRepository(t *testing.T) {
 
 type jobServiceRepository struct {
 	mu                sync.Mutex
-	leases            []ports.JobLease
-	claim             func(context.Context, ports.JobClaimRequest) ([]ports.JobLease, error)
-	claimRequests     []ports.JobClaimRequest
+	leases            []ports.RunLease
+	claim             func(context.Context, ports.RunClaimRequest) ([]ports.RunLease, error)
+	claimRequests     []ports.RunClaimRequest
 	workerHeartbeat   ports.WorkerBootHeartbeat
 	leaseHeartbeat    ports.LeaseHeartbeat
 	reapRequest       ports.ReapRequest
 	reapResult        ports.ReapResult
-	cancellationLease ports.JobLease
+	cancellationLease ports.RunLease
 	cancellationErr   error
 	transitionVersion int64
 	transitionPhase   entity.Phase
@@ -404,8 +404,8 @@ func (recorder *leaseMetricRecorder) RecordLeaseEvent(
 
 func (repository *jobServiceRepository) Claim(
 	ctx context.Context,
-	request ports.JobClaimRequest,
-) ([]ports.JobLease, error) {
+	request ports.RunClaimRequest,
+) ([]ports.RunLease, error) {
 	repository.mu.Lock()
 	repository.claimRequests = append(repository.claimRequests, request)
 	claim := repository.claim
@@ -443,7 +443,7 @@ func (repository *jobServiceRepository) ReapExpired(
 
 func (repository *jobServiceRepository) AcknowledgeCancellation(
 	_ context.Context,
-	lease ports.JobLease,
+	lease ports.RunLease,
 ) error {
 	repository.cancellationLease = lease
 	return repository.cancellationErr
@@ -451,7 +451,7 @@ func (repository *jobServiceRepository) AcknowledgeCancellation(
 
 func (repository *jobServiceRepository) TransitionPhase(
 	_ context.Context,
-	_ ports.JobLease,
+	_ ports.RunLease,
 	expectedSubmissionVersion int64,
 	next entity.Phase,
 ) (entity.SubmissionState, error) {
@@ -462,7 +462,7 @@ func (repository *jobServiceRepository) TransitionPhase(
 
 func (repository *jobServiceRepository) RecordRetry(
 	_ context.Context,
-	_ ports.JobLease,
+	_ ports.RunLease,
 	failure ports.InfrastructureFailure,
 ) error {
 	repository.retryCalls++
@@ -475,10 +475,10 @@ type jobServiceSink struct {
 	depth      int
 	oldestAge  time.Duration
 	enqueueErr error
-	accepted   []ports.JobLease
+	accepted   []ports.RunLease
 }
 
-func (sink *jobServiceSink) TryEnqueueBatch(leases []ports.JobLease) error {
+func (sink *jobServiceSink) TryEnqueueBatch(leases []ports.RunLease) error {
 	if sink.enqueueErr != nil {
 		return sink.enqueueErr
 	}
@@ -527,32 +527,31 @@ func newTestJobService(
 	return service
 }
 
-func jobServiceLease(sequence int) ports.JobLease {
+func jobServiceLease(sequence int) ports.RunLease {
 	token := make([]byte, sha256.Size)
 	for index := range token {
 		token[index] = byte(sequence + index + 1)
 	}
 	hash := sha256.Sum256(token)
-	jobID := testutil.ID(sequence*10 + 1)
 	submissionID := testutil.ID(sequence*10 + 2)
-	specID := testutil.ID(sequence*10 + 3)
+	runID := testutil.ID(sequence*10 + 3)
 	attemptID := testutil.ID(sequence*10 + 4)
 	now := time.Date(2026, time.July, 28, 11, 0, 0, 0, time.UTC)
-	return ports.JobLease{
-		Job: entity.JudgeJob{
-			ID: jobID, SubmissionID: submissionID, Generation: 1,
-			JudgeSpecID: specID, Lane: "regular", State: entity.JobLeased,
-			Attempts: 1, MaxAttempts: 5, OriginCID: testutil.ID(sequence*10 + 5).String(),
+	return ports.RunLease{
+		Dispatch: entity.RunDispatch{
+			SubmissionID: submissionID, RunID: runID, RunNumber: 1,
+			Lane:      "regular",
+			OriginCID: testutil.ID(sequence*10 + 5).String(),
 		},
-		Attempt: entity.JudgeAttempt{
-			ID: attemptID, JobID: jobID, SubmissionID: submissionID,
-			Generation: 1, JudgeSpecID: specID, AttemptNumber: 1,
+		Attempt: entity.RunAttempt{
+			ID: attemptID, SubmissionID: submissionID,
+			RunNumber: 1, RunID: runID, AttemptNumber: 1,
 			LeaseTokenHash: entity.LeaseTokenHash(hash),
 			WorkerID:       testutil.ID(1), WorkerBootID: testutil.ID(2),
 			State: entity.AttemptCreated, StartedAt: now,
 		},
-		JudgeSpec: ports.JudgeSpecClaim{
-			ID: specID, SubmissionID: submissionID, Generation: 1,
+		RunExecution: ports.RunExecutionSnapshot{
+			RunID: runID, SubmissionID: submissionID, RunNumber: 1,
 			UserID: testutil.ID(sequence*10 + 6),
 		},
 		LeaseOwner: "worker-a", LeaseToken: token,

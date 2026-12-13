@@ -57,7 +57,7 @@ func bootstrapDatabase(ctx context.Context, input bootstrapadmin.Input) (adminis
 		return uuid.Nil, err
 	}
 	defer func() {
-		resultErr = errors.Join(resultErr, process.Close(), process.Sync())
+		resultErr = errors.Join(resultErr, shutdownOperatorProcess(ctx, process))
 	}()
 	client, err := process.OpenDatabase()
 	if err != nil {

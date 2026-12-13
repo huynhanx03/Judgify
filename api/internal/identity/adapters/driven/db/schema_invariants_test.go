@@ -15,6 +15,7 @@ import (
 )
 
 type fieldSchema interface{ Fields() []ent.Field }
+type mixinSchema interface{ Mixin() []ent.Mixin }
 type indexSchema interface{ Indexes() []ent.Index }
 type annotationSchema interface {
 	Annotations() []entschemaapi.Annotation
@@ -28,52 +29,50 @@ func TestSchemaInvariants(t *testing.T) {
 	t.Run("bounded recovery contacts", testRecoveryContactCardinality)
 	t.Run("oauth provider identity", testOAuthIdentity)
 	t.Run("authorization singleton and catalog", testAuthorizationState)
-	t.Run("profile revisions", testProfileRevisions)
+	t.Run("flat profile attributes", testFlatProfileAttributes)
 	t.Run("operational polling indexes", testOperationalIndexes)
 }
 
 func testClosedSecurityStates(t *testing.T) {
 	t.Helper()
-	requireEnum(t, entschema.User{}, "status", "invited", "active", "suspended", "deleted")
+	userFields := fields(entschema.User{})
+	require.Contains(t, userFields, "status_id")
 	requireEnum(t, entschema.AuthSession{}, "status", "active", "revoked", "expired")
 	requireEnum(t, entschema.AuthRefreshToken{}, "status", "issued", "consumed", "revoked")
 	requireEnum(t, entschema.UserRecoveryContact{}, "status", "pending", "verified", "revoked")
-	requireEnum(t, entschema.UserRecoveryContact{}, "purpose", "registration", "replacement", "invitation")
-	requireEnum(t, entschema.RecoveryContactVerificationToken{}, "status", "issued", "consumed", "superseded", "expired")
-	requireEnum(t, entschema.PasswordResetToken{}, "status", "issued", "consumed", "superseded", "expired")
-	requireEnum(t, entschema.SecurityEmailDelivery{}, "status", "ready", "leased", "sent", "dead", "cancelled")
+	requireEnum(t, entschema.UserRecoveryContact{}, "purpose", "registration", "replacement", "oauth_link")
+	requireEnum(t, entschema.AuthChallenge{}, "purpose", "mfa_login", "password_reset", "recovery_contact_verification")
+	requireEnum(t, entschema.AuthChallenge{}, "status", "pending", "consumed", "superseded", "expired", "exhausted")
+	requireEnum(t, entschema.OutboxEvent{}, "state", "pending", "leased", "published", "dead", "cancelled")
 	requireEnum(t, entschema.OAuthFlow{}, "status", "pending", "consumed", "expired")
-	requireEnum(t, entschema.OAuthCompletionTicket{}, "status", "issued", "consumed", "expired")
-	requireEnum(t, entschema.RecoveryContactCommandReceipt{}, "kind", "replace", "resend", "cancel_pending", "remove")
-	requireEnum(t, entschema.AuthSessionCommandReceipt{}, "kind", "revoke", "logout_all")
-
 	requireNamedCheck(t, entschema.User{}, "user_status_closed")
 	requireNamedCheck(t, entschema.AuthSession{}, "auth_session_status_closed")
 	requireNamedCheck(t, entschema.AuthRefreshToken{}, "auth_refresh_status_closed")
 	requireNamedCheck(t, entschema.UserRecoveryContact{}, "recovery_contact_status_closed")
-	requireNamedCheck(t, entschema.RecoveryContactVerificationToken{}, "recovery_verification_status_closed")
-	requireNamedCheck(t, entschema.PasswordResetToken{}, "password_reset_status_closed")
-	requireNamedCheck(t, entschema.SecurityEmailDelivery{}, "security_email_status_closed")
-	requireNamedCheck(t, entschema.SecurityEmailDelivery{}, "security_email_state_shape")
+	requireNamedCheck(t, entschema.AuthChallenge{}, "auth_challenge_purpose_closed")
+	requireNamedCheck(t, entschema.AuthChallenge{}, "auth_challenge_status_closed")
+	requireNamedCheck(t, entschema.AuthChallenge{}, "auth_challenge_proof_shape")
+	requireNamedCheck(t, entschema.OutboxEvent{}, "outbox_payload_retention_shape")
+	requireNamedCheck(t, entschema.OutboxEvent{}, "outbox_state_timestamps")
 	requireNamedCheck(t, entschema.OAuthFlow{}, "oauth_flow_status_closed")
-	requireNamedCheck(t, entschema.OAuthCompletionTicket{}, "oauth_ticket_status_closed")
+	requireNamedCheck(t, entschema.OAuthFlow{}, "oauth_flow_completion_shape")
 	requireNamedCheck(t, entschema.Role{}, "role_status_closed")
-	requireNamedCheck(t, entschema.RecoveryContactCommandReceipt{}, "recovery_contact_command_kind_closed")
-	requireNamedCheck(t, entschema.AuthSessionCommandReceipt{}, "auth_session_command_shape")
+	requireNamedCheck(t, entschema.CommandReceipt{}, "command_receipt_type_closed")
+	requireNamedCheck(t, entschema.CommandReceipt{}, "command_receipt_result_shape")
+	requireNamedCheck(t, entschema.CommandReceipt{}, "command_receipt_issuance_metadata")
+	requireNamedCheck(t, entschema.CommandReceipt{}, "command_receipt_expiry_policy")
+	requireNamedCheck(t, entschema.CommandReceipt{}, "command_receipt_fingerprint_size")
 }
 
 func testOpaqueSecretStorage(t *testing.T) {
 	t.Helper()
 	schemas := []fieldSchema{
 		entschema.AuthRefreshToken{},
-		entschema.AuthRefreshReceipt{},
-		entschema.AuthSessionIssuanceReceipt{},
+		entschema.CommandReceipt{},
 		entschema.UserRecoveryContact{},
-		entschema.RecoveryContactVerificationToken{},
-		entschema.PasswordResetToken{},
-		entschema.SecurityEmailDelivery{},
+		entschema.AuthChallenge{},
+		entschema.OutboxEvent{},
 		entschema.OAuthFlow{},
-		entschema.OAuthCompletionTicket{},
 	}
 	for _, schema := range schemas {
 		for _, descriptor := range fields(schema) {
@@ -91,40 +90,31 @@ func testOpaqueSecretStorage(t *testing.T) {
 	}
 
 	requireUniqueField(t, entschema.AuthRefreshToken{}, "token_hash")
-	requireField(t, entschema.RecoveryContactVerificationToken{}, "hash_key_id")
-	requireField(t, entschema.PasswordResetToken{}, "hash_key_id")
-	requireUniqueIndex(t, entschema.RecoveryContactVerificationToken{}, "hash_key_id", "token_hash")
-	requireUniqueIndex(t, entschema.PasswordResetToken{}, "hash_key_id", "token_hash")
+	requireField(t, entschema.AuthChallenge{}, "hash_key_id")
+	requireUniqueIndex(t, entschema.AuthChallenge{}, "hash_key_id", "token_hash")
 	requireUniqueField(t, entschema.OAuthFlow{}, "state_hash")
-	requireUniqueField(t, entschema.OAuthCompletionTicket{}, "ticket_hash")
+	requirePartialUniqueIndex(t, entschema.OAuthFlow{}, "ticket_hash IS NOT NULL", "ticket_hash")
+	receiptFields := fields(entschema.CommandReceipt{})
+	require.True(t, receiptFields["request_fingerprint"] != nil && receiptFields["request_fingerprint"].Sensitive)
+	require.True(t, receiptFields["response_ciphertext"] != nil && receiptFields["response_ciphertext"].Sensitive)
+	outboxFields := fields(entschema.OutboxEvent{})
+	require.True(t, outboxFields["payload"] != nil && outboxFields["payload"].Immutable)
+	require.True(t, outboxFields["payload_expires_at"] != nil && outboxFields["payload_expires_at"].Immutable)
 }
 
 func testRefreshRotationIdentity(t *testing.T) {
 	t.Helper()
-	requireUniqueIndex(t, entschema.AuthRefreshReceipt{}, "session_id", "presented_token_id", "idempotency_key")
+	requireUniqueIndex(t, entschema.CommandReceipt{}, "receipt_type", "scope_type", "scope_id", "idempotency_key")
 	requireIndex(t, entschema.AuthSession{}, "user_id", "status")
 	requireIndex(t, entschema.AuthSession{}, "family_id")
 	requireIndex(t, entschema.AuthSession{}, "status", "idle_expires_at")
 	requireIndex(t, entschema.AuthSession{}, "status", "absolute_expires_at")
 	requireIndex(t, entschema.AuthSession{}, "user_id", "created_at", "id")
-	requireUniqueIndex(t, entschema.AuthSessionCommandReceipt{}, "user_id", "idempotency_key")
-	requireIndex(t, entschema.AuthSessionCommandReceipt{}, "expires_at")
 }
 
 func testIssuanceIdentity(t *testing.T) {
 	t.Helper()
-	requirePartialUniqueIndex(
-		t,
-		entschema.AuthSessionIssuanceReceipt{},
-		"purpose = 'password_login'",
-		"user_id", "pre_session_id", "idempotency_key",
-	)
-	requirePartialUniqueIndex(
-		t,
-		entschema.AuthSessionIssuanceReceipt{},
-		"purpose <> 'password_login'",
-		"purpose", "request_or_ticket_id", "idempotency_key",
-	)
+	requireNamedCheck(t, entschema.CommandReceipt{}, "command_receipt_metadata_shape")
 }
 
 func testRecoveryContactCardinality(t *testing.T) {
@@ -133,15 +123,13 @@ func testRecoveryContactCardinality(t *testing.T) {
 	requirePartialUniqueIndex(t, entschema.UserRecoveryContact{}, "status = 'pending'", "user_id", "kind")
 	requireIndex(t, entschema.UserRecoveryContact{}, "fingerprint_hash")
 	requireIndex(t, entschema.UserRecoveryContact{}, "lookup_hash")
-	requireIndex(t, entschema.RecoveryContactVerificationToken{}, "contact_id", "contact_version", "status")
-	requireUniqueIndex(t, entschema.RecoveryContactCommandReceipt{}, "user_id", "idempotency_key")
-	requireIndex(t, entschema.RecoveryContactCommandReceipt{}, "expires_at")
+	requireIndex(t, entschema.AuthChallenge{}, "contact_id", "contact_version", "purpose", "status", "created_at")
 }
 
 func testOAuthIdentity(t *testing.T) {
 	t.Helper()
 	requireUniqueIndex(t, entschema.FederatedIdentity{}, "provider", "provider_subject")
-	requireUniqueField(t, entschema.OAuthCompletionTicket{}, "flow_id")
+	requirePartialUniqueIndex(t, entschema.OAuthFlow{}, "completion_ticket_id IS NOT NULL", "completion_ticket_id")
 }
 
 func testAuthorizationState(t *testing.T) {
@@ -153,26 +141,32 @@ func testAuthorizationState(t *testing.T) {
 	requireUniqueIndex(t, entschema.AuthorizationAction{}, "resource_id", "key")
 }
 
-func testProfileRevisions(t *testing.T) {
+func testFlatProfileAttributes(t *testing.T) {
 	t.Helper()
-	requireUniqueIndex(t, entschema.AttributeDefinitionRevision{}, "definition_id", "revision")
-	requireEnum(t, entschema.AttributeDefinitionRevision{}, "data_type", "string", "number", "boolean", "date")
-	requireEnum(t, entschema.AttributeDefinitionRevision{}, "visibility", "public", "private", "admin")
 	definitionFields := fields(entschema.AttributeDefinition{})
-	require.True(t, definitionFields["key"].Immutable)
-	require.True(t, definitionFields["kind"].Immutable)
-	require.Contains(t, definitionFields, "required_on_onboarding")
-	require.Contains(t, definitionFields, "active_revision_id")
-	require.Contains(t, definitionFields, "draft_revision_id")
+	require.NotContains(t, definitionFields, "key")
+	requireEnum(t, entschema.AttributeDefinition{}, "data_type", "string", "number", "boolean", "date")
+	requireEnum(t, entschema.AttributeDefinition{}, "visibility", "public", "private", "admin")
+	require.Contains(t, definitionFields, "version")
+	require.Contains(t, definitionFields, "required")
+	for _, removed := range []string{"tenant_id", "active_revision_id", "draft_revision_id"} {
+		require.NotContains(t, definitionFields, removed)
+	}
+
+	valueFields := fields(entschema.UserAttributeValue{})
+	requireUniqueIndex(t, entschema.UserAttributeValue{}, "user_id", "attribute_id")
+	for _, removed := range []string{"tenant_id", "definition_revision_id", "source_revision_id", "source_value_version"} {
+		require.NotContains(t, valueFields, removed)
+	}
 }
 
 func testOperationalIndexes(t *testing.T) {
 	t.Helper()
-	requireIndex(t, entschema.SecurityEmailDelivery{}, "status", "next_attempt_at", "created_at", "id")
-	requireIndex(t, entschema.SecurityEmailDelivery{}, "status", "leased_until")
+	requireIndex(t, entschema.OutboxEvent{}, "state", "next_attempt_at", "occurred_at", "id")
+	requireIndex(t, entschema.OutboxEvent{}, "state", "leased_until")
 	requireIndex(t, entschema.OAuthFlow{}, "status", "expires_at")
-	requireIndex(t, entschema.OAuthCompletionTicket{}, "status", "expires_at")
-	requireIndex(t, entschema.AuthRefreshReceipt{}, "expires_at")
+	requireIndex(t, entschema.OAuthFlow{}, "status", "completion_expires_at")
+	requireIndex(t, entschema.CommandReceipt{}, "receipt_type", "expires_at", "id")
 }
 
 func fields(schema fieldSchema) map[string]*field.Descriptor {
@@ -180,6 +174,18 @@ func fields(schema fieldSchema) map[string]*field.Descriptor {
 	for _, schemaField := range schema.Fields() {
 		descriptor := schemaField.Descriptor()
 		result[descriptor.Name] = descriptor
+	}
+	if schemaWithMixins, ok := schema.(mixinSchema); ok {
+		for _, inherited := range schemaWithMixins.Mixin() {
+			mixinFields, ok := inherited.(fieldSchema)
+			if !ok {
+				continue
+			}
+			for _, schemaField := range mixinFields.Fields() {
+				descriptor := schemaField.Descriptor()
+				result[descriptor.Name] = descriptor
+			}
+		}
 	}
 	return result
 }

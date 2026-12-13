@@ -2,7 +2,6 @@ package schema
 
 import (
 	"github.com/google/uuid"
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
@@ -15,14 +14,13 @@ import (
 
 const defaultRatingStateID = "global"
 
-// RatingState is the single-tenant serialization fence for every canonical
+// RatingState is the global serialization fence for every canonical
 // rating decision. Public rating reads resolve both active pointers through
 // this row, so a shadow rerating is never partially visible.
 type RatingState struct{ ent.Schema }
 
 func (RatingState) Mixin() []ent.Mixin {
-	return []ent.Mixin{commonent.TimeMixin{},
-		mixin.TenantOwnedMixin{}}
+	return []ent.Mixin{commonent.TimeMixin{}}
 }
 
 func (RatingState) Edges() []ent.Edge {

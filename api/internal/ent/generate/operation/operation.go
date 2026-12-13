@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -20,6 +21,8 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldTenantID holds the string denoting the tenant_id field in the database.
 	FieldTenantID = "tenant_id"
 	// FieldKind holds the string denoting the kind field in the database.
@@ -58,8 +61,6 @@ const (
 	FieldBatchSize = "batch_size"
 	// FieldCheckpoint holds the string denoting the checkpoint field in the database.
 	FieldCheckpoint = "checkpoint"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
 	// FieldLeaseOwner holds the string denoting the lease_owner field in the database.
 	FieldLeaseOwner = "lease_owner"
 	// FieldLeaseToken holds the string denoting the lease_token field in the database.
@@ -80,8 +81,6 @@ const (
 	FieldFinishedAt = "finished_at"
 	// EdgeBatches holds the string denoting the batches edge name in mutations.
 	EdgeBatches = "batches"
-	// EdgeControlReceipts holds the string denoting the control_receipts edge name in mutations.
-	EdgeControlReceipts = "control_receipts"
 	// Table holds the table name of the operation in the database.
 	Table = "operations"
 	// BatchesTable is the table that holds the batches relation/edge.
@@ -91,13 +90,6 @@ const (
 	BatchesInverseTable = "operation_batches"
 	// BatchesColumn is the table column denoting the batches relation/edge.
 	BatchesColumn = "operation_id"
-	// ControlReceiptsTable is the table that holds the control_receipts relation/edge.
-	ControlReceiptsTable = "operation_control_receipts"
-	// ControlReceiptsInverseTable is the table name for the OperationControlReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "operationcontrolreceipt" package.
-	ControlReceiptsInverseTable = "operation_control_receipts"
-	// ControlReceiptsColumn is the table column denoting the control_receipts relation/edge.
-	ControlReceiptsColumn = "operation_id"
 )
 
 // Columns holds all SQL columns for operation fields.
@@ -105,6 +97,7 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
+	FieldVersion,
 	FieldTenantID,
 	FieldKind,
 	FieldIdempotencyKey,
@@ -124,7 +117,6 @@ var Columns = []string{
 	FieldNextBatchSequence,
 	FieldBatchSize,
 	FieldCheckpoint,
-	FieldVersion,
 	FieldLeaseOwner,
 	FieldLeaseToken,
 	FieldLeasedUntil,
@@ -146,13 +138,23 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
 	// KindValidator is a validator for the "kind" field. It is called by the builders before save.
 	KindValidator func(string) error
 	// RequestHashValidator is a validator for the "request_hash" field. It is called by the builders before save.
@@ -181,10 +183,6 @@ var (
 	NextBatchSequenceValidator func(int64) error
 	// BatchSizeValidator is a validator for the "batch_size" field. It is called by the builders before save.
 	BatchSizeValidator func(int) error
-	// DefaultVersion holds the default value on creation for the "version" field.
-	DefaultVersion int64
-	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
-	VersionValidator func(int64) error
 	// LeaseOwnerValidator is a validator for the "lease_owner" field. It is called by the builders before save.
 	LeaseOwnerValidator func(string) error
 	// DefaultAttemptCount holds the default value on creation for the "attempt_count" field.
@@ -270,6 +268,11 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
+}
+
 // ByTenantID orders the results by the tenant_id field.
 func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
@@ -350,11 +353,6 @@ func ByBatchSize(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBatchSize, opts...).ToFunc()
 }
 
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
-}
-
 // ByLeaseOwner orders the results by the lease_owner field.
 func ByLeaseOwner(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLeaseOwner, opts...).ToFunc()
@@ -413,31 +411,10 @@ func ByBatches(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newBatchesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-
-// ByControlReceiptsCount orders the results by control_receipts count.
-func ByControlReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newControlReceiptsStep(), opts...)
-	}
-}
-
-// ByControlReceipts orders the results by control_receipts terms.
-func ByControlReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newControlReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
 func newBatchesStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(BatchesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, BatchesTable, BatchesColumn),
-	)
-}
-func newControlReceiptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ControlReceiptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ControlReceiptsTable, ControlReceiptsColumn),
 	)
 }

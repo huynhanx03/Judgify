@@ -11,9 +11,8 @@ import (
 
 // RegisterRequest represents the payload for user registration.
 type RegisterRequest struct {
-	Username      string
-	Password      string
-	TraitOfferSelectionRequest
+	Username string
+	Password string
 	ProfileSchemaEvidence
 
 	// Populated exclusively by the HTTP adapter from bounded headers and
@@ -34,6 +33,10 @@ type TraitOfferSelectionRequest struct {
 	OfferChecksum     string
 	RootBoneID        uuid.UUID
 	TalentIDs         []uuid.UUID
+}
+
+type CompleteOnboardingRequest struct {
+	TraitOfferSelectionRequest
 }
 
 // RegisterResponse represents the response for user registration.
@@ -64,6 +67,9 @@ type LoginResponse struct {
 	AccessTokenExpiresAt  time.Time
 	RefreshToken          string
 	RefreshTokenExpiresAt time.Time
+	MFARequired           bool
+	ChallengeID           uuid.UUID
+	ExpiresAt             time.Time
 }
 
 // ChangePasswordRequest represents the payload for changing password.
@@ -141,12 +147,11 @@ type OAuthLoginInspectionResponse struct {
 }
 
 type ProfileValueSuggestion struct {
-	Key   string
-	Value json.RawMessage
+	DefinitionID uuid.UUID
+	Value        json.RawMessage
 }
 
 type OAuthOnboardingRequest struct {
-	TraitOfferSelectionRequest
 	ProfileSchemaEvidence
 }
 
@@ -165,6 +170,38 @@ type OAuthFinalizeLoginResponse struct {
 	AccessTokenExpiresAt  time.Time
 	RefreshToken          string
 	RefreshTokenExpiresAt time.Time
+	MFARequired           bool
+	ChallengeID           uuid.UUID
+	ExpiresAt             time.Time
+}
+
+type MFAChallengeResponse struct {
+	ChallengeID uuid.UUID
+	ExpiresAt   time.Time
+}
+
+type CompleteMFAChallengeRequest struct {
+	ChallengeID  uuid.UUID
+	PreSessionID uuid.UUID
+	Method       string
+	Code         string
+}
+
+type TOTPSetupResponse struct {
+	SetupID   uuid.UUID
+	QRDataURL string
+	SetupKey  string
+	ExpiresAt time.Time
+}
+
+type TOTPConfirmResponse struct {
+	Enabled       bool
+	RecoveryCodes []string
+}
+
+type TOTPStatusResponse struct {
+	Enabled                bool
+	RecoveryCodesRemaining int
 }
 
 type OAuthFinalizeLinkRequest struct {
@@ -195,20 +232,24 @@ type OAuthProviderRequest struct {
 
 // ForgotPasswordRequest represents the payload for forgot password.
 type ForgotPasswordRequest struct {
-	Username string
-	IPHash   []byte
+	Username       string
+	DeliveryMethod string
+	IPHash         []byte
 }
 
 const ForgotPasswordStatusAccepted = "accepted"
 
 // ForgotPasswordResponse represents the response for forgot password.
 type ForgotPasswordResponse struct {
-	Status string
+	Status      string
+	ChallengeID uuid.UUID
 }
 
 // ResetPasswordRequest represents the payload for resetting password.
 type ResetPasswordRequest struct {
 	Token       string
+	ChallengeID uuid.UUID
+	Code        string
 	NewPassword string
 }
 

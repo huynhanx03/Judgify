@@ -11,17 +11,17 @@
   "routes": [
     { "route": "/", "audience": "public", "journey": "public-static" },
     { "route": "/about", "audience": "public", "journey": "public-static" },
-    { "route": "/accept-invitation", "audience": "anonymous", "journey": "one-time-token-terminal" },
     { "route": "/arena", "audience": "public", "journey": "public-data" },
     { "route": "/arena/[id]", "audience": "public", "journey": "public-data", "fixture": "publicProblemId" },
     { "route": "/contest", "audience": "public", "journey": "public-data" },
     { "route": "/contest/[id]", "audience": "public", "journey": "public-data", "fixture": "publicContestId" },
     { "route": "/materials", "audience": "public", "journey": "public-data" },
-    { "route": "/materials/[id]", "audience": "public", "journey": "public-data", "fixture": "publicMaterialSlug" },
+    { "route": "/materials/[id]", "audience": "public", "journey": "public-data", "fixture": "publicMaterialId" },
     { "route": "/ranking", "audience": "public", "journey": "public-data" },
     { "route": "/u/[username]", "audience": "public", "journey": "public-data", "fixture": "publicUsername" },
     { "route": "/login", "audience": "anonymous", "journey": "authentication" },
     { "route": "/register", "audience": "anonymous", "journey": "authentication" },
+    { "route": "/onboarding", "audience": "authenticated", "journey": "member" },
     { "route": "/forgot-password", "audience": "anonymous", "journey": "authentication" },
     { "route": "/reset-password", "audience": "anonymous", "journey": "one-time-token-terminal" },
     { "route": "/verify-recovery-contact", "audience": "anonymous", "journey": "one-time-token-terminal" },
@@ -40,7 +40,6 @@
     { "route": "/admin/judge", "audience": "admin", "journey": "admin" },
     { "route": "/admin/levels", "audience": "admin", "journey": "admin" },
     { "route": "/admin/materials", "audience": "admin", "journey": "admin" },
-    { "route": "/admin/materials/categories", "audience": "admin", "journey": "admin" },
     { "route": "/admin/notification-campaigns", "audience": "admin", "journey": "admin" },
     { "route": "/admin/observability", "audience": "admin", "journey": "admin" },
     { "route": "/admin/operations", "audience": "admin", "journey": "admin" },
@@ -54,7 +53,6 @@
     { "route": "/admin/submissions", "audience": "admin", "journey": "admin" },
     { "route": "/admin/tags", "audience": "admin", "journey": "admin" },
     { "route": "/admin/traits", "audience": "admin", "journey": "admin" },
-    { "route": "/admin/user-traits", "audience": "admin", "journey": "admin" },
     { "route": "/admin/users", "audience": "admin", "journey": "admin" }
   ]
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 type capturedQueries struct {
@@ -60,7 +61,7 @@ func TestProblemFindPublishedDropsUnknownColumnsAndAlwaysBoundsRecords(t *testin
 			repository, mock, captured := newProblemQuerySafetyRepository(t)
 			expectEmptyProblemFind(mock)
 
-			_, err := repository.FindPublished(context.Background(), tt.options)
+			_, err := repository.FindPublished(querySafetyTenantContext(t), tt.options)
 			require.NoError(t, err)
 			require.NoError(t, mock.ExpectationsWereMet())
 
@@ -68,13 +69,10 @@ func TestProblemFindPublishedDropsUnknownColumnsAndAlwaysBoundsRecords(t *testin
 			require.Len(t, queries, 2)
 			for _, query := range queries {
 				require.NotContains(t, query, "does_not_exist")
-				require.Contains(t, query, problem.FieldLifecycle)
-				require.Contains(t, query, string(problem.LifecyclePublished))
-				require.Contains(t, query, problem.FieldPublishedRevisionID)
-				require.Contains(t, query, problem.FieldPublishedRenderSourceID)
-				require.Contains(t, query, problem.FieldPublishedRenderSourceKind)
-				require.Contains(t, query, problem.FieldPublishedRenderSourceChecksum)
-				require.Contains(t, query, problem.FieldPublishedRenderArtifactID)
+				require.Contains(t, query, problem.FieldStatusID)
+				require.Contains(t, query, "public_problem_selection")
+				require.Contains(t, query, "public_problem_contest")
+				require.Contains(t, strings.ToUpper(query), "NOT EXISTS")
 			}
 			require.NotContains(t, strings.ToUpper(queries[0]), "LIMIT", "count must remain unwindowed")
 			require.Contains(t, strings.ToUpper(queries[1]), "LIMIT 10")
@@ -88,7 +86,7 @@ func TestProblemFindPublishedPreservesDifficultyAndTagFilters(t *testing.T) {
 	difficultyID := uuid.New()
 	tagID := uuid.New()
 
-	_, err := repository.FindPublished(context.Background(), &commondto.QueryOptions{
+	_, err := repository.FindPublished(querySafetyTenantContext(t), &commondto.QueryOptions{
 		Filters: []commondto.SearchFilter{
 			{Key: problem.FieldDifficultyID, Value: difficultyID.String(), Type: commonent.SearchTypeExact},
 			{Key: "tag_ids", Value: []any{tagID.String()}, Type: commonent.SearchTypeFilter},
@@ -111,7 +109,7 @@ func TestProblemFindPublishedSupportsTypedAcceptanceRateSort(t *testing.T) {
 	expectEmptyProblemFind(mock)
 
 	_, err := repository.FindPublished(
-		context.Background(),
+		querySafetyTenantContext(t),
 		&commondto.QueryOptions{
 			Sort: []commondto.SortOption{{
 				Key:   "acceptance_rate",
@@ -126,8 +124,8 @@ func TestProblemFindPublishedSupportsTypedAcceptanceRateSort(t *testing.T) {
 	require.Len(t, queries, 2)
 	recordsQuery := strings.ToUpper(queries[1])
 	require.Contains(t, recordsQuery, "CASE WHEN")
-	require.Contains(t, recordsQuery, strings.ToUpper(problem.FieldAcceptedCount))
-	require.Contains(t, recordsQuery, strings.ToUpper(problem.FieldSubmissionCount))
+	require.Contains(t, recordsQuery, "ACCEPTED_COUNT")
+	require.Contains(t, recordsQuery, "SUBMISSION_COUNT")
 	require.Contains(t, recordsQuery, "NULLIF")
 	require.Contains(t, recordsQuery, " DESC")
 	require.Contains(t, recordsQuery, strings.ToUpper(problem.FieldID))
@@ -137,6 +135,13 @@ func TestProblemFindPublishedSupportsTypedAcceptanceRateSort(t *testing.T) {
 		"ORDER BY",
 		"count query must remain unwindowed",
 	)
+}
+
+func querySafetyTenantContext(t *testing.T) context.Context {
+	t.Helper()
+	ctx, err := tenantctx.WithTenantID(context.Background(), uuid.New())
+	require.NoError(t, err)
+	return ctx
 }
 
 func TestTagFindPreservesElementRelationFilter(t *testing.T) {

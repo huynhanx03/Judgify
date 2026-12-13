@@ -9,13 +9,13 @@ export const APP_ROUTES = {
   RANKING: "/ranking",
   ABOUT: "/about",
   MATERIALS: "/materials",
-  MATERIAL_DETAIL: (slug: string) =>
-    `/materials/${encodeURIComponent(slug)}`,
+  MATERIAL_DETAIL: (id: EntityID) =>
+    `/materials/${encodeURIComponent(id)}`,
   LOGIN: "/login",
   REGISTER: "/register",
+  ONBOARDING: "/onboarding",
   FORGOT_PASSWORD: "/forgot-password",
   RESET_PASSWORD: "/reset-password",
-  ACCEPT_INVITATION: "/accept-invitation",
   VERIFY_RECOVERY_CONTACT: "/verify-recovery-contact",
   PROFILE: "/profile",
   PUBLIC_PROFILE: (username: string) =>
@@ -42,7 +42,6 @@ export const APP_ROUTES = {
   ADMIN_PROBLEM_EDIT: (id: EntityID) =>
     `/admin/problems/${encodeURIComponent(id)}/edit`,
   ADMIN_MATERIALS: "/admin/materials",
-  ADMIN_MATERIAL_CATEGORIES: "/admin/materials/categories",
   ADMIN_ELEMENTS: "/admin/elements",
   ADMIN_RARITIES: "/admin/rarities",
   ADMIN_TRAITS: "/admin/traits",
@@ -51,6 +50,5 @@ export const APP_ROUTES = {
   ADMIN_USERS: "/admin/users",
   ADMIN_ROLES: "/admin/roles",
   ADMIN_ATTRIBUTE_DEFINITIONS: "/admin/attribute-definitions",
-	ADMIN_USER_TRAITS: "/admin/user-traits",
 	ADMIN_PROGRESSION: "/admin/progression",
 } as const;

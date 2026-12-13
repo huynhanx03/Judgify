@@ -1,15 +1,17 @@
-# Judge queue and worker capacity
+# Judge dispatch and worker capacity
 
 ## Symptoms and dashboard
 
-Use `ops/observability/dashboard-judge.json`. Relevant signals are oldest-ready
-age, state depth, claims-enabled/free capacity, lease retries, finalization
-errors, disk safety, and worker readiness check names.
+Use `ops/observability/dashboard-judge.json`. PostgreSQL is the source for
+submission and attempt state; JetStream is the source for dispatch backlog.
+Check pending dispatch age, broker pending and ack-pending counts,
+claims-enabled/free capacity, lease retries, finalization errors, parking
+stream messages, disk safety, and worker readiness.
 
 ## Safe containment
 
 1. Keep the API serving unrelated reads.
-2. Let submission admission fail retryably when queue/disk/capability caps are
+2. Let submission admission fail retryably when outbox, disk, or capability caps are
    reached; do not raise caps without load evidence.
 3. Disable claims for the affected exact worker boot before restarting it.
 4. Never manually mark a job completed or copy capability evidence between
@@ -31,7 +33,7 @@ disk checks pass.
 
 Use the sandbox runbook for probe/cgroup failures and disk runbook for the
 safety watermark. Roll back a worker only after its previous exact tuple
-passes smoke against the current schema. Recovery requires queue age to trend
-down, one terminal result per generation, no expired lease left unreconciled,
-and reward/rating/notification projections converged. Record worker/boot IDs
+passes smoke against the current schema. Recovery requires dispatch backlog to
+trend down, one terminal result per generation, no expired lease left
+unreconciled, and reward/rating/notification projections converged. Record worker/boot IDs
 only in the restricted incident record, not metric labels.

@@ -4,6 +4,7 @@ package generate
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
@@ -13,12 +14,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/cultivationcatalogrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffer"
-	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffertalent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
 )
 
 // OnboardingTraitOfferCreate is the builder for creating a OnboardingTraitOffer entity.
@@ -29,15 +27,9 @@ type OnboardingTraitOfferCreate struct {
 	conflict []sql.ConflictOption
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *OnboardingTraitOfferCreate) SetTenantID(v uuid.UUID) *OnboardingTraitOfferCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
-// SetPreSessionID sets the "pre_session_id" field.
-func (_c *OnboardingTraitOfferCreate) SetPreSessionID(v uuid.UUID) *OnboardingTraitOfferCreate {
-	_c.mutation.SetPreSessionID(v)
+// SetUserID sets the "user_id" field.
+func (_c *OnboardingTraitOfferCreate) SetUserID(v uuid.UUID) *OnboardingTraitOfferCreate {
+	_c.mutation.SetUserID(v)
 	return _c
 }
 
@@ -77,6 +69,12 @@ func (_c *OnboardingTraitOfferCreate) SetRootBoneTraitRevision(v int64) *Onboard
 	return _c
 }
 
+// SetTalentSnapshot sets the "talent_snapshot" field.
+func (_c *OnboardingTraitOfferCreate) SetTalentSnapshot(v jsontext.Value) *OnboardingTraitOfferCreate {
+	_c.mutation.SetTalentSnapshot(v)
+	return _c
+}
+
 // SetOfferChecksum sets the "offer_checksum" field.
 func (_c *OnboardingTraitOfferCreate) SetOfferChecksum(v []byte) *OnboardingTraitOfferCreate {
 	_c.mutation.SetOfferChecksum(v)
@@ -106,20 +104,6 @@ func (_c *OnboardingTraitOfferCreate) SetIssuedAt(v time.Time) *OnboardingTraitO
 // SetExpiresAt sets the "expires_at" field.
 func (_c *OnboardingTraitOfferCreate) SetExpiresAt(v time.Time) *OnboardingTraitOfferCreate {
 	_c.mutation.SetExpiresAt(v)
-	return _c
-}
-
-// SetConsumedByUserID sets the "consumed_by_user_id" field.
-func (_c *OnboardingTraitOfferCreate) SetConsumedByUserID(v uuid.UUID) *OnboardingTraitOfferCreate {
-	_c.mutation.SetConsumedByUserID(v)
-	return _c
-}
-
-// SetNillableConsumedByUserID sets the "consumed_by_user_id" field if the given value is not nil.
-func (_c *OnboardingTraitOfferCreate) SetNillableConsumedByUserID(v *uuid.UUID) *OnboardingTraitOfferCreate {
-	if v != nil {
-		_c.SetConsumedByUserID(*v)
-	}
 	return _c
 }
 
@@ -156,58 +140,9 @@ func (_c *OnboardingTraitOfferCreate) SetCatalogRevision(v *CultivationCatalogRe
 	return _c.SetCatalogRevisionID(v.ID)
 }
 
-// SetConsumedByUser sets the "consumed_by_user" edge to the User entity.
-func (_c *OnboardingTraitOfferCreate) SetConsumedByUser(v *User) *OnboardingTraitOfferCreate {
-	return _c.SetConsumedByUserID(v.ID)
-}
-
-// AddTalentIDs adds the "talents" edge to the OnboardingTraitOfferTalent entity by IDs.
-func (_c *OnboardingTraitOfferCreate) AddTalentIDs(ids ...int) *OnboardingTraitOfferCreate {
-	_c.mutation.AddTalentIDs(ids...)
-	return _c
-}
-
-// AddTalents adds the "talents" edges to the OnboardingTraitOfferTalent entity.
-func (_c *OnboardingTraitOfferCreate) AddTalents(v ...*OnboardingTraitOfferTalent) *OnboardingTraitOfferCreate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddTalentIDs(ids...)
-}
-
-// SetRewardProfileRevisionID sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity by ID.
-func (_c *OnboardingTraitOfferCreate) SetRewardProfileRevisionID(id uuid.UUID) *OnboardingTraitOfferCreate {
-	_c.mutation.SetRewardProfileRevisionID(id)
-	return _c
-}
-
-// SetNillableRewardProfileRevisionID sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity by ID if the given value is not nil.
-func (_c *OnboardingTraitOfferCreate) SetNillableRewardProfileRevisionID(id *uuid.UUID) *OnboardingTraitOfferCreate {
-	if id != nil {
-		_c = _c.SetRewardProfileRevisionID(*id)
-	}
-	return _c
-}
-
-// SetRewardProfileRevision sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity.
-func (_c *OnboardingTraitOfferCreate) SetRewardProfileRevision(v *UserRewardProfileRevision) *OnboardingTraitOfferCreate {
-	return _c.SetRewardProfileRevisionID(v.ID)
-}
-
-// AddIssuanceReceiptIDs adds the "issuance_receipts" edge to the AuthSessionIssuanceReceipt entity by IDs.
-func (_c *OnboardingTraitOfferCreate) AddIssuanceReceiptIDs(ids ...uuid.UUID) *OnboardingTraitOfferCreate {
-	_c.mutation.AddIssuanceReceiptIDs(ids...)
-	return _c
-}
-
-// AddIssuanceReceipts adds the "issuance_receipts" edges to the AuthSessionIssuanceReceipt entity.
-func (_c *OnboardingTraitOfferCreate) AddIssuanceReceipts(v ...*AuthSessionIssuanceReceipt) *OnboardingTraitOfferCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddIssuanceReceiptIDs(ids...)
+// SetUser sets the "user" edge to the User entity.
+func (_c *OnboardingTraitOfferCreate) SetUser(v *User) *OnboardingTraitOfferCreate {
+	return _c.SetUserID(v.ID)
 }
 
 // Mutation returns the OnboardingTraitOfferMutation object of the builder.
@@ -257,11 +192,8 @@ func (_c *OnboardingTraitOfferCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *OnboardingTraitOfferCreate) check() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "OnboardingTraitOffer.tenant_id"`)}
-	}
-	if _, ok := _c.mutation.PreSessionID(); !ok {
-		return &ValidationError{Name: "pre_session_id", err: errors.New(`generate: missing required field "OnboardingTraitOffer.pre_session_id"`)}
+	if _, ok := _c.mutation.UserID(); !ok {
+		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "OnboardingTraitOffer.user_id"`)}
 	}
 	if _, ok := _c.mutation.IdempotencyKey(); !ok {
 		return &ValidationError{Name: "idempotency_key", err: errors.New(`generate: missing required field "OnboardingTraitOffer.idempotency_key"`)}
@@ -296,6 +228,9 @@ func (_c *OnboardingTraitOfferCreate) check() error {
 			return &ValidationError{Name: "root_bone_trait_revision", err: fmt.Errorf(`generate: validator failed for field "OnboardingTraitOffer.root_bone_trait_revision": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.TalentSnapshot(); !ok {
+		return &ValidationError{Name: "talent_snapshot", err: errors.New(`generate: missing required field "OnboardingTraitOffer.talent_snapshot"`)}
+	}
 	if _, ok := _c.mutation.OfferChecksum(); !ok {
 		return &ValidationError{Name: "offer_checksum", err: errors.New(`generate: missing required field "OnboardingTraitOffer.offer_checksum"`)}
 	}
@@ -320,6 +255,9 @@ func (_c *OnboardingTraitOfferCreate) check() error {
 	}
 	if len(_c.mutation.CatalogRevisionIDs()) == 0 {
 		return &ValidationError{Name: "catalog_revision", err: errors.New(`generate: missing required edge "OnboardingTraitOffer.catalog_revision"`)}
+	}
+	if len(_c.mutation.UserIDs()) == 0 {
+		return &ValidationError{Name: "user", err: errors.New(`generate: missing required edge "OnboardingTraitOffer.user"`)}
 	}
 	return nil
 }
@@ -357,14 +295,6 @@ func (_c *OnboardingTraitOfferCreate) createSpec() (*OnboardingTraitOffer, *sqlg
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(onboardingtraitoffer.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
-	}
-	if value, ok := _c.mutation.PreSessionID(); ok {
-		_spec.SetField(onboardingtraitoffer.FieldPreSessionID, field.TypeUUID, value)
-		_node.PreSessionID = value
-	}
 	if value, ok := _c.mutation.IdempotencyKey(); ok {
 		_spec.SetField(onboardingtraitoffer.FieldIdempotencyKey, field.TypeUUID, value)
 		_node.IdempotencyKey = value
@@ -384,6 +314,10 @@ func (_c *OnboardingTraitOfferCreate) createSpec() (*OnboardingTraitOffer, *sqlg
 	if value, ok := _c.mutation.RootBoneTraitRevision(); ok {
 		_spec.SetField(onboardingtraitoffer.FieldRootBoneTraitRevision, field.TypeInt64, value)
 		_node.RootBoneTraitRevision = value
+	}
+	if value, ok := _c.mutation.TalentSnapshot(); ok {
+		_spec.SetField(onboardingtraitoffer.FieldTalentSnapshot, field.TypeJSON, value)
+		_node.TalentSnapshot = value
 	}
 	if value, ok := _c.mutation.OfferChecksum(); ok {
 		_spec.SetField(onboardingtraitoffer.FieldOfferChecksum, field.TypeBytes, value)
@@ -422,12 +356,12 @@ func (_c *OnboardingTraitOfferCreate) createSpec() (*OnboardingTraitOffer, *sqlg
 		_node.CatalogRevisionID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ConsumedByUserIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: true,
-			Table:   onboardingtraitoffer.ConsumedByUserTable,
-			Columns: []string{onboardingtraitoffer.ConsumedByUserColumn},
+			Table:   onboardingtraitoffer.UserTable,
+			Columns: []string{onboardingtraitoffer.UserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
@@ -436,55 +370,7 @@ func (_c *OnboardingTraitOfferCreate) createSpec() (*OnboardingTraitOffer, *sqlg
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
-		_node.ConsumedByUserID = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.TalentsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.TalentsTable,
-			Columns: []string{onboardingtraitoffer.TalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.RewardProfileRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   onboardingtraitoffer.RewardProfileRevisionTable,
-			Columns: []string{onboardingtraitoffer.RewardProfileRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofilerevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.IssuanceReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.IssuanceReceiptsTable,
-			Columns: []string{onboardingtraitoffer.IssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
+		_node.UserID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -494,7 +380,7 @@ func (_c *OnboardingTraitOfferCreate) createSpec() (*OnboardingTraitOffer, *sqlg
 // of the `INSERT` statement. For example:
 //
 //	client.OnboardingTraitOffer.Create().
-//		SetTenantID(v).
+//		SetUserID(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -503,7 +389,7 @@ func (_c *OnboardingTraitOfferCreate) createSpec() (*OnboardingTraitOffer, *sqlg
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.OnboardingTraitOfferUpsert) {
-//			SetTenantID(v+v).
+//			SetUserID(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *OnboardingTraitOfferCreate) OnConflict(opts ...sql.ConflictOption) *OnboardingTraitOfferUpsertOne {
@@ -551,24 +437,6 @@ func (u *OnboardingTraitOfferUpsert) UpdateStatus() *OnboardingTraitOfferUpsert 
 	return u
 }
 
-// SetConsumedByUserID sets the "consumed_by_user_id" field.
-func (u *OnboardingTraitOfferUpsert) SetConsumedByUserID(v uuid.UUID) *OnboardingTraitOfferUpsert {
-	u.Set(onboardingtraitoffer.FieldConsumedByUserID, v)
-	return u
-}
-
-// UpdateConsumedByUserID sets the "consumed_by_user_id" field to the value that was provided on create.
-func (u *OnboardingTraitOfferUpsert) UpdateConsumedByUserID() *OnboardingTraitOfferUpsert {
-	u.SetExcluded(onboardingtraitoffer.FieldConsumedByUserID)
-	return u
-}
-
-// ClearConsumedByUserID clears the value of the "consumed_by_user_id" field.
-func (u *OnboardingTraitOfferUpsert) ClearConsumedByUserID() *OnboardingTraitOfferUpsert {
-	u.SetNull(onboardingtraitoffer.FieldConsumedByUserID)
-	return u
-}
-
 // SetConsumedAt sets the "consumed_at" field.
 func (u *OnboardingTraitOfferUpsert) SetConsumedAt(v time.Time) *OnboardingTraitOfferUpsert {
 	u.Set(onboardingtraitoffer.FieldConsumedAt, v)
@@ -604,11 +472,8 @@ func (u *OnboardingTraitOfferUpsertOne) UpdateNewValues() *OnboardingTraitOfferU
 		if _, exists := u.create.mutation.ID(); exists {
 			s.SetIgnore(onboardingtraitoffer.FieldID)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(onboardingtraitoffer.FieldTenantID)
-		}
-		if _, exists := u.create.mutation.PreSessionID(); exists {
-			s.SetIgnore(onboardingtraitoffer.FieldPreSessionID)
+		if _, exists := u.create.mutation.UserID(); exists {
+			s.SetIgnore(onboardingtraitoffer.FieldUserID)
 		}
 		if _, exists := u.create.mutation.IdempotencyKey(); exists {
 			s.SetIgnore(onboardingtraitoffer.FieldIdempotencyKey)
@@ -627,6 +492,9 @@ func (u *OnboardingTraitOfferUpsertOne) UpdateNewValues() *OnboardingTraitOfferU
 		}
 		if _, exists := u.create.mutation.RootBoneTraitRevision(); exists {
 			s.SetIgnore(onboardingtraitoffer.FieldRootBoneTraitRevision)
+		}
+		if _, exists := u.create.mutation.TalentSnapshot(); exists {
+			s.SetIgnore(onboardingtraitoffer.FieldTalentSnapshot)
 		}
 		if _, exists := u.create.mutation.OfferChecksum(); exists {
 			s.SetIgnore(onboardingtraitoffer.FieldOfferChecksum)
@@ -679,27 +547,6 @@ func (u *OnboardingTraitOfferUpsertOne) SetStatus(v onboardingtraitoffer.Status)
 func (u *OnboardingTraitOfferUpsertOne) UpdateStatus() *OnboardingTraitOfferUpsertOne {
 	return u.Update(func(s *OnboardingTraitOfferUpsert) {
 		s.UpdateStatus()
-	})
-}
-
-// SetConsumedByUserID sets the "consumed_by_user_id" field.
-func (u *OnboardingTraitOfferUpsertOne) SetConsumedByUserID(v uuid.UUID) *OnboardingTraitOfferUpsertOne {
-	return u.Update(func(s *OnboardingTraitOfferUpsert) {
-		s.SetConsumedByUserID(v)
-	})
-}
-
-// UpdateConsumedByUserID sets the "consumed_by_user_id" field to the value that was provided on create.
-func (u *OnboardingTraitOfferUpsertOne) UpdateConsumedByUserID() *OnboardingTraitOfferUpsertOne {
-	return u.Update(func(s *OnboardingTraitOfferUpsert) {
-		s.UpdateConsumedByUserID()
-	})
-}
-
-// ClearConsumedByUserID clears the value of the "consumed_by_user_id" field.
-func (u *OnboardingTraitOfferUpsertOne) ClearConsumedByUserID() *OnboardingTraitOfferUpsertOne {
-	return u.Update(func(s *OnboardingTraitOfferUpsert) {
-		s.ClearConsumedByUserID()
 	})
 }
 
@@ -860,7 +707,7 @@ func (_c *OnboardingTraitOfferCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.OnboardingTraitOfferUpsert) {
-//			SetTenantID(v+v).
+//			SetUserID(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *OnboardingTraitOfferCreateBulk) OnConflict(opts ...sql.ConflictOption) *OnboardingTraitOfferUpsertBulk {
@@ -907,11 +754,8 @@ func (u *OnboardingTraitOfferUpsertBulk) UpdateNewValues() *OnboardingTraitOffer
 			if _, exists := b.mutation.ID(); exists {
 				s.SetIgnore(onboardingtraitoffer.FieldID)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(onboardingtraitoffer.FieldTenantID)
-			}
-			if _, exists := b.mutation.PreSessionID(); exists {
-				s.SetIgnore(onboardingtraitoffer.FieldPreSessionID)
+			if _, exists := b.mutation.UserID(); exists {
+				s.SetIgnore(onboardingtraitoffer.FieldUserID)
 			}
 			if _, exists := b.mutation.IdempotencyKey(); exists {
 				s.SetIgnore(onboardingtraitoffer.FieldIdempotencyKey)
@@ -930,6 +774,9 @@ func (u *OnboardingTraitOfferUpsertBulk) UpdateNewValues() *OnboardingTraitOffer
 			}
 			if _, exists := b.mutation.RootBoneTraitRevision(); exists {
 				s.SetIgnore(onboardingtraitoffer.FieldRootBoneTraitRevision)
+			}
+			if _, exists := b.mutation.TalentSnapshot(); exists {
+				s.SetIgnore(onboardingtraitoffer.FieldTalentSnapshot)
 			}
 			if _, exists := b.mutation.OfferChecksum(); exists {
 				s.SetIgnore(onboardingtraitoffer.FieldOfferChecksum)
@@ -983,27 +830,6 @@ func (u *OnboardingTraitOfferUpsertBulk) SetStatus(v onboardingtraitoffer.Status
 func (u *OnboardingTraitOfferUpsertBulk) UpdateStatus() *OnboardingTraitOfferUpsertBulk {
 	return u.Update(func(s *OnboardingTraitOfferUpsert) {
 		s.UpdateStatus()
-	})
-}
-
-// SetConsumedByUserID sets the "consumed_by_user_id" field.
-func (u *OnboardingTraitOfferUpsertBulk) SetConsumedByUserID(v uuid.UUID) *OnboardingTraitOfferUpsertBulk {
-	return u.Update(func(s *OnboardingTraitOfferUpsert) {
-		s.SetConsumedByUserID(v)
-	})
-}
-
-// UpdateConsumedByUserID sets the "consumed_by_user_id" field to the value that was provided on create.
-func (u *OnboardingTraitOfferUpsertBulk) UpdateConsumedByUserID() *OnboardingTraitOfferUpsertBulk {
-	return u.Update(func(s *OnboardingTraitOfferUpsert) {
-		s.UpdateConsumedByUserID()
-	})
-}
-
-// ClearConsumedByUserID clears the value of the "consumed_by_user_id" field.
-func (u *OnboardingTraitOfferUpsertBulk) ClearConsumedByUserID() *OnboardingTraitOfferUpsertBulk {
-	return u.Update(func(s *OnboardingTraitOfferUpsert) {
-		s.ClearConsumedByUserID()
 	})
 }
 

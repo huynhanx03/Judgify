@@ -30,7 +30,7 @@ func (JudgeWorkerCapability) Fields() []ent.Field {
 		field.UUID("id", uuid.UUID{}).Default(commonent.NewUUID).Immutable(),
 		field.UUID("worker_instance_id", uuid.UUID{}).Immutable(),
 		field.UUID("boot_id", uuid.UUID{}).Immutable(),
-		field.String("judge_spec_protocol").
+		field.String("run_execution_protocol").
 			NotEmpty().
 			MaxLen(128).
 			SchemaType(map[string]string{dialect.Postgres: "character varying(128)"}).
@@ -116,7 +116,6 @@ func (JudgeWorkerCapability) Fields() []ent.Field {
 			SchemaType(map[string]string{dialect.Postgres: "character varying(71)"}).
 			Immutable(),
 		field.Time("probed_at").Immutable(),
-		field.Bool("passing").Immutable(),
 		field.Time("created_at").
 			Default(func() time.Time { return time.Now().UTC() }).
 			Immutable().
@@ -140,7 +139,7 @@ func (JudgeWorkerCapability) Indexes() []ent.Index {
 		index.Fields("id", "worker_instance_id", "boot_id").Unique(),
 		index.Fields(
 			"id", "worker_instance_id", "boot_id",
-			"judge_spec_protocol", "runtime_key", "runtime_profile_version",
+			"run_execution_protocol", "runtime_key", "runtime_profile_version",
 			"compiler_version", "runtime_bootstrap_version", "compile_command_id", "run_command_id",
 			"image_digest", "manifest_version", "manifest_checksum", "supervisor_protocol",
 			"checker_key", "checker_version", "capability_profile_hash",
@@ -157,7 +156,7 @@ func (JudgeWorkerCapability) Annotations() []entschema.Annotation {
 		entsql.Checks(map[string]string{
 			"judge_worker_capability_nonzero_identity": "id <> " + judgeWorkerNilUUIDSQL +
 				" AND worker_instance_id <> " + judgeWorkerNilUUIDSQL + " AND boot_id <> " + judgeWorkerNilUUIDSQL,
-			"judge_worker_capability_identifiers": `judge_spec_protocol ~ '^[a-z0-9][a-z0-9._-]{0,127}$'
+			"judge_worker_capability_identifiers": `run_execution_protocol ~ '^[a-z0-9][a-z0-9._-]{0,127}$'
 				AND runtime_key ~ '^[a-z0-9][a-z0-9._-]{0,63}$'
 				AND runtime_profile_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'
 				AND compiler_version ~ '^[a-z0-9][a-z0-9._-]{0,127}$'
@@ -174,7 +173,6 @@ func (JudgeWorkerCapability) Annotations() []entschema.Annotation {
 				AND smoke_checksum ~ '^sha256:[0-9a-f]{64}$'
 				AND checker_implementation_checksum ~ '^sha256:[0-9a-f]{64}$'
 				AND golden_checksum ~ '^sha256:[0-9a-f]{64}$'`,
-			"judge_worker_capability_passing_only": "passing",
 		}),
 	}
 }

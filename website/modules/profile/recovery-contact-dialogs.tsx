@@ -13,8 +13,19 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { IDENTITY_INPUT_LIMITS } from "@/constants/identity";
+import {
+  IDENTITY_INPUT_LIMITS,
+  RECOVERY_CONTACT_DELIVERY_METHOD,
+} from "@/constants/identity";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { TEXT } from "@/constants/text";
+import type { RecoveryContactDeliveryMethod } from "@/types/auth";
 import {
   isRecoveryEmailValid,
   normalizeRecoveryEmail,
@@ -128,7 +139,7 @@ interface ReplaceRecoveryContactDialogProps {
   error: string | null;
   isSubmitting: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (email: string) => Promise<void>;
+  onSubmit: (email: string, deliveryMethod: RecoveryContactDeliveryMethod) => Promise<void>;
 }
 
 export function ReplaceRecoveryContactDialog({
@@ -139,6 +150,9 @@ export function ReplaceRecoveryContactDialog({
   onSubmit,
 }: ReplaceRecoveryContactDialogProps) {
   const [email, setEmail] = useState("");
+  const [deliveryMethod, setDeliveryMethod] = useState<RecoveryContactDeliveryMethod>(
+    RECOVERY_CONTACT_DELIVERY_METHOD.LINK,
+  );
   const [fieldError, setFieldError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -149,13 +163,14 @@ export function ReplaceRecoveryContactDialog({
       return;
     }
     setFieldError(null);
-    await onSubmit(normalized);
+    await onSubmit(normalized, deliveryMethod);
   }
 
   function handleOpenChange(nextOpen: boolean) {
     if (isSubmitting) return;
     if (!nextOpen) {
       setEmail("");
+      setDeliveryMethod(RECOVERY_CONTACT_DELIVERY_METHOD.LINK);
       setFieldError(null);
     }
     onOpenChange(nextOpen);
@@ -214,6 +229,31 @@ export function ReplaceRecoveryContactDialog({
                 {visibleError}
               </p>
             ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="recovery-contact-delivery-method">
+              {TEXT.PROFILE.RECOVERY_CONTACT.DELIVERY_METHOD}
+            </Label>
+            <Select
+              value={deliveryMethod}
+              onValueChange={(value) =>
+                setDeliveryMethod(value as RecoveryContactDeliveryMethod)
+              }
+              disabled={isSubmitting}
+            >
+              <SelectTrigger id="recovery-contact-delivery-method">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={RECOVERY_CONTACT_DELIVERY_METHOD.LINK}>
+                  {TEXT.PROFILE.RECOVERY_CONTACT.DELIVERY_LINK}
+                </SelectItem>
+                <SelectItem value={RECOVERY_CONTACT_DELIVERY_METHOD.EMAIL_CODE}>
+                  {TEXT.PROFILE.RECOVERY_CONTACT.DELIVERY_CODE}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <DialogFooter>

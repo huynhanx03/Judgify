@@ -17,7 +17,6 @@ import { useAuth } from "@/contexts/auth-context";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { APP_ROUTES } from "@/constants/routes";
-import { TenantSelector } from "@/modules/layout/tenant-selector";
 import { useLocale } from "@/contexts/locale-context";
 
 const MOBILE_NAV_TRIGGER_ID = "mobile-nav-trigger";
@@ -32,6 +31,14 @@ const AuthenticatedActions = dynamic(
   () =>
     import("@/modules/layout/authenticated-actions").then(
       (m) => m.AuthenticatedActions,
+    ),
+  { ssr: false },
+);
+
+const TenantSelector = dynamic(
+  () =>
+    import("@/modules/layout/tenant-selector").then(
+      (module) => module.TenantSelector,
     ),
   { ssr: false },
 );

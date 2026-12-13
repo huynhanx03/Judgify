@@ -14,9 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
-	"github.com/huynhanx03/judgify/internal/ent/generate/difficultyrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userdifficultystats"
 )
@@ -53,6 +51,20 @@ func (_c *DifficultyCreate) SetUpdatedAt(v time.Time) *DifficultyCreate {
 func (_c *DifficultyCreate) SetNillableUpdatedAt(v *time.Time) *DifficultyCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
+// SetVersion sets the "version" field.
+func (_c *DifficultyCreate) SetVersion(v int64) *DifficultyCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *DifficultyCreate) SetNillableVersion(v *int64) *DifficultyCreate {
+	if v != nil {
+		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -125,20 +137,6 @@ func (_c *DifficultyCreate) SetNillableDescription(v *string) *DifficultyCreate 
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *DifficultyCreate) SetVersion(v int64) *DifficultyCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *DifficultyCreate) SetNillableVersion(v *int64) *DifficultyCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetID sets the "id" field.
 func (_c *DifficultyCreate) SetID(v uuid.UUID) *DifficultyCreate {
 	_c.mutation.SetID(v)
@@ -151,21 +149,6 @@ func (_c *DifficultyCreate) SetNillableID(v *uuid.UUID) *DifficultyCreate {
 		_c.SetID(*v)
 	}
 	return _c
-}
-
-// AddRevisionIDs adds the "revisions" edge to the DifficultyRevision entity by IDs.
-func (_c *DifficultyCreate) AddRevisionIDs(ids ...uuid.UUID) *DifficultyCreate {
-	_c.mutation.AddRevisionIDs(ids...)
-	return _c
-}
-
-// AddRevisions adds the "revisions" edges to the DifficultyRevision entity.
-func (_c *DifficultyCreate) AddRevisions(v ...*DifficultyRevision) *DifficultyCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddRevisionIDs(ids...)
 }
 
 // AddProblemIDs adds the "problems" edge to the Problem entity by IDs.
@@ -211,21 +194,6 @@ func (_c *DifficultyCreate) AddMaterials(v ...*Material) *DifficultyCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddMaterialIDs(ids...)
-}
-
-// AddMaterialRevisionIDs adds the "material_revisions" edge to the MaterialRevision entity by IDs.
-func (_c *DifficultyCreate) AddMaterialRevisionIDs(ids ...uuid.UUID) *DifficultyCreate {
-	_c.mutation.AddMaterialRevisionIDs(ids...)
-	return _c
-}
-
-// AddMaterialRevisions adds the "material_revisions" edges to the MaterialRevision entity.
-func (_c *DifficultyCreate) AddMaterialRevisions(v ...*MaterialRevision) *DifficultyCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddMaterialRevisionIDs(ids...)
 }
 
 // Mutation returns the DifficultyMutation object of the builder.
@@ -279,13 +247,13 @@ func (_c *DifficultyCreate) defaults() error {
 		v := difficulty.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.ExpReward(); !ok {
-		v := difficulty.DefaultExpReward
-		_c.mutation.SetExpReward(v)
-	}
 	if _, ok := _c.mutation.Version(); !ok {
 		v := difficulty.DefaultVersion
 		_c.mutation.SetVersion(v)
+	}
+	if _, ok := _c.mutation.ExpReward(); !ok {
+		v := difficulty.DefaultExpReward
+		_c.mutation.SetExpReward(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if difficulty.DefaultID == nil {
@@ -304,6 +272,14 @@ func (_c *DifficultyCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Difficulty.updated_at"`)}
+	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Difficulty.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := difficulty.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Difficulty.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`generate: missing required field "Difficulty.name"`)}
@@ -332,14 +308,6 @@ func (_c *DifficultyCreate) check() error {
 	if v, ok := _c.mutation.Description(); ok {
 		if err := difficulty.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Difficulty.description": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Difficulty.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := difficulty.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Difficulty.version": %w`, err)}
 		}
 	}
 	return nil
@@ -386,6 +354,10 @@ func (_c *DifficultyCreate) createSpec() (*Difficulty, *sqlgraph.CreateSpec) {
 		_spec.SetField(difficulty.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(difficulty.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(difficulty.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -409,26 +381,6 @@ func (_c *DifficultyCreate) createSpec() (*Difficulty, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(difficulty.FieldDescription, field.TypeString, value)
 		_node.Description = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(difficulty.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
-	}
-	if nodes := _c.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.RevisionsTable,
-			Columns: []string{difficulty.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficultyrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.ProblemsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -471,22 +423,6 @@ func (_c *DifficultyCreate) createSpec() (*Difficulty, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(material.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.MaterialRevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.MaterialRevisionsTable,
-			Columns: []string{difficulty.MaterialRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevision.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -558,6 +494,24 @@ func (u *DifficultyUpsert) UpdateUpdatedAt() *DifficultyUpsert {
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *DifficultyUpsert) SetVersion(v int64) *DifficultyUpsert {
+	u.Set(difficulty.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *DifficultyUpsert) UpdateVersion() *DifficultyUpsert {
+	u.SetExcluded(difficulty.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *DifficultyUpsert) AddVersion(v int64) *DifficultyUpsert {
+	u.Add(difficulty.FieldVersion, v)
+	return u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *DifficultyUpsert) SetDeletedAt(v time.Time) *DifficultyUpsert {
 	u.Set(difficulty.FieldDeletedAt, v)
@@ -591,18 +545,6 @@ func (u *DifficultyUpsert) UpdateDeletedBy() *DifficultyUpsert {
 // ClearDeletedBy clears the value of the "deleted_by" field.
 func (u *DifficultyUpsert) ClearDeletedBy() *DifficultyUpsert {
 	u.SetNull(difficulty.FieldDeletedBy)
-	return u
-}
-
-// SetName sets the "name" field.
-func (u *DifficultyUpsert) SetName(v string) *DifficultyUpsert {
-	u.Set(difficulty.FieldName, v)
-	return u
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *DifficultyUpsert) UpdateName() *DifficultyUpsert {
-	u.SetExcluded(difficulty.FieldName)
 	return u
 }
 
@@ -642,42 +584,6 @@ func (u *DifficultyUpsert) AddExpReward(v int64) *DifficultyUpsert {
 	return u
 }
 
-// SetDescription sets the "description" field.
-func (u *DifficultyUpsert) SetDescription(v string) *DifficultyUpsert {
-	u.Set(difficulty.FieldDescription, v)
-	return u
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *DifficultyUpsert) UpdateDescription() *DifficultyUpsert {
-	u.SetExcluded(difficulty.FieldDescription)
-	return u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *DifficultyUpsert) ClearDescription() *DifficultyUpsert {
-	u.SetNull(difficulty.FieldDescription)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *DifficultyUpsert) SetVersion(v int64) *DifficultyUpsert {
-	u.Set(difficulty.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *DifficultyUpsert) UpdateVersion() *DifficultyUpsert {
-	u.SetExcluded(difficulty.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *DifficultyUpsert) AddVersion(v int64) *DifficultyUpsert {
-	u.Add(difficulty.FieldVersion, v)
-	return u
-}
-
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -697,6 +603,12 @@ func (u *DifficultyUpsertOne) UpdateNewValues() *DifficultyUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(difficulty.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(difficulty.FieldName)
+		}
+		if _, exists := u.create.mutation.Description(); exists {
+			s.SetIgnore(difficulty.FieldDescription)
 		}
 	}))
 	return u
@@ -743,6 +655,27 @@ func (u *DifficultyUpsertOne) UpdateUpdatedAt() *DifficultyUpsertOne {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *DifficultyUpsertOne) SetVersion(v int64) *DifficultyUpsertOne {
+	return u.Update(func(s *DifficultyUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *DifficultyUpsertOne) AddVersion(v int64) *DifficultyUpsertOne {
+	return u.Update(func(s *DifficultyUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *DifficultyUpsertOne) UpdateVersion() *DifficultyUpsertOne {
+	return u.Update(func(s *DifficultyUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *DifficultyUpsertOne) SetDeletedAt(v time.Time) *DifficultyUpsertOne {
 	return u.Update(func(s *DifficultyUpsert) {
@@ -785,20 +718,6 @@ func (u *DifficultyUpsertOne) ClearDeletedBy() *DifficultyUpsertOne {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *DifficultyUpsertOne) SetName(v string) *DifficultyUpsertOne {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *DifficultyUpsertOne) UpdateName() *DifficultyUpsertOne {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetLevel sets the "level" field.
 func (u *DifficultyUpsertOne) SetLevel(v int) *DifficultyUpsertOne {
 	return u.Update(func(s *DifficultyUpsert) {
@@ -838,48 +757,6 @@ func (u *DifficultyUpsertOne) AddExpReward(v int64) *DifficultyUpsertOne {
 func (u *DifficultyUpsertOne) UpdateExpReward() *DifficultyUpsertOne {
 	return u.Update(func(s *DifficultyUpsert) {
 		s.UpdateExpReward()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *DifficultyUpsertOne) SetDescription(v string) *DifficultyUpsertOne {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *DifficultyUpsertOne) UpdateDescription() *DifficultyUpsertOne {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *DifficultyUpsertOne) ClearDescription() *DifficultyUpsertOne {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.ClearDescription()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *DifficultyUpsertOne) SetVersion(v int64) *DifficultyUpsertOne {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *DifficultyUpsertOne) AddVersion(v int64) *DifficultyUpsertOne {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *DifficultyUpsertOne) UpdateVersion() *DifficultyUpsertOne {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -1069,6 +946,12 @@ func (u *DifficultyUpsertBulk) UpdateNewValues() *DifficultyUpsertBulk {
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(difficulty.FieldCreatedAt)
 			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(difficulty.FieldName)
+			}
+			if _, exists := b.mutation.Description(); exists {
+				s.SetIgnore(difficulty.FieldDescription)
+			}
 		}
 	}))
 	return u
@@ -1115,6 +998,27 @@ func (u *DifficultyUpsertBulk) UpdateUpdatedAt() *DifficultyUpsertBulk {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *DifficultyUpsertBulk) SetVersion(v int64) *DifficultyUpsertBulk {
+	return u.Update(func(s *DifficultyUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *DifficultyUpsertBulk) AddVersion(v int64) *DifficultyUpsertBulk {
+	return u.Update(func(s *DifficultyUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *DifficultyUpsertBulk) UpdateVersion() *DifficultyUpsertBulk {
+	return u.Update(func(s *DifficultyUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *DifficultyUpsertBulk) SetDeletedAt(v time.Time) *DifficultyUpsertBulk {
 	return u.Update(func(s *DifficultyUpsert) {
@@ -1157,20 +1061,6 @@ func (u *DifficultyUpsertBulk) ClearDeletedBy() *DifficultyUpsertBulk {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *DifficultyUpsertBulk) SetName(v string) *DifficultyUpsertBulk {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *DifficultyUpsertBulk) UpdateName() *DifficultyUpsertBulk {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetLevel sets the "level" field.
 func (u *DifficultyUpsertBulk) SetLevel(v int) *DifficultyUpsertBulk {
 	return u.Update(func(s *DifficultyUpsert) {
@@ -1210,48 +1100,6 @@ func (u *DifficultyUpsertBulk) AddExpReward(v int64) *DifficultyUpsertBulk {
 func (u *DifficultyUpsertBulk) UpdateExpReward() *DifficultyUpsertBulk {
 	return u.Update(func(s *DifficultyUpsert) {
 		s.UpdateExpReward()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *DifficultyUpsertBulk) SetDescription(v string) *DifficultyUpsertBulk {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *DifficultyUpsertBulk) UpdateDescription() *DifficultyUpsertBulk {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *DifficultyUpsertBulk) ClearDescription() *DifficultyUpsertBulk {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.ClearDescription()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *DifficultyUpsertBulk) SetVersion(v int64) *DifficultyUpsertBulk {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *DifficultyUpsertBulk) AddVersion(v int64) *DifficultyUpsertBulk {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *DifficultyUpsertBulk) UpdateVersion() *DifficultyUpsertBulk {
-	return u.Update(func(s *DifficultyUpsert) {
-		s.UpdateVersion()
 	})
 }
 

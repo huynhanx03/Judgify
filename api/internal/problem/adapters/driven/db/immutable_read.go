@@ -2,17 +2,14 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 
 	"github.com/huynhanx03/judgify/internal/ent/generate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/difficultyrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
-	"github.com/huynhanx03/judgify/internal/ent/generate/problemrevision"
 	"github.com/huynhanx03/judgify/internal/ports"
 	entity "github.com/huynhanx03/judgify/internal/problem/domain"
 )
@@ -21,14 +18,14 @@ import (
 // identities. It intentionally ignores the aggregate's current published
 // pointer so a contest remains stable after a later problem publication or
 // archive.
-func (repository *RevisionRepository) LoadImmutableProblem(
+func (repository *ProblemVersionRepository) LoadImmutableProblem(
 	ctx context.Context,
 	problemID uuid.UUID,
-	problemRevisionID uuid.UUID,
+	problemVersionID uuid.UUID,
 	testsetRevisionID uuid.UUID,
 ) (ports.ImmutableProblemProjection, error) {
-	if invalidRevisionRepository(repository) || ctx == nil ||
-		problemID == uuid.Nil || problemRevisionID == uuid.Nil ||
+	if invalidProblemVersionRepository(repository) || repository.packages == nil || ctx == nil ||
+		problemID == uuid.Nil || problemVersionID == uuid.Nil ||
 		testsetRevisionID == uuid.Nil {
 		return ports.ImmutableProblemProjection{},
 			ports.ErrInvalidImmutableProblem
@@ -39,230 +36,157 @@ func (repository *RevisionRepository) LoadImmutableProblem(
 
 	stable, err := repository.client.Problem.Query().
 		Where(problem.ID(problemID)).
+		WithStats().
 		Only(ctx)
 	if err != nil {
 		return ports.ImmutableProblemProjection{},
 			mapImmutableProblemReadError(err)
 	}
-	if stable.ID != problemID ||
-		!entity.ValidProblemSlug(stable.Slug) ||
-		stable.TagMappingID == uuid.Nil ||
-		stable.ElementMappingID == uuid.Nil ||
-		stable.SubmissionCount < 0 ||
-		stable.AcceptedCount < 0 ||
-		stable.AcceptedCount > stable.SubmissionCount {
+	if stable.ID != problemID {
 		return ports.ImmutableProblemProjection{},
 			ports.ErrInvalidImmutableProblem
 	}
-
-	revisionRecord, err := repository.client.ProblemRevision.Query().
-		Where(
-			problemrevision.ID(problemRevisionID),
-			problemrevision.ProblemID(problemID),
-			problemrevision.TestsetRevisionID(testsetRevisionID),
-		).
-		Only(ctx)
-	if err != nil {
-		return ports.ImmutableProblemProjection{},
-			mapImmutableProblemReadError(err)
+	var submissionCount, acceptedCount int64
+	if stats := stable.Edges.Stats; stats != nil {
+		submissionCount = stats.SubmissionCount
+		acceptedCount = stats.AcceptedCount
 	}
-	revision, err := revisionFromRecord(revisionRecord)
+
+	rows, err := repository.client.Problem.QueryContext(ctx, `
+SELECT problem_snapshot
+FROM contest_problems
+WHERE problem_id = $1
+  AND problem_version_id = $2
+  AND testset_revision_id = $3
+  AND snapshot_checksum IS NOT NULL
+ORDER BY created_at, id
+LIMIT 1`, problemID, problemVersionID, testsetRevisionID)
 	if err != nil {
+		return ports.ImmutableProblemProjection{}, fmt.Errorf(
+			"read frozen contest problem snapshot: %w",
+			err,
+		)
+	}
+	defer func() { _ = rows.Close() }()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return ports.ImmutableProblemProjection{}, fmt.Errorf(
+				"read frozen contest problem snapshot: %w",
+				err,
+			)
+		}
+		return ports.ImmutableProblemProjection{}, ports.ErrImmutableProblemNotFound
+	}
+	var encodedSnapshot []byte
+	if err := rows.Scan(&encodedSnapshot); err != nil {
+		return ports.ImmutableProblemProjection{}, fmt.Errorf(
+			"scan frozen contest problem snapshot: %w",
+			err,
+		)
+	}
+	if rows.Next() {
+		return ports.ImmutableProblemProjection{}, ports.ErrInvalidImmutableProblem
+	}
+	if err := rows.Err(); err != nil {
+		return ports.ImmutableProblemProjection{}, fmt.Errorf(
+			"read frozen contest problem snapshot: %w",
+			err,
+		)
+	}
+	var version entity.ProblemVersion
+	if err := json.Unmarshal(encodedSnapshot, &version); err != nil {
 		return ports.ImmutableProblemProjection{}, errors.Join(
 			ports.ErrInvalidImmutableProblem,
 			err,
 		)
 	}
-	if revision.ID != problemRevisionID ||
-		revision.ProblemID != problemID ||
-		revision.TestsetRevisionID != testsetRevisionID {
-		return ports.ImmutableProblemProjection{},
-			ports.ErrInvalidImmutableProblem
-	}
-	aggregate := entity.ProblemAggregate{
-		ID:               stable.ID,
-		TagMappingID:     stable.TagMappingID,
-		ElementMappingID: stable.ElementMappingID,
-	}
-	if err := verifyRevisionRewardMappingOwnership(
-		aggregate,
-		revision,
-	); err != nil {
+	version.Reward.Checksum = version.RewardChecksum
+	if err := version.Validate(); err != nil {
 		return ports.ImmutableProblemProjection{}, errors.Join(
 			ports.ErrInvalidImmutableProblem,
 			err,
 		)
 	}
-
+	if version.ID != problemVersionID ||
+		version.ProblemID != problemID ||
+		version.TestsetRevisionID != testsetRevisionID {
+		return ports.ImmutableProblemProjection{},
+			ports.ErrInvalidImmutableProblem
+	}
 	difficulty, tags, err := repository.loadImmutableTaxonomy(
 		ctx,
-		aggregate,
-		revision.Reward,
+		version.Reward,
 	)
 	if err != nil {
 		return ports.ImmutableProblemProjection{}, err
 	}
-	testset, err := loadTestsetRevision(
-		ctx,
-		repository.client,
-		problemID,
-		testsetRevisionID,
-	)
+	bundle, err := repository.packages.Open(ctx, stable.TenantID, version.TestPackageChecksum)
 	if err != nil {
-		if errors.Is(err, ports.ErrPublicationNotFound) {
-			return ports.ImmutableProblemProjection{},
-				ports.ErrImmutableProblemNotFound
-		}
 		return ports.ImmutableProblemProjection{}, errors.Join(
 			ports.ErrInvalidImmutableProblem,
 			err,
 		)
 	}
-	samples, err := entity.BuildPublicSamples(
-		ctx,
-		testset,
-		repository.sampleDecoder,
-	)
+	defer func() { _ = bundle.Close() }()
+	packageSamples, err := bundle.PublicSamples()
 	if err != nil {
-		return ports.ImmutableProblemProjection{}, errors.Join(
-			ports.ErrInvalidImmutableProblem,
-			err,
-		)
+		return ports.ImmutableProblemProjection{}, errors.Join(ports.ErrInvalidImmutableProblem, err)
+	}
+	samples := make([]entity.PublicSample, len(packageSamples))
+	for index, sample := range packageSamples {
+		samples[index] = entity.PublicSample{
+			GroupIndex: sample.GroupIndex, OrderIndex: sample.OrderIndex,
+			Input: sample.Input, ExpectedOutput: sample.ExpectedOutput,
+		}
 	}
 
 	return ports.ImmutableProblemProjection{
 		ProblemID:         problemID,
-		ProblemSlug:       stable.Slug,
-		ProblemRevisionID: revision.ID,
-		TestsetRevisionID: testset.ID,
-		RevisionNumber:    revision.RevisionNumber,
-		Title:             revision.Title,
-		StatementMarkdown: string(revision.StatementMarkdown),
+		ProblemVersionID:  version.ID,
+		TestsetRevisionID: version.TestsetRevisionID,
+		Version:           version.Version,
+		Title:             version.Title,
+		StatementMarkdown: string(version.StatementMarkdown),
 		Difficulty:        difficulty,
 		Tags:              tags,
-		Limits:            revision.Limits,
+		Limits:            version.Limits,
 		AllowedRuntimeKeys: append(
 			[]string(nil),
-			revision.AllowedRuntimeKeys...,
+			version.AllowedRuntimeKeys...,
 		),
-		SubmissionCount: stable.SubmissionCount,
-		AcceptedCount:   stable.AcceptedCount,
-		CreatedAt:       revision.CreatedAt,
+		SubmissionCount: submissionCount,
+		AcceptedCount:   acceptedCount,
+		CreatedAt:       version.CreatedAt,
 		Samples:         samples,
 	}, nil
 }
 
-func (repository *RevisionRepository) loadImmutableTaxonomy(
-	ctx context.Context,
-	aggregate entity.ProblemAggregate,
+func (repository *ProblemVersionRepository) loadImmutableTaxonomy(
+	_ context.Context,
 	snapshot entity.RewardSnapshot,
 ) (
 	ports.ImmutableDifficultyProjection,
 	[]ports.ImmutableTagProjection,
 	error,
 ) {
-	difficultyRecord, err := repository.client.DifficultyRevision.Query().
-		Where(
-			difficultyrevision.DifficultyID(snapshot.DifficultyID),
-			difficultyrevision.Revision(snapshot.DifficultyRevision),
-		).
-		Only(ctx)
-	if err != nil {
-		return ports.ImmutableDifficultyProjection{}, nil,
-			mapImmutableProblemReadError(err)
-	}
-	if err := validateDifficultyRevisionRecord(difficultyRecord); err != nil ||
-		!validImmutableLabel(
-			difficultyRecord.Name,
-			50,
-		) ||
-		difficultyRecord.Level < 1 {
+	if err := snapshot.Validate(); err != nil {
 		return ports.ImmutableDifficultyProjection{}, nil,
 			ports.ErrInvalidImmutableProblem
 	}
-
-	tagRecords, err := resolveExactHistoricalTagRevisions(
-		ctx,
-		repository.client,
-		snapshot.Tags.Items,
-	)
-	if err != nil {
-		return ports.ImmutableDifficultyProjection{}, nil, errors.Join(
-			ports.ErrInvalidImmutableProblem,
-			err,
-		)
-	}
-	elementFacts, err := resolveTagRevisionElementFacts(
-		ctx,
-		repository.client,
-		tagRecords,
-	)
-	if err != nil {
-		return ports.ImmutableDifficultyProjection{}, nil, errors.Join(
-			ports.ErrInvalidImmutableProblem,
-			err,
-		)
-	}
-	tagFacts := make(
-		[]entity.TaxonomyRevisionFact,
-		len(tagRecords),
-	)
-	tags := make(
-		[]ports.ImmutableTagProjection,
-		len(tagRecords),
-	)
-	for index, record := range tagRecords {
-		if record == nil ||
-			!validImmutableLabel(record.Name, 50) {
-			return ports.ImmutableDifficultyProjection{}, nil,
-				ports.ErrInvalidImmutableProblem
-		}
-		tagFacts[index] = entity.TaxonomyRevisionFact{
-			ID:       record.TagID,
-			Revision: record.Revision,
-		}
+	tags := make([]ports.ImmutableTagProjection, len(snapshot.Tags.Items))
+	for index, item := range snapshot.Tags.Items {
 		tags[index] = ports.ImmutableTagProjection{
-			ID:       record.TagID,
-			Revision: record.Revision,
-			Name:     record.Name,
+			ID: item.TagID, Version: item.TagVersion, Name: item.Name,
 		}
-	}
-	facts := entity.RewardFacts{
-		Difficulty: entity.DifficultyRewardFact{
-			ID:             difficultyRecord.DifficultyID,
-			Revision:       difficultyRecord.Revision,
-			BaseExperience: difficultyRecord.ExpReward,
-		},
-		Tags:     tagFacts,
-		Elements: elementFacts,
-	}
-	identity := entity.RewardMappingIdentity{
-		TagMappingID:     aggregate.TagMappingID,
-		ElementMappingID: aggregate.ElementMappingID,
-	}
-	expected, err := entity.BuildRewardSnapshot(
-		identity,
-		snapshot.Tags.Revision,
-		facts,
-	)
-	if err != nil || !reflect.DeepEqual(expected, snapshot) {
-		return ports.ImmutableDifficultyProjection{}, nil,
-			ports.ErrInvalidImmutableProblem
 	}
 
 	return ports.ImmutableDifficultyProjection{
-		ID:          difficultyRecord.DifficultyID,
-		Revision:    difficultyRecord.Revision,
-		Name:        difficultyRecord.Name,
-		Level:       difficultyRecord.Level,
-		Description: difficultyRecord.Description,
+		ID:          snapshot.DifficultyID,
+		Version:     snapshot.DifficultyVersion,
+		Name:        snapshot.DifficultyName,
+		Level:       snapshot.DifficultyLevel,
+		Description: snapshot.DifficultyDescription,
 	}, tags, nil
-}
-
-func validImmutableLabel(value string, maximumBytes int) bool {
-	return value != "" &&
-		len(value) <= maximumBytes &&
-		utf8.ValidString(value)
 }
 
 func mapImmutableProblemReadError(err error) error {

@@ -13,14 +13,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessioncommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/oauthcompletionticket"
 	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactcommandreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -204,36 +199,6 @@ func (_c *AuthSessionCreate) AddRefreshTokens(v ...*AuthRefreshToken) *AuthSessi
 	return _c.AddRefreshTokenIDs(ids...)
 }
 
-// AddRefreshReceiptIDs adds the "refresh_receipts" edge to the AuthRefreshReceipt entity by IDs.
-func (_c *AuthSessionCreate) AddRefreshReceiptIDs(ids ...uuid.UUID) *AuthSessionCreate {
-	_c.mutation.AddRefreshReceiptIDs(ids...)
-	return _c
-}
-
-// AddRefreshReceipts adds the "refresh_receipts" edges to the AuthRefreshReceipt entity.
-func (_c *AuthSessionCreate) AddRefreshReceipts(v ...*AuthRefreshReceipt) *AuthSessionCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddRefreshReceiptIDs(ids...)
-}
-
-// AddIssuanceReceiptIDs adds the "issuance_receipts" edge to the AuthSessionIssuanceReceipt entity by IDs.
-func (_c *AuthSessionCreate) AddIssuanceReceiptIDs(ids ...uuid.UUID) *AuthSessionCreate {
-	_c.mutation.AddIssuanceReceiptIDs(ids...)
-	return _c
-}
-
-// AddIssuanceReceipts adds the "issuance_receipts" edges to the AuthSessionIssuanceReceipt entity.
-func (_c *AuthSessionCreate) AddIssuanceReceipts(v ...*AuthSessionIssuanceReceipt) *AuthSessionCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddIssuanceReceiptIDs(ids...)
-}
-
 // AddOauthFlowIDs adds the "oauth_flows" edge to the OAuthFlow entity by IDs.
 func (_c *AuthSessionCreate) AddOauthFlowIDs(ids ...uuid.UUID) *AuthSessionCreate {
 	_c.mutation.AddOauthFlowIDs(ids...)
@@ -247,66 +212,6 @@ func (_c *AuthSessionCreate) AddOauthFlows(v ...*OAuthFlow) *AuthSessionCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddOauthFlowIDs(ids...)
-}
-
-// AddOauthCompletionTicketIDs adds the "oauth_completion_tickets" edge to the OAuthCompletionTicket entity by IDs.
-func (_c *AuthSessionCreate) AddOauthCompletionTicketIDs(ids ...uuid.UUID) *AuthSessionCreate {
-	_c.mutation.AddOauthCompletionTicketIDs(ids...)
-	return _c
-}
-
-// AddOauthCompletionTickets adds the "oauth_completion_tickets" edges to the OAuthCompletionTicket entity.
-func (_c *AuthSessionCreate) AddOauthCompletionTickets(v ...*OAuthCompletionTicket) *AuthSessionCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddOauthCompletionTicketIDs(ids...)
-}
-
-// AddRecoveryContactCommandIDs adds the "recovery_contact_commands" edge to the RecoveryContactCommandReceipt entity by IDs.
-func (_c *AuthSessionCreate) AddRecoveryContactCommandIDs(ids ...uuid.UUID) *AuthSessionCreate {
-	_c.mutation.AddRecoveryContactCommandIDs(ids...)
-	return _c
-}
-
-// AddRecoveryContactCommands adds the "recovery_contact_commands" edges to the RecoveryContactCommandReceipt entity.
-func (_c *AuthSessionCreate) AddRecoveryContactCommands(v ...*RecoveryContactCommandReceipt) *AuthSessionCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddRecoveryContactCommandIDs(ids...)
-}
-
-// AddActorCommandIDs adds the "actor_commands" edge to the AuthSessionCommandReceipt entity by IDs.
-func (_c *AuthSessionCreate) AddActorCommandIDs(ids ...uuid.UUID) *AuthSessionCreate {
-	_c.mutation.AddActorCommandIDs(ids...)
-	return _c
-}
-
-// AddActorCommands adds the "actor_commands" edges to the AuthSessionCommandReceipt entity.
-func (_c *AuthSessionCreate) AddActorCommands(v ...*AuthSessionCommandReceipt) *AuthSessionCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddActorCommandIDs(ids...)
-}
-
-// AddTargetedCommandIDs adds the "targeted_commands" edge to the AuthSessionCommandReceipt entity by IDs.
-func (_c *AuthSessionCreate) AddTargetedCommandIDs(ids ...uuid.UUID) *AuthSessionCreate {
-	_c.mutation.AddTargetedCommandIDs(ids...)
-	return _c
-}
-
-// AddTargetedCommands adds the "targeted_commands" edges to the AuthSessionCommandReceipt entity.
-func (_c *AuthSessionCreate) AddTargetedCommands(v ...*AuthSessionCommandReceipt) *AuthSessionCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddTargetedCommandIDs(ids...)
 }
 
 // Mutation returns the AuthSessionMutation object of the builder.
@@ -555,38 +460,6 @@ func (_c *AuthSessionCreate) createSpec() (*AuthSession, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.RefreshReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   authsession.RefreshReceiptsTable,
-			Columns: []string{authsession.RefreshReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authrefreshreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.IssuanceReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   authsession.IssuanceReceiptsTable,
-			Columns: []string{authsession.IssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	if nodes := _c.mutation.OauthFlowsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -596,70 +469,6 @@ func (_c *AuthSessionCreate) createSpec() (*AuthSession, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(oauthflow.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.OauthCompletionTicketsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   authsession.OauthCompletionTicketsTable,
-			Columns: []string{authsession.OauthCompletionTicketsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(oauthcompletionticket.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.RecoveryContactCommandsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   authsession.RecoveryContactCommandsTable,
-			Columns: []string{authsession.RecoveryContactCommandsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(recoverycontactcommandreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ActorCommandsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   authsession.ActorCommandsTable,
-			Columns: []string{authsession.ActorCommandsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessioncommandreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.TargetedCommandsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   authsession.TargetedCommandsTable,
-			Columns: []string{authsession.TargetedCommandsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessioncommandreceipt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/huynhanx03/judgify/internal/constant"
 	entity "github.com/huynhanx03/judgify/internal/contest/domain"
 	"github.com/huynhanx03/judgify/internal/platform/contentrender"
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -36,7 +37,7 @@ func (repository *ContentRepository) CreateAnnouncement(
 	command.Revision.Kind = entity.AnnouncementKind
 	command.Revision.RevisionNumber = 1
 	command.Revision.CreatedAt = contest.Now.UTC()
-	if _, err := insertContentRevision(ctx, repository, command.Revision); err != nil {
+	if _, err := insertContentRevision(ctx, repository, command.ContestID, command.Revision); err != nil {
 		return ports.AnnouncementView{}, err
 	}
 	pointer := command.Revision.Pointer()
@@ -86,7 +87,7 @@ func (repository *ContentRepository) EditAnnouncement(
 	if command.ScheduledFor != nil && !command.ScheduledFor.After(contest.Now) {
 		return ports.AnnouncementView{}, entity.ErrContestContentSchedulePending
 	}
-	next, err := nextContentRevisionNumber(ctx, repository, entity.ContentOwnerAnnouncement, command.AnnouncementID, entity.AnnouncementKind)
+	next, err := nextContentRevisionNumber(ctx, repository, command.ContestID, entity.ContentOwnerAnnouncement, command.AnnouncementID, entity.AnnouncementKind)
 	if err != nil {
 		return ports.AnnouncementView{}, err
 	}
@@ -95,7 +96,7 @@ func (repository *ContentRepository) EditAnnouncement(
 	command.Revision.Kind = entity.AnnouncementKind
 	command.Revision.RevisionNumber = next
 	command.Revision.CreatedAt = contest.Now.UTC()
-	if _, err := insertContentRevision(ctx, repository, command.Revision); err != nil {
+	if _, err := insertContentRevision(ctx, repository, command.ContestID, command.Revision); err != nil {
 		return ports.AnnouncementView{}, err
 	}
 	pointer := command.Revision.Pointer()
@@ -254,9 +255,12 @@ func (repository *ContentRepository) FindDueAnnouncements(ctx context.Context, l
 		WHERE announcement.status <> 'withdrawn'
 			AND announcement.scheduled_for IS NOT NULL
 			AND announcement.scheduled_for <= clock_timestamp()
-			AND contest.status IN ('upcoming','running','ended')
+			AND contest.status_id IN (%d, %d, %d)
 		ORDER BY announcement.scheduled_for, announcement.id
-		LIMIT $1`, limit)
+		LIMIT $1`, limit,
+		constant.ContestStatusUpcomingID,
+		constant.ContestStatusRunningID,
+		constant.ContestStatusEndedID)
 	if err != nil {
 		return nil, fmt.Errorf("find due contest announcements: %w", err)
 	}
@@ -291,9 +295,9 @@ func (repository *ContentRepository) findAnnouncements(
 	arguments := []any{query.ContestID}
 	switch visibility {
 	case "public":
-		where = append(where, "announcement.status = 'published'", "announcement.audience = 'public'", "contest.status IN ('upcoming','running','ended')")
+		where = append(where, "announcement.status = 'published'", "announcement.audience = 'public'", fmt.Sprintf("contest.status_id IN (%d, %d, %d)", constant.ContestStatusUpcomingID, constant.ContestStatusRunningID, constant.ContestStatusEndedID))
 	case "participant":
-		where = append(where, "announcement.status = 'published'", "announcement.audience IN ('public','participants')", "contest.status IN ('upcoming','running','ended')")
+		where = append(where, "announcement.status = 'published'", "announcement.audience IN ('public','participants')", fmt.Sprintf("contest.status_id IN (%d, %d, %d)", constant.ContestStatusUpcomingID, constant.ContestStatusRunningID, constant.ContestStatusEndedID))
 	case "admin":
 		prefix = "current_draft"
 		timeColumn = "announcement.updated_at"
@@ -313,6 +317,7 @@ func (repository *ContentRepository) findAnnouncements(
 		FROM contest_announcements announcement
 		JOIN contests contest ON contest.id = announcement.contest_id AND contest.deleted_at IS NULL
 		JOIN contest_content_revisions revision ON revision.id = announcement.` + prefix + `_revision_id
+			AND revision.contest_id = announcement.contest_id
 		JOIN content_render_artifacts artifact ON artifact.id = announcement.` + prefix + `_render_artifact_id
 		WHERE ` + strings.Join(where, " AND ") + `
 			AND artifact.status = 'ready'
@@ -370,6 +375,7 @@ func (repository *ContentRepository) getAnnouncement(ctx context.Context, contes
 	rows, err := repository.client.DB(ctx).Contest.QueryContext(ctx, announcementSelect(prefix)+`
 		FROM contest_announcements announcement
 		JOIN contest_content_revisions revision ON revision.id = announcement.`+prefix+`_revision_id
+			AND revision.contest_id = announcement.contest_id
 		JOIN content_render_artifacts artifact ON artifact.id = announcement.`+prefix+`_render_artifact_id
 		WHERE announcement.id = $1 AND announcement.contest_id = $2
 			AND artifact.status = 'ready'
@@ -407,7 +413,7 @@ func announcementSelect(prefix string) string {
 		announcement.published_normalized_source_checksum, announcement.published_render_artifact_id,
 		announcement.version, announcement.scheduled_for, announcement.published_at,
 		announcement.withdrawn_at, announcement.created_at, announcement.updated_at,
-		revision.id, revision.owner_type, revision.owner_id, revision.content_kind,
+		revision.id, revision.contest_id, revision.owner_type, revision.owner_id, revision.content_kind,
 		revision.revision_number, revision.title, revision.markdown, revision.author_id,
 		revision.render_source_id, revision.render_source_kind,
 		revision.normalized_source_checksum, revision.render_artifact_id, revision.created_at,
@@ -558,13 +564,16 @@ func scanAnnouncementView(row announcementRowScanner) (ports.AnnouncementView, e
 		&publishedRevision, &publishedKind, &publishedSource, &publishedSourceKind,
 		&publishedChecksum, &publishedArtifact, &value.Version, &scheduled,
 		&publishedAt, &withdrawnAt, &value.CreatedAt, &value.UpdatedAt,
-		&revision.ID, &ownerType, &revision.OwnerID, &contentKind,
+		&revision.ID, &revision.ContestID, &ownerType, &revision.OwnerID, &contentKind,
 		&revision.RevisionNumber, &title, &revision.Markdown, &revision.AuthorID,
 		&revision.RenderSourceID, &revisionSourceKind, &revisionChecksum,
 		&revision.RenderArtifactID, &revision.CreatedAt, &html,
 	)
 	if err != nil {
 		return ports.AnnouncementView{}, err
+	}
+	if revision.ContestID != value.ContestID {
+		return ports.AnnouncementView{}, entity.ErrContestContentInvalid
 	}
 	value.Status, value.Audience = entity.AnnouncementStatus(status), entity.AnnouncementAudience(audience)
 	value.CurrentDraft.ContentKind, value.CurrentDraft.RenderSourceKind = entity.ContentKind(draftKind), draftSourceKind

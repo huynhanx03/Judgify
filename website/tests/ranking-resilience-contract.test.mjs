@@ -9,40 +9,43 @@ async function source(relativePath) {
   return readFile(path.join(ROOT, relativePath), "utf8");
 }
 
-test("ranking feeds load independently through the shared cancellable cursor feed", async () => {
+test("daily ranking loads only the selected bounded board and cancels stale reads", async () => {
   const [page, service] = await Promise.all([
     source("modules/ranking/ranking-page.tsx"),
     source("services/ranking.service.ts"),
   ]);
 
-  assert.match(page, /useRankingPage\(["']rating["']\)/);
-  assert.match(page, /useRankingPage\(["']experience["']\)/);
+  assert.match(page, /const BOARDS = \[/);
+  assert.match(page, /id: 1,[\s\S]*id: 7,/);
+  assert.match(page, /rankingService\.find\(board, signal\)/);
+  assert.match(page, /new AbortController\(\)/);
+  assert.match(page, /return \(\) => controller\.abort\(\)/);
   assert.doesNotMatch(page, /Promise\.all/);
-  assert.match(page, /useCursorFeed/);
-  assert.match(page, /keyOf:\s*rankingEntryKey/);
-  assert.match(service, /pageByRating\([\s\S]*signal\?: AbortSignal/);
-  assert.match(service, /pageByExperience\([\s\S]*signal\?: AbortSignal/);
-  assert.match(service, /auth:\s*["']none["'],\s*signal/);
+  assert.doesNotMatch(page, /useCursorFeed|loadMore|next_cursor/);
+  assert.match(service, /find\(board: RankingBoard, signal\?: AbortSignal\)/);
+  assert.match(service, /method: "POST"/);
+  assert.match(service, /body: \{ board \}/);
+  assert.match(service, /auth: "none"/);
 });
 
-test("each ranking panel owns loading, empty, stale, error, and retry states", async () => {
+test("daily top-ten list exposes loading, empty, error, and retry states", async () => {
   const [page, list] = await Promise.all([
     source("modules/ranking/ranking-page.tsx"),
-    source("modules/ranking/ranking-top-list.tsx"),
+    source("modules/ranking/daily-ranking-list.tsx"),
   ]);
 
-  assert.match(page, /status=\{rating\.status\}/);
-  assert.match(page, /status=\{cultivation\.status\}/);
-  assert.match(page, /onRetry=\{rating\.reload\}/);
-  assert.match(page, /onRetry=\{cultivation\.reload\}/);
-  assert.match(page, /onLoadMore=\{rating\.loadMore\}/);
-  assert.match(page, /onLoadMore=\{cultivation\.loadMore\}/);
-  assert.match(list, /TEXT\.RANKING\.EMPTY_CULTIVATORS/);
-  assert.match(list, /TEXT\.RANKING\.LOAD_ERROR_TITLE/);
-  assert.match(list, /TEXT\.RANKING\.STALE_DATA/);
-  assert.match(list, /TEXT\.COMMON\.RETRY/);
-  assert.match(list, /ResourceCollectionFeedback/);
-  assert.match(list, /aria-busy=\{isRefreshing \|\| isLoadingMore\}/);
+  assert.match(page, /loading=\{loading\}/);
+  assert.match(page, /failed=\{failed\}/);
+  assert.match(page, /onRetry=\{\(\) => void load\(\)\}/);
+  assert.match(list, /items\.length === 0/);
+  assert.match(list, /role="alert"/);
+  assert.match(list, /role="status"/);
+  assert.match(list, /items\.map/);
+  assert.doesNotMatch(list, /loadMore|STALE_DATA/);
+  assert.match(list, /t\("RANKING\.EMPTY_CULTIVATORS"\)/);
+  assert.match(list, /t\("RANKING\.LOAD_ERROR_DESCRIPTION"\)/);
+  assert.match(list, /t\("COMMON\.RETRY"\)/);
+  assert.match(list, /aria-busy=\{loading\}/);
 });
 
 test("ranking uses the shared visual page lead and semantic color roles", async () => {
@@ -53,7 +56,7 @@ test("ranking uses the shared visual page lead and semantic color roles", async 
   ]);
 
   assert.match(page, /PublicPageLead/);
-  assert.match(page, /eyebrow=\{TEXT\.RANKING\.HERO_BADGE\}/);
+  assert.match(page, /eyebrow=\{t\("RANKING\.HERO_BADGE"\)\}/);
   assert.match(header, /text-primary/);
   assert.doesNotMatch(header, /text-(?:zinc|amber)-/);
   assert.match(lead, /ranking-page-lead-v1\.png/);

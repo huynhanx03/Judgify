@@ -23,8 +23,8 @@ type ContestAnnouncement struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// ContestID holds the value of the "contest_id" field.
 	ContestID uuid.UUID `json:"contest_id,omitempty"`
 	// Status holds the value of the "status" field.
@@ -59,8 +59,6 @@ type ContestAnnouncement struct {
 	PublishedNormalizedSourceChecksum *[]byte `json:"published_normalized_source_checksum,omitempty"`
 	// PublishedRenderArtifactID holds the value of the "published_render_artifact_id" field.
 	PublishedRenderArtifactID *uuid.UUID `json:"published_render_artifact_id,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// ScheduledFor holds the value of the "scheduled_for" field.
 	ScheduledFor *time.Time `json:"scheduled_for,omitempty"`
 	// PublishedAt holds the value of the "published_at" field.
@@ -108,7 +106,7 @@ func (*ContestAnnouncement) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case contestannouncement.FieldCreatedAt, contestannouncement.FieldUpdatedAt, contestannouncement.FieldScheduledFor, contestannouncement.FieldPublishedAt, contestannouncement.FieldWithdrawnAt:
 			values[i] = new(sql.NullTime)
-		case contestannouncement.FieldID, contestannouncement.FieldTenantID, contestannouncement.FieldContestID, contestannouncement.FieldCurrentDraftRevisionID, contestannouncement.FieldCurrentDraftRenderSourceID, contestannouncement.FieldCurrentDraftRenderArtifactID:
+		case contestannouncement.FieldID, contestannouncement.FieldContestID, contestannouncement.FieldCurrentDraftRevisionID, contestannouncement.FieldCurrentDraftRenderSourceID, contestannouncement.FieldCurrentDraftRenderArtifactID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -143,11 +141,11 @@ func (_m *ContestAnnouncement) assignValues(columns []string, values []any) erro
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case contestannouncement.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
+		case contestannouncement.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
 			}
 		case contestannouncement.FieldContestID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -257,12 +255,6 @@ func (_m *ContestAnnouncement) assignValues(columns []string, values []any) erro
 				_m.PublishedRenderArtifactID = new(uuid.UUID)
 				*_m.PublishedRenderArtifactID = *value.S.(*uuid.UUID)
 			}
-		case contestannouncement.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		case contestannouncement.FieldScheduledFor:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field scheduled_for", values[i])
@@ -331,8 +323,8 @@ func (_m *ContestAnnouncement) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("contest_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ContestID))
@@ -398,9 +390,6 @@ func (_m *ContestAnnouncement) String() string {
 		builder.WriteString("published_render_artifact_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	if v := _m.ScheduledFor; v != nil {
 		builder.WriteString("scheduled_for=")

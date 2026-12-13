@@ -6,7 +6,15 @@ import (
 	"github.com/google/uuid"
 )
 
-const RatingAlgorithmExpectedRankV1 = "expected-rank-v1"
+const (
+	RatingAlgorithmExpectedRankV1  = "expected-rank-v1"
+	RatingAlgorithmExpectedScoreV2 = "expected-score-v2"
+)
+
+func IsRatingAlgorithmVersion(value string) bool {
+	return value == RatingAlgorithmExpectedRankV1 ||
+		value == RatingAlgorithmExpectedScoreV2
+}
 
 // Contest represents a programming contest.
 type Contest struct {
@@ -27,7 +35,6 @@ type Contest struct {
 	ScoringPolicy              ScoringPolicy
 	ScoringPolicyVersion       int64
 	StandingsProjectionVersion int64
-	FreezeStandingsAt          *time.Time
 	Rated                      bool
 	RatingAlgorithmVersion     string
 	NextSubmissionSequence     int64

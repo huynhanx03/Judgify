@@ -24,9 +24,9 @@ journey.
 4. Submit a real staging job. Find the outbox and judge transition logs using
    the same `correlation_id`. The worker's `judge.attempt` is a new trace with
    a link to the sampled origin. Its top-level `duration_ms` measures attempt
-   execution; `judgify_judge_oldest_ready_job_seconds` and job timestamps
+   execution; `judgify_judge_oldest_pending_seconds` and job timestamps
    describe queue wait. Do not add queue wait to a single active HTTP span.
-5. Inspect `judgify_outbox_events{state="dead"}` and the judge queue panels.
+5. Inspect `judgify_outbox_events{state="dead"}`, JetStream consumer backlog, and judge dispatch panels.
    Repeat after a safe retry and confirm each attempt gets its own linked
    worker span, while `request_id` appears only on the original live HTTP hop.
 

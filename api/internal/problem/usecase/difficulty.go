@@ -79,17 +79,11 @@ func (s *difficultyService) Update(ctx context.Context, id uuid.UUID, req *contr
 		return nil, err
 	}
 
-	if req.Name != nil {
-		difficulty.Name = *req.Name
-	}
 	if req.Level != nil {
 		difficulty.Level = *req.Level
 	}
 	if req.ExpReward != nil {
 		difficulty.ExpReward = *req.ExpReward
-	}
-	if req.Description != nil {
-		difficulty.Description = *req.Description
 	}
 
 	difficulty.ID = id

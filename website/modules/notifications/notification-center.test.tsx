@@ -8,7 +8,6 @@ const dependencies = vi.hoisted(() => ({
   loadMore: vi.fn(),
   markRead: vi.fn(),
   markAllRead: vi.fn(),
-  archive: vi.fn(),
   loadPreferences: vi.fn(),
   updatePreference: vi.fn(),
   activeTab: "",
@@ -43,7 +42,6 @@ vi.mock("@/contexts/notification-context", () => ({
     loadMore: dependencies.loadMore,
     markRead: dependencies.markRead,
     markAllRead: dependencies.markAllRead,
-    archive: dependencies.archive,
     loadPreferences: dependencies.loadPreferences,
     updatePreference: dependencies.updatePreference,
   }),
@@ -68,7 +66,6 @@ beforeEach(() => {
     dependencies.loadMore,
     dependencies.markRead,
     dependencies.markAllRead,
-    dependencies.archive,
     dependencies.loadPreferences,
     dependencies.updatePreference,
   ]) callback.mockReset();

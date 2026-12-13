@@ -75,20 +75,6 @@ func (_u *RankUpdate) ClearDeletedBy() *RankUpdate {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *RankUpdate) SetName(v string) *RankUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *RankUpdate) SetNillableName(v *string) *RankUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetMinRating sets the "min_rating" field.
 func (_u *RankUpdate) SetMinRating(v int) *RankUpdate {
 	_u.mutation.ResetMinRating()
@@ -107,26 +93,6 @@ func (_u *RankUpdate) SetNillableMinRating(v *int) *RankUpdate {
 // AddMinRating adds value to the "min_rating" field.
 func (_u *RankUpdate) AddMinRating(v int) *RankUpdate {
 	_u.mutation.AddMinRating(v)
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *RankUpdate) SetDescription(v string) *RankUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *RankUpdate) SetNillableDescription(v *string) *RankUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *RankUpdate) ClearDescription() *RankUpdate {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -177,21 +143,6 @@ func (_u *RankUpdate) defaults() error {
 	return nil
 }
 
-// check runs all checks and user-defined validators on the builder.
-func (_u *RankUpdate) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := rank.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Rank.name": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := rank.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Rank.description": %w`, err)}
-		}
-	}
-	return nil
-}
-
 // Modify adds a statement modifier for attaching custom logic to the UPDATE statement.
 func (_u *RankUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *RankUpdate {
 	_u.modifiers = append(_u.modifiers, modifiers...)
@@ -199,9 +150,6 @@ func (_u *RankUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *RankUpdat
 }
 
 func (_u *RankUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	if err := _u.check(); err != nil {
-		return _node, err
-	}
 	_spec := sqlgraph.NewUpdateSpec(rank.Table, rank.Columns, sqlgraph.NewFieldSpec(rank.FieldID, field.TypeUUID))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -225,17 +173,11 @@ func (_u *RankUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(rank.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(rank.FieldName, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.MinRating(); ok {
 		_spec.SetField(rank.FieldMinRating, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.AddedMinRating(); ok {
 		_spec.AddField(rank.FieldMinRating, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(rank.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(rank.FieldDescription, field.TypeString)
@@ -308,20 +250,6 @@ func (_u *RankUpdateOne) ClearDeletedBy() *RankUpdateOne {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *RankUpdateOne) SetName(v string) *RankUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *RankUpdateOne) SetNillableName(v *string) *RankUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetMinRating sets the "min_rating" field.
 func (_u *RankUpdateOne) SetMinRating(v int) *RankUpdateOne {
 	_u.mutation.ResetMinRating()
@@ -340,26 +268,6 @@ func (_u *RankUpdateOne) SetNillableMinRating(v *int) *RankUpdateOne {
 // AddMinRating adds value to the "min_rating" field.
 func (_u *RankUpdateOne) AddMinRating(v int) *RankUpdateOne {
 	_u.mutation.AddMinRating(v)
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *RankUpdateOne) SetDescription(v string) *RankUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *RankUpdateOne) SetNillableDescription(v *string) *RankUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *RankUpdateOne) ClearDescription() *RankUpdateOne {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -423,21 +331,6 @@ func (_u *RankUpdateOne) defaults() error {
 	return nil
 }
 
-// check runs all checks and user-defined validators on the builder.
-func (_u *RankUpdateOne) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := rank.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Rank.name": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := rank.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Rank.description": %w`, err)}
-		}
-	}
-	return nil
-}
-
 // Modify adds a statement modifier for attaching custom logic to the UPDATE statement.
 func (_u *RankUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *RankUpdateOne {
 	_u.modifiers = append(_u.modifiers, modifiers...)
@@ -445,9 +338,6 @@ func (_u *RankUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *RankUp
 }
 
 func (_u *RankUpdateOne) sqlSave(ctx context.Context) (_node *Rank, err error) {
-	if err := _u.check(); err != nil {
-		return _node, err
-	}
 	_spec := sqlgraph.NewUpdateSpec(rank.Table, rank.Columns, sqlgraph.NewFieldSpec(rank.FieldID, field.TypeUUID))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -488,17 +378,11 @@ func (_u *RankUpdateOne) sqlSave(ctx context.Context) (_node *Rank, err error) {
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(rank.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(rank.FieldName, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.MinRating(); ok {
 		_spec.SetField(rank.FieldMinRating, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.AddedMinRating(); ok {
 		_spec.AddField(rank.FieldMinRating, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(rank.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(rank.FieldDescription, field.TypeString)

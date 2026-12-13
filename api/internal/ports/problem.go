@@ -181,49 +181,46 @@ type DifficultyService interface {
 
 var (
 	ErrImmutableProblemNotFound = errors.New(
-		"problem immutable read: exact revision not found",
+		"problem immutable read: exact version not found",
 	)
 	ErrInvalidImmutableProblem = errors.New(
 		"problem immutable read: invalid or inconsistent projection",
 	)
 )
 
-// ImmutableDifficultyProjection is the exact historical taxonomy label bound
-// into a problem revision. It is deliberately independent from the mutable
-// Difficulty aggregate.
+// ImmutableDifficultyProjection is the difficulty label captured by a Problem
+// snapshot. It is independent from the current Difficulty catalog row.
 type ImmutableDifficultyProjection struct {
 	ID          uuid.UUID
-	Revision    int64
+	Version     int64
 	Name        string
 	Level       int
 	Description string
 }
 
-// ImmutableTagProjection is the exact historical tag label selected by the
-// immutable reward snapshot.
+// ImmutableTagProjection is the tag label captured by a Problem snapshot.
 type ImmutableTagProjection struct {
-	ID       uuid.UUID
-	Revision int64
-	Name     string
+	ID      uuid.UUID
+	Version int64
+	Name    string
 }
 
 // ImmutableProblemProjection is a browser-safe view of an exact Problem
-// revision and testset. It never contains checker configuration, hidden tests,
+// version and testset. It never contains checker configuration, hidden tests,
 // asset identities, checksums, or executable commands.
 type ImmutableProblemProjection struct {
 	ProblemID          uuid.UUID
-	ProblemSlug        string
-	ProblemRevisionID  uuid.UUID
+	ProblemVersionID   uuid.UUID
 	TestsetRevisionID  uuid.UUID
-	RevisionNumber     int64
+	Version            int64
 	Title              string
 	StatementMarkdown  string
 	Difficulty         ImmutableDifficultyProjection
 	Tags               []ImmutableTagProjection
 	Limits             entity.Limits
 	AllowedRuntimeKeys []string
-	SubmissionCount    int
-	AcceptedCount      int
+	SubmissionCount    int64
+	AcceptedCount      int64
 	CreatedAt          time.Time
 	Samples            []entity.PublicSample
 }
@@ -235,12 +232,10 @@ type ImmutableProblemReader interface {
 	LoadImmutableProblem(
 		ctx context.Context,
 		problemID uuid.UUID,
-		problemRevisionID uuid.UUID,
+		problemVersionID uuid.UUID,
 		testsetRevisionID uuid.UUID,
 	) (ImmutableProblemProjection, error)
 }
-
-var ErrProblemSlugConflict = errors.New("problem: stable slug already exists")
 
 // ProblemRepository defines the problem data access interface.
 type ProblemRepository interface {
@@ -254,8 +249,6 @@ type ProblemRepository interface {
 	RemoveTags(ctx context.Context, problemID uuid.UUID, tagIDs []uuid.UUID) error
 	ReplaceTags(ctx context.Context, problemID uuid.UUID, tagIDs []uuid.UUID) error
 	GetTagIDs(ctx context.Context, problemID uuid.UUID) ([]uuid.UUID, error)
-	InsertUserSolved(ctx context.Context, userID, problemID uuid.UUID) error
-	IsFirstSolve(ctx context.Context, userID, problemID uuid.UUID) (bool, error)
 	GetSolvedProblemIDs(ctx context.Context, userID uuid.UUID, problemIDs []uuid.UUID) (map[uuid.UUID]bool, error)
 	RecalculateStats(ctx context.Context, since *time.Time) error
 }
@@ -272,17 +265,17 @@ type ProblemService interface {
 var (
 	ErrInvalidPublication  = errors.New("problem publication: invalid command")
 	ErrPublicationConflict = errors.New("problem publication: optimistic conflict")
-	ErrPublicationNotFound = errors.New("problem publication: candidate not found")
+	ErrPublicationNotFound = errors.New("problem publication: version not found")
 	ErrPublicationDenied   = errors.New("problem publication: denied")
 
-	ErrInvalidDraft  = errors.New("problem draft: invalid command")
-	ErrDraftConflict = errors.New("problem draft: optimistic conflict")
-	ErrDraftNotFound = errors.New("problem draft: aggregate not found")
-	ErrDraftDenied   = errors.New("problem draft: denied")
+	ErrInvalidProblemSave  = errors.New("problem save: invalid command")
+	ErrProblemSaveConflict = errors.New("problem save: optimistic conflict")
+	ErrProblemSaveNotFound = errors.New("problem save: aggregate not found")
+	ErrProblemSaveDenied   = errors.New("problem save: denied")
 
 	ErrInvalidAuthoringQuery          = errors.New("problem authoring query: invalid request or projection")
-	ErrAuthoringDraftNotFound         = errors.New("problem authoring query: draft not found")
-	ErrAuthoringDraftDenied           = errors.New("problem authoring query: denied")
+	ErrAuthoringStateNotFound         = errors.New("problem authoring query: current state not found")
+	ErrAuthoringStateDenied           = errors.New("problem authoring query: denied")
 	ErrInvalidAuthoringCatalog        = errors.New("problem authoring catalog: invalid source or projection")
 	ErrAuthoringCatalogChanged        = errors.New("problem authoring catalog: version changed")
 	ErrRuntimeProfileUnavailable      = errors.New("problem runtime profile: unavailable")
@@ -291,20 +284,20 @@ var (
 	ErrExecutionCapabilityUnavailable = errors.New("problem execution capability: runtime and checker pairing unavailable")
 )
 
-// DraftTestcase is one authored testcase input. A nil TestCaseID creates a new
+// ProblemSaveTestcase is one authored testcase input. A nil TestCaseID creates a new
 // stable lineage; a non-nil ID reuses that lineage after repository ownership
 // validation. Input and ExpectedOutput are internal-only and must never enter
 // ordinary/public projections.
-type DraftTestcase struct {
+type ProblemSaveTestcase struct {
 	TestCaseID     *uuid.UUID
 	Kind           string
 	Input          []byte
 	ExpectedOutput []byte
 }
 
-type DraftTestcaseGroup struct {
+type ProblemSaveTestcaseGroup struct {
 	StopOnFailure bool
-	Cases         []DraftTestcase
+	Cases         []ProblemSaveTestcase
 }
 
 type RewardIntent struct {
@@ -312,9 +305,9 @@ type RewardIntent struct {
 	TagIDs       []uuid.UUID
 }
 
-// SaveDraftCommand contains authored facts only. Checksums, canonical JSON,
-// immutable row IDs, revision numbers, and timestamps are server-derived.
-type SaveDraftCommand struct {
+// SaveProblemCommand contains authored facts only. Checksums, canonical JSON,
+// immutable row IDs, version numbers, and timestamps are server-derived.
+type SaveProblemCommand struct {
 	ProblemID          uuid.UUID
 	ExpectedVersion    int64
 	CatalogVersion     string
@@ -326,37 +319,38 @@ type SaveDraftCommand struct {
 	CheckerVersion     string
 	CheckerConfig      json.RawMessage
 	AllowedRuntimeKeys []string
-	Groups             []DraftTestcaseGroup
+	Groups             []ProblemSaveTestcaseGroup
 	Reason             string
 }
 
-type DraftRevisionNumbers struct {
-	ProblemRevision int64
+type SaveVersionNumbers struct {
+	Version         int64
 	TestsetRevision int64
 }
 
-type DraftResult struct {
+type ProblemSaveResult struct {
 	ProblemID         uuid.UUID
-	RevisionID        uuid.UUID
+	ProblemVersionID  uuid.UUID
 	TestsetRevisionID uuid.UUID
 	RenderSourceID    uuid.UUID
 	RenderArtifactID  uuid.UUID
 	ArtifactStatus    string
 	Diagnostics       []contentrender.Diagnostic
 	Version           int64
+	Status            int
 	SavedAt           time.Time
 }
 
-// DraftRepository joins an existing UnitOfWork. Implementations insert all
+// ProblemSaveRepository joins an existing UnitOfWork. Implementations insert all
 // immutable rows and only mutate the aggregate through the final versioned
-// five-column draft selection CAS.
-type DraftRepository interface {
+// five-column current version selection CAS.
+type ProblemSaveRepository interface {
 	LockAggregate(ctx context.Context, problemID uuid.UUID) (entity.ProblemAggregate, error)
-	NextRevisionNumbers(ctx context.Context, problemID uuid.UUID) (DraftRevisionNumbers, error)
+	NextVersionNumbers(ctx context.Context, problemID uuid.UUID) (SaveVersionNumbers, error)
 	ResolveAssets(ctx context.Context, candidates []entity.TestAsset) ([]entity.TestAsset, error)
 	StoreTestset(ctx context.Context, testset entity.TestsetRevision) error
-	StoreRevision(ctx context.Context, revision entity.Revision) error
-	AdvanceDraft(
+	StoreProblemVersion(ctx context.Context, version entity.ProblemVersion) error
+	AdvanceVersion(
 		ctx context.Context,
 		problemID uuid.UUID,
 		expectedVersion int64,
@@ -365,20 +359,20 @@ type DraftRepository interface {
 	) (entity.ProblemAggregate, error)
 }
 
-type DraftAuthorizer interface {
-	AuthorizeSaveDraft(ctx context.Context, aggregate entity.ProblemAggregate) error
+type ProblemSaveAuthorizer interface {
+	AuthorizeProblemSave(ctx context.Context, aggregate entity.ProblemAggregate) error
 }
 
-type DraftRenderer interface {
+type ProblemSaveRenderer interface {
 	Render(ctx context.Context, request contentrender.RenderRequest) (contentrender.Artifact, error)
 }
 
-type DraftService interface {
-	SaveDraft(ctx context.Context, command SaveDraftCommand) (DraftResult, error)
+type ProblemSaveService interface {
+	Save(ctx context.Context, command SaveProblemCommand) (ProblemSaveResult, error)
 }
 
 // AuthoringTestcase is the only projection allowed to expose hidden authored
-// content. Storage identities, asset checksums, encodings, and revision row IDs
+// content. Storage identities, asset checksums, encodings, and version row IDs
 // deliberately remain behind the repository boundary.
 type AuthoringTestcase struct {
 	TestCaseID     uuid.UUID
@@ -392,15 +386,21 @@ type AuthoringTestcaseGroup struct {
 	Cases         []AuthoringTestcase
 }
 
-// AuthoringDraft is an explicit update-only projection for the admin editor.
-// Version and immutable selection IDs are returned together so every later
-// save/publish/archive command remains optimistically fenced.
-type AuthoringDraft struct {
+type ProblemVersionSummary struct {
+	ID        uuid.UUID
+	Version   int64
+	CreatedAt time.Time
+	Current   bool
+}
+
+// AuthoringState is an explicit update-only projection for the admin editor.
+// Version and immutable selection IDs are returned together so later saves,
+// status changes, and rollbacks remain optimistically fenced.
+type AuthoringState struct {
 	ProblemID           uuid.UUID
-	Slug                string
-	Lifecycle           entity.Lifecycle
+	Status              int
 	Version             int64
-	RevisionID          uuid.UUID
+	ProblemVersionID    uuid.UUID
 	TestsetRevisionID   uuid.UUID
 	Title               string
 	StatementMarkdown   string
@@ -414,29 +414,30 @@ type AuthoringDraft struct {
 	ArtifactStatus      string
 	ArtifactDiagnostics []string
 	SavedAt             time.Time
+	Versions            []ProblemVersionSummary
 	Groups              []AuthoringTestcaseGroup
 }
 
 // AuthoringQueryRepository performs the public aggregate read separately from
-// the sensitive draft projection. The application service must authorize the
-// aggregate before calling LoadAuthoringDraft.
+// the sensitive authoring projection. The application service must authorize the
+// aggregate before calling LoadAuthoringState.
 type AuthoringQueryRepository interface {
 	LoadAuthoringAggregate(
 		ctx context.Context,
 		problemID uuid.UUID,
 	) (entity.ProblemAggregate, error)
-	LoadAuthoringDraft(
+	LoadAuthoringState(
 		ctx context.Context,
 		aggregate entity.ProblemAggregate,
-	) (AuthoringDraft, error)
+	) (AuthoringState, error)
 }
 
 type AuthoringQueryAuthorizer interface {
-	AuthorizeReadDraft(ctx context.Context, aggregate entity.ProblemAggregate) error
+	AuthorizeReadAuthoring(ctx context.Context, aggregate entity.ProblemAggregate) error
 }
 
 type AuthoringQuery interface {
-	GetDraft(ctx context.Context, problemID uuid.UUID) (AuthoringDraft, error)
+	GetAuthoringState(ctx context.Context, problemID uuid.UUID) (AuthoringState, error)
 }
 
 // AuthoringCatalogSource is implemented by the release-scoped, code-owned
@@ -485,7 +486,6 @@ type AuthoringNumericPolicy struct {
 }
 
 type AuthoringPolicy struct {
-	SlugMaximumBytes      int
 	TitleMaximumBytes     int
 	StatementMaximumBytes int
 	ReasonMaximumBytes    int
@@ -515,12 +515,10 @@ type AuthoringCatalogQuery interface {
 }
 
 type PublishCommand struct {
-	ProblemID         uuid.UUID
-	DraftRevisionID   uuid.UUID
-	TestsetRevisionID uuid.UUID
-	ExpectedVersion   int64
-	CatalogVersion    string
-	Reason            string
+	ProblemID       uuid.UUID
+	ExpectedVersion int64
+	CatalogVersion  string
+	Reason          string
 }
 
 type ArchiveCommand struct {
@@ -529,24 +527,47 @@ type ArchiveCommand struct {
 	Reason          string
 }
 
+type RestoreCommand struct {
+	ProblemID       uuid.UUID
+	ExpectedVersion int64
+	Reason          string
+}
+
+type RollbackCommand struct {
+	ProblemID        uuid.UUID
+	ProblemVersionID uuid.UUID
+	ExpectedVersion  int64
+	Reason           string
+}
+
 type PublicationResult struct {
-	ProblemID           uuid.UUID
-	PublishedRevisionID uuid.UUID
-	TestsetRevisionID   uuid.UUID
-	Version             int64
-	PublishedAt         time.Time
+	ProblemID         uuid.UUID
+	ProblemVersionID  uuid.UUID
+	TestsetRevisionID uuid.UUID
+	Version           int64
+	PublishedAt       time.Time
+}
+
+type RollbackResult struct {
+	ProblemID             uuid.UUID
+	ProblemVersionID      uuid.UUID
+	RestoredFromVersionID uuid.UUID
+	Version               int64
+	Status                int
+	SavedAt               time.Time
 }
 
 // PublishedProblemProjection is the bounded read-model payload derived from
-// the exact immutable revision selected by Publish. It contains no checker,
+// the exact immutable version selected by Publish. It contains no checker,
 // hidden testcase, asset, or executable runtime data.
 type PublishedProblemProjection struct {
-	RevisionID        uuid.UUID
+	ProblemVersionID  uuid.UUID
 	Title             string
 	StatementMarkdown string
 	DifficultyID      uuid.UUID
 	TagIDs            []uuid.UUID
 	CPUTimeMs         int
+	WallTimeMs        int
 	MemoryLimitKb     int
 }
 
@@ -555,7 +576,7 @@ type PublishedProblemProjection struct {
 // by the Task 3 registry adapter; the content identities already exist here.
 type JudgeSnapshot struct {
 	ProblemID              uuid.UUID
-	ProblemRevisionID      uuid.UUID
+	ProblemVersionID       uuid.UUID
 	TestsetRevisionID      uuid.UUID
 	RuntimeProfileID       uuid.UUID
 	CheckerProfileID       uuid.UUID
@@ -574,32 +595,28 @@ type JudgeSnapshot struct {
 // update all five publication-selection fields in one statement.
 type PublicationRepository interface {
 	LockAggregate(ctx context.Context, problemID uuid.UUID) (entity.ProblemAggregate, error)
-	LoadPublicationCandidate(
-		ctx context.Context,
-		aggregate entity.ProblemAggregate,
-		revisionID uuid.UUID,
-		testsetRevisionID uuid.UUID,
-	) (entity.PublicationCandidate, error)
-	AdvancePublished(
+	ChangeStatus(
 		ctx context.Context,
 		problemID uuid.UUID,
 		expectedVersion int64,
-		selection entity.RenderSelection,
-		projection PublishedProblemProjection,
-		publishedAt time.Time,
+		fromStatus int,
+		toStatus int,
+		changedAt time.Time,
 	) (entity.ProblemAggregate, error)
-	Archive(
+	Rollback(
 		ctx context.Context,
 		problemID uuid.UUID,
+		targetVersionID uuid.UUID,
 		expectedVersion int64,
-		archivedAt time.Time,
+		newVersionID uuid.UUID,
+		actorID uuid.UUID,
+		rolledBackAt time.Time,
 	) (entity.ProblemAggregate, error)
 }
 
 // PublicationAuthorizer enforces object scope in addition to route-level
 // Casbin permission. Implementations are local and must not perform network I/O.
 type PublicationAuthorizer interface {
-	AuthorizePublish(ctx context.Context, aggregate entity.ProblemAggregate) error
 	AuthorizeArchive(ctx context.Context, aggregate entity.ProblemAggregate) error
 }
 
@@ -641,8 +658,9 @@ type TaxonomyCatalog interface {
 }
 
 type PublicationService interface {
-	Publish(ctx context.Context, command PublishCommand) (PublicationResult, error)
 	Archive(ctx context.Context, command ArchiveCommand) (entity.ProblemAggregate, error)
+	Restore(ctx context.Context, command RestoreCommand) (entity.ProblemAggregate, error)
+	Rollback(ctx context.Context, command RollbackCommand) (RollbackResult, error)
 }
 
 var ErrTagVersionConflict = errors.New("tag: optimistic version conflict")
@@ -681,8 +699,8 @@ type TagService interface {
 }
 
 // PublishedTestsetRepository resolves the exact immutable testset selected by
-// a currently public Problem aggregate. It must fail closed for draft,
-// archived, missing, or internally inconsistent selections.
+// a currently public Problem aggregate. It must fail closed for archived,
+// missing, or internally inconsistent selections.
 type PublishedTestsetRepository interface {
 	LoadPublishedTestset(
 		ctx context.Context,

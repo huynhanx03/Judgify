@@ -96,7 +96,7 @@ func (r *TagRepository) Create(ctx context.Context, e *entity.Tag) error {
 	var created *entity.Tag
 	err := r.client.DoInTx(ctx, func(txCtx context.Context) error {
 		client := r.client.DB(txCtx)
-		elements, facts, err := resolveTagElements(txCtx, client, e.ElementIDs())
+		elements, err := resolveTagElements(txCtx, client, e.ElementIDs())
 		if err != nil {
 			return err
 		}
@@ -105,25 +105,6 @@ func (r *TagRepository) Create(ctx context.Context, e *entity.Tag) error {
 		record, err := BuildCreateTag(client, &write).Save(txCtx)
 		if err != nil {
 			return commonEnt.MapEntError(err, tagRepoName)
-		}
-		checksum := tagRevisionChecksum(record.ID, 1, record.Name, facts)
-		revision, err := client.TagRevision.Create().
-			SetTagID(record.ID).
-			SetRevision(1).
-			SetName(record.Name).
-			SetChecksum(checksum[:]).
-			Save(txCtx)
-		if err != nil {
-			return commonEnt.MapEntError(err, tagRepoName)
-		}
-		for _, fact := range facts {
-			if err := client.TagRevisionElement.Create().
-				SetTagRevisionID(revision.ID).
-				SetElementID(fact.ID).
-				SetElementRevision(fact.Revision).
-				Exec(txCtx); err != nil {
-				return commonEnt.MapEntError(err, tagRepoName)
-			}
 		}
 		full, err := client.Tag.Query().Where(tag.ID(record.ID)).WithElements().Only(txCtx)
 		if err != nil {
@@ -156,38 +137,17 @@ func (r *TagRepository) Update(ctx context.Context, e *entity.Tag) error {
 		if stored.Version != e.Version {
 			return ports.ErrTagVersionConflict
 		}
-		if stored.Version >= problemcontract.MaximumRewardMappingRevision {
-			return fmt.Errorf("%s: maximum revision reached", tagRepoName)
+		if stored.Version >= problemcontract.MaximumTaxonomyVersion {
+			return fmt.Errorf("%s: maximum version reached", tagRepoName)
 		}
-		elements, facts, err := resolveTagElements(txCtx, client, e.ElementIDs())
+		elements, err := resolveTagElements(txCtx, client, e.ElementIDs())
 		if err != nil {
 			return err
 		}
-		nextVersion := stored.Version + 1
-		checksum := tagRevisionChecksum(stored.ID, nextVersion, e.Name, facts)
-		revision, err := client.TagRevision.Create().
-			SetTagID(stored.ID).
-			SetRevision(nextVersion).
-			SetName(e.Name).
-			SetChecksum(checksum[:]).
-			Save(txCtx)
-		if err != nil {
-			return commonEnt.MapEntError(err, tagRepoName)
-		}
-		for _, fact := range facts {
-			if err := client.TagRevisionElement.Create().
-				SetTagRevisionID(revision.ID).
-				SetElementID(fact.ID).
-				SetElementRevision(fact.Revision).
-				Exec(txCtx); err != nil {
-				return commonEnt.MapEntError(err, tagRepoName)
-			}
-		}
 		write := *e
 		write.Elements = tagElements(elements)
-		if _, err := BuildUpdateTag(client, &write, nextVersion).
-			Where(tag.Version(e.Version)).
-			Save(txCtx); err != nil {
+		if _, err := BuildUpdateTag(client, &write).
+			Save(commonEnt.WithExpectedVersion(txCtx, stored.Version)); err != nil {
 			if generate.IsNotFound(err) {
 				return ports.ErrTagVersionConflict
 			}
@@ -218,16 +178,16 @@ func validateTagWrite(r *TagRepository, ctx context.Context, value *entity.Tag, 
 	return nil
 }
 
-func resolveTagElements(ctx context.Context, client *generate.Client, ids []uuid.UUID) ([]*generate.Element, []elementRevisionFact, error) {
+func resolveTagElements(ctx context.Context, client *generate.Client, ids []uuid.UUID) ([]*generate.Element, error) {
 	canonical := append([]uuid.UUID(nil), ids...)
 	sort.Slice(canonical, func(i, j int) bool { return bytes.Compare(canonical[i][:], canonical[j][:]) < 0 })
 	for index, id := range canonical {
 		if id == uuid.Nil || (index > 0 && id == canonical[index-1]) {
-			return nil, nil, errors.New("tag: invalid element IDs")
+			return nil, errors.New("tag: invalid element IDs")
 		}
 	}
 	if len(canonical) == 0 {
-		return []*generate.Element{}, []elementRevisionFact{}, nil
+		return []*generate.Element{}, nil
 	}
 	records, err := client.Element.Query().
 		Where(element.IDIn(canonical...), element.DeletedAtIsNil()).
@@ -235,20 +195,18 @@ func resolveTagElements(ctx context.Context, client *generate.Client, ids []uuid
 		Modify(func(selector *sql.Selector) { selector.ForUpdate() }).
 		All(ctx)
 	if err != nil {
-		return nil, nil, commonEnt.MapEntError(err, tagRepoName)
+		return nil, commonEnt.MapEntError(err, tagRepoName)
 	}
 	if len(records) != len(canonical) {
-		return nil, nil, errors.New("tag: requested element is missing or deleted")
+		return nil, errors.New("tag: requested element is missing or deleted")
 	}
 	sort.Slice(records, func(i, j int) bool { return bytes.Compare(records[i].ID[:], records[j].ID[:]) < 0 })
-	facts := make([]elementRevisionFact, len(records))
 	for index, record := range records {
 		if record.Version < 1 || record.ID != canonical[index] {
-			return nil, nil, errors.New("tag: invalid current element")
+			return nil, errors.New("tag: invalid current element")
 		}
-		facts[index] = elementRevisionFact{ID: record.ID, Revision: record.Version}
 	}
-	return records, facts, nil
+	return records, nil
 }
 
 func tagElements(records []*generate.Element) []entity.TagElement {

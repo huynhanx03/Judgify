@@ -1,90 +1,38 @@
 import { entityIDSchema } from "@/lib/api/contracts";
 import {
   arraySchema,
-  enumSchema,
   integerSchema,
-  optionalSchema,
   strictObjectSchema,
   stringSchema,
   type Schema,
 } from "@/lib/api/schema";
-import type {
-  RankingEntryPayload,
-  RankingPagePayload,
-  RankingPrivacy,
-} from "@/types/ranking";
+import type { DailyRanking, DailyRankingItem, RankingBoard } from "@/types/ranking";
 
-const displayModeSchema = enumSchema(["public", "anonymous"] as const);
-export const rankingVisibilitySchema = enumSchema([
-  "public",
-  "anonymous",
-  "hidden",
-] as const);
-
-const rankingEntryDocumentSchema: Schema<RankingEntryPayload> = strictObjectSchema({
-  rank: integerSchema({ minimum: 1, label: "ranking position" }),
-  public_id: entityIDSchema,
-  display_name: optionalSchema(
-    stringSchema({ minimumLength: 1, maximumLength: 128 }),
-  ),
-  display_mode: displayModeSchema,
-  rating: integerSchema({ minimum: 0, label: "rating" }),
-  rank_title: optionalSchema(stringSchema({ maximumLength: 100 })),
-  total_exp: integerSchema({ minimum: 0, label: "total experience" }),
-  level_name: optionalSchema(stringSchema({ maximumLength: 100 })),
-  level: optionalSchema(integerSchema({ minimum: 0, label: "cultivation level" })),
-});
-
-const rankingEntrySchema: Schema<RankingEntryPayload> = {
+const rankingBoardSchema: Schema<RankingBoard> = {
   parse(value: unknown, path = "$") {
-    const entry = rankingEntryDocumentSchema.parse(value, path);
-    const hasDisplayName = entry.display_name !== undefined;
-    if ((entry.display_mode === "public") !== hasDisplayName) {
-      throw new TypeError(`${path}: display name does not match privacy mode`);
-    }
-    return entry;
+    const board = integerSchema({ minimum: 1, maximum: 7, label: "ranking board" }).parse(value, path);
+    return board as RankingBoard;
   },
 };
 
-const rankingPageDocumentSchema: Schema<RankingPagePayload> = strictObjectSchema({
-  entries: arraySchema(rankingEntrySchema, { maximumLength: 100 }),
-  next_cursor: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 1024 })),
-  projection_revision: integerSchema({ minimum: 0, label: "projection revision" }),
+const dailyRankingItemSchema: Schema<DailyRankingItem> = strictObjectSchema({
+  position: integerSchema({ minimum: 1, maximum: 10, label: "ranking position" }),
+  user_id: entityIDSchema,
+  username: stringSchema({ minimumLength: 1, maximumLength: 50 }),
+  score: integerSchema({ minimum: 0, label: "ranking score" }),
 });
 
-export const rankingPageSchema: Schema<RankingPagePayload> = {
+const dailyRankingDocumentSchema: Schema<DailyRanking> = strictObjectSchema({
+  board: rankingBoardSchema,
+  items: arraySchema(dailyRankingItemSchema, { maximumLength: 10 }),
+});
+
+export const dailyRankingSchema: Schema<DailyRanking> = {
   parse(value: unknown, path = "$") {
-    const page = rankingPageDocumentSchema.parse(value, path);
-    const publicIDs = new Set<string>();
-    let previousPosition = 0;
-    for (const [index, entry] of page.entries.entries()) {
-      if (publicIDs.has(entry.public_id)) {
-        throw new TypeError(`${path}.entries[${index}]: duplicate public identity`);
-      }
-      if (entry.rank <= previousPosition) {
-        throw new TypeError(`${path}.entries[${index}]: unstable ranking order`);
-      }
-      publicIDs.add(entry.public_id);
-      previousPosition = entry.rank;
+    const ranking = dailyRankingDocumentSchema.parse(value, path);
+    if (ranking.items.some((item, index) => item.position !== index + 1)) {
+      throw new TypeError(`${path}: ranking positions must be contiguous and start at one`);
     }
-    return page;
+    return ranking;
   },
 };
-
-export const rankingPrivacySchema: Schema<RankingPrivacy> = strictObjectSchema({
-  visibility: rankingVisibilitySchema,
-  version: integerSchema({ minimum: 1, label: "privacy version" }),
-  projection_revision: integerSchema({ minimum: 1, label: "projection revision" }),
-  replayed: optionalSchema({
-    parse(value: unknown, path = "$") {
-      if (typeof value !== "boolean") throw new TypeError(`${path}: expected boolean`);
-      return value;
-    },
-  }),
-});
-
-export const rankingLimitSchema = integerSchema({
-  minimum: 1,
-  maximum: 100,
-  label: "ranking limit",
-});

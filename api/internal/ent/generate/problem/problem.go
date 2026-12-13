@@ -3,7 +3,7 @@
 package problem
 
 import (
-	"fmt"
+	"encoding/json/jsontext"
 	"time"
 
 	"entgo.io/ent"
@@ -21,88 +21,60 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldDeletedAt holds the string denoting the deleted_at field in the database.
-	FieldDeletedAt = "deleted_at"
-	// FieldDeletedBy holds the string denoting the deleted_by field in the database.
-	FieldDeletedBy = "deleted_by"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
-	// FieldSlug holds the string denoting the slug field in the database.
-	FieldSlug = "slug"
-	// FieldLifecycle holds the string denoting the lifecycle field in the database.
-	FieldLifecycle = "lifecycle"
 	// FieldVersion holds the string denoting the version field in the database.
 	FieldVersion = "version"
-	// FieldTagMappingID holds the string denoting the tag_mapping_id field in the database.
-	FieldTagMappingID = "tag_mapping_id"
-	// FieldElementMappingID holds the string denoting the element_mapping_id field in the database.
-	FieldElementMappingID = "element_mapping_id"
-	// FieldDraftRevisionID holds the string denoting the draft_revision_id field in the database.
-	FieldDraftRevisionID = "draft_revision_id"
-	// FieldDraftRenderSourceID holds the string denoting the draft_render_source_id field in the database.
-	FieldDraftRenderSourceID = "draft_render_source_id"
-	// FieldDraftRenderSourceKind holds the string denoting the draft_render_source_kind field in the database.
-	FieldDraftRenderSourceKind = "draft_render_source_kind"
-	// FieldDraftRenderSourceChecksum holds the string denoting the draft_render_source_checksum field in the database.
-	FieldDraftRenderSourceChecksum = "draft_render_source_checksum"
-	// FieldDraftRenderArtifactID holds the string denoting the draft_render_artifact_id field in the database.
-	FieldDraftRenderArtifactID = "draft_render_artifact_id"
-	// FieldPublishedRevisionID holds the string denoting the published_revision_id field in the database.
-	FieldPublishedRevisionID = "published_revision_id"
-	// FieldPublishedRenderSourceID holds the string denoting the published_render_source_id field in the database.
-	FieldPublishedRenderSourceID = "published_render_source_id"
-	// FieldPublishedRenderSourceKind holds the string denoting the published_render_source_kind field in the database.
-	FieldPublishedRenderSourceKind = "published_render_source_kind"
-	// FieldPublishedRenderSourceChecksum holds the string denoting the published_render_source_checksum field in the database.
-	FieldPublishedRenderSourceChecksum = "published_render_source_checksum"
-	// FieldPublishedRenderArtifactID holds the string denoting the published_render_artifact_id field in the database.
-	FieldPublishedRenderArtifactID = "published_render_artifact_id"
-	// FieldPublishedAt holds the string denoting the published_at field in the database.
-	FieldPublishedAt = "published_at"
-	// FieldArchivedAt holds the string denoting the archived_at field in the database.
-	FieldArchivedAt = "archived_at"
+	// FieldTenantID holds the string denoting the tenant_id field in the database.
+	FieldTenantID = "tenant_id"
+	// FieldAuthorID holds the string denoting the author_id field in the database.
+	FieldAuthorID = "author_id"
 	// FieldTitle holds the string denoting the title field in the database.
 	FieldTitle = "title"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
 	// FieldDifficultyID holds the string denoting the difficulty_id field in the database.
 	FieldDifficultyID = "difficulty_id"
-	// FieldTimeLimitMs holds the string denoting the time_limit_ms field in the database.
-	FieldTimeLimitMs = "time_limit_ms"
+	// FieldStatusID holds the string denoting the status_id field in the database.
+	FieldStatusID = "status_id"
+	// FieldCPUTimeLimitMs holds the string denoting the cpu_time_limit_ms field in the database.
+	FieldCPUTimeLimitMs = "cpu_time_limit_ms"
+	// FieldWallTimeLimitMs holds the string denoting the wall_time_limit_ms field in the database.
+	FieldWallTimeLimitMs = "wall_time_limit_ms"
 	// FieldMemoryLimitKB holds the string denoting the memory_limit_kb field in the database.
 	FieldMemoryLimitKB = "memory_limit_kb"
-	// FieldAuthorID holds the string denoting the author_id field in the database.
-	FieldAuthorID = "author_id"
-	// FieldIsPublished holds the string denoting the is_published field in the database.
-	FieldIsPublished = "is_published"
-	// FieldSubmissionCount holds the string denoting the submission_count field in the database.
-	FieldSubmissionCount = "submission_count"
-	// FieldAcceptedCount holds the string denoting the accepted_count field in the database.
-	FieldAcceptedCount = "accepted_count"
+	// FieldOutputLimitBytes holds the string denoting the output_limit_bytes field in the database.
+	FieldOutputLimitBytes = "output_limit_bytes"
+	// FieldProcessLimit holds the string denoting the process_limit field in the database.
+	FieldProcessLimit = "process_limit"
+	// FieldCheckerKey holds the string denoting the checker_key field in the database.
+	FieldCheckerKey = "checker_key"
+	// FieldCheckerVersion holds the string denoting the checker_version field in the database.
+	FieldCheckerVersion = "checker_version"
+	// FieldCheckerConfig holds the string denoting the checker_config field in the database.
+	FieldCheckerConfig = "checker_config"
+	// FieldAllowedRuntimeKeys holds the string denoting the allowed_runtime_keys field in the database.
+	FieldAllowedRuntimeKeys = "allowed_runtime_keys"
+	// FieldTestPackageSha256 holds the string denoting the test_package_sha256 field in the database.
+	FieldTestPackageSha256 = "test_package_sha256"
+	// FieldTestCount holds the string denoting the test_count field in the database.
+	FieldTestCount = "test_count"
+	// FieldRenderArtifactID holds the string denoting the render_artifact_id field in the database.
+	FieldRenderArtifactID = "render_artifact_id"
 	// EdgeAuthor holds the string denoting the author edge name in mutations.
 	EdgeAuthor = "author"
 	// EdgeDifficulty holds the string denoting the difficulty edge name in mutations.
 	EdgeDifficulty = "difficulty"
-	// EdgeTestCases holds the string denoting the test_cases edge name in mutations.
-	EdgeTestCases = "test_cases"
-	// EdgeRevisions holds the string denoting the revisions edge name in mutations.
-	EdgeRevisions = "revisions"
-	// EdgeTestsetRevisions holds the string denoting the testset_revisions edge name in mutations.
-	EdgeTestsetRevisions = "testset_revisions"
-	// EdgeContestDraftMemberships holds the string denoting the contest_draft_memberships edge name in mutations.
-	EdgeContestDraftMemberships = "contest_draft_memberships"
-	// EdgeContestProblemSnapshots holds the string denoting the contest_problem_snapshots edge name in mutations.
-	EdgeContestProblemSnapshots = "contest_problem_snapshots"
+	// EdgeVersions holds the string denoting the versions edge name in mutations.
+	EdgeVersions = "versions"
+	// EdgeStatusEntry holds the string denoting the status_entry edge name in mutations.
+	EdgeStatusEntry = "status_entry"
+	// EdgeStats holds the string denoting the stats edge name in mutations.
+	EdgeStats = "stats"
+	// EdgeContestMemberships holds the string denoting the contest_memberships edge name in mutations.
+	EdgeContestMemberships = "contest_memberships"
 	// EdgeSubmissions holds the string denoting the submissions edge name in mutations.
 	EdgeSubmissions = "submissions"
-	// EdgeContestScoringAttempts holds the string denoting the contest_scoring_attempts edge name in mutations.
-	EdgeContestScoringAttempts = "contest_scoring_attempts"
-	// EdgeContestProblemResults holds the string denoting the contest_problem_results edge name in mutations.
-	EdgeContestProblemResults = "contest_problem_results"
 	// EdgeTags holds the string denoting the tags edge name in mutations.
 	EdgeTags = "tags"
-	// EdgeSolvers holds the string denoting the solvers edge name in mutations.
-	EdgeSolvers = "solvers"
 	// Table holds the table name of the problem in the database.
 	Table = "problems"
 	// AuthorTable is the table that holds the author relation/edge.
@@ -119,41 +91,34 @@ const (
 	DifficultyInverseTable = "difficulties"
 	// DifficultyColumn is the table column denoting the difficulty relation/edge.
 	DifficultyColumn = "difficulty_id"
-	// TestCasesTable is the table that holds the test_cases relation/edge.
-	TestCasesTable = "test_cases"
-	// TestCasesInverseTable is the table name for the TestCase entity.
-	// It exists in this package in order to avoid circular dependency with the "testcase" package.
-	TestCasesInverseTable = "test_cases"
-	// TestCasesColumn is the table column denoting the test_cases relation/edge.
-	TestCasesColumn = "problem_id"
-	// RevisionsTable is the table that holds the revisions relation/edge.
-	RevisionsTable = "problem_revisions"
-	// RevisionsInverseTable is the table name for the ProblemRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "problemrevision" package.
-	RevisionsInverseTable = "problem_revisions"
-	// RevisionsColumn is the table column denoting the revisions relation/edge.
-	RevisionsColumn = "problem_id"
-	// TestsetRevisionsTable is the table that holds the testset_revisions relation/edge.
-	TestsetRevisionsTable = "testset_revisions"
-	// TestsetRevisionsInverseTable is the table name for the TestsetRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "testsetrevision" package.
-	TestsetRevisionsInverseTable = "testset_revisions"
-	// TestsetRevisionsColumn is the table column denoting the testset_revisions relation/edge.
-	TestsetRevisionsColumn = "problem_id"
-	// ContestDraftMembershipsTable is the table that holds the contest_draft_memberships relation/edge.
-	ContestDraftMembershipsTable = "contest_draft_problems"
-	// ContestDraftMembershipsInverseTable is the table name for the ContestDraftProblem entity.
-	// It exists in this package in order to avoid circular dependency with the "contestdraftproblem" package.
-	ContestDraftMembershipsInverseTable = "contest_draft_problems"
-	// ContestDraftMembershipsColumn is the table column denoting the contest_draft_memberships relation/edge.
-	ContestDraftMembershipsColumn = "problem_id"
-	// ContestProblemSnapshotsTable is the table that holds the contest_problem_snapshots relation/edge.
-	ContestProblemSnapshotsTable = "contest_problems"
-	// ContestProblemSnapshotsInverseTable is the table name for the ContestProblem entity.
+	// VersionsTable is the table that holds the versions relation/edge.
+	VersionsTable = "problem_versions"
+	// VersionsInverseTable is the table name for the ProblemVersion entity.
+	// It exists in this package in order to avoid circular dependency with the "problemversion" package.
+	VersionsInverseTable = "problem_versions"
+	// VersionsColumn is the table column denoting the versions relation/edge.
+	VersionsColumn = "problem_id"
+	// StatusEntryTable is the table that holds the status_entry relation/edge.
+	StatusEntryTable = "problems"
+	// StatusEntryInverseTable is the table name for the Status entity.
+	// It exists in this package in order to avoid circular dependency with the "status" package.
+	StatusEntryInverseTable = "status"
+	// StatusEntryColumn is the table column denoting the status_entry relation/edge.
+	StatusEntryColumn = "status_id"
+	// StatsTable is the table that holds the stats relation/edge.
+	StatsTable = "problem_stats"
+	// StatsInverseTable is the table name for the ProblemStats entity.
+	// It exists in this package in order to avoid circular dependency with the "problemstats" package.
+	StatsInverseTable = "problem_stats"
+	// StatsColumn is the table column denoting the stats relation/edge.
+	StatsColumn = "problem_id"
+	// ContestMembershipsTable is the table that holds the contest_memberships relation/edge.
+	ContestMembershipsTable = "contest_problems"
+	// ContestMembershipsInverseTable is the table name for the ContestProblem entity.
 	// It exists in this package in order to avoid circular dependency with the "contestproblem" package.
-	ContestProblemSnapshotsInverseTable = "contest_problems"
-	// ContestProblemSnapshotsColumn is the table column denoting the contest_problem_snapshots relation/edge.
-	ContestProblemSnapshotsColumn = "problem_id"
+	ContestMembershipsInverseTable = "contest_problems"
+	// ContestMembershipsColumn is the table column denoting the contest_memberships relation/edge.
+	ContestMembershipsColumn = "problem_id"
 	// SubmissionsTable is the table that holds the submissions relation/edge.
 	SubmissionsTable = "submissions"
 	// SubmissionsInverseTable is the table name for the Submission entity.
@@ -161,32 +126,11 @@ const (
 	SubmissionsInverseTable = "submissions"
 	// SubmissionsColumn is the table column denoting the submissions relation/edge.
 	SubmissionsColumn = "problem_id"
-	// ContestScoringAttemptsTable is the table that holds the contest_scoring_attempts relation/edge.
-	ContestScoringAttemptsTable = "contest_scoring_attempts"
-	// ContestScoringAttemptsInverseTable is the table name for the ContestScoringAttempt entity.
-	// It exists in this package in order to avoid circular dependency with the "contestscoringattempt" package.
-	ContestScoringAttemptsInverseTable = "contest_scoring_attempts"
-	// ContestScoringAttemptsColumn is the table column denoting the contest_scoring_attempts relation/edge.
-	ContestScoringAttemptsColumn = "problem_id"
-	// ContestProblemResultsTable is the table that holds the contest_problem_results relation/edge.
-	ContestProblemResultsTable = "contest_problem_results"
-	// ContestProblemResultsInverseTable is the table name for the ContestProblemResult entity.
-	// It exists in this package in order to avoid circular dependency with the "contestproblemresult" package.
-	ContestProblemResultsInverseTable = "contest_problem_results"
-	// ContestProblemResultsColumn is the table column denoting the contest_problem_results relation/edge.
-	ContestProblemResultsColumn = "problem_id"
 	// TagsTable is the table that holds the tags relation/edge. The primary key declared below.
 	TagsTable = "problem_tags"
 	// TagsInverseTable is the table name for the Tag entity.
 	// It exists in this package in order to avoid circular dependency with the "tag" package.
 	TagsInverseTable = "tags"
-	// SolversTable is the table that holds the solvers relation/edge.
-	SolversTable = "user_solved_problems"
-	// SolversInverseTable is the table name for the UserSolvedProblem entity.
-	// It exists in this package in order to avoid circular dependency with the "usersolvedproblem" package.
-	SolversInverseTable = "user_solved_problems"
-	// SolversColumn is the table column denoting the solvers relation/edge.
-	SolversColumn = "problem_id"
 )
 
 // Columns holds all SQL columns for problem fields.
@@ -194,35 +138,25 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-	FieldDeletedAt,
-	FieldDeletedBy,
-	FieldTenantID,
-	FieldSlug,
-	FieldLifecycle,
 	FieldVersion,
-	FieldTagMappingID,
-	FieldElementMappingID,
-	FieldDraftRevisionID,
-	FieldDraftRenderSourceID,
-	FieldDraftRenderSourceKind,
-	FieldDraftRenderSourceChecksum,
-	FieldDraftRenderArtifactID,
-	FieldPublishedRevisionID,
-	FieldPublishedRenderSourceID,
-	FieldPublishedRenderSourceKind,
-	FieldPublishedRenderSourceChecksum,
-	FieldPublishedRenderArtifactID,
-	FieldPublishedAt,
-	FieldArchivedAt,
+	FieldTenantID,
+	FieldAuthorID,
 	FieldTitle,
 	FieldDescription,
 	FieldDifficultyID,
-	FieldTimeLimitMs,
+	FieldStatusID,
+	FieldCPUTimeLimitMs,
+	FieldWallTimeLimitMs,
 	FieldMemoryLimitKB,
-	FieldAuthorID,
-	FieldIsPublished,
-	FieldSubmissionCount,
-	FieldAcceptedCount,
+	FieldOutputLimitBytes,
+	FieldProcessLimit,
+	FieldCheckerKey,
+	FieldCheckerVersion,
+	FieldCheckerConfig,
+	FieldAllowedRuntimeKeys,
+	FieldTestPackageSha256,
+	FieldTestCount,
+	FieldRenderArtifactID,
 }
 
 var (
@@ -247,112 +181,52 @@ func ValidColumn(column string) bool {
 //
 //	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
-	Hooks        [1]ent.Hook
-	Interceptors [1]ent.Interceptor
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
-	// SlugValidator is a validator for the "slug" field. It is called by the builders before save.
-	SlugValidator func(string) error
 	// DefaultVersion holds the default value on creation for the "version" field.
 	DefaultVersion int64
 	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
 	VersionValidator func(int64) error
-	// DefaultTagMappingID holds the default value on creation for the "tag_mapping_id" field.
-	DefaultTagMappingID func() uuid.UUID
-	// DefaultElementMappingID holds the default value on creation for the "element_mapping_id" field.
-	DefaultElementMappingID func() uuid.UUID
 	// TitleValidator is a validator for the "title" field. It is called by the builders before save.
 	TitleValidator func(string) error
 	// DescriptionValidator is a validator for the "description" field. It is called by the builders before save.
 	DescriptionValidator func(string) error
-	// DefaultTimeLimitMs holds the default value on creation for the "time_limit_ms" field.
-	DefaultTimeLimitMs int
-	// DefaultMemoryLimitKB holds the default value on creation for the "memory_limit_kb" field.
-	DefaultMemoryLimitKB int
-	// DefaultIsPublished holds the default value on creation for the "is_published" field.
-	DefaultIsPublished bool
-	// DefaultSubmissionCount holds the default value on creation for the "submission_count" field.
-	DefaultSubmissionCount int
-	// DefaultAcceptedCount holds the default value on creation for the "accepted_count" field.
-	DefaultAcceptedCount int
+	// StatusIDValidator is a validator for the "status_id" field. It is called by the builders before save.
+	StatusIDValidator func(int) error
+	// CPUTimeLimitMsValidator is a validator for the "cpu_time_limit_ms" field. It is called by the builders before save.
+	CPUTimeLimitMsValidator func(int) error
+	// WallTimeLimitMsValidator is a validator for the "wall_time_limit_ms" field. It is called by the builders before save.
+	WallTimeLimitMsValidator func(int) error
+	// MemoryLimitKBValidator is a validator for the "memory_limit_kb" field. It is called by the builders before save.
+	MemoryLimitKBValidator func(int) error
+	// OutputLimitBytesValidator is a validator for the "output_limit_bytes" field. It is called by the builders before save.
+	OutputLimitBytesValidator func(int) error
+	// ProcessLimitValidator is a validator for the "process_limit" field. It is called by the builders before save.
+	ProcessLimitValidator func(int) error
+	// DefaultCheckerKey holds the default value on creation for the "checker_key" field.
+	DefaultCheckerKey string
+	// CheckerKeyValidator is a validator for the "checker_key" field. It is called by the builders before save.
+	CheckerKeyValidator func(string) error
+	// DefaultCheckerVersion holds the default value on creation for the "checker_version" field.
+	DefaultCheckerVersion string
+	// CheckerVersionValidator is a validator for the "checker_version" field. It is called by the builders before save.
+	CheckerVersionValidator func(string) error
+	// DefaultCheckerConfig holds the default value on creation for the "checker_config" field.
+	DefaultCheckerConfig jsontext.Value
+	// DefaultAllowedRuntimeKeys holds the default value on creation for the "allowed_runtime_keys" field.
+	DefaultAllowedRuntimeKeys []string
+	// DefaultTestCount holds the default value on creation for the "test_count" field.
+	DefaultTestCount int
+	// TestCountValidator is a validator for the "test_count" field. It is called by the builders before save.
+	TestCountValidator func(int) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
-
-// Lifecycle defines the type for the "lifecycle" enum field.
-type Lifecycle string
-
-// LifecycleDraft is the default value of the Lifecycle enum.
-const DefaultLifecycle = LifecycleDraft
-
-// Lifecycle values.
-const (
-	LifecycleDraft     Lifecycle = "draft"
-	LifecyclePublished Lifecycle = "published"
-	LifecycleArchived  Lifecycle = "archived"
-)
-
-func (l Lifecycle) String() string {
-	return string(l)
-}
-
-// LifecycleValidator is a validator for the "lifecycle" field enum values. It is called by the builders before save.
-func LifecycleValidator(l Lifecycle) error {
-	switch l {
-	case LifecycleDraft, LifecyclePublished, LifecycleArchived:
-		return nil
-	default:
-		return fmt.Errorf("problem: invalid enum value for lifecycle field: %q", l)
-	}
-}
-
-// DraftRenderSourceKind defines the type for the "draft_render_source_kind" enum field.
-type DraftRenderSourceKind string
-
-// DraftRenderSourceKind values.
-const (
-	DraftRenderSourceKindProblemStatement DraftRenderSourceKind = "problem_statement"
-)
-
-func (drsk DraftRenderSourceKind) String() string {
-	return string(drsk)
-}
-
-// DraftRenderSourceKindValidator is a validator for the "draft_render_source_kind" field enum values. It is called by the builders before save.
-func DraftRenderSourceKindValidator(drsk DraftRenderSourceKind) error {
-	switch drsk {
-	case DraftRenderSourceKindProblemStatement:
-		return nil
-	default:
-		return fmt.Errorf("problem: invalid enum value for draft_render_source_kind field: %q", drsk)
-	}
-}
-
-// PublishedRenderSourceKind defines the type for the "published_render_source_kind" enum field.
-type PublishedRenderSourceKind string
-
-// PublishedRenderSourceKind values.
-const (
-	PublishedRenderSourceKindProblemStatement PublishedRenderSourceKind = "problem_statement"
-)
-
-func (prsk PublishedRenderSourceKind) String() string {
-	return string(prsk)
-}
-
-// PublishedRenderSourceKindValidator is a validator for the "published_render_source_kind" field enum values. It is called by the builders before save.
-func PublishedRenderSourceKindValidator(prsk PublishedRenderSourceKind) error {
-	switch prsk {
-	case PublishedRenderSourceKindProblemStatement:
-		return nil
-	default:
-		return fmt.Errorf("problem: invalid enum value for published_render_source_kind field: %q", prsk)
-	}
-}
 
 // OrderOption defines the ordering options for the Problem queries.
 type OrderOption func(*sql.Selector)
@@ -372,14 +246,9 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
-// ByDeletedAt orders the results by the deleted_at field.
-func ByDeletedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDeletedAt, opts...).ToFunc()
-}
-
-// ByDeletedBy orders the results by the deleted_by field.
-func ByDeletedBy(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDeletedBy, opts...).ToFunc()
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByTenantID orders the results by the tenant_id field.
@@ -387,79 +256,9 @@ func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
-// BySlug orders the results by the slug field.
-func BySlug(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSlug, opts...).ToFunc()
-}
-
-// ByLifecycle orders the results by the lifecycle field.
-func ByLifecycle(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLifecycle, opts...).ToFunc()
-}
-
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
-}
-
-// ByTagMappingID orders the results by the tag_mapping_id field.
-func ByTagMappingID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTagMappingID, opts...).ToFunc()
-}
-
-// ByElementMappingID orders the results by the element_mapping_id field.
-func ByElementMappingID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldElementMappingID, opts...).ToFunc()
-}
-
-// ByDraftRevisionID orders the results by the draft_revision_id field.
-func ByDraftRevisionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDraftRevisionID, opts...).ToFunc()
-}
-
-// ByDraftRenderSourceID orders the results by the draft_render_source_id field.
-func ByDraftRenderSourceID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDraftRenderSourceID, opts...).ToFunc()
-}
-
-// ByDraftRenderSourceKind orders the results by the draft_render_source_kind field.
-func ByDraftRenderSourceKind(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDraftRenderSourceKind, opts...).ToFunc()
-}
-
-// ByDraftRenderArtifactID orders the results by the draft_render_artifact_id field.
-func ByDraftRenderArtifactID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDraftRenderArtifactID, opts...).ToFunc()
-}
-
-// ByPublishedRevisionID orders the results by the published_revision_id field.
-func ByPublishedRevisionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPublishedRevisionID, opts...).ToFunc()
-}
-
-// ByPublishedRenderSourceID orders the results by the published_render_source_id field.
-func ByPublishedRenderSourceID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPublishedRenderSourceID, opts...).ToFunc()
-}
-
-// ByPublishedRenderSourceKind orders the results by the published_render_source_kind field.
-func ByPublishedRenderSourceKind(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPublishedRenderSourceKind, opts...).ToFunc()
-}
-
-// ByPublishedRenderArtifactID orders the results by the published_render_artifact_id field.
-func ByPublishedRenderArtifactID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPublishedRenderArtifactID, opts...).ToFunc()
-}
-
-// ByPublishedAt orders the results by the published_at field.
-func ByPublishedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPublishedAt, opts...).ToFunc()
-}
-
-// ByArchivedAt orders the results by the archived_at field.
-func ByArchivedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldArchivedAt, opts...).ToFunc()
+// ByAuthorID orders the results by the author_id field.
+func ByAuthorID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAuthorID, opts...).ToFunc()
 }
 
 // ByTitle orders the results by the title field.
@@ -477,9 +276,19 @@ func ByDifficultyID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDifficultyID, opts...).ToFunc()
 }
 
-// ByTimeLimitMs orders the results by the time_limit_ms field.
-func ByTimeLimitMs(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTimeLimitMs, opts...).ToFunc()
+// ByStatusID orders the results by the status_id field.
+func ByStatusID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatusID, opts...).ToFunc()
+}
+
+// ByCPUTimeLimitMs orders the results by the cpu_time_limit_ms field.
+func ByCPUTimeLimitMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCPUTimeLimitMs, opts...).ToFunc()
+}
+
+// ByWallTimeLimitMs orders the results by the wall_time_limit_ms field.
+func ByWallTimeLimitMs(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldWallTimeLimitMs, opts...).ToFunc()
 }
 
 // ByMemoryLimitKB orders the results by the memory_limit_kb field.
@@ -487,24 +296,34 @@ func ByMemoryLimitKB(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldMemoryLimitKB, opts...).ToFunc()
 }
 
-// ByAuthorID orders the results by the author_id field.
-func ByAuthorID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAuthorID, opts...).ToFunc()
+// ByOutputLimitBytes orders the results by the output_limit_bytes field.
+func ByOutputLimitBytes(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOutputLimitBytes, opts...).ToFunc()
 }
 
-// ByIsPublished orders the results by the is_published field.
-func ByIsPublished(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldIsPublished, opts...).ToFunc()
+// ByProcessLimit orders the results by the process_limit field.
+func ByProcessLimit(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProcessLimit, opts...).ToFunc()
 }
 
-// BySubmissionCount orders the results by the submission_count field.
-func BySubmissionCount(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldSubmissionCount, opts...).ToFunc()
+// ByCheckerKey orders the results by the checker_key field.
+func ByCheckerKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCheckerKey, opts...).ToFunc()
 }
 
-// ByAcceptedCount orders the results by the accepted_count field.
-func ByAcceptedCount(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAcceptedCount, opts...).ToFunc()
+// ByCheckerVersion orders the results by the checker_version field.
+func ByCheckerVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCheckerVersion, opts...).ToFunc()
+}
+
+// ByTestCount orders the results by the test_count field.
+func ByTestCount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTestCount, opts...).ToFunc()
+}
+
+// ByRenderArtifactID orders the results by the render_artifact_id field.
+func ByRenderArtifactID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRenderArtifactID, opts...).ToFunc()
 }
 
 // ByAuthorField orders the results by author field.
@@ -521,73 +340,45 @@ func ByDifficultyField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
-// ByTestCasesCount orders the results by test_cases count.
-func ByTestCasesCount(opts ...sql.OrderTermOption) OrderOption {
+// ByVersionsCount orders the results by versions count.
+func ByVersionsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newTestCasesStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newVersionsStep(), opts...)
 	}
 }
 
-// ByTestCases orders the results by test_cases terms.
-func ByTestCases(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByVersions orders the results by versions terms.
+func ByVersions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newTestCasesStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newVersionsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
-// ByRevisionsCount orders the results by revisions count.
-func ByRevisionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByStatusEntryField orders the results by status_entry field.
+func ByStatusEntryField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newRevisionsStep(), opts...)
+		sqlgraph.OrderByNeighborTerms(s, newStatusEntryStep(), sql.OrderByField(field, opts...))
 	}
 }
 
-// ByRevisions orders the results by revisions terms.
-func ByRevisions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByStatsField orders the results by stats field.
+func ByStatsField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newRevisionsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newStatsStep(), sql.OrderByField(field, opts...))
 	}
 }
 
-// ByTestsetRevisionsCount orders the results by testset_revisions count.
-func ByTestsetRevisionsCount(opts ...sql.OrderTermOption) OrderOption {
+// ByContestMembershipsCount orders the results by contest_memberships count.
+func ByContestMembershipsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newTestsetRevisionsStep(), opts...)
+		sqlgraph.OrderByNeighborsCount(s, newContestMembershipsStep(), opts...)
 	}
 }
 
-// ByTestsetRevisions orders the results by testset_revisions terms.
-func ByTestsetRevisions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+// ByContestMemberships orders the results by contest_memberships terms.
+func ByContestMemberships(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newTestsetRevisionsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByContestDraftMembershipsCount orders the results by contest_draft_memberships count.
-func ByContestDraftMembershipsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newContestDraftMembershipsStep(), opts...)
-	}
-}
-
-// ByContestDraftMemberships orders the results by contest_draft_memberships terms.
-func ByContestDraftMemberships(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newContestDraftMembershipsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByContestProblemSnapshotsCount orders the results by contest_problem_snapshots count.
-func ByContestProblemSnapshotsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newContestProblemSnapshotsStep(), opts...)
-	}
-}
-
-// ByContestProblemSnapshots orders the results by contest_problem_snapshots terms.
-func ByContestProblemSnapshots(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newContestProblemSnapshotsStep(), append([]sql.OrderTerm{term}, terms...)...)
+		sqlgraph.OrderByNeighborTerms(s, newContestMembershipsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 
@@ -605,34 +396,6 @@ func BySubmissions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByContestScoringAttemptsCount orders the results by contest_scoring_attempts count.
-func ByContestScoringAttemptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newContestScoringAttemptsStep(), opts...)
-	}
-}
-
-// ByContestScoringAttempts orders the results by contest_scoring_attempts terms.
-func ByContestScoringAttempts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newContestScoringAttemptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByContestProblemResultsCount orders the results by contest_problem_results count.
-func ByContestProblemResultsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newContestProblemResultsStep(), opts...)
-	}
-}
-
-// ByContestProblemResults orders the results by contest_problem_results terms.
-func ByContestProblemResults(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newContestProblemResultsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
 // ByTagsCount orders the results by tags count.
 func ByTagsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -644,20 +407,6 @@ func ByTagsCount(opts ...sql.OrderTermOption) OrderOption {
 func ByTags(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newTagsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// BySolversCount orders the results by solvers count.
-func BySolversCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newSolversStep(), opts...)
-	}
-}
-
-// BySolvers orders the results by solvers terms.
-func BySolvers(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newSolversStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 func newAuthorStep() *sqlgraph.Step {
@@ -674,39 +423,32 @@ func newDifficultyStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, DifficultyTable, DifficultyColumn),
 	)
 }
-func newTestCasesStep() *sqlgraph.Step {
+func newVersionsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(TestCasesInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, TestCasesTable, TestCasesColumn),
+		sqlgraph.To(VersionsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, VersionsTable, VersionsColumn),
 	)
 }
-func newRevisionsStep() *sqlgraph.Step {
+func newStatusEntryStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(RevisionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, RevisionsTable, RevisionsColumn),
+		sqlgraph.To(StatusEntryInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
 	)
 }
-func newTestsetRevisionsStep() *sqlgraph.Step {
+func newStatsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(TestsetRevisionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, TestsetRevisionsTable, TestsetRevisionsColumn),
+		sqlgraph.To(StatsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, StatsTable, StatsColumn),
 	)
 }
-func newContestDraftMembershipsStep() *sqlgraph.Step {
+func newContestMembershipsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ContestDraftMembershipsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ContestDraftMembershipsTable, ContestDraftMembershipsColumn),
-	)
-}
-func newContestProblemSnapshotsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ContestProblemSnapshotsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ContestProblemSnapshotsTable, ContestProblemSnapshotsColumn),
+		sqlgraph.To(ContestMembershipsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, ContestMembershipsTable, ContestMembershipsColumn),
 	)
 }
 func newSubmissionsStep() *sqlgraph.Step {
@@ -716,31 +458,10 @@ func newSubmissionsStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, SubmissionsTable, SubmissionsColumn),
 	)
 }
-func newContestScoringAttemptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ContestScoringAttemptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ContestScoringAttemptsTable, ContestScoringAttemptsColumn),
-	)
-}
-func newContestProblemResultsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ContestProblemResultsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ContestProblemResultsTable, ContestProblemResultsColumn),
-	)
-}
 func newTagsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(TagsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2M, false, TagsTable, TagsPrimaryKey...),
-	)
-}
-func newSolversStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(SolversInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, SolversTable, SolversColumn),
 	)
 }

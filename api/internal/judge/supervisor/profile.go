@@ -59,7 +59,7 @@ type normalizedRequest struct {
 }
 
 func normalizeExecuteRequest(request ExecuteRequest) (normalizedRequest, error) {
-	if request.Identity.JobID == [16]byte{} ||
+	if request.Identity.RunID == [16]byte{} ||
 		request.Identity.AttemptID == [16]byte{} ||
 		request.Identity.WorkerBootID == [16]byte{} ||
 		!validBoundary(request.Boundary) ||

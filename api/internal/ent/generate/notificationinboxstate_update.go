@@ -71,6 +71,26 @@ func (_u *NotificationInboxStateUpdate) AddUnreadCount(v int64) *NotificationInb
 	return _u
 }
 
+// SetCampaignReadThroughAt sets the "campaign_read_through_at" field.
+func (_u *NotificationInboxStateUpdate) SetCampaignReadThroughAt(v time.Time) *NotificationInboxStateUpdate {
+	_u.mutation.SetCampaignReadThroughAt(v)
+	return _u
+}
+
+// SetNillableCampaignReadThroughAt sets the "campaign_read_through_at" field if the given value is not nil.
+func (_u *NotificationInboxStateUpdate) SetNillableCampaignReadThroughAt(v *time.Time) *NotificationInboxStateUpdate {
+	if v != nil {
+		_u.SetCampaignReadThroughAt(*v)
+	}
+	return _u
+}
+
+// ClearCampaignReadThroughAt clears the value of the "campaign_read_through_at" field.
+func (_u *NotificationInboxStateUpdate) ClearCampaignReadThroughAt() *NotificationInboxStateUpdate {
+	_u.mutation.ClearCampaignReadThroughAt()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *NotificationInboxStateUpdate) SetUpdatedAt(v time.Time) *NotificationInboxStateUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -162,6 +182,12 @@ func (_u *NotificationInboxStateUpdate) sqlSave(ctx context.Context) (_node int,
 	if value, ok := _u.mutation.AddedUnreadCount(); ok {
 		_spec.AddField(notificationinboxstate.FieldUnreadCount, field.TypeInt64, value)
 	}
+	if value, ok := _u.mutation.CampaignReadThroughAt(); ok {
+		_spec.SetField(notificationinboxstate.FieldCampaignReadThroughAt, field.TypeTime, value)
+	}
+	if _u.mutation.CampaignReadThroughAtCleared() {
+		_spec.ClearField(notificationinboxstate.FieldCampaignReadThroughAt, field.TypeTime)
+	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(notificationinboxstate.FieldUpdatedAt, field.TypeTime, value)
 	}
@@ -226,6 +252,26 @@ func (_u *NotificationInboxStateUpdateOne) SetNillableUnreadCount(v *int64) *Not
 // AddUnreadCount adds value to the "unread_count" field.
 func (_u *NotificationInboxStateUpdateOne) AddUnreadCount(v int64) *NotificationInboxStateUpdateOne {
 	_u.mutation.AddUnreadCount(v)
+	return _u
+}
+
+// SetCampaignReadThroughAt sets the "campaign_read_through_at" field.
+func (_u *NotificationInboxStateUpdateOne) SetCampaignReadThroughAt(v time.Time) *NotificationInboxStateUpdateOne {
+	_u.mutation.SetCampaignReadThroughAt(v)
+	return _u
+}
+
+// SetNillableCampaignReadThroughAt sets the "campaign_read_through_at" field if the given value is not nil.
+func (_u *NotificationInboxStateUpdateOne) SetNillableCampaignReadThroughAt(v *time.Time) *NotificationInboxStateUpdateOne {
+	if v != nil {
+		_u.SetCampaignReadThroughAt(*v)
+	}
+	return _u
+}
+
+// ClearCampaignReadThroughAt clears the value of the "campaign_read_through_at" field.
+func (_u *NotificationInboxStateUpdateOne) ClearCampaignReadThroughAt() *NotificationInboxStateUpdateOne {
+	_u.mutation.ClearCampaignReadThroughAt()
 	return _u
 }
 
@@ -349,6 +395,12 @@ func (_u *NotificationInboxStateUpdateOne) sqlSave(ctx context.Context) (_node *
 	}
 	if value, ok := _u.mutation.AddedUnreadCount(); ok {
 		_spec.AddField(notificationinboxstate.FieldUnreadCount, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.CampaignReadThroughAt(); ok {
+		_spec.SetField(notificationinboxstate.FieldCampaignReadThroughAt, field.TypeTime, value)
+	}
+	if _u.mutation.CampaignReadThroughAtCleared() {
+		_spec.ClearField(notificationinboxstate.FieldCampaignReadThroughAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(notificationinboxstate.FieldUpdatedAt, field.TypeTime, value)

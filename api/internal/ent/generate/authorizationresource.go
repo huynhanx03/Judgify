@@ -32,6 +32,8 @@ type AuthorizationResource struct {
 	DisplayOrder int `json:"display_order,omitempty"`
 	// CatalogRevision holds the value of the "catalog_revision" field.
 	CatalogRevision int64 `json:"catalog_revision,omitempty"`
+	// Active holds the value of the "active" field.
+	Active bool `json:"active,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the AuthorizationResourceQuery when eager-loading is set.
 	Edges        AuthorizationResourceEdges `json:"edges"`
@@ -61,6 +63,8 @@ func (*AuthorizationResource) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case authorizationresource.FieldActive:
+			values[i] = new(sql.NullBool)
 		case authorizationresource.FieldDisplayOrder, authorizationresource.FieldCatalogRevision:
 			values[i] = new(sql.NullInt64)
 		case authorizationresource.FieldKey, authorizationresource.FieldLabel, authorizationresource.FieldDescription:
@@ -132,6 +136,12 @@ func (_m *AuthorizationResource) assignValues(columns []string, values []any) er
 			} else if value.Valid {
 				_m.CatalogRevision = value.Int64
 			}
+		case authorizationresource.FieldActive:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field active", values[i])
+			} else if value.Valid {
+				_m.Active = value.Bool
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -193,6 +203,9 @@ func (_m *AuthorizationResource) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("catalog_revision=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CatalogRevision))
+	builder.WriteString(", ")
+	builder.WriteString("active=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Active))
 	builder.WriteByte(')')
 	return builder.String()
 }

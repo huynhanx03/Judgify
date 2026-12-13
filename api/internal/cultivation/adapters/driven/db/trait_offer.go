@@ -42,8 +42,8 @@ func (repository *TraitOfferRepository) LockCatalog(ctx context.Context) error {
 	return nil
 }
 
-func (repository *TraitOfferRepository) LockPreSession(ctx context.Context, preSessionID uuid.UUID) error {
-	if preSessionID == uuid.Nil {
+func (repository *TraitOfferRepository) LockUser(ctx context.Context, userID uuid.UUID) error {
+	if userID == uuid.Nil {
 		return entity.ErrTraitOfferInvalid
 	}
 	if _, err := platformtx.Client(ctx, nil); err != nil {
@@ -51,10 +51,10 @@ func (repository *TraitOfferRepository) LockPreSession(ctx context.Context, preS
 	}
 	_, err := repository.client.DB(ctx).Trait.ExecContext(ctx,
 		`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
-		"judgify.cultivation.trait-offer."+preSessionID.String(),
+		"judgify.cultivation.trait-offer."+userID.String(),
 	)
 	if err != nil {
-		return fmt.Errorf("lock onboarding pre-session: %w", err)
+		return fmt.Errorf("lock onboarding user: %w", err)
 	}
 	return nil
 }
@@ -80,7 +80,7 @@ func (repository *TraitOfferRepository) LoadLatestCatalog(ctx context.Context) (
 func (repository *TraitOfferRepository) LoadLiveCatalog(ctx context.Context) ([]entity.CatalogTrait, error) {
 	rows, err := repository.client.DB(ctx).Trait.QueryContext(ctx, `
 		SELECT trait.id, trait.version, trait.code, trait.type, trait.name,
-		       trait.description, trait.display_order,
+	       COALESCE(trait.description, ''), trait.display_order,
 		       rarity.id, rarity.code, rarity.name, rarity.weight,
 		       effect.id, effect.trait_id, effect.revision,
 		       effect.schema_version, effect.effect, effect.target_element_ids,
@@ -168,22 +168,20 @@ func (repository *TraitOfferRepository) StoreCatalog(ctx context.Context, catalo
 
 func (repository *TraitOfferRepository) LoadByIdempotency(
 	ctx context.Context,
-	preSessionID uuid.UUID,
+	userID uuid.UUID,
 	idempotencyKey uuid.UUID,
 ) (entity.TraitOffer, bool, error) {
 	return repository.loadOffer(
 		ctx,
-		"offer.pre_session_id = $1 AND offer.idempotency_key = $2",
-		[]any{preSessionID, idempotencyKey},
+		"offer.user_id = $1 AND offer.idempotency_key = $2",
+		[]any{userID, idempotencyKey},
 		true,
 	)
 }
 
-func (repository *TraitOfferRepository) CountForPreSession(ctx context.Context, preSessionID uuid.UUID) (int, error) {
+func (repository *TraitOfferRepository) CountForUser(ctx context.Context, userID uuid.UUID) (int, error) {
 	rows, err := repository.client.DB(ctx).Trait.QueryContext(ctx, `
-		SELECT COUNT(*) FROM onboarding_trait_offers WHERE pre_session_id = $1`,
-		preSessionID,
-	)
+		SELECT COUNT(*) FROM onboarding_trait_offers WHERE user_id = $1`, userID)
 	if err != nil {
 		return 0, fmt.Errorf("count onboarding trait offers: %w", err)
 	}
@@ -198,11 +196,11 @@ func (repository *TraitOfferRepository) CountForPreSession(ctx context.Context, 
 	return count, rows.Err()
 }
 
-func (repository *TraitOfferRepository) NextSequence(ctx context.Context, preSessionID uuid.UUID) (int64, error) {
+func (repository *TraitOfferRepository) NextSequence(ctx context.Context, userID uuid.UUID) (int64, error) {
 	rows, err := repository.client.DB(ctx).Trait.QueryContext(ctx, `
 		SELECT COALESCE(MAX(offer_sequence), 0) + 1
 		FROM onboarding_trait_offers
-		WHERE pre_session_id = $1`, preSessionID)
+		WHERE user_id = $1`, userID)
 	if err != nil {
 		return 0, fmt.Errorf("next onboarding trait offer sequence: %w", err)
 	}
@@ -214,12 +212,12 @@ func (repository *TraitOfferRepository) NextSequence(ctx context.Context, preSes
 	return sequence, rows.Err()
 }
 
-func (repository *TraitOfferRepository) ExpireIssued(ctx context.Context, preSessionID uuid.UUID, now time.Time) error {
+func (repository *TraitOfferRepository) ExpireIssued(ctx context.Context, userID uuid.UUID, now time.Time) error {
 	_, err := repository.client.DB(ctx).Trait.ExecContext(ctx, `
 		UPDATE onboarding_trait_offers
 		SET status = 'expired'
-		WHERE pre_session_id = $1 AND status = 'issued' AND expires_at <= $2`,
-		preSessionID, now.UTC(),
+		WHERE user_id = $1 AND status = 'issued' AND expires_at <= $2`,
+		userID, now.UTC(),
 	)
 	if err != nil {
 		return fmt.Errorf("expire onboarding trait offers: %w", err)
@@ -227,12 +225,12 @@ func (repository *TraitOfferRepository) ExpireIssued(ctx context.Context, preSes
 	return nil
 }
 
-func (repository *TraitOfferRepository) SupersedeIssued(ctx context.Context, preSessionID uuid.UUID, now time.Time) error {
+func (repository *TraitOfferRepository) SupersedeIssued(ctx context.Context, userID uuid.UUID, now time.Time) error {
 	_, err := repository.client.DB(ctx).Trait.ExecContext(ctx, `
 		UPDATE onboarding_trait_offers
 		SET status = 'superseded'
-		WHERE pre_session_id = $1 AND status = 'issued' AND expires_at > $2`,
-		preSessionID, now.UTC(),
+		WHERE user_id = $1 AND status = 'issued' AND expires_at > $2`,
+		userID, now.UTC(),
 	)
 	if err != nil {
 		return fmt.Errorf("supersede onboarding trait offer: %w", err)
@@ -240,33 +238,45 @@ func (repository *TraitOfferRepository) SupersedeIssued(ctx context.Context, pre
 	return nil
 }
 
+func (repository *TraitOfferRepository) LoadIssued(ctx context.Context, userID uuid.UUID) (entity.TraitOffer, bool, error) {
+	return repository.loadOffer(
+		ctx,
+		"offer.user_id = $1 AND offer.status = 'issued' AND offer.expires_at > now()",
+		[]any{userID},
+		true,
+	)
+}
+
 func (repository *TraitOfferRepository) StoreOffer(ctx context.Context, offer entity.TraitOffer) error {
 	if !offer.Valid() || offer.Status != entity.TraitOfferIssued {
 		return entity.ErrTraitOfferInvalid
 	}
-	_, err := repository.client.DB(ctx).Trait.ExecContext(ctx, `
+	type traitIdentity struct {
+		ID       uuid.UUID `json:"id"`
+		Revision int64     `json:"revision"`
+	}
+	talentSnapshot := make([]traitIdentity, len(offer.Talents))
+	for index, talent := range offer.Talents {
+		talentSnapshot[index] = traitIdentity{ID: talent.ID, Revision: talent.Revision}
+	}
+	talentJSON, err := json.Marshal(talentSnapshot)
+	if err != nil {
+		return fmt.Errorf("encode onboarding talent snapshot: %w", err)
+	}
+	_, err = repository.client.DB(ctx).Trait.ExecContext(ctx, `
 		INSERT INTO onboarding_trait_offers (
-			id, pre_session_id, idempotency_key, offer_sequence,
+			id, user_id, idempotency_key, offer_sequence,
 			catalog_revision_id, algorithm_version, root_bone_trait_id,
-			root_bone_trait_revision, offer_checksum, status, issued_at, expires_at
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'issued',$10,$11)`,
-		offer.ID, offer.PreSessionID, offer.IdempotencyKey, offer.Sequence,
+			root_bone_trait_revision, talent_snapshot, offer_checksum,
+			status, issued_at, expires_at
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,'issued',$11,$12)`,
+		offer.ID, offer.UserID, offer.IdempotencyKey, offer.Sequence,
 		offer.CatalogRevisionID, offer.AlgorithmVersion, offer.Root.ID,
-		offer.Root.Revision, offer.OfferChecksum[:], offer.IssuedAt.UTC(),
-		offer.ExpiresAt.UTC(),
+		offer.Root.Revision, talentJSON, offer.OfferChecksum[:],
+		offer.IssuedAt.UTC(), offer.ExpiresAt.UTC(),
 	)
 	if err != nil {
 		return fmt.Errorf("store onboarding trait offer: %w", err)
-	}
-	for order, talent := range offer.Talents {
-		if _, err := repository.client.DB(ctx).Trait.ExecContext(ctx, `
-			INSERT INTO onboarding_trait_offer_talents (
-				offer_id, trait_id, trait_revision, display_order
-			) VALUES ($1,$2,$3,$4)`,
-			offer.ID, talent.ID, talent.Revision, order,
-		); err != nil {
-			return fmt.Errorf("store onboarding trait offer talent: %w", err)
-		}
 	}
 	return nil
 }
@@ -292,9 +302,8 @@ func (repository *TraitOfferRepository) ConsumeOffer(
 ) error {
 	result, err := repository.client.DB(ctx).Trait.ExecContext(ctx, `
 		UPDATE onboarding_trait_offers
-		SET status = 'consumed', consumed_by_user_id = $2, consumed_at = $3
-		WHERE id = $1 AND status = 'issued' AND expires_at > $3
-		  AND consumed_by_user_id IS NULL`,
+		SET status = 'consumed', consumed_at = $3
+		WHERE id = $1 AND user_id = $2 AND status = 'issued' AND expires_at > $3`,
 		offerID, userID, consumedAt.UTC(),
 	)
 	if err != nil {
@@ -313,14 +322,14 @@ func (repository *TraitOfferRepository) loadOffer(
 	lock bool,
 ) (entity.TraitOffer, bool, error) {
 	statement := `
-		SELECT offer.id, offer.pre_session_id, offer.idempotency_key,
+		SELECT offer.id, offer.user_id, offer.idempotency_key,
 		       offer.offer_sequence, offer.catalog_revision_id,
 		       offer.algorithm_version, offer.root_bone_trait_id,
-		       offer.root_bone_trait_revision, offer.offer_checksum,
-		       offer.status, offer.issued_at, offer.expires_at,
-		       offer.consumed_by_user_id, offer.consumed_at,
-		       catalog.catalog_checksum, catalog.root_pool, catalog.talent_pool,
-		       catalog.maximum_offers
+		       offer.root_bone_trait_revision, offer.talent_snapshot,
+		       offer.offer_checksum, offer.status, offer.issued_at,
+		       offer.expires_at, offer.consumed_at,
+		       catalog.catalog_checksum, catalog.root_pool,
+		       catalog.talent_pool, catalog.maximum_offers
 		FROM onboarding_trait_offers offer
 		JOIN cultivation_catalog_revisions catalog ON catalog.id = offer.catalog_revision_id
 		WHERE ` + predicate
@@ -338,15 +347,14 @@ func (repository *TraitOfferRepository) loadOffer(
 	var offer entity.TraitOffer
 	var rootID uuid.UUID
 	var rootRevision int64
-	var offerChecksum, catalogChecksum, rootJSON, talentJSON []byte
-	var consumedBy uuid.NullUUID
+	var offerChecksum, catalogChecksum, talentSnapshot, rootJSON, talentJSON []byte
 	var consumedAt sql.NullTime
 	var maximumOffers int
 	if err := rows.Scan(
-		&offer.ID, &offer.PreSessionID, &offer.IdempotencyKey, &offer.Sequence,
+		&offer.ID, &offer.UserID, &offer.IdempotencyKey, &offer.Sequence,
 		&offer.CatalogRevisionID, &offer.AlgorithmVersion, &rootID,
-		&rootRevision, &offerChecksum, &offer.Status, &offer.IssuedAt,
-		&offer.ExpiresAt, &consumedBy, &consumedAt, &catalogChecksum,
+		&rootRevision, &talentSnapshot, &offerChecksum, &offer.Status,
+		&offer.IssuedAt, &offer.ExpiresAt, &consumedAt, &catalogChecksum,
 		&rootJSON, &talentJSON, &maximumOffers,
 	); err != nil {
 		return entity.TraitOffer{}, false, fmt.Errorf("scan onboarding trait offer: %w", err)
@@ -356,10 +364,6 @@ func (repository *TraitOfferRepository) loadOffer(
 	}
 	copy(offer.OfferChecksum[:], offerChecksum)
 	copy(offer.CatalogChecksum[:], catalogChecksum)
-	if consumedBy.Valid {
-		value := consumedBy.UUID
-		offer.ConsumedByUserID = &value
-	}
 	if consumedAt.Valid {
 		value := consumedAt.Time.UTC()
 		offer.ConsumedAt = &value
@@ -369,38 +373,28 @@ func (repository *TraitOfferRepository) loadOffer(
 	if json.Unmarshal(rootJSON, &roots) != nil || json.Unmarshal(talentJSON, &talents) != nil {
 		return entity.TraitOffer{}, false, entity.ErrTraitOfferUnavailable
 	}
-	// These pools come from the same checksum-less JSON that scanCatalog reads,
-	// so their effect revisions need the same derivation before anything
-	// validates them.
 	if rehydrateEffectChecksums(roots) != nil || rehydrateEffectChecksums(talents) != nil {
 		return entity.TraitOffer{}, false, entity.ErrTraitOfferUnavailable
 	}
-	offer.Root, _ = catalogTraitByIdentity(roots, rootID, rootRevision)
-	_ = rows.Close()
-	talentRows, err := repository.client.DB(ctx).Trait.QueryContext(ctx, `
-		SELECT trait_id, trait_revision
-		FROM onboarding_trait_offer_talents
-		WHERE offer_id = $1
-		ORDER BY display_order`, offer.ID)
-	if err != nil {
-		return entity.TraitOffer{}, false, err
+	var talentIdentities []struct {
+		ID       uuid.UUID `json:"id"`
+		Revision int64     `json:"revision"`
 	}
-	defer func() { _ = talentRows.Close() }()
-	offer.Talents = make([]entity.CatalogTrait, 0, 6)
-	for talentRows.Next() {
-		var talentID uuid.UUID
-		var revision int64
-		if err := talentRows.Scan(&talentID, &revision); err != nil {
-			return entity.TraitOffer{}, false, err
-		}
-		candidate, found := catalogTraitByIdentity(talents, talentID, revision)
-		if !found {
+	if json.Unmarshal(talentSnapshot, &talentIdentities) != nil || len(talentIdentities) != 6 {
+		return entity.TraitOffer{}, false, entity.ErrTraitOfferUnavailable
+	}
+	var found bool
+	offer.Root, found = catalogTraitByIdentity(roots, rootID, rootRevision)
+	if !found {
+		return entity.TraitOffer{}, false, entity.ErrTraitOfferUnavailable
+	}
+	offer.Talents = make([]entity.CatalogTrait, 0, len(talentIdentities))
+	for _, identity := range talentIdentities {
+		candidate, exists := catalogTraitByIdentity(talents, identity.ID, identity.Revision)
+		if !exists {
 			return entity.TraitOffer{}, false, entity.ErrTraitOfferUnavailable
 		}
 		offer.Talents = append(offer.Talents, candidate)
-	}
-	if err := talentRows.Err(); err != nil {
-		return entity.TraitOffer{}, false, err
 	}
 	if !offer.Valid() {
 		return entity.TraitOffer{}, false, entity.ErrTraitOfferUnavailable

@@ -274,11 +274,11 @@ func TestRewardSnapshotsRequireSortedUniqueCatalogItemsAndExactWeights(t *testin
 		{"tag item nil", func(value *RewardSnapshot) {
 			value.Tags.Items[0].TagID = uuid.Nil
 		}},
-		{"tag revision below minimum", func(value *RewardSnapshot) {
-			value.Tags.Items[0].TagRevision = 0
+		{"tag version below minimum", func(value *RewardSnapshot) {
+			value.Tags.Items[0].TagVersion = 0
 		}},
-		{"tag revision above maximum", func(value *RewardSnapshot) {
-			value.Tags.Items[0].TagRevision = problemcontract.MaximumRewardMappingRevision + 1
+		{"tag version above maximum", func(value *RewardSnapshot) {
+			value.Tags.Items[0].TagVersion = problemcontract.MaximumTaxonomyVersion + 1
 		}},
 		{"element items unsorted", func(value *RewardSnapshot) {
 			value.Elements.Items[0], value.Elements.Items[1] =
@@ -300,7 +300,7 @@ func TestRewardSnapshotsRequireSortedUniqueCatalogItemsAndExactWeights(t *testin
 		{"element weight total above exact", func(value *RewardSnapshot) {
 			value.Elements.Items[0].WeightBasisPoints++
 		}},
-		{"empty non-nil element mapping", func(value *RewardSnapshot) {
+		{"empty element snapshot", func(value *RewardSnapshot) {
 			value.Elements.Items = nil
 		}},
 	}
@@ -324,7 +324,9 @@ func TestRewardSnapshotCollectionBoundaries(t *testing.T) {
 	singleElement.Tags.Items = nil
 	singleElement.Elements.Items = []ElementSnapshotItem{{
 		ElementID:         task2UUID(1999),
-		ElementRevision:   1,
+		ElementVersion:    1,
+		Name:              "Fire",
+		Code:              "fire",
 		WeightBasisPoints: problemcontract.MaximumRewardWeightBasisPoints,
 	}}
 	singleChecksum, err := singleElement.ComputeChecksum()
@@ -340,8 +342,9 @@ func TestRewardSnapshotCollectionBoundaries(t *testing.T) {
 	reward.Tags.Items = make([]TagSnapshotItem, problemcontract.MaximumTags)
 	for index := range reward.Tags.Items {
 		reward.Tags.Items[index] = TagSnapshotItem{
-			TagID:       task2UUID(uint64(1000 + index)),
-			TagRevision: problemcontract.MaximumRewardMappingRevision,
+			TagID:      task2UUID(uint64(1000 + index)),
+			TagVersion: problemcontract.MaximumTaxonomyVersion,
+			Name:       "Tag",
 		}
 	}
 	reward.Elements.Items = make([]ElementSnapshotItem, problemcontract.MaximumElements)
@@ -353,7 +356,9 @@ func TestRewardSnapshotCollectionBoundaries(t *testing.T) {
 		}
 		reward.Elements.Items[index] = ElementSnapshotItem{
 			ElementID:         task2UUID(uint64(2000 + index)),
-			ElementRevision:   problemcontract.MaximumRewardMappingRevision,
+			ElementVersion:    problemcontract.MaximumTaxonomyVersion,
+			Name:              "Element",
+			Code:              "element",
 			WeightBasisPoints: weight,
 		}
 	}
@@ -368,7 +373,7 @@ func TestRewardSnapshotCollectionBoundaries(t *testing.T) {
 
 	tooManyTags := cloneTask2Reward(reward)
 	tooManyTags.Tags.Items = append(tooManyTags.Tags.Items, TagSnapshotItem{
-		TagID: task2UUID(9999), TagRevision: 1,
+		TagID: task2UUID(9999), TagVersion: 1, Name: "Tag",
 	})
 	if _, err := tooManyTags.ComputeChecksum(); err == nil {
 		t.Fatal("tag collection above maximum unexpectedly accepted")
@@ -376,7 +381,8 @@ func TestRewardSnapshotCollectionBoundaries(t *testing.T) {
 
 	tooManyElements := cloneTask2Reward(reward)
 	tooManyElements.Elements.Items = append(tooManyElements.Elements.Items, ElementSnapshotItem{
-		ElementID: task2UUID(9999), ElementRevision: 1, WeightBasisPoints: 1,
+		ElementID: task2UUID(9999), ElementVersion: 1, Name: "Element", Code: "element",
+		WeightBasisPoints: 1,
 	})
 	if _, err := tooManyElements.ComputeChecksum(); err == nil {
 		t.Fatal("element collection above maximum unexpectedly accepted")
@@ -387,20 +393,22 @@ func TestRewardSnapshotAcceptsAndRejectsEveryScalarBoundary(t *testing.T) {
 	t.Parallel()
 
 	minimum := validTask2Reward(t)
-	minimum.DifficultyRevision = 1
+	minimum.DifficultyVersion = 1
 	minimum.BaseExperience = 0
-	minimum.Tags.Revision = 1
-	minimum.Tags.Items[0].TagRevision = 1
-	minimum.Elements.Revision = 1
+	minimum.Tags.Items[0].TagVersion = 1
 	minimum.Elements.Items = []ElementSnapshotItem{
 		{
 			ElementID:         task2UUID(2100),
-			ElementRevision:   1,
+			ElementVersion:    1,
+			Name:              "Fire",
+			Code:              "fire",
 			WeightBasisPoints: 1,
 		},
 		{
 			ElementID:         task2UUID(2101),
-			ElementRevision:   1,
+			ElementVersion:    1,
+			Name:              "Water",
+			Code:              "water",
 			WeightBasisPoints: problemcontract.MaximumRewardWeightBasisPoints - 1,
 		},
 	}
@@ -414,15 +422,13 @@ func TestRewardSnapshotAcceptsAndRejectsEveryScalarBoundary(t *testing.T) {
 	}
 
 	maximum := cloneTask2Reward(minimum)
-	maximum.DifficultyRevision = problemcontract.MaximumDifficultyRevision
+	maximum.DifficultyVersion = problemcontract.MaximumDifficultyVersion
 	maximum.BaseExperience = problemcontract.MaximumBaseExperience
-	maximum.Tags.Revision = problemcontract.MaximumRewardMappingRevision
 	for index := range maximum.Tags.Items {
-		maximum.Tags.Items[index].TagRevision = problemcontract.MaximumRewardMappingRevision
+		maximum.Tags.Items[index].TagVersion = problemcontract.MaximumTaxonomyVersion
 	}
-	maximum.Elements.Revision = problemcontract.MaximumRewardMappingRevision
 	for index := range maximum.Elements.Items {
-		maximum.Elements.Items[index].ElementRevision = problemcontract.MaximumRewardMappingRevision
+		maximum.Elements.Items[index].ElementVersion = problemcontract.MaximumTaxonomyVersion
 	}
 	checksum, err = maximum.ComputeChecksum()
 	if err != nil {
@@ -437,11 +443,11 @@ func TestRewardSnapshotAcceptsAndRejectsEveryScalarBoundary(t *testing.T) {
 		name   string
 		mutate func(*RewardSnapshot)
 	}{
-		{"difficulty revision below minimum", func(value *RewardSnapshot) {
-			value.DifficultyRevision = 0
+		{"difficulty version below minimum", func(value *RewardSnapshot) {
+			value.DifficultyVersion = 0
 		}},
-		{"difficulty revision above maximum", func(value *RewardSnapshot) {
-			value.DifficultyRevision = problemcontract.MaximumDifficultyRevision + 1
+		{"difficulty version above maximum", func(value *RewardSnapshot) {
+			value.DifficultyVersion = problemcontract.MaximumDifficultyVersion + 1
 		}},
 		{"base experience below minimum", func(value *RewardSnapshot) {
 			value.BaseExperience = -1
@@ -449,23 +455,17 @@ func TestRewardSnapshotAcceptsAndRejectsEveryScalarBoundary(t *testing.T) {
 		{"base experience above maximum", func(value *RewardSnapshot) {
 			value.BaseExperience = problemcontract.MaximumBaseExperience + 1
 		}},
-		{"tag mapping revision below minimum", func(value *RewardSnapshot) {
-			value.Tags.Revision = 0
+		{"tag item version below minimum", func(value *RewardSnapshot) {
+			value.Tags.Items[0].TagVersion = 0
 		}},
-		{"tag mapping revision above maximum", func(value *RewardSnapshot) {
-			value.Tags.Revision = problemcontract.MaximumRewardMappingRevision + 1
+		{"tag item version above maximum", func(value *RewardSnapshot) {
+			value.Tags.Items[0].TagVersion = problemcontract.MaximumTaxonomyVersion + 1
 		}},
-		{"element mapping revision below minimum", func(value *RewardSnapshot) {
-			value.Elements.Revision = 0
+		{"element item version below minimum", func(value *RewardSnapshot) {
+			value.Elements.Items[0].ElementVersion = 0
 		}},
-		{"element mapping revision above maximum", func(value *RewardSnapshot) {
-			value.Elements.Revision = problemcontract.MaximumRewardMappingRevision + 1
-		}},
-		{"element item revision below minimum", func(value *RewardSnapshot) {
-			value.Elements.Items[0].ElementRevision = 0
-		}},
-		{"element item revision above maximum", func(value *RewardSnapshot) {
-			value.Elements.Items[0].ElementRevision = problemcontract.MaximumRewardMappingRevision + 1
+		{"element item version above maximum", func(value *RewardSnapshot) {
+			value.Elements.Items[0].ElementVersion = problemcontract.MaximumTaxonomyVersion + 1
 		}},
 	}
 	for _, test := range tests {
@@ -509,20 +509,20 @@ func TestRewardChecksumDetectsTamperingAndDistinguishesNilElements(t *testing.T)
 func TestRevisionContentChecksumIsDeterministicAndExcludesRowMetadata(t *testing.T) {
 	t.Parallel()
 
-	revision := validTask2Revision(t)
-	first, err := revision.ComputeContentChecksum()
+	version := validTask2Revision(t)
+	first, err := version.ComputeContentChecksum()
 	if err != nil {
 		t.Fatalf("ComputeContentChecksum() error = %v", err)
 	}
-	second, err := revision.ComputeContentChecksum()
+	second, err := version.ComputeContentChecksum()
 	if err != nil || first != second {
 		t.Fatalf("content checksum is not deterministic: first=%x second=%x err=%v", first, second, err)
 	}
 
-	metadataOnly := cloneTask2Revision(revision)
+	metadataOnly := cloneTask2Revision(version)
 	metadataOnly.ID = task2UUID(9001)
 	metadataOnly.ProblemID = task2UUID(9002)
-	metadataOnly.RevisionNumber = problemcontract.MaximumProblemRevisionNumber
+	metadataOnly.Version = problemcontract.MaximumProblemVersionNumber
 	metadataOnly.RenderSourceID = task2UUID(9003)
 	metadataOnly.CreatedBy = task2UUID(9004)
 	metadataOnly.CreatedAt = metadataOnly.CreatedAt.Add(24 * time.Hour)
@@ -530,61 +530,61 @@ func TestRevisionContentChecksumIsDeterministicAndExcludesRowMetadata(t *testing
 	if err != nil {
 		t.Fatalf("metadata-only ComputeContentChecksum() error = %v", err)
 	}
-	if checksum != revision.ContentChecksum {
-		t.Fatalf("row metadata changed content checksum: got %x want %x", checksum, revision.ContentChecksum)
+	if checksum != version.ContentChecksum {
+		t.Fatalf("row metadata changed content checksum: got %x want %x", checksum, version.ContentChecksum)
 	}
-	metadataOnly.ContentChecksum = revision.ContentChecksum
+	metadataOnly.ContentChecksum = version.ContentChecksum
 	if err := metadataOnly.Validate(); err != nil {
-		t.Fatalf("metadata-only revision Validate() error = %v", err)
+		t.Fatalf("metadata-only version Validate() error = %v", err)
 	}
 }
 
 func TestRevisionAcceptsExactAuthoredAndProtocolBoundaries(t *testing.T) {
 	t.Parallel()
 
-	revision := validTask2Revision(t)
-	revision.RevisionNumber = problemcontract.MaximumProblemRevisionNumber
-	revision.Title = strings.Repeat("t", problemcontract.MaximumTitleBytes)
-	revision.StatementMarkdown = bytes.Repeat([]byte{'s'}, problemcontract.MaximumStatementMarkdownBytes)
-	normalized, err := contentrender.NormalizeMarkdown(revision.StatementMarkdown)
+	version := validTask2Revision(t)
+	version.Version = problemcontract.MaximumProblemVersionNumber
+	version.Title = strings.Repeat("t", problemcontract.MaximumTitleBytes)
+	version.StatementMarkdown = bytes.Repeat([]byte{'s'}, problemcontract.MaximumStatementMarkdownBytes)
+	normalized, err := contentrender.NormalizeMarkdown(version.StatementMarkdown)
 	if err != nil {
 		t.Fatalf("maximum statement NormalizeMarkdown() error = %v", err)
 	}
-	revision.RenderSourceChecksum = normalized.Checksum
-	revision.CheckerKey = "c" + strings.Repeat("1", problemcontract.MaximumCheckerKeyBytes-1)
-	revision.CheckerVersion = "v" + strings.Repeat("1", problemcontract.MaximumCheckerVersionBytes-1)
-	revision.AllowedRuntimeKeys = []string{
+	version.RenderSourceChecksum = normalized.Checksum
+	version.CheckerKey = "c" + strings.Repeat("1", problemcontract.MaximumCheckerKeyBytes-1)
+	version.CheckerVersion = "v" + strings.Repeat("1", problemcontract.MaximumCheckerVersionBytes-1)
+	version.AllowedRuntimeKeys = []string{
 		"r" + strings.Repeat("1", problemcontract.MaximumRuntimeKeyBytes-1),
 	}
-	checksum, err := revision.ComputeContentChecksum()
+	checksum, err := version.ComputeContentChecksum()
 	if err != nil {
-		t.Fatalf("maximum revision boundaries ComputeContentChecksum() error = %v", err)
+		t.Fatalf("maximum version boundaries ComputeContentChecksum() error = %v", err)
 	}
-	revision.ContentChecksum = checksum
-	if err := revision.Validate(); err != nil {
-		t.Fatalf("maximum revision boundaries Validate() error = %v", err)
+	version.ContentChecksum = checksum
+	if err := version.Validate(); err != nil {
+		t.Fatalf("maximum version boundaries Validate() error = %v", err)
 	}
 
 	tests := []struct {
 		name   string
-		mutate func(*Revision)
+		mutate func(*ProblemVersion)
 	}{
-		{"title above maximum", func(value *Revision) {
+		{"title above maximum", func(value *ProblemVersion) {
 			value.Title = strings.Repeat("t", problemcontract.MaximumTitleBytes+1)
 		}},
-		{"statement above maximum", func(value *Revision) {
+		{"statement above maximum", func(value *ProblemVersion) {
 			value.StatementMarkdown = bytes.Repeat(
 				[]byte{'s'},
 				problemcontract.MaximumStatementMarkdownBytes+1,
 			)
 		}},
-		{"checker key above maximum", func(value *Revision) {
+		{"checker key above maximum", func(value *ProblemVersion) {
 			value.CheckerKey = "c" + strings.Repeat("1", problemcontract.MaximumCheckerKeyBytes)
 		}},
-		{"checker version above maximum", func(value *Revision) {
+		{"checker version above maximum", func(value *ProblemVersion) {
 			value.CheckerVersion = "v" + strings.Repeat("1", problemcontract.MaximumCheckerVersionBytes)
 		}},
-		{"runtime key above maximum", func(value *Revision) {
+		{"runtime key above maximum", func(value *ProblemVersion) {
 			value.AllowedRuntimeKeys = []string{
 				"r" + strings.Repeat("1", problemcontract.MaximumRuntimeKeyBytes),
 			}
@@ -608,10 +608,10 @@ func TestRevisionValidateDetectsSemanticTampering(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		mutate func(*testing.T, *Revision)
+		mutate func(*testing.T, *ProblemVersion)
 	}{
-		{"title", func(_ *testing.T, value *Revision) { value.Title += "!" }},
-		{"statement and matching render checksum", func(t *testing.T, value *Revision) {
+		{"title", func(_ *testing.T, value *ProblemVersion) { value.Title += "!" }},
+		{"statement and matching render checksum", func(t *testing.T, value *ProblemVersion) {
 			value.StatementMarkdown = []byte("# Changed\n")
 			normalized, err := contentrender.NormalizeMarkdown(value.StatementMarkdown)
 			if err != nil {
@@ -619,26 +619,27 @@ func TestRevisionValidateDetectsSemanticTampering(t *testing.T) {
 			}
 			value.RenderSourceChecksum = normalized.Checksum
 		}},
-		{"reward and matching reward checksum", func(t *testing.T, value *Revision) {
+		{"reward and matching reward checksum", func(t *testing.T, value *ProblemVersion) {
 			value.Reward.BaseExperience++
 			checksum, err := value.Reward.ComputeChecksum()
 			if err != nil {
 				t.Fatalf("reward ComputeChecksum() error = %v", err)
 			}
 			value.Reward.Checksum = checksum
+			value.RewardChecksum = checksum
 		}},
-		{"limits", func(_ *testing.T, value *Revision) { value.Limits.OutputBytes++ }},
-		{"checker key", func(_ *testing.T, value *Revision) { value.CheckerKey = "token_checker" }},
-		{"checker version", func(_ *testing.T, value *Revision) { value.CheckerVersion = "v2" }},
-		{"checker config", func(t *testing.T, value *Revision) {
+		{"limits", func(_ *testing.T, value *ProblemVersion) { value.Limits.OutputBytes++ }},
+		{"checker key", func(_ *testing.T, value *ProblemVersion) { value.CheckerKey = "token_checker" }},
+		{"checker version", func(_ *testing.T, value *ProblemVersion) { value.CheckerVersion = "v2" }},
+		{"checker config", func(t *testing.T, value *ProblemVersion) {
 			config, err := CanonicalizeCheckerConfig(json.RawMessage(`{"mode":"tokens"}`))
 			if err != nil {
 				t.Fatalf("CanonicalizeCheckerConfig() error = %v", err)
 			}
 			value.CheckerConfig = config
 		}},
-		{"testset", func(_ *testing.T, value *Revision) { value.TestsetRevisionID = task2UUID(9911) }},
-		{"runtime", func(_ *testing.T, value *Revision) {
+		{"testset", func(_ *testing.T, value *ProblemVersion) { value.TestsetRevisionID = task2UUID(9911) }},
+		{"runtime", func(_ *testing.T, value *ProblemVersion) {
 			value.AllowedRuntimeKeys = []string{"go1.25", "rust1.90"}
 		}},
 	}
@@ -646,10 +647,10 @@ func TestRevisionValidateDetectsSemanticTampering(t *testing.T) {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			revision := validTask2Revision(t)
-			test.mutate(t, &revision)
-			if err := revision.Validate(); !errors.Is(err, ErrRevisionChecksum) {
-				t.Fatalf("tampered revision Validate() error = %v, want ErrRevisionChecksum", err)
+			version := validTask2Revision(t)
+			test.mutate(t, &version)
+			if err := version.Validate(); !errors.Is(err, ErrProblemVersionChecksum) {
+				t.Fatalf("tampered version Validate() error = %v, want ErrProblemVersionChecksum", err)
 			}
 		})
 	}
@@ -660,47 +661,47 @@ func TestRevisionValidateRejectsNonCanonicalOrInvalidPolicy(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		mutate func(*Revision)
+		mutate func(*ProblemVersion)
 		target error
 	}{
-		{"nil identity", func(value *Revision) { value.ID = uuid.Nil }, ErrInvalidProblemRevision},
-		{"zero revision", func(value *Revision) { value.RevisionNumber = 0 }, ErrInvalidProblemRevision},
-		{"revision above maximum", func(value *Revision) {
-			value.RevisionNumber = problemcontract.MaximumProblemRevisionNumber + 1
-		}, ErrInvalidProblemRevision},
-		{"blank title", func(value *Revision) { value.Title = " \t" }, ErrInvalidProblemRevision},
-		{"noncanonical markdown", func(value *Revision) {
+		{"nil identity", func(value *ProblemVersion) { value.ID = uuid.Nil }, ErrInvalidProblemVersion},
+		{"zero version", func(value *ProblemVersion) { value.Version = 0 }, ErrInvalidProblemVersion},
+		{"version above maximum", func(value *ProblemVersion) {
+			value.Version = problemcontract.MaximumProblemVersionNumber + 1
+		}, ErrInvalidProblemVersion},
+		{"blank title", func(value *ProblemVersion) { value.Title = " \t" }, ErrInvalidProblemVersion},
+		{"noncanonical markdown", func(value *ProblemVersion) {
 			value.StatementMarkdown = []byte("line\r\n")
-		}, ErrInvalidProblemRevision},
-		{"wrong render kind", func(value *Revision) {
+		}, ErrInvalidProblemVersion},
+		{"wrong render kind", func(value *ProblemVersion) {
 			value.RenderSourceKind = "other"
-		}, ErrInvalidProblemRevision},
-		{"wrong render checksum", func(value *Revision) {
+		}, ErrInvalidProblemVersion},
+		{"wrong render checksum", func(value *ProblemVersion) {
 			value.RenderSourceChecksum[0] ^= 0xff
-		}, ErrInvalidProblemRevision},
-		{"invalid checker identifier", func(value *Revision) {
+		}, ErrInvalidProblemVersion},
+		{"invalid checker identifier", func(value *ProblemVersion) {
 			value.CheckerKey = "Token Checker"
-		}, ErrInvalidProblemRevision},
-		{"noncanonical checker JSON", func(value *Revision) {
+		}, ErrInvalidProblemVersion},
+		{"noncanonical checker JSON", func(value *ProblemVersion) {
 			value.CheckerConfig = json.RawMessage(`{"z":1, "a":2}`)
 		}, ErrNonCanonicalJSON},
-		{"duplicate runtime", func(value *Revision) {
+		{"duplicate runtime", func(value *ProblemVersion) {
 			value.AllowedRuntimeKeys = []string{"go1.25", "go1.25"}
-		}, ErrInvalidProblemRevision},
-		{"nil testset", func(value *Revision) {
+		}, ErrInvalidProblemVersion},
+		{"nil testset", func(value *ProblemVersion) {
 			value.TestsetRevisionID = uuid.Nil
-		}, ErrInvalidProblemRevision},
-		{"zero creation time", func(value *Revision) {
+		}, ErrInvalidProblemVersion},
+		{"zero creation time", func(value *ProblemVersion) {
 			value.CreatedAt = time.Time{}
-		}, ErrInvalidProblemRevision},
+		}, ErrInvalidProblemVersion},
 	}
 	for _, test := range tests {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			revision := validTask2Revision(t)
-			test.mutate(&revision)
-			if err := revision.Validate(); !errors.Is(err, test.target) {
+			version := validTask2Revision(t)
+			test.mutate(&version)
+			if err := version.Validate(); !errors.Is(err, test.target) {
 				t.Fatalf("Validate() error = %v, want errors.Is(%v)", err, test.target)
 			}
 		})
@@ -715,7 +716,7 @@ func nestedJSONObject(depth int) json.RawMessage {
 	return json.RawMessage(value)
 }
 
-func validTask2Revision(t *testing.T) Revision {
+func validTask2Revision(t *testing.T) ProblemVersion {
 	t.Helper()
 
 	statement := []byte("# Sum\n\nCompute the sum.\n")
@@ -728,16 +729,19 @@ func validTask2Revision(t *testing.T) Revision {
 		t.Fatalf("CanonicalizeCheckerConfig() error = %v", err)
 	}
 	reward := validTask2Reward(t)
-	revision := Revision{
-		ID:                   task2UUID(1),
-		ProblemID:            task2UUID(2),
-		RevisionNumber:       1,
-		Title:                "Sum",
-		StatementMarkdown:    append([]byte(nil), normalized.Bytes...),
-		RenderSourceID:       task2UUID(3),
-		RenderSourceKind:     problemcontract.RenderSourceKindProblemStatement,
-		RenderSourceChecksum: normalized.Checksum,
-		Reward:               reward,
+	version := ProblemVersion{
+		ID:                          task2UUID(1),
+		ProblemID:                   task2UUID(2),
+		Version:                     1,
+		Status:                      problemcontract.StatusPublished,
+		Title:                       "Sum",
+		StatementMarkdown:           append([]byte(nil), normalized.Bytes...),
+		RenderOwnerProblemVersionID: task2UUID(1),
+		RenderSourceID:              task2UUID(3),
+		RenderArtifactID:            task2UUID(6),
+		RenderSourceKind:            problemcontract.RenderSourceKindProblemStatement,
+		RenderSourceChecksum:        normalized.Checksum,
+		Reward:                      reward,
 		Limits: Limits{
 			CPUTimeMilliseconds:  1_000,
 			WallTimeMilliseconds: 2_000,
@@ -745,43 +749,45 @@ func validTask2Revision(t *testing.T) Revision {
 			OutputBytes:          64 << 10,
 			ProcessCount:         1,
 		},
-		CheckerKey:         "exact",
-		CheckerVersion:     "v1",
-		CheckerConfig:      config,
-		TestsetRevisionID:  task2UUID(4),
-		AllowedRuntimeKeys: []string{"go1.25", "python3.13"},
-		CreatedBy:          task2UUID(5),
-		CreatedAt:          time.Unix(1_700_000_000, 0).UTC(),
+		CheckerKey:          "exact",
+		CheckerVersion:      "v1",
+		CheckerConfig:       config,
+		TestsetRevisionID:   task2UUID(4),
+		TestPackageChecksum: [32]byte{1},
+		TestCount:           2,
+		RewardChecksum:      reward.Checksum,
+		AllowedRuntimeKeys:  []string{"go1.25", "python3.13"},
+		CreatedBy:           task2UUID(5),
+		CreatedAt:           time.Unix(1_700_000_000, 0).UTC(),
 	}
-	checksum, err := revision.ComputeContentChecksum()
+	checksum, err := version.ComputeContentChecksum()
 	if err != nil {
 		t.Fatalf("ComputeContentChecksum() error = %v", err)
 	}
-	revision.ContentChecksum = checksum
-	return revision
+	version.ContentChecksum = checksum
+	return version
 }
 
 func validTask2Reward(t *testing.T) RewardSnapshot {
 	t.Helper()
 
 	reward := RewardSnapshot{
-		DifficultyID:       task2UUID(100),
-		DifficultyRevision: 1,
-		BaseExperience:     100,
-		Tags: TagMappingSnapshot{
-			MappingID: task2UUID(101),
-			Revision:  1,
+		DifficultyID:          task2UUID(100),
+		DifficultyVersion:     1,
+		DifficultyName:        "Medium",
+		DifficultyLevel:       2,
+		DifficultyDescription: "Intermediate",
+		BaseExperience:        100,
+		Tags: TagSnapshot{
 			Items: []TagSnapshotItem{
-				{TagID: task2UUID(102), TagRevision: 1},
-				{TagID: task2UUID(103), TagRevision: 2},
+				{TagID: task2UUID(102), TagVersion: 1, Name: "Array"},
+				{TagID: task2UUID(103), TagVersion: 2, Name: "Sorting"},
 			},
 		},
-		Elements: &ElementMappingSnapshot{
-			MappingID: task2UUID(104),
-			Revision:  1,
+		Elements: &ElementSnapshot{
 			Items: []ElementSnapshotItem{
-				{ElementID: task2UUID(105), ElementRevision: 1, WeightBasisPoints: 4_000},
-				{ElementID: task2UUID(106), ElementRevision: 1, WeightBasisPoints: 6_000},
+				{ElementID: task2UUID(105), ElementVersion: 1, Name: "Fire", Code: "fire", WeightBasisPoints: 4_000},
+				{ElementID: task2UUID(106), ElementVersion: 1, Name: "Water", Code: "water", WeightBasisPoints: 6_000},
 			},
 		},
 	}
@@ -804,7 +810,7 @@ func cloneTask2Reward(value RewardSnapshot) RewardSnapshot {
 	return cloned
 }
 
-func cloneTask2Revision(value Revision) Revision {
+func cloneTask2Revision(value ProblemVersion) ProblemVersion {
 	cloned := value
 	cloned.StatementMarkdown = append([]byte(nil), value.StatementMarkdown...)
 	cloned.CheckerConfig = append(json.RawMessage(nil), value.CheckerConfig...)

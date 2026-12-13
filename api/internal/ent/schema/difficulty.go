@@ -26,6 +26,7 @@ func (Difficulty) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		e.UUIDMixin{},
 		e.TimeMixin{},
+		e.VersionMixin{},
 		mixin.SoftDeleteMixin{},
 	}
 }
@@ -35,7 +36,9 @@ func (Difficulty) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("name").
 			NotEmpty().
-			MaxLen(50),
+			MaxLen(50).
+			Match(catalogTranslationKey("difficulty", "name")).
+			Immutable(),
 		field.Int("level").
 			Positive(),
 		field.Int64("exp_reward").
@@ -44,10 +47,9 @@ func (Difficulty) Fields() []ent.Field {
 			Max(problemcontract.MaximumBaseExperience),
 		field.String("description").
 			Optional().
-			MaxLen(255),
-		field.Int64("version").
-			Min(1).
-			Default(1),
+			MaxLen(255).
+			Match(catalogTranslationKey("difficulty", "description")).
+			Immutable(),
 	}
 }
 
@@ -58,11 +60,9 @@ func (Difficulty) Indexes() []ent.Index {
 // Edges of the Difficulty.
 func (Difficulty) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("revisions", DifficultyRevision.Type),
 		edge.To("problems", Problem.Type),
 		edge.To("user_difficulty_stats", UserDifficultyStats.Type),
 		edge.To("materials", Material.Type),
-		edge.To("material_revisions", MaterialRevision.Type),
 	}
 }
 

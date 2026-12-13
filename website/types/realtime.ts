@@ -47,7 +47,7 @@ export interface SubmissionJudgedV1 {
   user_id: EntityID;
   problem_id: EntityID;
   contest_id?: EntityID;
-  generation: number;
+  run_number: number;
   verdict: string;
   passed_count: number;
   total_count: number;

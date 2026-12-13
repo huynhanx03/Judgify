@@ -16,7 +16,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operation"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operationbatch"
-	"github.com/huynhanx03/judgify/internal/ent/generate/operationcontrolreceipt"
 )
 
 // OperationCreate is the builder for creating a Operation entity.
@@ -51,6 +50,20 @@ func (_c *OperationCreate) SetUpdatedAt(v time.Time) *OperationCreate {
 func (_c *OperationCreate) SetNillableUpdatedAt(v *time.Time) *OperationCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
+// SetVersion sets the "version" field.
+func (_c *OperationCreate) SetVersion(v int64) *OperationCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *OperationCreate) SetNillableVersion(v *int64) *OperationCreate {
+	if v != nil {
+		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -233,20 +246,6 @@ func (_c *OperationCreate) SetCheckpoint(v jsontext.Value) *OperationCreate {
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *OperationCreate) SetVersion(v int64) *OperationCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *OperationCreate) SetNillableVersion(v *int64) *OperationCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetLeaseOwner sets the "lease_owner" field.
 func (_c *OperationCreate) SetLeaseOwner(v string) *OperationCreate {
 	_c.mutation.SetLeaseOwner(v)
@@ -394,21 +393,6 @@ func (_c *OperationCreate) AddBatches(v ...*OperationBatch) *OperationCreate {
 	return _c.AddBatchIDs(ids...)
 }
 
-// AddControlReceiptIDs adds the "control_receipts" edge to the OperationControlReceipt entity by IDs.
-func (_c *OperationCreate) AddControlReceiptIDs(ids ...uuid.UUID) *OperationCreate {
-	_c.mutation.AddControlReceiptIDs(ids...)
-	return _c
-}
-
-// AddControlReceipts adds the "control_receipts" edges to the OperationControlReceipt entity.
-func (_c *OperationCreate) AddControlReceipts(v ...*OperationControlReceipt) *OperationCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddControlReceiptIDs(ids...)
-}
-
 // Mutation returns the OperationMutation object of the builder.
 func (_c *OperationCreate) Mutation() *OperationMutation {
 	return _c.mutation
@@ -416,7 +400,9 @@ func (_c *OperationCreate) Mutation() *OperationMutation {
 
 // Save creates the Operation in the database.
 func (_c *OperationCreate) Save(ctx context.Context) (*Operation, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -443,14 +429,24 @@ func (_c *OperationCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *OperationCreate) defaults() {
+func (_c *OperationCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if operation.DefaultCreatedAt == nil {
+			return fmt.Errorf("generate: uninitialized operation.DefaultCreatedAt (forgotten import generate/runtime?)")
+		}
 		v := operation.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if operation.DefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized operation.DefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := operation.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
+	}
+	if _, ok := _c.mutation.Version(); !ok {
+		v := operation.DefaultVersion
+		_c.mutation.SetVersion(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := operation.DefaultStatus
@@ -476,18 +472,18 @@ func (_c *OperationCreate) defaults() {
 		v := operation.DefaultNextBatchSequence
 		_c.mutation.SetNextBatchSequence(v)
 	}
-	if _, ok := _c.mutation.Version(); !ok {
-		v := operation.DefaultVersion
-		_c.mutation.SetVersion(v)
-	}
 	if _, ok := _c.mutation.AttemptCount(); !ok {
 		v := operation.DefaultAttemptCount
 		_c.mutation.SetAttemptCount(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if operation.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized operation.DefaultID (forgotten import generate/runtime?)")
+		}
 		v := operation.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -497,6 +493,14 @@ func (_c *OperationCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Operation.updated_at"`)}
+	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Operation.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := operation.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Operation.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Kind(); !ok {
 		return &ValidationError{Name: "kind", err: errors.New(`generate: missing required field "Operation.kind"`)}
@@ -609,14 +613,6 @@ func (_c *OperationCreate) check() error {
 	if _, ok := _c.mutation.Checkpoint(); !ok {
 		return &ValidationError{Name: "checkpoint", err: errors.New(`generate: missing required field "Operation.checkpoint"`)}
 	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Operation.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := operation.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Operation.version": %w`, err)}
-		}
-	}
 	if v, ok := _c.mutation.LeaseOwner(); ok {
 		if err := operation.LeaseOwnerValidator(v); err != nil {
 			return &ValidationError{Name: "lease_owner", err: fmt.Errorf(`generate: validator failed for field "Operation.lease_owner": %w`, err)}
@@ -676,6 +672,10 @@ func (_c *OperationCreate) createSpec() (*Operation, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(operation.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
+	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(operation.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
 	}
 	if value, ok := _c.mutation.TenantID(); ok {
 		_spec.SetField(operation.FieldTenantID, field.TypeUUID, value)
@@ -753,10 +753,6 @@ func (_c *OperationCreate) createSpec() (*Operation, *sqlgraph.CreateSpec) {
 		_spec.SetField(operation.FieldCheckpoint, field.TypeJSON, value)
 		_node.Checkpoint = value
 	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(operation.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
-	}
 	if value, ok := _c.mutation.LeaseOwner(); ok {
 		_spec.SetField(operation.FieldLeaseOwner, field.TypeString, value)
 		_node.LeaseOwner = &value
@@ -802,22 +798,6 @@ func (_c *OperationCreate) createSpec() (*Operation, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(operationbatch.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ControlReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   operation.ControlReceiptsTable,
-			Columns: []string{operation.ControlReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(operationcontrolreceipt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -886,6 +866,24 @@ func (u *OperationUpsert) SetUpdatedAt(v time.Time) *OperationUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *OperationUpsert) UpdateUpdatedAt() *OperationUpsert {
 	u.SetExcluded(operation.FieldUpdatedAt)
+	return u
+}
+
+// SetVersion sets the "version" field.
+func (u *OperationUpsert) SetVersion(v int64) *OperationUpsert {
+	u.Set(operation.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *OperationUpsert) UpdateVersion() *OperationUpsert {
+	u.SetExcluded(operation.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *OperationUpsert) AddVersion(v int64) *OperationUpsert {
+	u.Add(operation.FieldVersion, v)
 	return u
 }
 
@@ -994,24 +992,6 @@ func (u *OperationUpsert) SetCheckpoint(v jsontext.Value) *OperationUpsert {
 // UpdateCheckpoint sets the "checkpoint" field to the value that was provided on create.
 func (u *OperationUpsert) UpdateCheckpoint() *OperationUpsert {
 	u.SetExcluded(operation.FieldCheckpoint)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *OperationUpsert) SetVersion(v int64) *OperationUpsert {
-	u.Set(operation.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *OperationUpsert) UpdateVersion() *OperationUpsert {
-	u.SetExcluded(operation.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *OperationUpsert) AddVersion(v int64) *OperationUpsert {
-	u.Add(operation.FieldVersion, v)
 	return u
 }
 
@@ -1257,6 +1237,27 @@ func (u *OperationUpsertOne) UpdateUpdatedAt() *OperationUpsertOne {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *OperationUpsertOne) SetVersion(v int64) *OperationUpsertOne {
+	return u.Update(func(s *OperationUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *OperationUpsertOne) AddVersion(v int64) *OperationUpsertOne {
+	return u.Update(func(s *OperationUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *OperationUpsertOne) UpdateVersion() *OperationUpsertOne {
+	return u.Update(func(s *OperationUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetStatus sets the "status" field.
 func (u *OperationUpsertOne) SetStatus(v operation.Status) *OperationUpsertOne {
 	return u.Update(func(s *OperationUpsert) {
@@ -1380,27 +1381,6 @@ func (u *OperationUpsertOne) SetCheckpoint(v jsontext.Value) *OperationUpsertOne
 func (u *OperationUpsertOne) UpdateCheckpoint() *OperationUpsertOne {
 	return u.Update(func(s *OperationUpsert) {
 		s.UpdateCheckpoint()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *OperationUpsertOne) SetVersion(v int64) *OperationUpsertOne {
-	return u.Update(func(s *OperationUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *OperationUpsertOne) AddVersion(v int64) *OperationUpsertOne {
-	return u.Update(func(s *OperationUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *OperationUpsertOne) UpdateVersion() *OperationUpsertOne {
-	return u.Update(func(s *OperationUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -1836,6 +1816,27 @@ func (u *OperationUpsertBulk) UpdateUpdatedAt() *OperationUpsertBulk {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *OperationUpsertBulk) SetVersion(v int64) *OperationUpsertBulk {
+	return u.Update(func(s *OperationUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *OperationUpsertBulk) AddVersion(v int64) *OperationUpsertBulk {
+	return u.Update(func(s *OperationUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *OperationUpsertBulk) UpdateVersion() *OperationUpsertBulk {
+	return u.Update(func(s *OperationUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetStatus sets the "status" field.
 func (u *OperationUpsertBulk) SetStatus(v operation.Status) *OperationUpsertBulk {
 	return u.Update(func(s *OperationUpsert) {
@@ -1959,27 +1960,6 @@ func (u *OperationUpsertBulk) SetCheckpoint(v jsontext.Value) *OperationUpsertBu
 func (u *OperationUpsertBulk) UpdateCheckpoint() *OperationUpsertBulk {
 	return u.Update(func(s *OperationUpsert) {
 		s.UpdateCheckpoint()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *OperationUpsertBulk) SetVersion(v int64) *OperationUpsertBulk {
-	return u.Update(func(s *OperationUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *OperationUpsertBulk) AddVersion(v int64) *OperationUpsertBulk {
-	return u.Update(func(s *OperationUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *OperationUpsertBulk) UpdateVersion() *OperationUpsertBulk {
-	return u.Update(func(s *OperationUpsert) {
-		s.UpdateVersion()
 	})
 }
 

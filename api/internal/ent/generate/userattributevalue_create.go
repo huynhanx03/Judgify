@@ -15,7 +15,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinitionrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userattributevalue"
 )
@@ -56,6 +55,20 @@ func (_c *UserAttributeValueCreate) SetNillableUpdatedAt(v *time.Time) *UserAttr
 	return _c
 }
 
+// SetVersion sets the "version" field.
+func (_c *UserAttributeValueCreate) SetVersion(v int64) *UserAttributeValueCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *UserAttributeValueCreate) SetNillableVersion(v *int64) *UserAttributeValueCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *UserAttributeValueCreate) SetDeletedAt(v time.Time) *UserAttributeValueCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -84,12 +97,6 @@ func (_c *UserAttributeValueCreate) SetNillableDeletedBy(v *string) *UserAttribu
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *UserAttributeValueCreate) SetTenantID(v uuid.UUID) *UserAttributeValueCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
 // SetUserID sets the "user_id" field.
 func (_c *UserAttributeValueCreate) SetUserID(v uuid.UUID) *UserAttributeValueCreate {
 	_c.mutation.SetUserID(v)
@@ -102,54 +109,8 @@ func (_c *UserAttributeValueCreate) SetAttributeID(v uuid.UUID) *UserAttributeVa
 	return _c
 }
 
-// SetDefinitionRevisionID sets the "definition_revision_id" field.
-func (_c *UserAttributeValueCreate) SetDefinitionRevisionID(v uuid.UUID) *UserAttributeValueCreate {
-	_c.mutation.SetDefinitionRevisionID(v)
-	return _c
-}
-
-// SetSourceRevisionID sets the "source_revision_id" field.
-func (_c *UserAttributeValueCreate) SetSourceRevisionID(v uuid.UUID) *UserAttributeValueCreate {
-	_c.mutation.SetSourceRevisionID(v)
-	return _c
-}
-
-// SetCanonicalValue sets the "canonical_value" field.
-func (_c *UserAttributeValueCreate) SetCanonicalValue(v jsontext.Value) *UserAttributeValueCreate {
-	_c.mutation.SetCanonicalValue(v)
-	return _c
-}
-
-// SetSourceValueVersion sets the "source_value_version" field.
-func (_c *UserAttributeValueCreate) SetSourceValueVersion(v int64) *UserAttributeValueCreate {
-	_c.mutation.SetSourceValueVersion(v)
-	return _c
-}
-
-// SetNillableSourceValueVersion sets the "source_value_version" field if the given value is not nil.
-func (_c *UserAttributeValueCreate) SetNillableSourceValueVersion(v *int64) *UserAttributeValueCreate {
-	if v != nil {
-		_c.SetSourceValueVersion(*v)
-	}
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *UserAttributeValueCreate) SetVersion(v int64) *UserAttributeValueCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *UserAttributeValueCreate) SetNillableVersion(v *int64) *UserAttributeValueCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetValue sets the "value" field.
-func (_c *UserAttributeValueCreate) SetValue(v string) *UserAttributeValueCreate {
+func (_c *UserAttributeValueCreate) SetValue(v jsontext.Value) *UserAttributeValueCreate {
 	_c.mutation.SetValue(v)
 	return _c
 }
@@ -182,16 +143,6 @@ func (_c *UserAttributeValueCreate) SetDefinitionID(id uuid.UUID) *UserAttribute
 // SetDefinition sets the "definition" edge to the AttributeDefinition entity.
 func (_c *UserAttributeValueCreate) SetDefinition(v *AttributeDefinition) *UserAttributeValueCreate {
 	return _c.SetDefinitionID(v.ID)
-}
-
-// SetDefinitionRevision sets the "definition_revision" edge to the AttributeDefinitionRevision entity.
-func (_c *UserAttributeValueCreate) SetDefinitionRevision(v *AttributeDefinitionRevision) *UserAttributeValueCreate {
-	return _c.SetDefinitionRevisionID(v.ID)
-}
-
-// SetSourceRevision sets the "source_revision" edge to the AttributeDefinitionRevision entity.
-func (_c *UserAttributeValueCreate) SetSourceRevision(v *AttributeDefinitionRevision) *UserAttributeValueCreate {
-	return _c.SetSourceRevisionID(v.ID)
 }
 
 // Mutation returns the UserAttributeValueMutation object of the builder.
@@ -245,10 +196,6 @@ func (_c *UserAttributeValueCreate) defaults() error {
 		v := userattributevalue.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.SourceValueVersion(); !ok {
-		v := userattributevalue.DefaultSourceValueVersion
-		_c.mutation.SetSourceValueVersion(v)
-	}
 	if _, ok := _c.mutation.Version(); !ok {
 		v := userattributevalue.DefaultVersion
 		_c.mutation.SetVersion(v)
@@ -271,32 +218,6 @@ func (_c *UserAttributeValueCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "UserAttributeValue.updated_at"`)}
 	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "UserAttributeValue.tenant_id"`)}
-	}
-	if _, ok := _c.mutation.UserID(); !ok {
-		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "UserAttributeValue.user_id"`)}
-	}
-	if _, ok := _c.mutation.AttributeID(); !ok {
-		return &ValidationError{Name: "attribute_id", err: errors.New(`generate: missing required field "UserAttributeValue.attribute_id"`)}
-	}
-	if _, ok := _c.mutation.DefinitionRevisionID(); !ok {
-		return &ValidationError{Name: "definition_revision_id", err: errors.New(`generate: missing required field "UserAttributeValue.definition_revision_id"`)}
-	}
-	if _, ok := _c.mutation.SourceRevisionID(); !ok {
-		return &ValidationError{Name: "source_revision_id", err: errors.New(`generate: missing required field "UserAttributeValue.source_revision_id"`)}
-	}
-	if _, ok := _c.mutation.CanonicalValue(); !ok {
-		return &ValidationError{Name: "canonical_value", err: errors.New(`generate: missing required field "UserAttributeValue.canonical_value"`)}
-	}
-	if _, ok := _c.mutation.SourceValueVersion(); !ok {
-		return &ValidationError{Name: "source_value_version", err: errors.New(`generate: missing required field "UserAttributeValue.source_value_version"`)}
-	}
-	if v, ok := _c.mutation.SourceValueVersion(); ok {
-		if err := userattributevalue.SourceValueVersionValidator(v); err != nil {
-			return &ValidationError{Name: "source_value_version", err: fmt.Errorf(`generate: validator failed for field "UserAttributeValue.source_value_version": %w`, err)}
-		}
-	}
 	if _, ok := _c.mutation.Version(); !ok {
 		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "UserAttributeValue.version"`)}
 	}
@@ -304,6 +225,12 @@ func (_c *UserAttributeValueCreate) check() error {
 		if err := userattributevalue.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "UserAttributeValue.version": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.UserID(); !ok {
+		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "UserAttributeValue.user_id"`)}
+	}
+	if _, ok := _c.mutation.AttributeID(); !ok {
+		return &ValidationError{Name: "attribute_id", err: errors.New(`generate: missing required field "UserAttributeValue.attribute_id"`)}
 	}
 	if _, ok := _c.mutation.Value(); !ok {
 		return &ValidationError{Name: "value", err: errors.New(`generate: missing required field "UserAttributeValue.value"`)}
@@ -313,12 +240,6 @@ func (_c *UserAttributeValueCreate) check() error {
 	}
 	if len(_c.mutation.DefinitionIDs()) == 0 {
 		return &ValidationError{Name: "definition", err: errors.New(`generate: missing required edge "UserAttributeValue.definition"`)}
-	}
-	if len(_c.mutation.DefinitionRevisionIDs()) == 0 {
-		return &ValidationError{Name: "definition_revision", err: errors.New(`generate: missing required edge "UserAttributeValue.definition_revision"`)}
-	}
-	if len(_c.mutation.SourceRevisionIDs()) == 0 {
-		return &ValidationError{Name: "source_revision", err: errors.New(`generate: missing required edge "UserAttributeValue.source_revision"`)}
 	}
 	return nil
 }
@@ -364,6 +285,10 @@ func (_c *UserAttributeValueCreate) createSpec() (*UserAttributeValue, *sqlgraph
 		_spec.SetField(userattributevalue.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(userattributevalue.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(userattributevalue.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -372,24 +297,8 @@ func (_c *UserAttributeValueCreate) createSpec() (*UserAttributeValue, *sqlgraph
 		_spec.SetField(userattributevalue.FieldDeletedBy, field.TypeString, value)
 		_node.DeletedBy = &value
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(userattributevalue.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
-	}
-	if value, ok := _c.mutation.CanonicalValue(); ok {
-		_spec.SetField(userattributevalue.FieldCanonicalValue, field.TypeJSON, value)
-		_node.CanonicalValue = value
-	}
-	if value, ok := _c.mutation.SourceValueVersion(); ok {
-		_spec.SetField(userattributevalue.FieldSourceValueVersion, field.TypeInt64, value)
-		_node.SourceValueVersion = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(userattributevalue.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
-	}
 	if value, ok := _c.mutation.Value(); ok {
-		_spec.SetField(userattributevalue.FieldValue, field.TypeString, value)
+		_spec.SetField(userattributevalue.FieldValue, field.TypeJSON, value)
 		_node.Value = value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
@@ -424,40 +333,6 @@ func (_c *UserAttributeValueCreate) createSpec() (*UserAttributeValue, *sqlgraph
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.AttributeID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.DefinitionRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   userattributevalue.DefinitionRevisionTable,
-			Columns: []string{userattributevalue.DefinitionRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.DefinitionRevisionID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.SourceRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   userattributevalue.SourceRevisionTable,
-			Columns: []string{userattributevalue.SourceRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.SourceRevisionID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -524,6 +399,24 @@ func (u *UserAttributeValueUpsert) UpdateUpdatedAt() *UserAttributeValueUpsert {
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *UserAttributeValueUpsert) SetVersion(v int64) *UserAttributeValueUpsert {
+	u.Set(userattributevalue.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *UserAttributeValueUpsert) UpdateVersion() *UserAttributeValueUpsert {
+	u.SetExcluded(userattributevalue.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *UserAttributeValueUpsert) AddVersion(v int64) *UserAttributeValueUpsert {
+	u.Add(userattributevalue.FieldVersion, v)
+	return u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *UserAttributeValueUpsert) SetDeletedAt(v time.Time) *UserAttributeValueUpsert {
 	u.Set(userattributevalue.FieldDeletedAt, v)
@@ -584,80 +477,8 @@ func (u *UserAttributeValueUpsert) UpdateAttributeID() *UserAttributeValueUpsert
 	return u
 }
 
-// SetDefinitionRevisionID sets the "definition_revision_id" field.
-func (u *UserAttributeValueUpsert) SetDefinitionRevisionID(v uuid.UUID) *UserAttributeValueUpsert {
-	u.Set(userattributevalue.FieldDefinitionRevisionID, v)
-	return u
-}
-
-// UpdateDefinitionRevisionID sets the "definition_revision_id" field to the value that was provided on create.
-func (u *UserAttributeValueUpsert) UpdateDefinitionRevisionID() *UserAttributeValueUpsert {
-	u.SetExcluded(userattributevalue.FieldDefinitionRevisionID)
-	return u
-}
-
-// SetSourceRevisionID sets the "source_revision_id" field.
-func (u *UserAttributeValueUpsert) SetSourceRevisionID(v uuid.UUID) *UserAttributeValueUpsert {
-	u.Set(userattributevalue.FieldSourceRevisionID, v)
-	return u
-}
-
-// UpdateSourceRevisionID sets the "source_revision_id" field to the value that was provided on create.
-func (u *UserAttributeValueUpsert) UpdateSourceRevisionID() *UserAttributeValueUpsert {
-	u.SetExcluded(userattributevalue.FieldSourceRevisionID)
-	return u
-}
-
-// SetCanonicalValue sets the "canonical_value" field.
-func (u *UserAttributeValueUpsert) SetCanonicalValue(v jsontext.Value) *UserAttributeValueUpsert {
-	u.Set(userattributevalue.FieldCanonicalValue, v)
-	return u
-}
-
-// UpdateCanonicalValue sets the "canonical_value" field to the value that was provided on create.
-func (u *UserAttributeValueUpsert) UpdateCanonicalValue() *UserAttributeValueUpsert {
-	u.SetExcluded(userattributevalue.FieldCanonicalValue)
-	return u
-}
-
-// SetSourceValueVersion sets the "source_value_version" field.
-func (u *UserAttributeValueUpsert) SetSourceValueVersion(v int64) *UserAttributeValueUpsert {
-	u.Set(userattributevalue.FieldSourceValueVersion, v)
-	return u
-}
-
-// UpdateSourceValueVersion sets the "source_value_version" field to the value that was provided on create.
-func (u *UserAttributeValueUpsert) UpdateSourceValueVersion() *UserAttributeValueUpsert {
-	u.SetExcluded(userattributevalue.FieldSourceValueVersion)
-	return u
-}
-
-// AddSourceValueVersion adds v to the "source_value_version" field.
-func (u *UserAttributeValueUpsert) AddSourceValueVersion(v int64) *UserAttributeValueUpsert {
-	u.Add(userattributevalue.FieldSourceValueVersion, v)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *UserAttributeValueUpsert) SetVersion(v int64) *UserAttributeValueUpsert {
-	u.Set(userattributevalue.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *UserAttributeValueUpsert) UpdateVersion() *UserAttributeValueUpsert {
-	u.SetExcluded(userattributevalue.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *UserAttributeValueUpsert) AddVersion(v int64) *UserAttributeValueUpsert {
-	u.Add(userattributevalue.FieldVersion, v)
-	return u
-}
-
 // SetValue sets the "value" field.
-func (u *UserAttributeValueUpsert) SetValue(v string) *UserAttributeValueUpsert {
+func (u *UserAttributeValueUpsert) SetValue(v jsontext.Value) *UserAttributeValueUpsert {
 	u.Set(userattributevalue.FieldValue, v)
 	return u
 }
@@ -687,9 +508,6 @@ func (u *UserAttributeValueUpsertOne) UpdateNewValues() *UserAttributeValueUpser
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(userattributevalue.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(userattributevalue.FieldTenantID)
 		}
 	}))
 	return u
@@ -733,6 +551,27 @@ func (u *UserAttributeValueUpsertOne) SetUpdatedAt(v time.Time) *UserAttributeVa
 func (u *UserAttributeValueUpsertOne) UpdateUpdatedAt() *UserAttributeValueUpsertOne {
 	return u.Update(func(s *UserAttributeValueUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetVersion sets the "version" field.
+func (u *UserAttributeValueUpsertOne) SetVersion(v int64) *UserAttributeValueUpsertOne {
+	return u.Update(func(s *UserAttributeValueUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *UserAttributeValueUpsertOne) AddVersion(v int64) *UserAttributeValueUpsertOne {
+	return u.Update(func(s *UserAttributeValueUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *UserAttributeValueUpsertOne) UpdateVersion() *UserAttributeValueUpsertOne {
+	return u.Update(func(s *UserAttributeValueUpsert) {
+		s.UpdateVersion()
 	})
 }
 
@@ -806,92 +645,8 @@ func (u *UserAttributeValueUpsertOne) UpdateAttributeID() *UserAttributeValueUps
 	})
 }
 
-// SetDefinitionRevisionID sets the "definition_revision_id" field.
-func (u *UserAttributeValueUpsertOne) SetDefinitionRevisionID(v uuid.UUID) *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetDefinitionRevisionID(v)
-	})
-}
-
-// UpdateDefinitionRevisionID sets the "definition_revision_id" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertOne) UpdateDefinitionRevisionID() *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateDefinitionRevisionID()
-	})
-}
-
-// SetSourceRevisionID sets the "source_revision_id" field.
-func (u *UserAttributeValueUpsertOne) SetSourceRevisionID(v uuid.UUID) *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetSourceRevisionID(v)
-	})
-}
-
-// UpdateSourceRevisionID sets the "source_revision_id" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertOne) UpdateSourceRevisionID() *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateSourceRevisionID()
-	})
-}
-
-// SetCanonicalValue sets the "canonical_value" field.
-func (u *UserAttributeValueUpsertOne) SetCanonicalValue(v jsontext.Value) *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetCanonicalValue(v)
-	})
-}
-
-// UpdateCanonicalValue sets the "canonical_value" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertOne) UpdateCanonicalValue() *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateCanonicalValue()
-	})
-}
-
-// SetSourceValueVersion sets the "source_value_version" field.
-func (u *UserAttributeValueUpsertOne) SetSourceValueVersion(v int64) *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetSourceValueVersion(v)
-	})
-}
-
-// AddSourceValueVersion adds v to the "source_value_version" field.
-func (u *UserAttributeValueUpsertOne) AddSourceValueVersion(v int64) *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.AddSourceValueVersion(v)
-	})
-}
-
-// UpdateSourceValueVersion sets the "source_value_version" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertOne) UpdateSourceValueVersion() *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateSourceValueVersion()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *UserAttributeValueUpsertOne) SetVersion(v int64) *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *UserAttributeValueUpsertOne) AddVersion(v int64) *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertOne) UpdateVersion() *UserAttributeValueUpsertOne {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateVersion()
-	})
-}
-
 // SetValue sets the "value" field.
-func (u *UserAttributeValueUpsertOne) SetValue(v string) *UserAttributeValueUpsertOne {
+func (u *UserAttributeValueUpsertOne) SetValue(v jsontext.Value) *UserAttributeValueUpsertOne {
 	return u.Update(func(s *UserAttributeValueUpsert) {
 		s.SetValue(v)
 	})
@@ -1090,9 +845,6 @@ func (u *UserAttributeValueUpsertBulk) UpdateNewValues() *UserAttributeValueUpse
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(userattributevalue.FieldCreatedAt)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(userattributevalue.FieldTenantID)
-			}
 		}
 	}))
 	return u
@@ -1136,6 +888,27 @@ func (u *UserAttributeValueUpsertBulk) SetUpdatedAt(v time.Time) *UserAttributeV
 func (u *UserAttributeValueUpsertBulk) UpdateUpdatedAt() *UserAttributeValueUpsertBulk {
 	return u.Update(func(s *UserAttributeValueUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetVersion sets the "version" field.
+func (u *UserAttributeValueUpsertBulk) SetVersion(v int64) *UserAttributeValueUpsertBulk {
+	return u.Update(func(s *UserAttributeValueUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *UserAttributeValueUpsertBulk) AddVersion(v int64) *UserAttributeValueUpsertBulk {
+	return u.Update(func(s *UserAttributeValueUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *UserAttributeValueUpsertBulk) UpdateVersion() *UserAttributeValueUpsertBulk {
+	return u.Update(func(s *UserAttributeValueUpsert) {
+		s.UpdateVersion()
 	})
 }
 
@@ -1209,92 +982,8 @@ func (u *UserAttributeValueUpsertBulk) UpdateAttributeID() *UserAttributeValueUp
 	})
 }
 
-// SetDefinitionRevisionID sets the "definition_revision_id" field.
-func (u *UserAttributeValueUpsertBulk) SetDefinitionRevisionID(v uuid.UUID) *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetDefinitionRevisionID(v)
-	})
-}
-
-// UpdateDefinitionRevisionID sets the "definition_revision_id" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertBulk) UpdateDefinitionRevisionID() *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateDefinitionRevisionID()
-	})
-}
-
-// SetSourceRevisionID sets the "source_revision_id" field.
-func (u *UserAttributeValueUpsertBulk) SetSourceRevisionID(v uuid.UUID) *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetSourceRevisionID(v)
-	})
-}
-
-// UpdateSourceRevisionID sets the "source_revision_id" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertBulk) UpdateSourceRevisionID() *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateSourceRevisionID()
-	})
-}
-
-// SetCanonicalValue sets the "canonical_value" field.
-func (u *UserAttributeValueUpsertBulk) SetCanonicalValue(v jsontext.Value) *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetCanonicalValue(v)
-	})
-}
-
-// UpdateCanonicalValue sets the "canonical_value" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertBulk) UpdateCanonicalValue() *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateCanonicalValue()
-	})
-}
-
-// SetSourceValueVersion sets the "source_value_version" field.
-func (u *UserAttributeValueUpsertBulk) SetSourceValueVersion(v int64) *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetSourceValueVersion(v)
-	})
-}
-
-// AddSourceValueVersion adds v to the "source_value_version" field.
-func (u *UserAttributeValueUpsertBulk) AddSourceValueVersion(v int64) *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.AddSourceValueVersion(v)
-	})
-}
-
-// UpdateSourceValueVersion sets the "source_value_version" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertBulk) UpdateSourceValueVersion() *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateSourceValueVersion()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *UserAttributeValueUpsertBulk) SetVersion(v int64) *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *UserAttributeValueUpsertBulk) AddVersion(v int64) *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *UserAttributeValueUpsertBulk) UpdateVersion() *UserAttributeValueUpsertBulk {
-	return u.Update(func(s *UserAttributeValueUpsert) {
-		s.UpdateVersion()
-	})
-}
-
 // SetValue sets the "value" field.
-func (u *UserAttributeValueUpsertBulk) SetValue(v string) *UserAttributeValueUpsertBulk {
+func (u *UserAttributeValueUpsertBulk) SetValue(v jsontext.Value) *UserAttributeValueUpsertBulk {
 	return u.Update(func(s *UserAttributeValueUpsert) {
 		s.SetValue(v)
 	})

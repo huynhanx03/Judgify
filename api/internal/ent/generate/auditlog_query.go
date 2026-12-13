@@ -14,8 +14,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/auditlog"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
 )
 
 // AuditLogQuery is the builder for querying AuditLog entities.
@@ -25,7 +25,7 @@ type AuditLogQuery struct {
 	order      []auditlog.OrderOption
 	inters     []Interceptor
 	predicates []predicate.AuditLog
-	withTenant *TenantQuery
+	withTenant *OrganizationQuery
 	modifiers  []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -64,8 +64,8 @@ func (_q *AuditLogQuery) Order(o ...auditlog.OrderOption) *AuditLogQuery {
 }
 
 // QueryTenant chains the current query on the "tenant" edge.
-func (_q *AuditLogQuery) QueryTenant() *TenantQuery {
-	query := (&TenantClient{config: _q.config}).Query()
+func (_q *AuditLogQuery) QueryTenant() *OrganizationQuery {
+	query := (&OrganizationClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -76,7 +76,7 @@ func (_q *AuditLogQuery) QueryTenant() *TenantQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(auditlog.Table, auditlog.FieldID, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldID),
+			sqlgraph.To(organization.Table, organization.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, auditlog.TenantTable, auditlog.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
@@ -287,8 +287,8 @@ func (_q *AuditLogQuery) Clone() *AuditLogQuery {
 
 // WithTenant tells the query-builder to eager-load the nodes that are connected to
 // the "tenant" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuditLogQuery) WithTenant(opts ...func(*TenantQuery)) *AuditLogQuery {
-	query := (&TenantClient{config: _q.config}).Query()
+func (_q *AuditLogQuery) WithTenant(opts ...func(*OrganizationQuery)) *AuditLogQuery {
+	query := (&OrganizationClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
@@ -401,14 +401,14 @@ func (_q *AuditLogQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Aud
 	}
 	if query := _q.withTenant; query != nil {
 		if err := _q.loadTenant(ctx, query, nodes, nil,
-			func(n *AuditLog, e *Tenant) { n.Edges.Tenant = e }); err != nil {
+			func(n *AuditLog, e *Organization) { n.Edges.Tenant = e }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *AuditLogQuery) loadTenant(ctx context.Context, query *TenantQuery, nodes []*AuditLog, init func(*AuditLog), assign func(*AuditLog, *Tenant)) error {
+func (_q *AuditLogQuery) loadTenant(ctx context.Context, query *OrganizationQuery, nodes []*AuditLog, init func(*AuditLog), assign func(*AuditLog, *Organization)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*AuditLog)
 	for i := range nodes {
@@ -424,7 +424,7 @@ func (_q *AuditLogQuery) loadTenant(ctx context.Context, query *TenantQuery, nod
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IDIn(ids...))
+	query.Where(organization.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err

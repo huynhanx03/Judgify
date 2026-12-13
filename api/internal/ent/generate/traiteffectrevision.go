@@ -47,11 +47,9 @@ type TraitEffectRevision struct {
 type TraitEffectRevisionEdges struct {
 	// Trait holds the value of the trait edge.
 	Trait *Trait `json:"trait,omitempty"`
-	// ProfileTraits holds the value of the profile_traits edge.
-	ProfileTraits []*UserRewardProfileTrait `json:"profile_traits,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [1]bool
 }
 
 // TraitOrErr returns the Trait value or an error if the edge
@@ -63,15 +61,6 @@ func (e TraitEffectRevisionEdges) TraitOrErr() (*Trait, error) {
 		return nil, &NotFoundError{label: trait.Label}
 	}
 	return nil, &NotLoadedError{edge: "trait"}
-}
-
-// ProfileTraitsOrErr returns the ProfileTraits value or an error if the edge
-// was not loaded in eager-loading.
-func (e TraitEffectRevisionEdges) ProfileTraitsOrErr() ([]*UserRewardProfileTrait, error) {
-	if e.loadedTypes[1] {
-		return e.ProfileTraits, nil
-	}
-	return nil, &NotLoadedError{edge: "profile_traits"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -176,11 +165,6 @@ func (_m *TraitEffectRevision) Value(name string) (ent.Value, error) {
 // QueryTrait queries the "trait" edge of the TraitEffectRevision entity.
 func (_m *TraitEffectRevision) QueryTrait() *TraitQuery {
 	return NewTraitEffectRevisionClient(_m.config).QueryTrait(_m)
-}
-
-// QueryProfileTraits queries the "profile_traits" edge of the TraitEffectRevision entity.
-func (_m *TraitEffectRevision) QueryProfileTraits() *UserRewardProfileTraitQuery {
-	return NewTraitEffectRevisionClient(_m.config).QueryProfileTraits(_m)
 }
 
 // Update returns a builder for updating this TraitEffectRevision.

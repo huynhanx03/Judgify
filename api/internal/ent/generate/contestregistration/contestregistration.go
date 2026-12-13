@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -20,18 +21,16 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldContestID holds the string denoting the contest_id field in the database.
 	FieldContestID = "contest_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
-	// FieldStatus holds the string denoting the status field in the database.
-	FieldStatus = "status"
+	// FieldStatusID holds the string denoting the status_id field in the database.
+	FieldStatusID = "status_id"
 	// FieldSource holds the string denoting the source field in the database.
 	FieldSource = "source"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
 	// FieldOfficialSubmissionCount holds the string denoting the official_submission_count field in the database.
 	FieldOfficialSubmissionCount = "official_submission_count"
 	// FieldRegisteredAt holds the string denoting the registered_at field in the database.
@@ -42,14 +41,21 @@ const (
 	FieldBannedAt = "banned_at"
 	// FieldReason holds the string denoting the reason field in the database.
 	FieldReason = "reason"
+	// EdgeStatusEntry holds the string denoting the status_entry edge name in mutations.
+	EdgeStatusEntry = "status_entry"
 	// EdgeContest holds the string denoting the contest edge name in mutations.
 	EdgeContest = "contest"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
-	// EdgeTransitions holds the string denoting the transitions edge name in mutations.
-	EdgeTransitions = "transitions"
 	// Table holds the table name of the contestregistration in the database.
 	Table = "contest_registrations"
+	// StatusEntryTable is the table that holds the status_entry relation/edge.
+	StatusEntryTable = "contest_registrations"
+	// StatusEntryInverseTable is the table name for the Status entity.
+	// It exists in this package in order to avoid circular dependency with the "status" package.
+	StatusEntryInverseTable = "status"
+	// StatusEntryColumn is the table column denoting the status_entry relation/edge.
+	StatusEntryColumn = "status_id"
 	// ContestTable is the table that holds the contest relation/edge.
 	ContestTable = "contest_registrations"
 	// ContestInverseTable is the table name for the Contest entity.
@@ -64,13 +70,6 @@ const (
 	UserInverseTable = "users"
 	// UserColumn is the table column denoting the user relation/edge.
 	UserColumn = "user_id"
-	// TransitionsTable is the table that holds the transitions relation/edge.
-	TransitionsTable = "contest_registration_transitions"
-	// TransitionsInverseTable is the table name for the ContestRegistrationTransition entity.
-	// It exists in this package in order to avoid circular dependency with the "contestregistrationtransition" package.
-	TransitionsInverseTable = "contest_registration_transitions"
-	// TransitionsColumn is the table column denoting the transitions relation/edge.
-	TransitionsColumn = "registration_id"
 )
 
 // Columns holds all SQL columns for contestregistration fields.
@@ -78,12 +77,11 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-	FieldTenantID,
+	FieldVersion,
 	FieldContestID,
 	FieldUserID,
-	FieldStatus,
+	FieldStatusID,
 	FieldSource,
-	FieldVersion,
 	FieldOfficialSubmissionCount,
 	FieldRegisteredAt,
 	FieldWithdrawnAt,
@@ -101,7 +99,13 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -112,6 +116,10 @@ var (
 	DefaultVersion int64
 	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
 	VersionValidator func(int64) error
+	// DefaultStatusID holds the default value on creation for the "status_id" field.
+	DefaultStatusID int
+	// StatusIDValidator is a validator for the "status_id" field. It is called by the builders before save.
+	StatusIDValidator func(int) error
 	// DefaultOfficialSubmissionCount holds the default value on creation for the "official_submission_count" field.
 	DefaultOfficialSubmissionCount int64
 	// OfficialSubmissionCountValidator is a validator for the "official_submission_count" field. It is called by the builders before save.
@@ -121,33 +129,6 @@ var (
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
-
-// Status defines the type for the "status" enum field.
-type Status string
-
-// StatusRegistered is the default value of the Status enum.
-const DefaultStatus = StatusRegistered
-
-// Status values.
-const (
-	StatusRegistered Status = "registered"
-	StatusWithdrawn  Status = "withdrawn"
-	StatusBanned     Status = "banned"
-)
-
-func (s Status) String() string {
-	return string(s)
-}
-
-// StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
-func StatusValidator(s Status) error {
-	switch s {
-	case StatusRegistered, StatusWithdrawn, StatusBanned:
-		return nil
-	default:
-		return fmt.Errorf("contestregistration: invalid enum value for status field: %q", s)
-	}
-}
 
 // Source defines the type for the "source" enum field.
 type Source string
@@ -191,9 +172,9 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByContestID orders the results by the contest_id field.
@@ -206,19 +187,14 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
 }
 
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+// ByStatusID orders the results by the status_id field.
+func ByStatusID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldStatusID, opts...).ToFunc()
 }
 
 // BySource orders the results by the source field.
 func BySource(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSource, opts...).ToFunc()
-}
-
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByOfficialSubmissionCount orders the results by the official_submission_count field.
@@ -246,6 +222,13 @@ func ByReason(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReason, opts...).ToFunc()
 }
 
+// ByStatusEntryField orders the results by status_entry field.
+func ByStatusEntryField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newStatusEntryStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByContestField orders the results by contest field.
 func ByContestField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -259,19 +242,12 @@ func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newUserStep(), sql.OrderByField(field, opts...))
 	}
 }
-
-// ByTransitionsCount orders the results by transitions count.
-func ByTransitionsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newTransitionsStep(), opts...)
-	}
-}
-
-// ByTransitions orders the results by transitions terms.
-func ByTransitions(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newTransitionsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
+func newStatusEntryStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(StatusEntryInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, StatusEntryTable, StatusEntryColumn),
+	)
 }
 func newContestStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
@@ -285,12 +261,5 @@ func newUserStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(UserInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
-	)
-}
-func newTransitionsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(TransitionsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, TransitionsTable, TransitionsColumn),
 	)
 }

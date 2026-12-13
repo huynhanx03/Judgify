@@ -42,7 +42,7 @@ func (ContentRenderSource) Fields() []ent.Field {
 		field.UUID("id", uuid.UUID{}).
 			Default(commonent.NewUUID).
 			Immutable(),
-		field.UUID("owner_revision_id", uuid.UUID{}).
+		field.UUID("owner_content_id", uuid.UUID{}).
 			Immutable(),
 		field.Enum("source_kind").
 			Values(contentRenderSourceKinds...).
@@ -70,9 +70,9 @@ func (ContentRenderSource) Edges() []ent.Edge {
 
 func (ContentRenderSource) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("source_kind", "owner_revision_id").Unique(),
+		index.Fields("source_kind", "owner_content_id").Unique(),
 		index.Fields("id", "source_kind", "source_checksum").Unique(),
-		index.Fields("id", "owner_revision_id", "source_kind", "source_checksum").Unique(),
+		index.Fields("id", "owner_content_id", "source_kind", "source_checksum").Unique(),
 	}
 }
 
@@ -81,7 +81,7 @@ func (ContentRenderSource) Annotations() []entschema.Annotation {
 		entsql.Checks(map[string]string{
 			"content_render_source_checksum_length": "octet_length(source_checksum) = 32",
 			"content_render_source_nonzero_identity": "id <> " + contentRenderNilUUIDSQL +
-				" AND owner_revision_id <> " + contentRenderNilUUIDSQL +
+				" AND owner_content_id <> " + contentRenderNilUUIDSQL +
 				" AND " + contentRenderNonzeroActorSQL,
 			"content_render_source_nonzero_checksum": "source_checksum <> " + contentRenderZeroDigestSQL,
 			"content_render_source_kind_closed":      contentRenderClosedDomainCheck("source_kind", contentRenderSourceKinds),

@@ -22,6 +22,8 @@ type Element struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
@@ -32,8 +34,6 @@ type Element struct {
 	Code string `json:"code,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ElementQuery when eager-loading is set.
 	Edges        ElementEdges `json:"edges"`
@@ -42,41 +42,19 @@ type Element struct {
 
 // ElementEdges holds the relations/edges for other nodes in the graph.
 type ElementEdges struct {
-	// Revisions holds the value of the revisions edge.
-	Revisions []*ElementRevision `json:"revisions,omitempty"`
-	// TagRevisionElements holds the value of the tag_revision_elements edge.
-	TagRevisionElements []*TagRevisionElement `json:"tag_revision_elements,omitempty"`
 	// Tags holds the value of the tags edge.
 	Tags []*Tag `json:"tags,omitempty"`
 	// UserElementExps holds the value of the user_element_exps edge.
 	UserElementExps []*UserElementExp `json:"user_element_exps,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
-}
-
-// RevisionsOrErr returns the Revisions value or an error if the edge
-// was not loaded in eager-loading.
-func (e ElementEdges) RevisionsOrErr() ([]*ElementRevision, error) {
-	if e.loadedTypes[0] {
-		return e.Revisions, nil
-	}
-	return nil, &NotLoadedError{edge: "revisions"}
-}
-
-// TagRevisionElementsOrErr returns the TagRevisionElements value or an error if the edge
-// was not loaded in eager-loading.
-func (e ElementEdges) TagRevisionElementsOrErr() ([]*TagRevisionElement, error) {
-	if e.loadedTypes[1] {
-		return e.TagRevisionElements, nil
-	}
-	return nil, &NotLoadedError{edge: "tag_revision_elements"}
+	loadedTypes [2]bool
 }
 
 // TagsOrErr returns the Tags value or an error if the edge
 // was not loaded in eager-loading.
 func (e ElementEdges) TagsOrErr() ([]*Tag, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[0] {
 		return e.Tags, nil
 	}
 	return nil, &NotLoadedError{edge: "tags"}
@@ -85,7 +63,7 @@ func (e ElementEdges) TagsOrErr() ([]*Tag, error) {
 // UserElementExpsOrErr returns the UserElementExps value or an error if the edge
 // was not loaded in eager-loading.
 func (e ElementEdges) UserElementExpsOrErr() ([]*UserElementExp, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[1] {
 		return e.UserElementExps, nil
 	}
 	return nil, &NotLoadedError{edge: "user_element_exps"}
@@ -137,6 +115,12 @@ func (_m *Element) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case element.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
+			}
 		case element.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
@@ -169,12 +153,6 @@ func (_m *Element) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Description = value.String
 			}
-		case element.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -186,16 +164,6 @@ func (_m *Element) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Element) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
-}
-
-// QueryRevisions queries the "revisions" edge of the Element entity.
-func (_m *Element) QueryRevisions() *ElementRevisionQuery {
-	return NewElementClient(_m.config).QueryRevisions(_m)
-}
-
-// QueryTagRevisionElements queries the "tag_revision_elements" edge of the Element entity.
-func (_m *Element) QueryTagRevisionElements() *TagRevisionElementQuery {
-	return NewElementClient(_m.config).QueryTagRevisionElements(_m)
 }
 
 // QueryTags queries the "tags" edge of the Element entity.
@@ -237,6 +205,9 @@ func (_m *Element) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
@@ -255,9 +226,6 @@ func (_m *Element) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteByte(')')
 	return builder.String()
 }

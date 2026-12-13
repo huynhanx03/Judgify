@@ -19,11 +19,8 @@ func BuildCreateDifficulty(client *generate.Client, e *entity.Difficulty) *gener
 }
 
 // BuildUpdateDifficulty builds the update mutation for Difficulty entity.
-func BuildUpdateDifficulty(client *generate.Client, e *entity.Difficulty, nextVersion int64) *generate.DifficultyUpdateOne {
+func BuildUpdateDifficulty(client *generate.Client, e *entity.Difficulty) *generate.DifficultyUpdateOne {
 	return client.Difficulty.UpdateOneID(e.ID).
-		SetName(e.Name).
 		SetLevel(e.Level).
-		SetExpReward(e.ExpReward).
-		SetDescription(e.Description).
-		SetVersion(nextVersion)
+		SetExpReward(e.ExpReward)
 }

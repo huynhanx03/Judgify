@@ -4,8 +4,6 @@ import (
 	"fmt"
 
 	"github.com/huynhanx03/go-common/pkg/common/tx"
-	commonlogger "github.com/huynhanx03/go-common/pkg/logger"
-	"go.uber.org/zap"
 
 	"github.com/huynhanx03/judgify/internal/contest/adapters/driven/db"
 	contestHttp "github.com/huynhanx03/judgify/internal/contest/adapters/driver/http"
@@ -16,7 +14,6 @@ import (
 	"github.com/huynhanx03/judgify/internal/platform/eventing"
 	"github.com/huynhanx03/judgify/internal/platform/mutation"
 	"github.com/huynhanx03/judgify/internal/platform/operation"
-	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
 	problemPorts "github.com/huynhanx03/judgify/internal/ports"
 )
@@ -28,7 +25,6 @@ type ContestContainer struct {
 	RegistrationRepo     ports.RegistrationRepository
 	StandingRepo         ports.StandingRepository
 	RatingHistoryRepo    ports.RatingHistoryRepository
-	RatingSettlementRepo ports.RatingSettlementRepository
 	RatingLedgerRepo     ports.RatingLedgerRepository
 	RatingReratingRepo   ports.RatingReratingRepository
 	ContestService       ports.ContestService
@@ -40,19 +36,17 @@ type ContestContainer struct {
 	RatingService        ports.RatingService
 	RatingRerating       *service.RatingReratingWorkflow
 	ContentService       ports.ContentService
-	Orchestrator         *service.ContestOrchestrator
 }
 
 // NewContestContainer creates a new ContestContainer.
 func NewContestContainer(
 	client *internalent.EntClient,
-	logger *commonlogger.Logger,
 	txMgr tx.Manager,
 	immutableProblems problemPorts.ImmutableProblemReader,
 	operations *operation.Components,
 	operationRegistry *operation.Registry,
 ) (*ContestContainer, error) {
-	if client == nil || client.Client() == nil || logger == nil ||
+	if client == nil || client.Client() == nil ||
 		operations == nil || operations.Repository == nil ||
 		operations.Starter == nil || operationRegistry == nil {
 		return nil, fmt.Errorf(
@@ -64,7 +58,6 @@ func NewContestContainer(
 	regRepo := db.NewRegistrationRepository(client)
 	standingRepo := db.NewStandingRepository(client)
 	ratingHistoryRepo := db.NewRatingHistoryRepository(client)
-	ratingSettlementRepo := db.NewRatingSettlementRepository(client)
 	ratingLedgerRepo := db.NewRatingLedgerRepository(client)
 	lifecycleRepo, err := db.NewLifecycleRepository(client)
 	if err != nil {
@@ -92,7 +85,7 @@ func NewContestContainer(
 	}
 
 	commandDependencies := service.LifecycleCommandDependencies{
-		Transactions: platformtx.NewEntUnitOfWork(client.Client()), Repository: lifecycleRepo,
+		Transactions: client.UnitOfWork(), Repository: lifecycleRepo,
 		Audit: audit.NewRepository(), Outbox: eventing.NewOutbox(),
 	}
 
@@ -152,15 +145,6 @@ func NewContestContainer(
 		return nil, fmt.Errorf("initialize contest content service: %w", err)
 	}
 
-	// Orchestrator
-	orchestrator := service.NewContestOrchestrator(
-		contestRepo,
-		ratingSvc,
-		ratingSettlementRepo,
-		zap.New(logger.Core()).Named("contest-orchestrator"),
-		lifecycleService,
-	)
-
 	// Handlers
 	handlerGroup := &contestHttp.ContestHandlerGroup{
 		ContestHandler: contestHttp.NewContestHandler(
@@ -184,7 +168,6 @@ func NewContestContainer(
 		RegistrationRepo:     regRepo,
 		StandingRepo:         standingRepo,
 		RatingHistoryRepo:    ratingHistoryRepo,
-		RatingSettlementRepo: ratingSettlementRepo,
 		RatingLedgerRepo:     ratingLedgerRepo,
 		RatingReratingRepo:   ratingLedgerRepo,
 		ContestService:       contestService,
@@ -196,6 +179,5 @@ func NewContestContainer(
 		RatingService:        ratingSvc,
 		RatingRerating:       ratingRerating,
 		ContentService:       contentService,
-		Orchestrator:         orchestrator,
 	}, nil
 }

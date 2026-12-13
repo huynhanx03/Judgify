@@ -5,6 +5,7 @@ package contestproblemresult
 import (
 	"time"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -19,40 +20,26 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldContestID holds the string denoting the contest_id field in the database.
 	FieldContestID = "contest_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
-	// FieldProblemID holds the string denoting the problem_id field in the database.
-	FieldProblemID = "problem_id"
 	// FieldContestProblemID holds the string denoting the contest_problem_id field in the database.
 	FieldContestProblemID = "contest_problem_id"
-	// FieldAccepted holds the string denoting the accepted field in the database.
-	FieldAccepted = "accepted"
+	// FieldScore holds the string denoting the score field in the database.
+	FieldScore = "score"
 	// FieldAcceptedElapsedMs holds the string denoting the accepted_elapsed_ms field in the database.
 	FieldAcceptedElapsedMs = "accepted_elapsed_ms"
 	// FieldWrongAttemptsBeforeAccept holds the string denoting the wrong_attempts_before_accept field in the database.
 	FieldWrongAttemptsBeforeAccept = "wrong_attempts_before_accept"
-	// FieldBestScore holds the string denoting the best_score field in the database.
-	FieldBestScore = "best_score"
-	// FieldLastScoringSubmissionID holds the string denoting the last_scoring_submission_id field in the database.
-	FieldLastScoringSubmissionID = "last_scoring_submission_id"
-	// FieldLastAcceptedSequence holds the string denoting the last_accepted_sequence field in the database.
-	FieldLastAcceptedSequence = "last_accepted_sequence"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
 	// EdgeContest holds the string denoting the contest edge name in mutations.
 	EdgeContest = "contest"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
-	// EdgeProblem holds the string denoting the problem edge name in mutations.
-	EdgeProblem = "problem"
 	// EdgeContestProblem holds the string denoting the contest_problem edge name in mutations.
 	EdgeContestProblem = "contest_problem"
-	// EdgeLastScoringSubmission holds the string denoting the last_scoring_submission edge name in mutations.
-	EdgeLastScoringSubmission = "last_scoring_submission"
 	// Table holds the table name of the contestproblemresult in the database.
 	Table = "contest_problem_results"
 	// ContestTable is the table that holds the contest relation/edge.
@@ -69,13 +56,6 @@ const (
 	UserInverseTable = "users"
 	// UserColumn is the table column denoting the user relation/edge.
 	UserColumn = "user_id"
-	// ProblemTable is the table that holds the problem relation/edge.
-	ProblemTable = "contest_problem_results"
-	// ProblemInverseTable is the table name for the Problem entity.
-	// It exists in this package in order to avoid circular dependency with the "problem" package.
-	ProblemInverseTable = "problems"
-	// ProblemColumn is the table column denoting the problem relation/edge.
-	ProblemColumn = "problem_id"
 	// ContestProblemTable is the table that holds the contest_problem relation/edge.
 	ContestProblemTable = "contest_problem_results"
 	// ContestProblemInverseTable is the table name for the ContestProblem entity.
@@ -83,13 +63,6 @@ const (
 	ContestProblemInverseTable = "contest_problems"
 	// ContestProblemColumn is the table column denoting the contest_problem relation/edge.
 	ContestProblemColumn = "contest_problem_id"
-	// LastScoringSubmissionTable is the table that holds the last_scoring_submission relation/edge.
-	LastScoringSubmissionTable = "contest_problem_results"
-	// LastScoringSubmissionInverseTable is the table name for the Submission entity.
-	// It exists in this package in order to avoid circular dependency with the "submission" package.
-	LastScoringSubmissionInverseTable = "submissions"
-	// LastScoringSubmissionColumn is the table column denoting the last_scoring_submission relation/edge.
-	LastScoringSubmissionColumn = "last_scoring_submission_id"
 )
 
 // Columns holds all SQL columns for contestproblemresult fields.
@@ -97,18 +70,13 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-	FieldTenantID,
+	FieldVersion,
 	FieldContestID,
 	FieldUserID,
-	FieldProblemID,
 	FieldContestProblemID,
-	FieldAccepted,
+	FieldScore,
 	FieldAcceptedElapsedMs,
 	FieldWrongAttemptsBeforeAccept,
-	FieldBestScore,
-	FieldLastScoringSubmissionID,
-	FieldLastAcceptedSequence,
-	FieldVersion,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -121,31 +89,33 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
+	Hooks [1]ent.Hook
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
 	DefaultUpdatedAt func() time.Time
 	// UpdateDefaultUpdatedAt holds the default value on update for the "updated_at" field.
 	UpdateDefaultUpdatedAt func() time.Time
-	// DefaultAccepted holds the default value on creation for the "accepted" field.
-	DefaultAccepted bool
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
+	// DefaultScore holds the default value on creation for the "score" field.
+	DefaultScore int
+	// ScoreValidator is a validator for the "score" field. It is called by the builders before save.
+	ScoreValidator func(int) error
 	// AcceptedElapsedMsValidator is a validator for the "accepted_elapsed_ms" field. It is called by the builders before save.
 	AcceptedElapsedMsValidator func(int64) error
 	// DefaultWrongAttemptsBeforeAccept holds the default value on creation for the "wrong_attempts_before_accept" field.
 	DefaultWrongAttemptsBeforeAccept int
 	// WrongAttemptsBeforeAcceptValidator is a validator for the "wrong_attempts_before_accept" field. It is called by the builders before save.
 	WrongAttemptsBeforeAcceptValidator func(int) error
-	// DefaultBestScore holds the default value on creation for the "best_score" field.
-	DefaultBestScore int
-	// BestScoreValidator is a validator for the "best_score" field. It is called by the builders before save.
-	BestScoreValidator func(int) error
-	// LastAcceptedSequenceValidator is a validator for the "last_accepted_sequence" field. It is called by the builders before save.
-	LastAcceptedSequenceValidator func(int64) error
-	// DefaultVersion holds the default value on creation for the "version" field.
-	DefaultVersion int64
-	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
-	VersionValidator func(int64) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -168,9 +138,9 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByContestID orders the results by the contest_id field.
@@ -183,19 +153,14 @@ func ByUserID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUserID, opts...).ToFunc()
 }
 
-// ByProblemID orders the results by the problem_id field.
-func ByProblemID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldProblemID, opts...).ToFunc()
-}
-
 // ByContestProblemID orders the results by the contest_problem_id field.
 func ByContestProblemID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldContestProblemID, opts...).ToFunc()
 }
 
-// ByAccepted orders the results by the accepted field.
-func ByAccepted(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAccepted, opts...).ToFunc()
+// ByScore orders the results by the score field.
+func ByScore(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldScore, opts...).ToFunc()
 }
 
 // ByAcceptedElapsedMs orders the results by the accepted_elapsed_ms field.
@@ -206,26 +171,6 @@ func ByAcceptedElapsedMs(opts ...sql.OrderTermOption) OrderOption {
 // ByWrongAttemptsBeforeAccept orders the results by the wrong_attempts_before_accept field.
 func ByWrongAttemptsBeforeAccept(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldWrongAttemptsBeforeAccept, opts...).ToFunc()
-}
-
-// ByBestScore orders the results by the best_score field.
-func ByBestScore(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldBestScore, opts...).ToFunc()
-}
-
-// ByLastScoringSubmissionID orders the results by the last_scoring_submission_id field.
-func ByLastScoringSubmissionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLastScoringSubmissionID, opts...).ToFunc()
-}
-
-// ByLastAcceptedSequence orders the results by the last_accepted_sequence field.
-func ByLastAcceptedSequence(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLastAcceptedSequence, opts...).ToFunc()
-}
-
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByContestField orders the results by contest field.
@@ -242,24 +187,10 @@ func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	}
 }
 
-// ByProblemField orders the results by problem field.
-func ByProblemField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newProblemStep(), sql.OrderByField(field, opts...))
-	}
-}
-
 // ByContestProblemField orders the results by contest_problem field.
 func ByContestProblemField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newContestProblemStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByLastScoringSubmissionField orders the results by last_scoring_submission field.
-func ByLastScoringSubmissionField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newLastScoringSubmissionStep(), sql.OrderByField(field, opts...))
 	}
 }
 func newContestStep() *sqlgraph.Step {
@@ -276,24 +207,10 @@ func newUserStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
 	)
 }
-func newProblemStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ProblemInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, ProblemTable, ProblemColumn),
-	)
-}
 func newContestProblemStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(ContestProblemInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, ContestProblemTable, ContestProblemColumn),
-	)
-}
-func newLastScoringSubmissionStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(LastScoringSubmissionInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, LastScoringSubmissionTable, LastScoringSubmissionColumn),
 	)
 }

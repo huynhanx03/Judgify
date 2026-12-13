@@ -3,80 +3,49 @@ package contract
 import (
 	"errors"
 	"regexp"
-	"slices"
 	"strings"
-	"time"
 	"unicode/utf8"
 )
 
 const (
-	CampaignStatusDraft     = "draft"
-	CampaignStatusScheduled = "scheduled"
-	CampaignStatusSending   = "sending"
-	CampaignStatusCompleted = "completed"
-	CampaignStatusFailed    = "failed"
-	CampaignStatusCancelled = "cancelled"
+	CampaignStateDraft int8 = iota
+	CampaignStateScheduled
+	CampaignStatePublished
+	CampaignStateCancelled
+)
 
-	AudienceExplicitUsers = "explicit_users"
-	AudienceRole          = "role"
-	AudienceAllActive     = "all_active"
+const (
+	CampaignAudienceAll int8 = iota
+	CampaignAudienceExperiment
+)
 
-	RecipientStatusPending = "pending"
-	RecipientStatusCreated = "created"
-	RecipientStatusSkipped = "skipped"
-	RecipientStatusFailed  = "failed"
+const (
+	CampaignCohortA int8 = iota
+	CampaignCohortB
+)
 
-	CampaignOperationKind = "notification.campaign.delivery"
-	EventCampaignStatus   = "notification.campaign.status_changed.v1"
-	EventCampaignDraft    = "notification.campaign.draft_changed.v1"
-	CampaignAggregateType = "notification_campaign"
+const (
+	CampaignInteractionView int8 = iota
+	CampaignInteractionClick
+)
 
-	MaximumCampaignTitleBytes        = 160
-	MaximumCampaignBodyBytes         = 64 << 10
-	MaximumCampaignReasonBytes       = 1024
-	MaximumCampaignFailureCodeBytes  = 64
-	MaximumCampaignSampleSize        = 20
-	MaximumCampaignPageSize          = 100
-	DefaultCampaignPageSize          = 25
-	MaximumExplicitRecipients        = 5000
-	DefaultMaximumCampaignRecipients = 50_000
-	DefaultCampaignBatchSize         = 100
-	DefaultRecipientAttemptLimit     = 5
-	MaximumCampaignScheduleAhead     = 365 * 24 * time.Hour
+const (
+	EventCampaignChanged             = "notification.campaign.changed.v1"
+	EventCampaignInteractionRecorded = "notification.campaign.interaction_recorded.v1"
+	CampaignAggregateType            = "notification_campaign"
+	CampaignInteractionAggregateType = "notification_campaign_interaction"
+
+	MaximumCampaignTitleBytes         = 160
+	MaximumCampaignBodyBytes          = 64 << 10
+	MaximumCampaignPageSize           = 100
+	DefaultCampaignPageSize           = 25
+	MaximumCampaignScheduleAheadHours = 24 * 365
 )
 
 var (
-	ErrInvalidCampaign = errors.New("notification campaign: invalid value")
-
-	campaignStatuses = []string{
-		CampaignStatusCancelled,
-		CampaignStatusCompleted,
-		CampaignStatusDraft,
-		CampaignStatusFailed,
-		CampaignStatusScheduled,
-		CampaignStatusSending,
-	}
-	audienceKinds = []string{
-		AudienceAllActive,
-		AudienceExplicitUsers,
-		AudienceRole,
-	}
-	recipientStatuses = []string{
-		RecipientStatusCreated,
-		RecipientStatusFailed,
-		RecipientStatusPending,
-		RecipientStatusSkipped,
-	}
-	campaignCodePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
+	ErrInvalidCampaign = errors.New("invalid notification campaign")
+	cohortIDPattern    = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$`)
 )
-
-func CampaignStatuses() []string  { return append([]string(nil), campaignStatuses...) }
-func AudienceKinds() []string     { return append([]string(nil), audienceKinds...) }
-func RecipientStatuses() []string { return append([]string(nil), recipientStatuses...) }
-
-func ValidCampaignStatus(value string) bool  { return slices.Contains(campaignStatuses, value) }
-func ValidAudienceKind(value string) bool    { return slices.Contains(audienceKinds, value) }
-func ValidRecipientStatus(value string) bool { return slices.Contains(recipientStatuses, value) }
 
 func ValidCampaignTitle(value string) bool {
 	return validCampaignText(value, MaximumCampaignTitleBytes)
@@ -86,13 +55,20 @@ func ValidCampaignBody(value string) bool {
 	return validCampaignText(value, MaximumCampaignBodyBytes)
 }
 
-func ValidCampaignReason(value string) bool {
-	return validCampaignText(value, MaximumCampaignReasonBytes)
+func ValidExperimentID(value string) bool {
+	return cohortIDPattern.MatchString(value)
 }
 
-func ValidCampaignCode(value string) bool {
-	return len(value) <= MaximumCampaignFailureCodeBytes &&
-		campaignCodePattern.MatchString(value)
+func ValidCampaignState(value int8) bool {
+	return value >= CampaignStateDraft && value <= CampaignStateCancelled
+}
+
+func ValidCampaignAudience(value int8) bool {
+	return value == CampaignAudienceAll || value == CampaignAudienceExperiment
+}
+
+func ValidCampaignInteraction(value int8) bool {
+	return value == CampaignInteractionView || value == CampaignInteractionClick
 }
 
 func validCampaignText(value string, maximum int) bool {

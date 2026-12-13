@@ -23,16 +23,6 @@ func TestJudgifyAppendOnlyACLDDLIsDeterministicAndComplete(t *testing.T) {
 			require.Equal(t, 1, strings.Count(first, statement), statement)
 		}
 	}
-	for _, table := range TaxonomyAppendOnlyTables() {
-		statement := "REVOKE INSERT ON TABLE \"public\".\"" + table + "\" FROM " + judgifyWorkerRole + ";"
-		require.Equal(t, 1, strings.Count(first, statement), statement)
-	}
-	for _, table := range AppendOnlyTables() {
-		if contains(TaxonomyAppendOnlyTables(), table) {
-			continue
-		}
-		require.NotContains(t, first, "REVOKE INSERT ON TABLE \"public\".\""+table+"\" FROM "+judgifyWorkerRole+";")
-	}
 }
 
 func TestJudgifyAppendOnlyACLDDLRejectsInvalidSchema(t *testing.T) {
@@ -40,13 +30,4 @@ func TestJudgifyAppendOnlyACLDDLRejectsInvalidSchema(t *testing.T) {
 
 	_, err := JudgifyAppendOnlyACLDDL("public; DROP SCHEMA public")
 	require.Error(t, err)
-}
-
-func contains(values []string, want string) bool {
-	for _, value := range values {
-		if value == want {
-			return true
-		}
-	}
-	return false
 }

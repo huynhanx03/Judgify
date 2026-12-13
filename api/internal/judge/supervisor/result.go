@@ -50,7 +50,7 @@ type ArchiveCapture struct {
 }
 
 type ExecutionIdentity struct {
-	JobID        uuid.UUID
+	RunID        uuid.UUID
 	AttemptID    uuid.UUID
 	WorkerBootID uuid.UUID
 }

@@ -4,10 +4,11 @@ import type { Paginated, QueryOptions } from "@/types/api";
 import type {
   Problem,
   ProblemAuthoringCatalog,
-  ProblemAuthoringDraft,
-  ProblemDraftReceipt,
-  ProblemPublicationReceipt,
-  SaveProblemDraftInput,
+  ProblemAuthoringState,
+  ProblemRollbackReceipt,
+  ProblemSaveReceipt,
+  ProblemStatusReceipt,
+  SaveProblemInput,
 } from "@/types/problem";
 import type { SampleTestCaseResponse } from "@/types/submission";
 import { entityIDSchema } from "@/lib/api/contracts";
@@ -18,9 +19,10 @@ import {
 } from "@/lib/problems/public-problem-schema";
 import {
   problemAuthoringCatalogSchema,
-  problemAuthoringDraftSchema,
-  problemDraftReceiptSchema,
-  problemPublicationReceiptSchema,
+  problemAuthoringStateSchema,
+  problemSaveReceiptSchema,
+  problemRollbackReceiptSchema,
+  problemStatusReceiptSchema,
 } from "@/lib/problems/authoring-schema";
 
 export const problemService = {
@@ -64,7 +66,7 @@ export const problemService = {
     );
   },
 
-  // Administrative reads include draft and published records.
+  // Administrative reads include published and archived records.
   async findForAdmin(
     query?: QueryOptions,
     signal?: AbortSignal,
@@ -89,16 +91,16 @@ export const problemService = {
       },
     );
   },
-  async getAuthoringDraft(
+  async getAuthoringState(
     id: string,
     signal?: AbortSignal,
-  ): Promise<ProblemAuthoringDraft> {
-    return api<ProblemAuthoringDraft, never>(
+  ): Promise<ProblemAuthoringState> {
+    return api<ProblemAuthoringState, never>(
       PROBLEM_API.ADMIN_AUTHORING(entityIDSchema.parse(id)),
       {
         method: "GET",
         signal,
-        schema: problemAuthoringDraftSchema,
+        schema: problemAuthoringStateSchema,
       },
     );
   },
@@ -115,14 +117,12 @@ export const problemService = {
     );
   },
 
-  // Stable aggregate creation. Authored content is saved atomically through
-  // saveDraft; testcase mutations exist only inside that revision command.
+  // The first save publishes the Problem and creates its first immutable version.
   async create(data: {
-    slug: string;
     title: string;
     description: string;
     difficulty_id: string;
-    time_limit_ms?: number;
+    cpu_time_limit_ms?: number;
     memory_limit_kb?: number;
     tag_ids?: string[];
   }): Promise<Problem> {
@@ -136,14 +136,14 @@ export const problemService = {
       schema: problemSchema,
     });
   },
-  async saveDraft(
+  async save(
     id: string,
-    data: SaveProblemDraftInput,
-  ): Promise<ProblemDraftReceipt> {
-    return api<ProblemDraftReceipt, SaveProblemDraftInput>(
-      PROBLEM_API.DRAFT(entityIDSchema.parse(id)),
+    data: SaveProblemInput,
+  ): Promise<ProblemSaveReceipt> {
+    return api<ProblemSaveReceipt, SaveProblemInput>(
+      PROBLEM_API.SAVE(entityIDSchema.parse(id)),
       {
-        method: "POST",
+        method: "PUT",
         body: {
           ...data,
           difficulty_id: entityIDSchema.parse(data.difficulty_id),
@@ -151,56 +151,60 @@ export const problemService = {
             entityIDSchema.parse(tagID),
           ),
         },
-        schema: problemDraftReceiptSchema,
-      },
-    );
-  },
-  async publish(
-    id: string,
-    data: {
-      draft_revision_id: string;
-      testset_revision_id: string;
-      expected_version: number;
-      catalog_version: string;
-      reason: string;
-    },
-  ): Promise<ProblemPublicationReceipt> {
-    return api<
-      ProblemPublicationReceipt,
-      {
-        draft_revision_id: string;
-        testset_revision_id: string;
-        expected_version: number;
-        catalog_version: string;
-        reason: string;
-      }
-    >(
-      PROBLEM_API.PUBLISH(entityIDSchema.parse(id)),
-      {
-        method: "POST",
-        body: {
-          ...data,
-          draft_revision_id: entityIDSchema.parse(data.draft_revision_id),
-          testset_revision_id: entityIDSchema.parse(data.testset_revision_id),
-        },
-        schema: problemPublicationReceiptSchema,
+        schema: problemSaveReceiptSchema,
       },
     );
   },
   async archive(
     id: string,
     data: { expected_version: number; reason: string },
-  ): Promise<ProblemPublicationReceipt> {
+  ): Promise<ProblemStatusReceipt> {
     return api<
-      ProblemPublicationReceipt,
+      ProblemStatusReceipt,
       { expected_version: number; reason: string }
     >(
       PROBLEM_API.ARCHIVE(entityIDSchema.parse(id)),
       {
         method: "POST",
         body: data,
-        schema: problemPublicationReceiptSchema,
+        schema: problemStatusReceiptSchema,
       },
     );
+  },
+  async restore(
+    id: string,
+    data: { expected_version: number; reason: string },
+  ): Promise<ProblemStatusReceipt> {
+    return api<
+      ProblemStatusReceipt,
+      { expected_version: number; reason: string }
+    >(
+      PROBLEM_API.RESTORE(entityIDSchema.parse(id)),
+      {
+        method: "POST",
+        body: data,
+        schema: problemStatusReceiptSchema,
+      },
+    );
+  },
+  async rollback(
+    id: string,
+    data: {
+      problem_version_id: string;
+      expected_version: number;
+      reason: string;
+    },
+  ): Promise<ProblemRollbackReceipt> {
+    return api<
+      ProblemRollbackReceipt,
+      typeof data
+    >(PROBLEM_API.ROLLBACK(entityIDSchema.parse(id)), {
+      method: "POST",
+      body: {
+        ...data,
+        problem_version_id: entityIDSchema.parse(data.problem_version_id),
+      },
+      schema: problemRollbackReceiptSchema,
+    });
   },
 };

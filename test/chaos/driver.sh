@@ -3,8 +3,7 @@
 #
 # test/chaos/{process,postgres,docker}.sh validate the request and then hand the
 # actual fault injection here, so the host-control policy lives in one place.
-# This implementation drives the one-host Docker Compose topology described by
-# deploy/compose.production.yml.
+# This implementation drives an explicitly supplied disposable Compose topology.
 #
 #   process        kill|restart   api|judge-worker
 #   postgres       pause|resume|restart

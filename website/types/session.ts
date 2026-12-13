@@ -55,4 +55,5 @@ export interface SessionView {
   session: CurrentSessionView;
   capabilities: readonly string[];
   authorization_revision: number;
+  onboarding_required: boolean;
 }

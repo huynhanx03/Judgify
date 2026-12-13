@@ -61,23 +61,11 @@ type AuthSessionEdges struct {
 	User *User `json:"user,omitempty"`
 	// RefreshTokens holds the value of the refresh_tokens edge.
 	RefreshTokens []*AuthRefreshToken `json:"refresh_tokens,omitempty"`
-	// RefreshReceipts holds the value of the refresh_receipts edge.
-	RefreshReceipts []*AuthRefreshReceipt `json:"refresh_receipts,omitempty"`
-	// IssuanceReceipts holds the value of the issuance_receipts edge.
-	IssuanceReceipts []*AuthSessionIssuanceReceipt `json:"issuance_receipts,omitempty"`
 	// OauthFlows holds the value of the oauth_flows edge.
 	OauthFlows []*OAuthFlow `json:"oauth_flows,omitempty"`
-	// OauthCompletionTickets holds the value of the oauth_completion_tickets edge.
-	OauthCompletionTickets []*OAuthCompletionTicket `json:"oauth_completion_tickets,omitempty"`
-	// RecoveryContactCommands holds the value of the recovery_contact_commands edge.
-	RecoveryContactCommands []*RecoveryContactCommandReceipt `json:"recovery_contact_commands,omitempty"`
-	// ActorCommands holds the value of the actor_commands edge.
-	ActorCommands []*AuthSessionCommandReceipt `json:"actor_commands,omitempty"`
-	// TargetedCommands holds the value of the targeted_commands edge.
-	TargetedCommands []*AuthSessionCommandReceipt `json:"targeted_commands,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [9]bool
+	loadedTypes [3]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -100,67 +88,13 @@ func (e AuthSessionEdges) RefreshTokensOrErr() ([]*AuthRefreshToken, error) {
 	return nil, &NotLoadedError{edge: "refresh_tokens"}
 }
 
-// RefreshReceiptsOrErr returns the RefreshReceipts value or an error if the edge
-// was not loaded in eager-loading.
-func (e AuthSessionEdges) RefreshReceiptsOrErr() ([]*AuthRefreshReceipt, error) {
-	if e.loadedTypes[2] {
-		return e.RefreshReceipts, nil
-	}
-	return nil, &NotLoadedError{edge: "refresh_receipts"}
-}
-
-// IssuanceReceiptsOrErr returns the IssuanceReceipts value or an error if the edge
-// was not loaded in eager-loading.
-func (e AuthSessionEdges) IssuanceReceiptsOrErr() ([]*AuthSessionIssuanceReceipt, error) {
-	if e.loadedTypes[3] {
-		return e.IssuanceReceipts, nil
-	}
-	return nil, &NotLoadedError{edge: "issuance_receipts"}
-}
-
 // OauthFlowsOrErr returns the OauthFlows value or an error if the edge
 // was not loaded in eager-loading.
 func (e AuthSessionEdges) OauthFlowsOrErr() ([]*OAuthFlow, error) {
-	if e.loadedTypes[4] {
+	if e.loadedTypes[2] {
 		return e.OauthFlows, nil
 	}
 	return nil, &NotLoadedError{edge: "oauth_flows"}
-}
-
-// OauthCompletionTicketsOrErr returns the OauthCompletionTickets value or an error if the edge
-// was not loaded in eager-loading.
-func (e AuthSessionEdges) OauthCompletionTicketsOrErr() ([]*OAuthCompletionTicket, error) {
-	if e.loadedTypes[5] {
-		return e.OauthCompletionTickets, nil
-	}
-	return nil, &NotLoadedError{edge: "oauth_completion_tickets"}
-}
-
-// RecoveryContactCommandsOrErr returns the RecoveryContactCommands value or an error if the edge
-// was not loaded in eager-loading.
-func (e AuthSessionEdges) RecoveryContactCommandsOrErr() ([]*RecoveryContactCommandReceipt, error) {
-	if e.loadedTypes[6] {
-		return e.RecoveryContactCommands, nil
-	}
-	return nil, &NotLoadedError{edge: "recovery_contact_commands"}
-}
-
-// ActorCommandsOrErr returns the ActorCommands value or an error if the edge
-// was not loaded in eager-loading.
-func (e AuthSessionEdges) ActorCommandsOrErr() ([]*AuthSessionCommandReceipt, error) {
-	if e.loadedTypes[7] {
-		return e.ActorCommands, nil
-	}
-	return nil, &NotLoadedError{edge: "actor_commands"}
-}
-
-// TargetedCommandsOrErr returns the TargetedCommands value or an error if the edge
-// was not loaded in eager-loading.
-func (e AuthSessionEdges) TargetedCommandsOrErr() ([]*AuthSessionCommandReceipt, error) {
-	if e.loadedTypes[8] {
-		return e.TargetedCommands, nil
-	}
-	return nil, &NotLoadedError{edge: "targeted_commands"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -315,39 +249,9 @@ func (_m *AuthSession) QueryRefreshTokens() *AuthRefreshTokenQuery {
 	return NewAuthSessionClient(_m.config).QueryRefreshTokens(_m)
 }
 
-// QueryRefreshReceipts queries the "refresh_receipts" edge of the AuthSession entity.
-func (_m *AuthSession) QueryRefreshReceipts() *AuthRefreshReceiptQuery {
-	return NewAuthSessionClient(_m.config).QueryRefreshReceipts(_m)
-}
-
-// QueryIssuanceReceipts queries the "issuance_receipts" edge of the AuthSession entity.
-func (_m *AuthSession) QueryIssuanceReceipts() *AuthSessionIssuanceReceiptQuery {
-	return NewAuthSessionClient(_m.config).QueryIssuanceReceipts(_m)
-}
-
 // QueryOauthFlows queries the "oauth_flows" edge of the AuthSession entity.
 func (_m *AuthSession) QueryOauthFlows() *OAuthFlowQuery {
 	return NewAuthSessionClient(_m.config).QueryOauthFlows(_m)
-}
-
-// QueryOauthCompletionTickets queries the "oauth_completion_tickets" edge of the AuthSession entity.
-func (_m *AuthSession) QueryOauthCompletionTickets() *OAuthCompletionTicketQuery {
-	return NewAuthSessionClient(_m.config).QueryOauthCompletionTickets(_m)
-}
-
-// QueryRecoveryContactCommands queries the "recovery_contact_commands" edge of the AuthSession entity.
-func (_m *AuthSession) QueryRecoveryContactCommands() *RecoveryContactCommandReceiptQuery {
-	return NewAuthSessionClient(_m.config).QueryRecoveryContactCommands(_m)
-}
-
-// QueryActorCommands queries the "actor_commands" edge of the AuthSession entity.
-func (_m *AuthSession) QueryActorCommands() *AuthSessionCommandReceiptQuery {
-	return NewAuthSessionClient(_m.config).QueryActorCommands(_m)
-}
-
-// QueryTargetedCommands queries the "targeted_commands" edge of the AuthSession entity.
-func (_m *AuthSession) QueryTargetedCommands() *AuthSessionCommandReceiptQuery {
-	return NewAuthSessionClient(_m.config).QueryTargetedCommands(_m)
 }
 
 // Update returns a builder for updating this AuthSession.

@@ -25,23 +25,24 @@ import { IDENTITY_INPUT_LIMITS } from "@/constants/identity";
 import { APP_ROUTES } from "@/constants/routes";
 import { TEXT } from "@/constants/text";
 import { ApiError } from "@/lib/api/error";
-import { consumeOneTimeTokenFragment } from "@/lib/auth/one-time-token";
+import {
+  consumePasswordResetProofFragment,
+  type PasswordResetProof,
+} from "@/lib/auth/one-time-token";
 import { authService } from "@/services/auth.service";
 
 const LOGIN_REDIRECT_DELAY_MS = 2_000;
 
-type ResetTokenState =
-  | { status: "loading"; token: "" }
-  | { status: "invalid"; token: "" }
-  | { status: "ready"; token: string };
+type ResetProofState =
+  | { status: "loading" }
+  | { status: "invalid" }
+  | { status: "ready"; proof: PasswordResetProof };
 
 export default function ResetPasswordPage() {
   const router = useRouter();
   const tokenConsumedRef = useRef(false);
-  const [tokenState, setTokenState] = useState<ResetTokenState>({
-    status: "loading",
-    token: "",
-  });
+  const [proofState, setProofState] = useState<ResetProofState>({ status: "loading" });
+  const [recoveryCode, setRecoveryCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -53,12 +54,8 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     if (tokenConsumedRef.current) return;
     tokenConsumedRef.current = true;
-    const token = consumeOneTimeTokenFragment();
-    setTokenState(
-      token
-        ? { status: "ready", token }
-        : { status: "invalid", token: "" },
-    );
+    const proof = consumePasswordResetProofFragment();
+    setProofState(proof ? { status: "ready", proof } : { status: "invalid" });
   }, []);
 
   useEffect(() => {
@@ -74,7 +71,14 @@ export default function ResetPasswordPage() {
     event.preventDefault();
     setError("");
 
-    if (tokenState.status !== "ready") {
+    if (proofState.status !== "ready") {
+      setError(TEXT.AUTH.RESET_LINK_INVALID);
+      return;
+    }
+    if (
+      proofState.proof.kind === "email_code" &&
+      !/^\d{8}$/.test(recoveryCode)
+    ) {
       setError(TEXT.AUTH.RESET_LINK_INVALID);
       return;
     }
@@ -92,9 +96,18 @@ export default function ResetPasswordPage() {
 
     setIsLoading(true);
     try {
-      await authService.resetPassword(tokenState.token, newPassword);
+      if (proofState.proof.kind === "link") {
+        await authService.resetPassword(proofState.proof.token, newPassword);
+      } else {
+        await authService.resetPasswordWithCode(
+          proofState.proof.challengeID,
+          recoveryCode,
+          newPassword,
+        );
+      }
       setSuccess(true);
-      setTokenState({ status: "invalid", token: "" });
+      setProofState({ status: "invalid" });
+      setRecoveryCode("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (caught) {
@@ -130,7 +143,7 @@ export default function ResetPasswordPage() {
       </CardHeader>
 
       <CardContent>
-        {tokenState.status === "loading" ? (
+        {proofState.status === "loading" ? (
           <div
             className="flex min-h-40 items-center justify-center gap-3 text-sm text-muted-foreground"
             role="status"
@@ -138,7 +151,7 @@ export default function ResetPasswordPage() {
             <Loader2 aria-hidden="true" className="h-5 w-5 animate-spin motion-reduce:animate-none" />
             {TEXT.AUTH.RESET_LINK_PREPARING}
           </div>
-        ) : tokenState.status === "invalid" && !success ? (
+        ) : proofState.status === "invalid" && !success ? (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 motion-reduce:animate-none">
             <div
               className="flex items-start gap-3 rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-4 text-sm text-destructive"
@@ -184,6 +197,30 @@ export default function ResetPasswordPage() {
                 role="alert"
               >
                 {error}
+              </div>
+            ) : null}
+
+            {proofState.status === "ready" && proofState.proof.kind === "email_code" ? (
+              <div className="space-y-2">
+                <Label
+                  htmlFor="recoveryCode"
+                  className="text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  {TEXT.AUTH.RESET_CODE}
+                </Label>
+                <Input
+                  id="recoveryCode"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{8}"
+                  maxLength={8}
+                  placeholder={TEXT.AUTH.RESET_CODE_PLACEHOLDER}
+                  value={recoveryCode}
+                  onChange={(event) => setRecoveryCode(event.target.value)}
+                  required
+                  className="h-11 bg-muted/50 font-mono tracking-[0.25em] focus-visible:bg-background focus-visible:ring-primary"
+                />
               </div>
             ) : null}
 

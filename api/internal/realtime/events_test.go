@@ -18,7 +18,7 @@ func TestMessagesForSubmissionOutboxAreVersionedMinimalAndRouted(t *testing.T) {
 	messages, err := MessagesForSubmissionOutbox(event)
 	require.NoError(t, err)
 	require.Len(t, messages, 2)
-	require.Equal(t, EventSubmissionJudgedV1, messages[0].Message.Envelope.Type)
+	require.Equal(t, EventSubmissionRunCompletedV1, messages[0].Message.Envelope.Type)
 	require.Equal(t, EventContestStandingsChangedV1, messages[1].Message.Envelope.Type)
 	for _, routed := range messages {
 		require.Equal(t, routed.Topic, routed.Message.Envelope.Topic)
@@ -40,7 +40,7 @@ func TestMessagesForSubmissionOutboxAreVersionedMinimalAndRouted(t *testing.T) {
 	wire := string(encoded)
 	for _, forbidden := range []string{
 		"source_code", "testcase", "test_case", "worker", "lease",
-		"maximum_time_ms", "maximum_memory_kb", "problem_revision_id",
+		"maximum_time_ms", "maximum_memory_kb", "problem_version_id",
 	} {
 		require.False(t, strings.Contains(wire, forbidden), forbidden)
 	}
@@ -52,20 +52,20 @@ func TestMessagesForNonContestSubmissionHavePrivateEventOnly(t *testing.T) {
 	messages, err := MessagesForSubmissionOutbox(event)
 	require.NoError(t, err)
 	require.Len(t, messages, 1)
-	require.Equal(t, EventSubmissionJudgedV1, messages[0].Message.Envelope.Type)
+	require.Equal(t, EventSubmissionRunCompletedV1, messages[0].Message.Envelope.Type)
 }
 
 func TestSubmissionOutboxProjectionValidationFailsClosed(t *testing.T) {
-	tests := []func(*submissioncontract.SubmissionJudgedV1){
-		func(event *submissioncontract.SubmissionJudgedV1) { event.EventID = uuid.Nil },
-		func(event *submissioncontract.SubmissionJudgedV1) { event.Verdict = "judging" },
-		func(event *submissioncontract.SubmissionJudgedV1) { event.PassedCount = event.TotalCount + 1 },
-		func(event *submissioncontract.SubmissionJudgedV1) { event.TotalCount = 0; event.PassedCount = 0 },
-		func(event *submissioncontract.SubmissionJudgedV1) { event.AggregateVersion = 0 },
-		func(event *submissioncontract.SubmissionJudgedV1) {
+	tests := []func(*submissioncontract.SubmissionRunCompletedV1){
+		func(event *submissioncontract.SubmissionRunCompletedV1) { event.EventID = uuid.Nil },
+		func(event *submissioncontract.SubmissionRunCompletedV1) { event.Verdict = "judging" },
+		func(event *submissioncontract.SubmissionRunCompletedV1) { event.PassedCount = event.TotalCount + 1 },
+		func(event *submissioncontract.SubmissionRunCompletedV1) { event.TotalCount = 0; event.PassedCount = 0 },
+		func(event *submissioncontract.SubmissionRunCompletedV1) { event.AggregateVersion = 0 },
+		func(event *submissioncontract.SubmissionRunCompletedV1) {
 			event.OccurredAt = event.SubmittedAt.Add(-time.Second)
 		},
-		func(event *submissioncontract.SubmissionJudgedV1) {
+		func(event *submissioncontract.SubmissionRunCompletedV1) {
 			event.Contest.ContestID = uuid.Nil
 		},
 	}
@@ -112,18 +112,18 @@ func TestAuthorizationChangeValidationFailsClosed(t *testing.T) {
 	require.ErrorIs(t, change.Validate(), ErrInvalidChange)
 }
 
-func validSubmissionOutboxEvent() submissioncontract.SubmissionJudgedV1 {
+func validSubmissionOutboxEvent() submissioncontract.SubmissionRunCompletedV1 {
 	submittedAt := time.Date(2026, time.July, 19, 9, 0, 0, 0, time.UTC)
 	contestID := uuid.MustParse("00000000-0000-7000-8000-000000000030")
-	judgementID := uuid.MustParse("00000000-0000-7000-8000-000000000040")
-	return submissioncontract.SubmissionJudgedV1{
+	runID := uuid.MustParse("00000000-0000-7000-8000-000000000040")
+	return submissioncontract.SubmissionRunCompletedV1{
 		EventID:           uuid.MustParse("00000000-0000-7000-8000-000000000001"),
 		SubmissionID:      uuid.MustParse("00000000-0000-7000-8000-000000000002"),
 		UserID:            uuid.MustParse("00000000-0000-7000-8000-000000000010"),
 		ProblemID:         uuid.MustParse("00000000-0000-7000-8000-000000000020"),
-		Generation:        1,
-		JudgementID:       judgementID,
-		ProblemRevisionID: uuid.MustParse("00000000-0000-7000-8000-000000000021"),
+		RunNumber:         1,
+		RunID:             runID,
+		ProblemVersionID:  uuid.MustParse("00000000-0000-7000-8000-000000000021"),
 		TestsetRevisionID: uuid.MustParse("00000000-0000-7000-8000-000000000022"),
 		AggregateVersion:  1,
 		LatestPhase:       "terminal",
@@ -132,8 +132,8 @@ func validSubmissionOutboxEvent() submissioncontract.SubmissionJudgedV1 {
 		PassedCount:       3,
 		TotalCount:        3,
 		BecameActive:      true,
-		ResultingActive: &submissioncontract.ActiveJudgementV1{
-			JudgementID: judgementID, Generation: 1, Verdict: "accepted",
+		ResultingActive: &submissioncontract.ActiveRunResultV1{
+			RunID: runID, RunNumber: 1, Verdict: "accepted",
 		},
 		Contest: &submissioncontract.ContestSubmissionSnapshotV1{
 			ContestID:            contestID,

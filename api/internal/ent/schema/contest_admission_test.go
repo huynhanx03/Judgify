@@ -8,11 +8,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestContestAdmissionSchemaCarriesDurablePolicyAndSequence(t *testing.T) {
+func TestContestAdmissionSchemaUsesCatalogStatusAndDurablePolicy(t *testing.T) {
 	t.Parallel()
 
-	fields := schemaFieldsByName(t, Contest{}.Fields())
-	require.Equal(t, []string{"draft", "upcoming", "running", "ended", "cancelled"}, enumValues(t, fields["status"]))
+	fields := schemaFieldsWithMixins(t, Contest{})
+	require.Equal(t, field.TypeInt, fields["status_id"].Info.Type)
+	require.False(t, fields["status_id"].Optional)
 	require.Contains(t, fields, "version")
 	require.Contains(t, fields, "registration_mode")
 	require.Contains(t, fields, "registration_opens_at")
@@ -22,11 +23,12 @@ func TestContestAdmissionSchemaCarriesDurablePolicyAndSequence(t *testing.T) {
 	require.True(t, fields["max_participants"].Nillable)
 }
 
-func TestContestRegistrationSchemaRetainsBanAndVersionHistory(t *testing.T) {
+func TestContestRegistrationSchemaUsesCatalogStatusAndRetainsRegistrationHistory(t *testing.T) {
 	t.Parallel()
 
-	fields := schemaFieldsByName(t, ContestRegistration{}.Fields())
-	require.Equal(t, []string{"registered", "withdrawn", "banned"}, enumValues(t, fields["status"]))
+	fields := schemaFieldsWithMixins(t, ContestRegistration{})
+	require.Equal(t, field.TypeInt, fields["status_id"].Info.Type)
+	require.False(t, fields["status_id"].Optional)
 	require.Equal(t, []string{"explicit", "implicit_open", "admin"}, enumValues(t, fields["source"]))
 	for _, name := range []string{"version", "registered_at", "withdrawn_at", "banned_at", "reason"} {
 		require.Contains(t, fields, name)
@@ -39,27 +41,22 @@ func TestContestProblemSnapshotIdentityIsUnique(t *testing.T) {
 
 	fields := schemaFieldsByName(t, ContestProblem{}.Fields())
 	for _, name := range []string{
-		"contest_id", "problem_id", "problem_revision_id", "testset_revision_id",
+		"contest_id", "problem_id", "problem_version_id", "testset_revision_id",
 		"checker_key", "checker_version", "checker_config", "allowed_runtime_keys", "snapshot_checksum",
 	} {
 		require.Contains(t, fields, name)
 	}
+	require.True(t, hasExactUniqueFields(ContestProblem{}.Indexes(), "contest_id", "problem_id"))
 	require.True(t, hasExactUniqueFields(ContestProblem{}.Indexes(), "contest_id", "alias"))
 	require.True(t, hasExactUniqueFields(ContestProblem{}.Indexes(), "contest_id", "display_order"))
 }
 
-func TestContestHistoriesUseImmutableUUIDRecordFields(t *testing.T) {
+func TestContestProblemSnapshotUsesImmutableUUIDRecordFields(t *testing.T) {
 	t.Parallel()
-	for _, fields := range [][]ent.Field{
-		ContestProblem{}.Fields(),
-		ContestTransition{}.Fields(),
-		ContestRegistrationTransition{}.Fields(),
-	} {
-		descriptors := schemaFieldsByName(t, fields)
-		for _, name := range []string{"id", "created_at"} {
-			require.Contains(t, descriptors, name)
-			require.True(t, descriptors[name].Immutable)
-		}
+	descriptors := schemaFieldsWithMixins(t, ContestProblem{})
+	for _, name := range []string{"id", "created_at"} {
+		require.Contains(t, descriptors, name)
+		require.True(t, descriptors[name].Immutable)
 	}
 }
 
@@ -71,6 +68,18 @@ func schemaFieldsByName(t *testing.T, fields []ent.Field) map[string]*field.Desc
 		result[descriptor.Name] = descriptor
 	}
 	return result
+}
+
+func schemaFieldsWithMixins(t *testing.T, schema interface {
+	Fields() []ent.Field
+	Mixin() []ent.Mixin
+}) map[string]*field.Descriptor {
+	t.Helper()
+	fields := append([]ent.Field(nil), schema.Fields()...)
+	for _, mixin := range schema.Mixin() {
+		fields = append(fields, mixin.Fields()...)
+	}
+	return schemaFieldsByName(t, fields)
 }
 
 func enumValues(t *testing.T, descriptor *field.Descriptor) []string {

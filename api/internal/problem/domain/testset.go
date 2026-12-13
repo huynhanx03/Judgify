@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"hash"
 	"time"
 	"unicode/utf8"
 
@@ -19,16 +18,14 @@ var (
 	ErrInvalidTestAsset       = errors.New("problem: invalid test asset")
 	ErrTestAssetIntegrity     = errors.New("problem: test asset integrity mismatch")
 	ErrInvalidTestsetRevision = errors.New("problem: invalid immutable testset")
-	ErrTestsetChecksum        = errors.New("problem: testset checksum mismatch")
 	ErrHiddenTestRequired     = errors.New("problem: at least one hidden test is required")
 	ErrNonContiguousTests     = errors.New("problem: testcase ordering is not contiguous")
 	ErrUnsafeSampleProjection = errors.New("problem: unsafe public sample projection")
 )
 
-// TestAsset stores encoded bytes internally. Every field is excluded from JSON
-// so an accidental domain-entity serialization cannot expose hidden bytes,
-// asset identities, checksums, or storage metadata. Authorized adapters must
-// always use an explicit projection.
+// TestAsset carries content while a package is authored. Persistence stores
+// only its immutable checksum and size; the payload lives in object storage.
+// Every field is excluded from JSON to prevent accidental disclosure.
 type TestAsset struct {
 	ID               uuid.UUID `json:"-"`
 	SHA256           [32]byte  `json:"-"`
@@ -117,7 +114,7 @@ type TestcaseRevision struct {
 }
 
 // TestcaseGroup makes ordering and group policy explicit. The duplicated
-// StopOnFailure value on each revision is checked for equality and is also
+// StopOnFailure value on each version is checked for equality and is also
 // protected by a composite database foreign key.
 type TestcaseGroup struct {
 	ID                uuid.UUID
@@ -131,8 +128,8 @@ type TestcaseGroup struct {
 type TestsetRevision struct {
 	ID                     uuid.UUID
 	ProblemID              uuid.UUID
-	RevisionNumber         int64
-	Checksum               [32]byte
+	Version                int64
+	PackageChecksum        [32]byte
 	TestCount              int
 	TotalUncompressedBytes int64
 	CreatedBy              uuid.UUID
@@ -154,8 +151,9 @@ func (testset TestsetRevision) ValidateReferenceStructure() error {
 
 func (testset TestsetRevision) validateStructure(requireContent bool) error {
 	if testset.ID == uuid.Nil || testset.ProblemID == uuid.Nil ||
-		testset.RevisionNumber < 1 ||
-		testset.RevisionNumber > problemcontract.MaximumTestsetRevisionNumber ||
+		testset.Version < 1 ||
+		testset.Version > problemcontract.MaximumTestsetRevisionNumber ||
+		testset.PackageChecksum == ([32]byte{}) ||
 		testset.TestCount < 1 || testset.TestCount > problemcontract.MaximumTestCases ||
 		testset.TotalUncompressedBytes < 0 ||
 		testset.TotalUncompressedBytes > problemcontract.MaximumTestsetUncompressedBytes ||
@@ -218,13 +216,6 @@ func (testset TestsetRevision) validateStructure(requireContent bool) error {
 		actualBytes != testset.TotalUncompressedBytes {
 		return ErrInvalidTestsetRevision
 	}
-	computed, err := testset.ComputeChecksum()
-	if err != nil {
-		return err
-	}
-	if testset.Checksum == ([32]byte{}) || testset.Checksum != computed {
-		return errors.Join(ErrInvalidTestsetRevision, ErrTestsetChecksum)
-	}
 	return nil
 }
 
@@ -259,64 +250,6 @@ func (testset TestsetRevision) VerifyAssets(ctx context.Context, verifier AssetV
 		}
 	}
 	return nil
-}
-
-// ComputeChecksum is independent of generated row IDs. It binds the stable
-// testcase lineage, deterministic order, policy, and content digests.
-func (testset TestsetRevision) ComputeChecksum() ([32]byte, error) {
-	if testset.ProblemID == uuid.Nil || len(testset.Groups) == 0 ||
-		len(testset.Groups) > problemcontract.MaximumTestcaseGroups {
-		return [32]byte{}, ErrInvalidTestsetRevision
-	}
-	digest := sha256.New()
-	writeChecksumPart(digest, []byte("judgify.problem-testset.v1"))
-	writeChecksumPart(digest, testset.ProblemID[:])
-	writeChecksumInt64(digest, int64(len(testset.Groups)))
-	count := 0
-	for groupPosition, group := range testset.Groups {
-		if group.GroupIndex != groupPosition || len(group.Cases) == 0 {
-			return [32]byte{}, ErrNonContiguousTests
-		}
-		writeChecksumInt64(digest, int64(group.GroupIndex))
-		writeChecksumBool(digest, group.StopOnFailure)
-		writeChecksumInt64(digest, int64(len(group.Cases)))
-		for casePosition, test := range group.Cases {
-			if test.TestCaseID == uuid.Nil ||
-				test.TestsetRevisionID != testset.ID ||
-				test.ProblemID != testset.ProblemID ||
-				test.GroupIndex != groupPosition ||
-				test.OrderIndex != casePosition ||
-				test.StopOnFailure != group.StopOnFailure ||
-				!problemcontract.IsTestKind(test.Kind) ||
-				test.Weight != 1 {
-				return [32]byte{}, ErrNonContiguousTests
-			}
-			if err := test.InputAsset.ValidateReferenceMetadata(); err != nil {
-				return [32]byte{}, err
-			}
-			if err := test.ExpectedAsset.ValidateReferenceMetadata(); err != nil {
-				return [32]byte{}, err
-			}
-			writeChecksumPart(digest, test.TestCaseID[:])
-			writeChecksumPart(digest, []byte(test.Kind))
-			writeChecksumInt64(digest, int64(test.GroupIndex))
-			writeChecksumInt64(digest, int64(test.OrderIndex))
-			writeChecksumPart(digest, test.InputAsset.SHA256[:])
-			writeChecksumInt64(digest, test.InputAsset.UncompressedSize)
-			writeChecksumPart(digest, test.ExpectedAsset.SHA256[:])
-			writeChecksumInt64(digest, test.ExpectedAsset.UncompressedSize)
-			writeChecksumInt64(digest, int64(test.Weight))
-			writeChecksumBool(digest, test.StopOnFailure)
-			count++
-			if count > problemcontract.MaximumTestCases {
-				return [32]byte{}, ErrInvalidTestsetRevision
-			}
-		}
-	}
-	if count == 0 {
-		return [32]byte{}, ErrInvalidTestsetRevision
-	}
-	return checksumFromHash(digest), nil
 }
 
 // AssetDecoder returns verified uncompressed bytes. Implementations must apply
@@ -398,19 +331,11 @@ func cloneTestAsset(asset TestAsset) TestAsset {
 	return asset
 }
 
-func writeChecksumBool(digest hash.Hash, value bool) {
-	if value {
-		writeChecksumPart(digest, []byte{1})
-		return
-	}
-	writeChecksumPart(digest, []byte{0})
-}
-
 func (testset TestsetRevision) String() string {
 	return fmt.Sprintf(
-		"testset(problem=%s revision=%d tests=%d)",
+		"testset(problem=%s version=%d tests=%d)",
 		testset.ProblemID,
-		testset.RevisionNumber,
+		testset.Version,
 		testset.TestCount,
 	)
 }

@@ -16,7 +16,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/trait"
 	"github.com/huynhanx03/judgify/internal/ent/generate/traiteffectrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofiletrait"
 )
 
 // TraitEffectRevisionCreate is the builder for creating a TraitEffectRevision entity.
@@ -100,21 +99,6 @@ func (_c *TraitEffectRevisionCreate) SetNillableID(v *uuid.UUID) *TraitEffectRev
 // SetTrait sets the "trait" edge to the Trait entity.
 func (_c *TraitEffectRevisionCreate) SetTrait(v *Trait) *TraitEffectRevisionCreate {
 	return _c.SetTraitID(v.ID)
-}
-
-// AddProfileTraitIDs adds the "profile_traits" edge to the UserRewardProfileTrait entity by IDs.
-func (_c *TraitEffectRevisionCreate) AddProfileTraitIDs(ids ...uuid.UUID) *TraitEffectRevisionCreate {
-	_c.mutation.AddProfileTraitIDs(ids...)
-	return _c
-}
-
-// AddProfileTraits adds the "profile_traits" edges to the UserRewardProfileTrait entity.
-func (_c *TraitEffectRevisionCreate) AddProfileTraits(v ...*UserRewardProfileTrait) *TraitEffectRevisionCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddProfileTraitIDs(ids...)
 }
 
 // Mutation returns the TraitEffectRevisionMutation object of the builder.
@@ -294,22 +278,6 @@ func (_c *TraitEffectRevisionCreate) createSpec() (*TraitEffectRevision, *sqlgra
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.TraitID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ProfileTraitsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   traiteffectrevision.ProfileTraitsTable,
-			Columns: []string{traiteffectrevision.ProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec

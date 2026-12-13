@@ -3,8 +3,6 @@ package contract
 import (
 	"github.com/google/uuid"
 	"time"
-
-	"github.com/huynhanx03/judgify/pkg/permissions"
 )
 
 // PolicyRule is one Casbin permission rule for a role.
@@ -106,12 +104,36 @@ type UserRoleMutationReceipt struct {
 	IdempotentReplay bool
 }
 
-// AuthorizationCatalogResponse is the code-owned capability catalog paired
-// with the current persistence revision. Presentation copy is deploy-owned;
-// persisted policy rows contain only stable keys.
+type AuthorizationCatalogAction struct {
+	Key          string
+	Label        string
+	Description  string
+	DisplayOrder int
+	Active       bool
+}
+
+type AuthorizationCatalogResource struct {
+	Key          string
+	Label        string
+	Description  string
+	DisplayOrder int
+	Active       bool
+	Actions      []AuthorizationCatalogAction
+}
+
+// AuthorizationCatalogResponse is the editable authorization catalog paired
+// with the durable policy revision.
 type AuthorizationCatalogResponse struct {
 	Revision  int64
-	Resources []permissions.CatalogResource
+	Resources []AuthorizationCatalogResource
+}
+
+// AuthorizationCatalogUpdate replaces the editable catalog at one expected
+// authorization revision. Missing resources or actions are deactivated.
+type AuthorizationCatalogUpdate struct {
+	ExpectedRevision int64
+	Reason           string
+	Resources        []AuthorizationCatalogResource
 }
 
 // CapabilityGrant is one bounded, code-owned effective resource grant. Raw

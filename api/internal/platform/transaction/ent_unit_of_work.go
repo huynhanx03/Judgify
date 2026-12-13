@@ -18,14 +18,20 @@ import (
 // EntUnitOfWork implements UnitOfWork with the generated Ent client.
 type EntUnitOfWork struct {
 	client  *generate.Client
+	manager *commonent.TxManager[*generate.Tx]
 	options *sql.TxOptions
+	join    bool
 }
 
 // NewEntUnitOfWork creates a transaction boundary. A nil client is retained as
 // an invalid value so dependency-injection mistakes fail through Within rather
 // than panicking during process construction.
 func NewEntUnitOfWork(client *generate.Client) *EntUnitOfWork {
-	return &EntUnitOfWork{client: client}
+	if client == nil {
+		return &EntUnitOfWork{}
+	}
+	manager := newEntTxManager(client)
+	return &EntUnitOfWork{client: client, manager: manager}
 }
 
 // NewEntUnitOfWorkWithOptions creates a transaction boundary with explicit
@@ -36,7 +42,42 @@ func NewEntUnitOfWorkWithOptions(
 	options sql.TxOptions,
 ) *EntUnitOfWork {
 	copy := options
-	return &EntUnitOfWork{client: client, options: &copy}
+	if client == nil {
+		return &EntUnitOfWork{options: &copy}
+	}
+	manager := newEntTxManager(client)
+	return &EntUnitOfWork{client: client, manager: manager, options: &copy}
+}
+
+// NewEntUnitOfWorkWithManager binds this boundary to the process-owned
+// transaction manager for the Ent client. Reuse the manager across domains so
+// nested service calls join the same physical transaction.
+func NewEntUnitOfWorkWithManager(
+	client *generate.Client,
+	manager *commonent.TxManager[*generate.Tx],
+) *EntUnitOfWork {
+	return &EntUnitOfWork{client: client, manager: manager, join: true}
+}
+
+// NewEntUnitOfWorkWithManagerAndOptions applies options only when this unit of
+// work opens the outer transaction. Nested calls join their caller's existing
+// transaction and keep its isolation settings.
+func NewEntUnitOfWorkWithManagerAndOptions(
+	client *generate.Client,
+	manager *commonent.TxManager[*generate.Tx],
+	options sql.TxOptions,
+) *EntUnitOfWork {
+	copy := options
+	return &EntUnitOfWork{client: client, manager: manager, options: &copy, join: true}
+}
+
+func newEntTxManager(client *generate.Client) *commonent.TxManager[*generate.Tx] {
+	return commonent.NewTxManager(
+		client.Tx,
+		func(ctx context.Context, tx *generate.Tx) context.Context {
+			return generate.NewTxContext(ctx, tx)
+		},
+	)
 }
 
 var _ UnitOfWork = (*EntUnitOfWork)(nil)
@@ -45,12 +86,18 @@ var _ UnitOfWork = (*EntUnitOfWork)(nil)
 // back; panic invalidates the scoped context, rolls back, and is re-panicked by
 // the shared Ent contract. Completion callbacks run after the physical outcome.
 func (unit *EntUnitOfWork) Within(ctx context.Context, fn func(context.Context) error) (resultErr error) {
-	if unit == nil || unit.client == nil || ctx == nil || fn == nil {
+	if unit == nil || unit.client == nil || unit.manager == nil || ctx == nil || fn == nil {
 		return ErrInvalidUnitOfWork
 	}
 	if current, ok := scopeFrom(ctx); ok {
 		if !current.valid.Load() {
 			return ErrTransactionClosed
+		}
+		if current.manager != unit.manager {
+			return ErrTransactionMismatch
+		}
+		if unit.join {
+			return fn(ctx)
 		}
 		return ErrNestedTransaction
 	}
@@ -67,12 +114,16 @@ func (unit *EntUnitOfWork) Within(ctx context.Context, fn func(context.Context) 
 			panic(recovered)
 		}
 	}()
-	transactionErr := commonent.WithTx(ctx, unit.begin, func(tx *generate.Tx) error {
-		scopeValue := newScope(tx.Client())
+	var begin func(context.Context) (*generate.Tx, error)
+	if unit.options != nil {
+		begin = unit.begin
+	}
+	transactionErr := unit.manager.DoInTxWith(ctx, begin, func(txCtx context.Context, tx *generate.Tx) error {
+		scopeValue := newScope(unit.manager, tx.Client())
 		// Assign the outer variable so callbacks remain available only after
 		// WithTx has reported a successful physical commit.
 		current = scopeValue
-		txCtx := bind(ctx, scopeValue)
+		txCtx = bind(txCtx, scopeValue)
 		if tenantScope, ok := tenantctx.FromContext(ctx); ok {
 			if err := tenantctx.BindSQLScope(txCtx, tx); err != nil {
 				return err

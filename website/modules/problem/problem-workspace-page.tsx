@@ -66,7 +66,8 @@ function toContestWorkspaceStatement(
       name: problem.difficulty.name,
       level: problem.difficulty.level,
     },
-    time_limit_ms: problem.cpu_time_ms,
+    cpu_time_limit_ms: problem.cpu_time_ms,
+    wall_time_limit_ms: problem.wall_time_ms,
     memory_limit_kb: problem.memory_limit_kb,
     submission_count: problem.submission_count,
     acceptance_rate: problem.acceptance_rate,
@@ -80,11 +81,11 @@ function toContestWorkspaceStatement(
 function intakeStatus(
   snapshot: SubmissionAcceptedSnapshot,
 ): SubmissionStatus {
-  if (snapshot.latest_generation_phase === "queued") return "pending";
-  if (snapshot.latest_generation_phase === "terminal") {
+  if (snapshot.latest_run_phase === "queued") return "pending";
+  if (snapshot.latest_run_phase === "terminal") {
     return snapshot.active_verdict ?? "internal_error";
   }
-  if (snapshot.latest_generation_phase === "cancelled") {
+  if (snapshot.latest_run_phase === "cancelled") {
     return "internal_error";
   }
   return "judging";

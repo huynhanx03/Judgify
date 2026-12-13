@@ -41,12 +41,6 @@ import type {
   UserLifecyclePreview,
   UserLifecyclePreviewResponse,
   UserLifecycleReceipt,
-  UserInvitationPreview,
-  UserInvitationPreviewResponse,
-  UserInvitationReceipt,
-  UserInvitationResendPreview,
-  UserInvitationResendPreviewResponse,
-  UserInvitationResendReceipt,
 } from "@/types/admin";
 import {
   USER_LIFECYCLE_ACTIONS,
@@ -70,12 +64,19 @@ const roleKeySchema = stringSchema({
   label: "role key",
 });
 
+const roleTypeSchema: Schema<Role["type"]> = {
+  parse(value: unknown, path = "$") {
+    if (value === 1 || value === 2 || value === 3) return value;
+    throw new TypeError(`${path}: invalid role type`);
+  },
+};
+
 const roleSchema: Schema<Role> = strictObjectSchema({
   id: entityIDSchema,
   key: roleKeySchema,
   name: stringSchema({ minimumLength: 2, maximumLength: 50, label: "role name" }),
   description: optionalSchema(stringSchema({ maximumLength: 255 })),
-  is_system: booleanSchema,
+  type: roleTypeSchema,
   is_protected: booleanSchema,
   status: enumSchema(["active", "archived"] as const),
   version: integerSchema({ minimum: 1, label: "role version" }),
@@ -90,8 +91,8 @@ export const roleListSchema: Schema<Role[]> = {
     if (new Set(roles.map((role) => role.id)).size !== roles.length) {
       throw new TypeError(`${path}: duplicate role identity`);
     }
-    if (new Set(roles.map((role) => role.key)).size !== roles.length) {
-      throw new TypeError(`${path}: duplicate role key`);
+    if (new Set(roles.map((role) => `${role.type}:${role.key}`)).size !== roles.length) {
+      throw new TypeError(`${path}: duplicate role type and key`);
     }
     if (roles.some((role) => role.status !== "active")) {
       throw new TypeError(`${path}: archived role in active catalog`);
@@ -265,7 +266,6 @@ const adminUserRawSchema = strictObjectSchema({
   }),
   status: enumSchema(USER_LIFECYCLE_STATUSES),
   version: integerSchema({ minimum: 1, label: "user security version" }),
-  suspended_at: optionalSchema(isoDateTimeSchema),
   roles: arraySchema(roleKeySchema, { maximumLength: 64, unique: true }),
   authorization_revision: integerSchema({
     minimum: 1,
@@ -277,11 +277,7 @@ const adminUserRawSchema = strictObjectSchema({
 
 export const adminUserSchema: Schema<AdminUser> = {
   parse(value: unknown, path = "$") {
-    const user = adminUserRawSchema.parse(value, path);
-    if (!validUserLifecycleStatusTimestamp(user.status, user.suspended_at)) {
-      throw new TypeError(`${path}: inconsistent user lifecycle state`);
-    }
-    return user;
+    return adminUserRawSchema.parse(value, path);
   },
 };
 
@@ -294,21 +290,11 @@ const userLifecycleProjectionRawSchema = strictObjectSchema({
   }),
   status: enumSchema(USER_LIFECYCLE_STATUSES),
   version: integerSchema({ minimum: 1, label: "user security version" }),
-  suspended_at: optionalSchema(isoDateTimeSchema),
 });
 
 export const userLifecycleProjectionSchema: Schema<UserLifecycleProjection> = {
   parse(value: unknown, path = "$") {
-    const projection = userLifecycleProjectionRawSchema.parse(value, path);
-    if (
-      !validUserLifecycleStatusTimestamp(
-        projection.status,
-        projection.suspended_at,
-      )
-    ) {
-      throw new TypeError(`${path}: inconsistent user lifecycle projection`);
-    }
-    return projection;
+    return userLifecycleProjectionRawSchema.parse(value, path);
   },
 };
 
@@ -375,13 +361,6 @@ export const userLifecycleCommandInputSchema: Schema<UserLifecycleCommandInput> 
   }),
   });
 
-function validUserLifecycleStatusTimestamp(
-  status: (typeof USER_LIFECYCLE_STATUSES)[number],
-  suspendedAt: string | undefined,
-): boolean {
-  return status === "suspended" ? suspendedAt !== undefined : suspendedAt === undefined;
-}
-
 function validUserLifecycleTransition(
   action: (typeof USER_LIFECYCLE_ACTIONS)[number],
   before: (typeof USER_LIFECYCLE_STATUSES)[number],
@@ -391,11 +370,7 @@ function validUserLifecycleTransition(
   if (action === "reactivate") {
     return before === "suspended" && after === "active";
   }
-  return (
-    before === "invited" ||
-    before === "active" ||
-    before === "suspended"
-  ) && after === "deleted";
+  return (before === "active" || before === "suspended") && after === "deleted";
 }
 
 export const userRoleCommandInputSchema: Schema<UserRoleCommandInput> =
@@ -449,96 +424,6 @@ export const userRoleMutationReceiptSchema: Schema<UserRoleMutationReceipt> =
     event_id: entityIDSchema,
     user_id: entityIDSchema,
     snapshot: userRoleSnapshotSchema,
-    committed_at: isoDateTimeSchema,
-    idempotent_replay: booleanSchema,
-  });
-
-const userInvitationPreviewRawSchema = strictObjectSchema({
-  username: stringSchema({
-    minimumLength: 3,
-    maximumLength: 50,
-    pattern: /^[A-Za-z0-9]+$/,
-  }),
-  masked_destination: stringSchema({ minimumLength: 3, maximumLength: 320 }),
-  roles: arraySchema(roleKeySchema, {
-    minimumLength: 1,
-    maximumLength: 64,
-    unique: true,
-  }),
-  profile_value_count: integerSchema({ minimum: 1, maximum: 128 }),
-});
-
-const userInvitationPreviewSchema: Schema<UserInvitationPreview> = {
-  parse(value: unknown, path = "$") {
-    const preview = userInvitationPreviewRawSchema.parse(value, path);
-    if (!isStrictlySorted(preview.roles)) {
-      throw new TypeError(`${path}.roles: roles are not canonical`);
-    }
-    return preview;
-  },
-};
-
-export const userInvitationPreviewResponseSchema: Schema<UserInvitationPreviewResponse> =
-  strictObjectSchema({
-    preview: userInvitationPreviewSchema,
-    confirmation_token: stringSchema({ minimumLength: 1, maximumLength: 2048 }),
-    expires_at: isoDateTimeSchema,
-  });
-
-export const userInvitationReceiptSchema: Schema<UserInvitationReceipt> =
-  strictObjectSchema({
-    command_id: entityIDSchema,
-    event_id: entityIDSchema,
-    user: userLifecycleProjectionSchema,
-    roles: arraySchema(roleKeySchema, {
-      minimumLength: 1,
-      maximumLength: 64,
-      unique: true,
-    }),
-    profile_value_count: integerSchema({ minimum: 1, maximum: 128 }),
-    invitation_expires_at: isoDateTimeSchema,
-    delivery_state: literalSchema("queued"),
-    committed_at: isoDateTimeSchema,
-    idempotent_replay: booleanSchema,
-  });
-
-const userInvitationResendPreviewRawSchema = strictObjectSchema({
-  user: userLifecycleProjectionSchema,
-  masked_destination: stringSchema({ minimumLength: 3, maximumLength: 320 }),
-  expected_invitation_version: integerSchema({ minimum: 1 }),
-  resulting_invitation_version: integerSchema({ minimum: 2 }),
-  current_expires_at: isoDateTimeSchema,
-});
-
-const userInvitationResendPreviewSchema: Schema<UserInvitationResendPreview> = {
-  parse(value: unknown, path = "$") {
-    const preview = userInvitationResendPreviewRawSchema.parse(value, path);
-    if (
-      preview.user.status !== "invited" ||
-      preview.resulting_invitation_version !==
-        preview.expected_invitation_version + 1
-    ) {
-      throw new TypeError(`${path}: inconsistent invitation resend preview`);
-    }
-    return preview;
-  },
-};
-
-export const userInvitationResendPreviewResponseSchema: Schema<UserInvitationResendPreviewResponse> =
-  strictObjectSchema({
-    preview: userInvitationResendPreviewSchema,
-    confirmation_token: stringSchema({ minimumLength: 1, maximumLength: 2048 }),
-    expires_at: isoDateTimeSchema,
-  });
-
-export const userInvitationResendReceiptSchema: Schema<UserInvitationResendReceipt> =
-  strictObjectSchema({
-    command_id: entityIDSchema,
-    event_id: entityIDSchema,
-    user: userLifecycleProjectionSchema,
-    invitation_version: integerSchema({ minimum: 2 }),
-    invitation_expires_at: isoDateTimeSchema,
-    delivery_state: literalSchema("queued"),
     committed_at: isoDateTimeSchema,
     idempotent_replay: booleanSchema,
   });

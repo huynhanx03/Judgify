@@ -292,7 +292,7 @@ func TestEveryEffectiveLimitChangesTheRendererVersion(t *testing.T) {
 	require.NoError(t, err)
 	source := Source{
 		ID:              request.SourceID,
-		OwnerRevisionID: uuid.MustParse("01987654-3210-7abc-8def-2123456789ab"),
+		OwnerContentID: uuid.MustParse("01987654-3210-7abc-8def-2123456789ab"),
 		Kind:            request.SourceKind,
 		Checksum:        request.SourceChecksum,
 	}
@@ -609,7 +609,7 @@ func TestArtifactValidationBindsReadyChecksumToSourceIdentity(t *testing.T) {
 	require.NoError(t, err)
 	source := Source{
 		ID:              request.SourceID,
-		OwnerRevisionID: ownerRevisionID,
+		OwnerContentID: ownerRevisionID,
 		Kind:            request.SourceKind,
 		Checksum:        request.SourceChecksum,
 	}
@@ -632,7 +632,7 @@ func TestSourceAndArtifactValidationRejectNilCreatorIdentity(t *testing.T) {
 	nilID := uuid.Nil
 	source := Source{
 		ID:              uuid.MustParse("01987654-3210-7abc-8def-0123456789ab"),
-		OwnerRevisionID: uuid.MustParse("01987654-3210-7abc-8def-1123456789ab"),
+		OwnerContentID: uuid.MustParse("01987654-3210-7abc-8def-1123456789ab"),
 		Kind:            ProblemStatement,
 		Checksum:        sha256.Sum256([]byte("source")),
 		CreatedBy:       &nilID,

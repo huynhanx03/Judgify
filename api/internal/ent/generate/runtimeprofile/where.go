@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
@@ -973,6 +974,29 @@ func ActiveEQ(v bool) predicate.RuntimeProfile {
 // ActiveNEQ applies the NEQ predicate on the "active" field.
 func ActiveNEQ(v bool) predicate.RuntimeProfile {
 	return predicate.RuntimeProfile(sql.FieldNEQ(FieldActive, v))
+}
+
+// HasSubmissionRuns applies the HasEdge predicate on the "submission_runs" edge.
+func HasSubmissionRuns() predicate.RuntimeProfile {
+	return predicate.RuntimeProfile(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, SubmissionRunsTable, SubmissionRunsColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasSubmissionRunsWith applies the HasEdge predicate on the "submission_runs" edge with a given conditions (other predicates).
+func HasSubmissionRunsWith(preds ...predicate.SubmissionRun) predicate.RuntimeProfile {
+	return predicate.RuntimeProfile(func(s *sql.Selector) {
+		step := newSubmissionRunsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // And groups predicates with the AND operator between them.

@@ -3,7 +3,6 @@
 package generate
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -20,36 +19,18 @@ type ContestStanding struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// ContestID holds the value of the "contest_id" field.
 	ContestID uuid.UUID `json:"contest_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
-	// SolvedCount holds the value of the "solved_count" field.
-	SolvedCount int `json:"solved_count,omitempty"`
-	// Total penalty in seconds
-	Penalty int `json:"penalty,omitempty"`
-	// Per-problem results
-	ProblemResults map[string]interface{} `json:"problem_results,omitempty"`
+	// Score holds the value of the "score" field.
+	Score int `json:"score,omitempty"`
+	// PenaltySeconds holds the value of the "penalty_seconds" field.
+	PenaltySeconds int `json:"penalty_seconds,omitempty"`
 	// LastAcceptedElapsedMs holds the value of the "last_accepted_elapsed_ms" field.
 	LastAcceptedElapsedMs *int64 `json:"last_accepted_elapsed_ms,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
-	// FrozenSolvedCount holds the value of the "frozen_solved_count" field.
-	FrozenSolvedCount int `json:"frozen_solved_count,omitempty"`
-	// FrozenPenalty holds the value of the "frozen_penalty" field.
-	FrozenPenalty int `json:"frozen_penalty,omitempty"`
-	// Freeze-safe per-problem projection; never contains post-freeze verdicts
-	FrozenProblemResults map[string]interface{} `json:"frozen_problem_results,omitempty"`
-	// Post-freeze intake counts by problem; contains no verdict information
-	FrozenPendingProblemAttempts map[string]int `json:"frozen_pending_problem_attempts,omitempty"`
-	// FrozenPendingAttempts holds the value of the "frozen_pending_attempts" field.
-	FrozenPendingAttempts int `json:"frozen_pending_attempts,omitempty"`
-	// FrozenLastAcceptedElapsedMs holds the value of the "frozen_last_accepted_elapsed_ms" field.
-	FrozenLastAcceptedElapsedMs *int64 `json:"frozen_last_accepted_elapsed_ms,omitempty"`
-	// FrozenVersion holds the value of the "frozen_version" field.
-	FrozenVersion int64 `json:"frozen_version,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ContestStandingQuery when eager-loading is set.
 	Edges        ContestStandingEdges `json:"edges"`
@@ -94,11 +75,9 @@ func (*ContestStanding) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case conteststanding.FieldProblemResults, conteststanding.FieldFrozenProblemResults, conteststanding.FieldFrozenPendingProblemAttempts:
-			values[i] = new([]byte)
-		case conteststanding.FieldSolvedCount, conteststanding.FieldPenalty, conteststanding.FieldLastAcceptedElapsedMs, conteststanding.FieldVersion, conteststanding.FieldFrozenSolvedCount, conteststanding.FieldFrozenPenalty, conteststanding.FieldFrozenPendingAttempts, conteststanding.FieldFrozenLastAcceptedElapsedMs, conteststanding.FieldFrozenVersion:
+		case conteststanding.FieldVersion, conteststanding.FieldScore, conteststanding.FieldPenaltySeconds, conteststanding.FieldLastAcceptedElapsedMs:
 			values[i] = new(sql.NullInt64)
-		case conteststanding.FieldID, conteststanding.FieldTenantID, conteststanding.FieldContestID, conteststanding.FieldUserID:
+		case conteststanding.FieldID, conteststanding.FieldContestID, conteststanding.FieldUserID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -121,11 +100,11 @@ func (_m *ContestStanding) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case conteststanding.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
+		case conteststanding.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
 			}
 		case conteststanding.FieldContestID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -139,25 +118,17 @@ func (_m *ContestStanding) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.UserID = *value
 			}
-		case conteststanding.FieldSolvedCount:
+		case conteststanding.FieldScore:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field solved_count", values[i])
+				return fmt.Errorf("unexpected type %T for field score", values[i])
 			} else if value.Valid {
-				_m.SolvedCount = int(value.Int64)
+				_m.Score = int(value.Int64)
 			}
-		case conteststanding.FieldPenalty:
+		case conteststanding.FieldPenaltySeconds:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field penalty", values[i])
+				return fmt.Errorf("unexpected type %T for field penalty_seconds", values[i])
 			} else if value.Valid {
-				_m.Penalty = int(value.Int64)
-			}
-		case conteststanding.FieldProblemResults:
-			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field problem_results", values[i])
-			} else if value != nil && len(*value) > 0 {
-				if err := json.Unmarshal(*value, &_m.ProblemResults); err != nil {
-					return fmt.Errorf("unmarshal field problem_results: %w", err)
-				}
+				_m.PenaltySeconds = int(value.Int64)
 			}
 		case conteststanding.FieldLastAcceptedElapsedMs:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -165,59 +136,6 @@ func (_m *ContestStanding) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.LastAcceptedElapsedMs = new(int64)
 				*_m.LastAcceptedElapsedMs = value.Int64
-			}
-		case conteststanding.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
-		case conteststanding.FieldFrozenSolvedCount:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field frozen_solved_count", values[i])
-			} else if value.Valid {
-				_m.FrozenSolvedCount = int(value.Int64)
-			}
-		case conteststanding.FieldFrozenPenalty:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field frozen_penalty", values[i])
-			} else if value.Valid {
-				_m.FrozenPenalty = int(value.Int64)
-			}
-		case conteststanding.FieldFrozenProblemResults:
-			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field frozen_problem_results", values[i])
-			} else if value != nil && len(*value) > 0 {
-				if err := json.Unmarshal(*value, &_m.FrozenProblemResults); err != nil {
-					return fmt.Errorf("unmarshal field frozen_problem_results: %w", err)
-				}
-			}
-		case conteststanding.FieldFrozenPendingProblemAttempts:
-			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field frozen_pending_problem_attempts", values[i])
-			} else if value != nil && len(*value) > 0 {
-				if err := json.Unmarshal(*value, &_m.FrozenPendingProblemAttempts); err != nil {
-					return fmt.Errorf("unmarshal field frozen_pending_problem_attempts: %w", err)
-				}
-			}
-		case conteststanding.FieldFrozenPendingAttempts:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field frozen_pending_attempts", values[i])
-			} else if value.Valid {
-				_m.FrozenPendingAttempts = int(value.Int64)
-			}
-		case conteststanding.FieldFrozenLastAcceptedElapsedMs:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field frozen_last_accepted_elapsed_ms", values[i])
-			} else if value.Valid {
-				_m.FrozenLastAcceptedElapsedMs = new(int64)
-				*_m.FrozenLastAcceptedElapsedMs = value.Int64
-			}
-		case conteststanding.FieldFrozenVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field frozen_version", values[i])
-			} else if value.Valid {
-				_m.FrozenVersion = value.Int64
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -265,8 +183,8 @@ func (_m *ContestStanding) String() string {
 	var builder strings.Builder
 	builder.WriteString("ContestStanding(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("contest_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ContestID))
@@ -274,45 +192,16 @@ func (_m *ContestStanding) String() string {
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
 	builder.WriteString(", ")
-	builder.WriteString("solved_count=")
-	builder.WriteString(fmt.Sprintf("%v", _m.SolvedCount))
+	builder.WriteString("score=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Score))
 	builder.WriteString(", ")
-	builder.WriteString("penalty=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Penalty))
-	builder.WriteString(", ")
-	builder.WriteString("problem_results=")
-	builder.WriteString(fmt.Sprintf("%v", _m.ProblemResults))
+	builder.WriteString("penalty_seconds=")
+	builder.WriteString(fmt.Sprintf("%v", _m.PenaltySeconds))
 	builder.WriteString(", ")
 	if v := _m.LastAcceptedElapsedMs; v != nil {
 		builder.WriteString("last_accepted_elapsed_ms=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
-	builder.WriteString(", ")
-	builder.WriteString("frozen_solved_count=")
-	builder.WriteString(fmt.Sprintf("%v", _m.FrozenSolvedCount))
-	builder.WriteString(", ")
-	builder.WriteString("frozen_penalty=")
-	builder.WriteString(fmt.Sprintf("%v", _m.FrozenPenalty))
-	builder.WriteString(", ")
-	builder.WriteString("frozen_problem_results=")
-	builder.WriteString(fmt.Sprintf("%v", _m.FrozenProblemResults))
-	builder.WriteString(", ")
-	builder.WriteString("frozen_pending_problem_attempts=")
-	builder.WriteString(fmt.Sprintf("%v", _m.FrozenPendingProblemAttempts))
-	builder.WriteString(", ")
-	builder.WriteString("frozen_pending_attempts=")
-	builder.WriteString(fmt.Sprintf("%v", _m.FrozenPendingAttempts))
-	builder.WriteString(", ")
-	if v := _m.FrozenLastAcceptedElapsedMs; v != nil {
-		builder.WriteString("frozen_last_accepted_elapsed_ms=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	builder.WriteString("frozen_version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.FrozenVersion))
 	builder.WriteByte(')')
 	return builder.String()
 }

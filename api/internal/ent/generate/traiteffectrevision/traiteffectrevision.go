@@ -34,8 +34,6 @@ const (
 	FieldCreatedAt = "created_at"
 	// EdgeTrait holds the string denoting the trait edge name in mutations.
 	EdgeTrait = "trait"
-	// EdgeProfileTraits holds the string denoting the profile_traits edge name in mutations.
-	EdgeProfileTraits = "profile_traits"
 	// Table holds the table name of the traiteffectrevision in the database.
 	Table = "trait_effect_revisions"
 	// TraitTable is the table that holds the trait relation/edge.
@@ -45,13 +43,6 @@ const (
 	TraitInverseTable = "traits"
 	// TraitColumn is the table column denoting the trait relation/edge.
 	TraitColumn = "trait_id"
-	// ProfileTraitsTable is the table that holds the profile_traits relation/edge.
-	ProfileTraitsTable = "user_reward_profile_traits"
-	// ProfileTraitsInverseTable is the table name for the UserRewardProfileTrait entity.
-	// It exists in this package in order to avoid circular dependency with the "userrewardprofiletrait" package.
-	ProfileTraitsInverseTable = "user_reward_profile_traits"
-	// ProfileTraitsColumn is the table column denoting the profile_traits relation/edge.
-	ProfileTraitsColumn = "trait_effect_revision_id"
 )
 
 // Columns holds all SQL columns for traiteffectrevision fields.
@@ -135,31 +126,10 @@ func ByTraitField(field string, opts ...sql.OrderTermOption) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newTraitStep(), sql.OrderByField(field, opts...))
 	}
 }
-
-// ByProfileTraitsCount orders the results by profile_traits count.
-func ByProfileTraitsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newProfileTraitsStep(), opts...)
-	}
-}
-
-// ByProfileTraits orders the results by profile_traits terms.
-func ByProfileTraits(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newProfileTraitsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
 func newTraitStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(TraitInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, TraitTable, TraitColumn),
-	)
-}
-func newProfileTraitsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ProfileTraitsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ProfileTraitsTable, ProfileTraitsColumn),
 	)
 }

@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	EventSubmissionJudgedV1                 = "submission.judged.v1"
+	EventSubmissionRunCompletedV1           = "submission.run_completed.v1"
 	EventContestStandingsChangedV1          = "contest.standings.changed.v1"
 	EventAuthorizationCapabilitiesChangedV1 = "authorization.capabilities.changed.v1"
 )
@@ -103,21 +103,21 @@ type SubmissionJudgedProjectionV1 struct {
 	UserID           uuid.UUID  `json:"user_id"`
 	ProblemID        uuid.UUID  `json:"problem_id"`
 	ContestID        *uuid.UUID `json:"contest_id,omitempty"`
-	Generation       int64      `json:"generation"`
+	RunNumber        int64      `json:"run_number"`
 	Verdict          string     `json:"verdict"`
 	PassedCount      int        `json:"passed_count"`
 	TotalCount       int        `json:"total_count"`
 	AggregateVersion int64      `json:"aggregate_version"`
 	SubmittedAt      time.Time  `json:"submitted_at"`
-	JudgedAt         time.Time  `json:"judged_at"`
+	CompletedAt      time.Time  `json:"completed_at"`
 }
 
 func SubmissionProjectionFromOutbox(
-	event submissioncontract.SubmissionJudgedV1,
+	event submissioncontract.SubmissionRunCompletedV1,
 ) (SubmissionJudgedProjectionV1, error) {
 	if event.EventID == uuid.Nil || event.SubmissionID == uuid.Nil ||
 		event.UserID == uuid.Nil || event.ProblemID == uuid.Nil ||
-		event.Generation < 1 || event.AggregateVersion < 1 ||
+		event.RunNumber < 1 || event.AggregateVersion < 1 ||
 		event.Verdict == "" || event.PassedCount < 0 ||
 		event.TotalCount < 0 || event.PassedCount > event.TotalCount ||
 		event.SubmittedAt.IsZero() || event.OccurredAt.IsZero() ||
@@ -144,13 +144,13 @@ func SubmissionProjectionFromOutbox(
 		SubmissionID:     event.SubmissionID,
 		UserID:           event.UserID,
 		ProblemID:        event.ProblemID,
-		Generation:       event.Generation,
+		RunNumber:        event.RunNumber,
 		Verdict:          event.Verdict,
 		PassedCount:      event.PassedCount,
 		TotalCount:       event.TotalCount,
 		AggregateVersion: event.AggregateVersion,
 		SubmittedAt:      event.SubmittedAt.UTC(),
-		JudgedAt:         event.OccurredAt.UTC(),
+		CompletedAt:      event.OccurredAt.UTC(),
 	}
 	if event.Contest != nil {
 		contestID := event.Contest.ContestID
@@ -164,13 +164,13 @@ func SubmissionProjectionFromOutbox(
 // The caller must be the durable outbox route; this helper never observes
 // mutable submission rows or performs its own delivery.
 func MessagesForSubmissionOutbox(
-	event submissioncontract.SubmissionJudgedV1,
+	event submissioncontract.SubmissionRunCompletedV1,
 ) ([]RoutedMessage, error) {
 	return messagesForSubmissionOutbox(event, uuid.Nil)
 }
 
 func MessagesForTenantSubmissionOutbox(
-	event submissioncontract.SubmissionJudgedV1,
+	event submissioncontract.SubmissionRunCompletedV1,
 	tenantID uuid.UUID,
 ) ([]RoutedMessage, error) {
 	if tenantID == uuid.Nil {
@@ -180,7 +180,7 @@ func MessagesForTenantSubmissionOutbox(
 }
 
 func messagesForSubmissionOutbox(
-	event submissioncontract.SubmissionJudgedV1,
+	event submissioncontract.SubmissionRunCompletedV1,
 	tenantID uuid.UUID,
 ) ([]RoutedMessage, error) {
 	projection, err := SubmissionProjectionFromOutbox(event)
@@ -209,9 +209,9 @@ func messagesForSubmissionOutbox(
 				Operation:        commonwebsocket.OperationEvent,
 				ID:               messageID,
 				Topic:            topic,
-				Type:             EventSubmissionJudgedV1,
+				Type:             EventSubmissionRunCompletedV1,
 				AggregateVersion: projection.AggregateVersion,
-				OccurredAt:       projection.JudgedAt,
+				OccurredAt:       projection.CompletedAt,
 				Data:             payload,
 			},
 			Class: commonwebsocket.DeliveryCritical,
@@ -228,7 +228,7 @@ func messagesForSubmissionOutbox(
 		ContestID:      *projection.ContestID,
 		SubmissionID:   projection.SubmissionID,
 		VerdictVersion: projection.AggregateVersion,
-		ChangedAt:      projection.JudgedAt,
+		ChangedAt:      projection.CompletedAt,
 	}
 	if err := standings.Validate(); err != nil {
 		return nil, err
@@ -247,7 +247,7 @@ func messagesForSubmissionOutbox(
 				Topic:            standingsTopic,
 				Type:             EventContestStandingsChangedV1,
 				AggregateVersion: projection.AggregateVersion,
-				OccurredAt:       projection.JudgedAt,
+				OccurredAt:       projection.CompletedAt,
 				Data:             standingsPayload,
 			},
 			Class:       commonwebsocket.DeliveryLatestState,

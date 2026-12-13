@@ -11,7 +11,6 @@ import (
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	_ "github.com/lib/pq"
-	_ "github.com/mattn/go-sqlite3"
 
 	internalent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
@@ -19,10 +18,9 @@ import (
 	"github.com/huynhanx03/judgify/internal/testutil/dbtest"
 )
 
-func TestCapabilityEvidenceStoreAtomicallyPersistsExactEvidenceSetAndEnablesSameBoot(t *testing.T) {
+func TestCapabilityEvidenceStoreAtomicallyPersistsExactEvidenceSetAndEnablesSameBootPostgres(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
-	client, database := openCapabilitySQLite(t)
+	ctx, client, database := openCapabilityPostgres(t)
 	store, err := NewCapabilityEvidenceStore(client)
 	if err != nil {
 		t.Fatalf("NewCapabilityEvidenceStore() error = %v", err)
@@ -48,26 +46,25 @@ func TestCapabilityEvidenceStoreAtomicallyPersistsExactEvidenceSetAndEnablesSame
 	}
 
 	var enabled bool
-	if err := database.QueryRowContext(ctx, `SELECT claims_enabled FROM judge_worker_instances WHERE id = ? AND boot_id = ?`, worker.ID, worker.BootID).Scan(&enabled); err != nil {
+	if err := database.QueryRowContext(ctx, `SELECT claims_enabled FROM judge_worker_instances WHERE id = $1 AND boot_id = $2`, worker.ID, worker.BootID).Scan(&enabled); err != nil {
 		t.Fatalf("read worker claims state: %v", err)
 	}
 	if !enabled {
 		t.Fatal("same worker boot claims remain disabled after committed evidence")
 	}
 	var count int
-	if err := database.QueryRowContext(ctx, `SELECT COUNT(*) FROM judge_worker_capabilities WHERE worker_instance_id = ? AND boot_id = ? AND capability_profile_hash = ?`, worker.ID, worker.BootID, evidence.Tuple.CapabilityProfileHash).Scan(&count); err != nil {
+	if err := database.QueryRowContext(ctx, `SELECT COUNT(*) FROM judge_worker_capabilities WHERE worker_instance_id = $1 AND boot_id = $2 AND capability_profile_hash = $3`, worker.ID, worker.BootID, evidence.Tuple.CapabilityProfileHash).Scan(&count); err != nil {
 		t.Fatalf("count exact evidence: %v", err)
 	}
 	if count != 1 {
 		t.Fatalf("first exact evidence row count = %d, want 1", count)
 	}
-	assertCapabilityPersistence(t, database, worker, true, 2)
+	assertCapabilityPostgresPersistence(t, ctx, database, worker, true, 2)
 }
 
-func TestCapabilityEvidenceStoreRejectsWrongBootWithoutWritingEvidence(t *testing.T) {
+func TestCapabilityEvidenceStoreRejectsWrongBootWithoutWritingEvidencePostgres(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
-	client, database := openCapabilitySQLite(t)
+	ctx, client, database := openCapabilityPostgres(t)
 	store, err := NewCapabilityEvidenceStore(client)
 	if err != nil {
 		t.Fatalf("NewCapabilityEvidenceStore() error = %v", err)
@@ -87,13 +84,12 @@ func TestCapabilityEvidenceStoreRejectsWrongBootWithoutWritingEvidence(t *testin
 	); err == nil {
 		t.Fatal("wrong boot evidence unexpectedly committed")
 	}
-	assertCapabilityPersistence(t, database, registered, false, 0)
+	assertCapabilityPostgresPersistence(t, ctx, database, registered, false, 0)
 }
 
-func TestCapabilityEvidenceStoreRollsBackClaimEnableWhenEvidenceInsertFails(t *testing.T) {
+func TestCapabilityEvidenceStoreRollsBackClaimEnableWhenEvidenceInsertFailsPostgres(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
-	client, database := openCapabilitySQLite(t)
+	ctx, client, database := openCapabilityPostgres(t)
 	store, err := NewCapabilityEvidenceStore(client)
 	if err != nil {
 		t.Fatalf("NewCapabilityEvidenceStore() error = %v", err)
@@ -117,13 +113,12 @@ func TestCapabilityEvidenceStoreRollsBackClaimEnableWhenEvidenceInsertFails(t *t
 	); err == nil {
 		t.Fatal("partially conflicting evidence set unexpectedly enabled claims")
 	}
-	assertCapabilityPersistence(t, database, worker, false, 1)
+	assertCapabilityPostgresPersistence(t, ctx, database, worker, false, 1)
 }
 
-func TestCapabilityEvidenceStoreReconstructionReadsDurableState(t *testing.T) {
+func TestCapabilityEvidenceStoreReconstructionReadsDurableStatePostgres(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
-	client, database := openCapabilitySQLite(t)
+	ctx, client, database := openCapabilityPostgres(t)
 	store, err := NewCapabilityEvidenceStore(client)
 	if err != nil {
 		t.Fatalf("NewCapabilityEvidenceStore() error = %v", err)
@@ -147,13 +142,12 @@ func TestCapabilityEvidenceStoreReconstructionReadsDurableState(t *testing.T) {
 	if _, err := NewCapabilityEvidenceStore(client); err != nil {
 		t.Fatalf("reconstruct capability store: %v", err)
 	}
-	assertCapabilityPersistence(t, database, worker, true, 1)
+	assertCapabilityPostgresPersistence(t, ctx, database, worker, true, 1)
 }
 
-func TestCapabilityEvidenceStoreConcurrentAttemptsHaveOneWinner(t *testing.T) {
+func TestCapabilityEvidenceStoreConcurrentAttemptsHaveOneWinnerPostgres(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
-	client, database := openCapabilitySQLite(t)
+	ctx, client, database := openCapabilityPostgres(t)
 	store, err := NewCapabilityEvidenceStore(client)
 	if err != nil {
 		t.Fatalf("NewCapabilityEvidenceStore() error = %v", err)
@@ -192,7 +186,7 @@ func TestCapabilityEvidenceStoreConcurrentAttemptsHaveOneWinner(t *testing.T) {
 	if successes != 1 {
 		t.Fatalf("successful concurrent attempts = %d, want 1", successes)
 	}
-	assertCapabilityPersistence(t, database, worker, true, 1)
+	assertCapabilityPostgresPersistence(t, ctx, database, worker, true, 1)
 }
 
 func TestCapabilityEvidenceStorePostgresTransactionRollbackAndConcurrentWinner(t *testing.T) {
@@ -254,10 +248,9 @@ func TestCapabilityEvidenceStorePostgresTransactionRollbackAndConcurrentWinner(t
 	assertCapabilityPostgresPersistence(t, ctx, database, worker, false, 1)
 }
 
-func TestPlatformActivationStoreProvesFreshExactWorkerAndPersistsRetirement(t *testing.T) {
+func TestPlatformActivationStoreProvesFreshExactWorkerAndPersistsRetirementPostgres(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
-	client, database := openCapabilitySQLite(t)
+	ctx, client, database := openCapabilityPostgres(t)
 	evidenceStore, err := NewCapabilityEvidenceStore(client)
 	if err != nil {
 		t.Fatalf("NewCapabilityEvidenceStore() error = %v", err)
@@ -313,7 +306,7 @@ func TestPlatformActivationStoreProvesFreshExactWorkerAndPersistsRetirement(t *t
 		t.Fatalf("Active() = (%#v, %v, %v), want exact durable activation", active, exists, err)
 	}
 	if _, err := database.Exec(
-		`UPDATE activated_judge_capabilities SET compile_command_id = ? WHERE id = ?`,
+		`UPDATE activated_judge_capabilities SET compile_command_id = $1 WHERE id = $2`,
 		"cpp17.compile.v2",
 		activated.ID,
 	); err == nil {
@@ -334,7 +327,7 @@ func TestPlatformActivationStoreProvesFreshExactWorkerAndPersistsRetirement(t *t
 	var persistedRetiredAt time.Time
 	var retiredBy, retirementAuditID uuid.UUID
 	var reason string
-	if err := database.QueryRowContext(ctx, `SELECT state, retired_at, retired_by, retirement_audit_id, retirement_reason FROM activated_judge_capabilities WHERE id = ?`, activated.ID).
+	if err := database.QueryRowContext(ctx, `SELECT state, retired_at, retired_by, retirement_audit_id, retirement_reason FROM activated_judge_capabilities WHERE id = $1`, activated.ID).
 		Scan(&state, &persistedRetiredAt, &retiredBy, &retirementAuditID, &reason); err != nil {
 		t.Fatalf("read retired activation: %v", err)
 	}
@@ -354,10 +347,9 @@ func TestPlatformActivationStoreProvesFreshExactWorkerAndPersistsRetirement(t *t
 	}
 }
 
-func TestPlatformActivationStoreAcceptsBootBoundEvidenceOlderThanHeartbeatWindow(t *testing.T) {
+func TestPlatformActivationStoreAcceptsBootBoundEvidenceOlderThanHeartbeatWindowPostgres(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
-	client, database := openCapabilitySQLite(t)
+	ctx, client, database := openCapabilityPostgres(t)
 	evidenceStore, err := NewCapabilityEvidenceStore(client)
 	if err != nil {
 		t.Fatalf("NewCapabilityEvidenceStore() error = %v", err)
@@ -418,10 +410,9 @@ func TestPlatformActivationStoreAcceptsBootBoundEvidenceOlderThanHeartbeatWindow
 	}
 }
 
-func TestPlatformActivationStoreRequiresCurrentBootPostRegistrationHeartbeat(t *testing.T) {
+func TestPlatformActivationStoreRequiresCurrentBootPostRegistrationHeartbeatPostgres(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
-	client, database := openCapabilitySQLite(t)
+	ctx, client, database := openCapabilityPostgres(t)
 	evidenceStore, err := NewCapabilityEvidenceStore(client)
 	if err != nil {
 		t.Fatalf("NewCapabilityEvidenceStore() error = %v", err)
@@ -497,8 +488,8 @@ func refreshCapabilityTestWorkerHeartbeat(
 	result, err := database.ExecContext(
 		ctx,
 		`UPDATE judge_worker_instances
-		 SET heartbeat_at = ?, updated_at = ?
-		 WHERE id = ? AND boot_id = ?`,
+		 SET heartbeat_at = $1, updated_at = $2
+		 WHERE id = $3 AND boot_id = $4`,
 		heartbeatAt,
 		heartbeatAt,
 		worker.ID,
@@ -531,6 +522,17 @@ func openCapabilityPostgres(t *testing.T) (context.Context, *internalent.EntClie
 	if err := database.PingContext(ctx); err != nil {
 		t.Fatalf("database.PingContext() error = %v", err)
 	}
+	tenantID := uuid.New()
+	if _, err := database.ExecContext(ctx, `
+		INSERT INTO organizations (id, type, name, slug, status)
+		VALUES ($1, 'tenant', 'Capability test tenant', $2, 'active')`,
+		tenantID, "capability-test-"+tenantID.String(),
+	); err != nil {
+		t.Fatalf("create capability test tenant: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = database.ExecContext(context.Background(), `DELETE FROM organizations WHERE id = $1`, tenantID)
+	})
 	driver := entsql.OpenDB(dialect.Postgres, database)
 	client := generate.NewClient(generate.Driver(driver))
 	return ctx, internalent.WrapClientWithDriver(client, driver, nil), database
@@ -571,7 +573,7 @@ func insertCapabilityEvidenceDirectly(
 	tuple := evidence.Tuple
 	_, err := client.Client().JudgeWorkerCapability.Create().
 		SetWorkerInstanceID(worker.ID).SetBootID(worker.BootID).
-		SetJudgeSpecProtocol(tuple.JudgeSpecProtocol).SetRuntimeKey(tuple.RuntimeKey).
+		SetRunExecutionProtocol(tuple.RunExecutionProtocol).SetRuntimeKey(tuple.RuntimeKey).
 		SetRuntimeProfileVersion(tuple.RuntimeProfileVersion).
 		SetCompilerVersion(tuple.CompilerVersion).
 		SetRuntimeBootstrapVersion(tuple.RuntimeBootstrapVersion).
@@ -583,133 +585,16 @@ func insertCapabilityEvidenceDirectly(
 		SetCheckerImplementationChecksum(evidence.CheckerImplementationChecksum).
 		SetSmokeChecksum(evidence.SmokeChecksum).SetGoldenChecksum(evidence.GoldenChecksum).
 		SetProbedAt(evidence.ProbedAt).
-		SetPassing(true).Save(context.Background())
+		Save(context.Background())
 	if err != nil {
 		t.Fatalf("seed capability evidence: %v", err)
 	}
 }
 
-func assertCapabilityPersistence(
-	t *testing.T,
-	database *sql.DB,
-	worker capability.WorkerInstance,
-	wantEnabled bool,
-	wantEvidence int,
-) {
-	t.Helper()
-	var enabled bool
-	if err := database.QueryRow(`SELECT claims_enabled FROM judge_worker_instances WHERE id = ? AND boot_id = ?`, worker.ID, worker.BootID).Scan(&enabled); err != nil {
-		t.Fatalf("read worker claims state: %v", err)
-	}
-	if enabled != wantEnabled {
-		t.Fatalf("claims_enabled = %v, want %v", enabled, wantEnabled)
-	}
-	var count int
-	if err := database.QueryRow(`SELECT COUNT(*) FROM judge_worker_capabilities WHERE worker_instance_id = ? AND boot_id = ?`, worker.ID, worker.BootID).Scan(&count); err != nil {
-		t.Fatalf("count worker evidence: %v", err)
-	}
-	if count != wantEvidence {
-		t.Fatalf("evidence count = %d, want %d", count, wantEvidence)
-	}
-}
-
-func openCapabilitySQLite(t *testing.T) (*internalent.EntClient, *sql.DB) {
-	t.Helper()
-	database, err := sql.Open("sqlite3", "file:"+uuid.NewString()+"?mode=memory&cache=shared&_foreign_keys=1&_busy_timeout=5000")
-	if err != nil {
-		t.Fatalf("sql.Open(sqlite3) error = %v", err)
-	}
-	database.SetMaxOpenConns(4)
-	t.Cleanup(func() { _ = database.Close() })
-	for _, statement := range []string{
-		`CREATE TABLE judge_worker_instances (
-			id TEXT PRIMARY KEY, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
-			worker_key TEXT NOT NULL, boot_id TEXT NOT NULL, boot_started_at DATETIME NOT NULL,
-			heartbeat_at DATETIME NOT NULL, claims_enabled BOOLEAN NOT NULL DEFAULT 0,
-			total_capacity INTEGER NOT NULL DEFAULT 1,
-			free_capacity INTEGER NOT NULL DEFAULT 0,
-			UNIQUE (id, boot_id), UNIQUE (boot_id), UNIQUE (worker_key, boot_id)
-		)`,
-		`CREATE TABLE judge_worker_capabilities (
-				id TEXT PRIMARY KEY, boot_id TEXT NOT NULL, judge_spec_protocol TEXT NOT NULL,
-				runtime_key TEXT NOT NULL, runtime_profile_version TEXT NOT NULL,
-				compiler_version TEXT NOT NULL, runtime_bootstrap_version TEXT NOT NULL,
-				compile_command_id TEXT NOT NULL, run_command_id TEXT NOT NULL, image_digest TEXT NOT NULL,
-				manifest_version TEXT NOT NULL, manifest_checksum TEXT NOT NULL, supervisor_protocol TEXT NOT NULL,
-			checker_key TEXT NOT NULL, checker_version TEXT NOT NULL, capability_profile_hash TEXT NOT NULL,
-			checker_implementation_checksum TEXT NOT NULL, smoke_checksum TEXT NOT NULL,
-			golden_checksum TEXT NOT NULL, probed_at DATETIME NOT NULL, passing BOOLEAN NOT NULL,
-				created_at DATETIME NOT NULL, worker_instance_id TEXT NOT NULL,
-				UNIQUE (id, worker_instance_id, boot_id),
-				UNIQUE (
-					id, worker_instance_id, boot_id, judge_spec_protocol, runtime_key, runtime_profile_version,
-					compiler_version, runtime_bootstrap_version, compile_command_id, run_command_id,
-					image_digest, manifest_version, manifest_checksum, supervisor_protocol,
-					checker_key, checker_version, capability_profile_hash,
-					checker_implementation_checksum, smoke_checksum, golden_checksum
-				),
-				UNIQUE (worker_instance_id, boot_id, capability_profile_hash),
-			FOREIGN KEY (worker_instance_id, boot_id) REFERENCES judge_worker_instances (id, boot_id)
-		)`,
-		`CREATE TABLE activated_judge_capabilities (
-			id TEXT PRIMARY KEY, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL,
-				release_id TEXT NOT NULL, approved_release_manifest_checksum TEXT NOT NULL,
-				actor_id TEXT NOT NULL, audit_id TEXT NOT NULL, reason TEXT NOT NULL,
-				judge_spec_protocol TEXT NOT NULL, runtime_key TEXT NOT NULL, runtime_profile_version TEXT NOT NULL,
-				compiler_version TEXT NOT NULL, runtime_bootstrap_version TEXT NOT NULL,
-				compile_command_id TEXT NOT NULL, run_command_id TEXT NOT NULL,
-				image_digest TEXT NOT NULL, manifest_version TEXT NOT NULL, manifest_checksum TEXT NOT NULL,
-			supervisor_protocol TEXT NOT NULL, checker_key TEXT NOT NULL, checker_version TEXT NOT NULL,
-			capability_profile_hash TEXT NOT NULL, checker_implementation_checksum TEXT NOT NULL,
-			smoke_checksum TEXT NOT NULL, golden_checksum TEXT NOT NULL,
-			proof_worker_instance_id TEXT NOT NULL, proof_boot_id TEXT NOT NULL, proof_evidence_id TEXT NOT NULL,
-			state TEXT NOT NULL DEFAULT 'active', activated_at DATETIME NOT NULL,
-			retired_at DATETIME NULL, retired_by TEXT NULL, retirement_audit_id TEXT NULL, retirement_reason TEXT NULL,
-			UNIQUE (release_id, capability_profile_hash),
-				FOREIGN KEY (
-					proof_evidence_id, proof_worker_instance_id, proof_boot_id,
-					judge_spec_protocol, runtime_key, runtime_profile_version,
-					compiler_version, runtime_bootstrap_version, compile_command_id, run_command_id,
-					image_digest, manifest_version, manifest_checksum, supervisor_protocol,
-					checker_key, checker_version, capability_profile_hash,
-					checker_implementation_checksum, smoke_checksum, golden_checksum
-				) REFERENCES judge_worker_capabilities (
-					id, worker_instance_id, boot_id, judge_spec_protocol, runtime_key, runtime_profile_version,
-					compiler_version, runtime_bootstrap_version, compile_command_id, run_command_id,
-					image_digest, manifest_version, manifest_checksum, supervisor_protocol,
-					checker_key, checker_version, capability_profile_hash,
-					checker_implementation_checksum, smoke_checksum, golden_checksum
-			)
-		)`,
-		`CREATE TABLE judge_specs (
-			id TEXT PRIMARY KEY, submission_id TEXT NOT NULL, generation INTEGER NOT NULL,
-			release_id TEXT NOT NULL, approved_release_manifest_checksum TEXT NOT NULL,
-			judge_spec_protocol TEXT NOT NULL, runtime_key TEXT NOT NULL,
-			runtime_profile_version TEXT NOT NULL, compiler_version TEXT NOT NULL,
-			runtime_bootstrap_version TEXT NOT NULL, compile_command_id TEXT NOT NULL,
-			run_command_id TEXT NOT NULL, sandbox_image_digest TEXT NOT NULL,
-			artifact_manifest_version TEXT NOT NULL, artifact_manifest_checksum TEXT NOT NULL,
-			supervisor_protocol_version TEXT NOT NULL, checker_key TEXT NOT NULL,
-			checker_version TEXT NOT NULL, checker_implementation_checksum TEXT NOT NULL,
-			capability_profile_hash TEXT NOT NULL
-		)`,
-		`CREATE TABLE judge_jobs (
-			id TEXT PRIMARY KEY, submission_id TEXT NOT NULL, generation INTEGER NOT NULL,
-			judge_spec_id TEXT NOT NULL, state TEXT NOT NULL
-		)`,
-	} {
-		if _, err := database.Exec(statement); err != nil {
-			t.Fatalf("create capability SQLite schema: %v", err)
-		}
-	}
-	driver := entsql.OpenDB(dialect.SQLite, database)
-	return internalent.WrapClientWithDriver(generate.NewClient(generate.Driver(driver)), driver, nil), database
-}
-
 func capabilityTestEvidence(t *testing.T, bootID uuid.UUID, probedAt time.Time) capability.CapabilityEvidence {
 	t.Helper()
 	tuple := capability.CapabilityTuple{
-		JudgeSpecProtocol: "judge-spec.v1", RuntimeKey: "cpp17", RuntimeProfileVersion: "2026.07.1",
+		RunExecutionProtocol: "run-execution.v1", RuntimeKey: "cpp17", RuntimeProfileVersion: "2026.07.1",
 		CompilerVersion: "gcc-15.2.0", RuntimeBootstrapVersion: "alpine3.23-musl",
 		CompileCommandID: "cpp17.compile.v1", RunCommandID: "cpp17.run.v1",
 		ImageDigest:        "sha256:aaed1b901a2090c1b63ee5cacd1bc2536f78f741f9a750a85a7f9f9fe1dd6f34",

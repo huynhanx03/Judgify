@@ -2,8 +2,8 @@ package http
 
 import (
 	"context"
-	authmiddleware "github.com/huynhanx03/judgify/internal/platform/authmiddleware"
 	"sort"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -13,8 +13,9 @@ import (
 	"github.com/huynhanx03/go-common/pkg/common/http/response"
 
 	"github.com/huynhanx03/judgify/internal/authctx"
-	cultivationcontract "github.com/huynhanx03/judgify/internal/cultivation/contract"
+	dto "github.com/huynhanx03/judgify/internal/identity/contract"
 	"github.com/huynhanx03/judgify/internal/localization"
+	authmiddleware "github.com/huynhanx03/judgify/internal/platform/authmiddleware"
 	"github.com/huynhanx03/judgify/internal/ports"
 	tenanthttp "github.com/huynhanx03/judgify/internal/tenant/adapters/driver/http"
 	"github.com/huynhanx03/judgify/pkg/permissions"
@@ -24,7 +25,34 @@ type OnboardingTraitOfferIssuer func(
 	context.Context,
 	uuid.UUID,
 	uuid.UUID,
-) (*cultivationcontract.TraitOfferResponse, error)
+) (*OnboardingTraitOfferResponse, error)
+
+type OnboardingTraitOfferResponse struct {
+	ID                uuid.UUID                  `json:"id"`
+	Sequence          int64                      `json:"sequence"`
+	CatalogRevisionID uuid.UUID                  `json:"catalog_revision_id"`
+	CatalogChecksum   string                     `json:"catalog_checksum"`
+	AlgorithmVersion  string                     `json:"algorithm_version"`
+	OfferChecksum     string                     `json:"offer_checksum"`
+	RootBone          *OnboardingTraitResponse   `json:"root_bone"`
+	Talents           []*OnboardingTraitResponse `json:"talents"`
+	RemainingOffers   int                        `json:"remaining_offers"`
+	ExpiresAt         time.Time                  `json:"expires_at"`
+	ServerTime        time.Time                  `json:"server_time"`
+}
+
+type OnboardingTraitResponse struct {
+	ID          uuid.UUID `json:"id"`
+	Revision    int64     `json:"revision"`
+	Type        string    `json:"type"`
+	Name        string    `json:"name"`
+	Description string    `json:"description,omitempty"`
+	RarityID    uuid.UUID `json:"rarity_id"`
+	RarityCode  string    `json:"rarity_code"`
+	RarityName  string    `json:"rarity_name"`
+}
+
+type OnboardingRequiredReader func(context.Context, uuid.UUID) (bool, error)
 
 type IdentityHandler struct {
 	AuthorizationHandler       AuthorizationHandler
@@ -33,13 +61,14 @@ type IdentityHandler struct {
 	AuthenticationHandler      AuthenticationHandler
 	SessionManagementHandler   SessionManagementHandler
 	RecoveryContactHandler     RecoveryContactHandler
+	TwoFactorService           ports.TwoFactorService
 	UserHandler                UserHandler
 	ProfileHandler             ProfileHandler
 	ProfileSchemaHandler       ProfileSchemaHandler
 	PublicProfileHandler       PublicProfileHandler
-	UserInvitation             ports.UserInvitationService
 	TenantHandler              *tenanthttp.Handler
 	OnboardingTraitOffer       OnboardingTraitOfferIssuer
+	OnboardingRequired         OnboardingRequiredReader
 	Translator                 localization.SeedTranslator
 	// BrowserSession is the single browser credential and CSRF transport.
 	BrowserSession BrowserSessionConfig
@@ -59,12 +88,11 @@ func (h *IdentityHandler) RegisterPublic(r *gin.RouterGroup) {
 		group.GET("/oauth/:provider/callback", h.oauthCallbackSession)
 		group.POST("/oauth/login/inspect", h.oauthInspectLoginSession)
 		group.POST("/oauth/login/finalize", h.oauthFinalizeLoginSession)
+		group.POST("/2fa/verify", h.completeMFAChallengeSession)
 		group.POST("/forgot-password", h.forgotPassword)
 		group.POST("/reset-password", h.resetPassword)
-		group.POST("/invitations/activate", h.activateInvitationMutation)
 		group.POST("/recovery-contact/verify", h.verifyRecoveryContactMutation)
 	}
-	r.POST("/onboarding/trait-offers", noStore, h.createOnboardingTraitOffer)
 	if h.ProfileSchemaHandler != nil {
 		r.GET(
 			"/onboarding/profile-schema",
@@ -97,9 +125,9 @@ func (h *IdentityHandler) createOnboardingTraitOffer(c *gin.Context) {
 		))
 		return
 	}
-	preSessionID, err := h.requirePreSessionMutation(c)
-	if err != nil {
-		identityHTTPFail(c, err)
+	userID, ok := authctx.UserID(c.Request.Context())
+	if !ok {
+		identityHTTPFail(c, apperr.New(apperr.CodeUnauthorized, "authentication required", nil))
 		return
 	}
 	idempotencyKey, err := parseIdempotencyHeader(c)
@@ -108,7 +136,7 @@ func (h *IdentityHandler) createOnboardingTraitOffer(c *gin.Context) {
 		return
 	}
 	offer, err := h.OnboardingTraitOffer(
-		c.Request.Context(), preSessionID, idempotencyKey,
+		c.Request.Context(), userID, idempotencyKey,
 	)
 	if err != nil {
 		identityHTTPFail(c, err)
@@ -120,8 +148,8 @@ func (h *IdentityHandler) createOnboardingTraitOffer(c *gin.Context) {
 	response.Respond(c, offer)
 }
 
-func localizeTraitOffer(ctx context.Context, translator localization.SeedTranslator, offer *cultivationcontract.TraitOfferResponse) {
-	localizeTrait := func(trait *cultivationcontract.TraitOfferTraitResponse) {
+func localizeTraitOffer(ctx context.Context, translator localization.SeedTranslator, offer *OnboardingTraitOfferResponse) {
+	localizeTrait := func(trait *OnboardingTraitResponse) {
 		if trait == nil {
 			return
 		}
@@ -133,33 +161,6 @@ func localizeTraitOffer(ctx context.Context, translator localization.SeedTransla
 	for _, talent := range offer.Talents {
 		localizeTrait(talent)
 	}
-}
-
-func (h *IdentityHandler) activateInvitationMutation(c *gin.Context) {
-	if h == nil || h.UserInvitation == nil {
-		identityHTTPFail(c, apperr.New(
-			apperr.CodeInternalServer,
-			"account invitation service unavailable",
-			nil,
-		))
-		return
-	}
-	if _, err := h.requirePreSessionMutation(c); err != nil {
-		identityHTTPFail(c, err)
-		return
-	}
-	request, err := commonrequest.ParseRequest[activateUserInvitationRequest](c)
-	if err != nil {
-		identityHTTPFail(c, err)
-		return
-	}
-	result, err := h.UserInvitation.ActivateInvitation(c.Request.Context(), toActivateUserInvitationRequest(request))
-	if err != nil {
-		identityHTTPFail(c, err)
-		return
-	}
-	noStore(c)
-	response.Respond(c, toActivateUserInvitationResponse(result))
 }
 
 // RegisterRefresh keeps refresh credentials on a purpose-specific boundary.
@@ -179,6 +180,8 @@ func (h *IdentityHandler) RegisterProtected(r *gin.RouterGroup, permChecker *aut
 	// This narrow projection is the bootstrapping boundary for a cookie-backed
 	// browser. It deliberately exposes neither raw roles nor credentials.
 	r.GET("/session/me", noStore, h.sessionMe)
+	r.POST("/onboarding/trait-offers", noStore, h.createOnboardingTraitOffer)
+	r.POST("/onboarding/complete", noStore, h.completeOnboarding)
 	// Auth
 	if h.AuthenticationHandler != nil {
 		auth := r.Group("/auth")
@@ -191,6 +194,14 @@ func (h *IdentityHandler) RegisterProtected(r *gin.RouterGroup, permChecker *aut
 			auth.POST("/oauth/link/finalize", h.oauthFinalizeLinkSession)
 			auth.DELETE("/oauth/identities/:provider", handler.Wrap(h.AuthenticationHandler.OAuthUnlink))
 		}
+	}
+	if h.TwoFactorService != nil {
+		group := r.Group("/auth")
+		group.Use(noStore)
+		group.GET("/2fa/totp", h.getTOTPStatus)
+		group.POST("/2fa/totp/setup", h.setupTOTP)
+		group.POST("/2fa/totp/confirm", h.confirmTOTP)
+		group.POST("/2fa/totp/disable", h.disableTOTP)
 	}
 	if h.SessionManagementHandler != nil {
 		h.registerSessionManagementRoutes(r)
@@ -234,45 +245,15 @@ func (h *IdentityHandler) RegisterProtected(r *gin.RouterGroup, permChecker *aut
 	{
 		attrDefs.POST("/find", handler.Wrap(h.AttributeDefinitionHandler.Find))
 		attrDefs.GET("/:id", handler.Wrap(h.AttributeDefinitionHandler.Get))
-		attrDefs.GET("/:id/revisions", handler.Wrap(h.AttributeDefinitionHandler.FindRevisions))
 		attrDefs.POST("", permChecker.RequirePermission(permissions.ResourceKeyAttributeDefinition, permissions.PermissionScopeCreate), noStore, captureIdentityCommandID(), handler.Wrap(h.AttributeDefinitionHandler.Create))
 		attrDefs.PUT("/:id", permChecker.RequirePermission(permissions.ResourceKeyAttributeDefinition, permissions.PermissionScopeUpdate), noStore, captureIdentityCommandID(), handler.Wrap(h.AttributeDefinitionHandler.Update))
-		attrDefs.POST("/:id/activation/preview", permChecker.RequirePermission(permissions.ResourceKeyAttributeDefinition, permissions.PermissionScopeUpdate), noStore, captureIdentityCommandID(), handler.Wrap(h.AttributeDefinitionHandler.PreviewActivation))
-		attrDefs.POST("/:id/activation/apply", permChecker.RequirePermission(permissions.ResourceKeyAttributeDefinition, permissions.PermissionScopeUpdate), noStore, captureIdentityCommandID(), handler.Wrap(h.AttributeDefinitionHandler.ApplyActivation))
-		attrDefs.POST("/:id/archive/preview", permChecker.RequirePermission(permissions.ResourceKeyAttributeDefinition, permissions.PermissionScopeDelete), noStore, captureIdentityCommandID(), handler.Wrap(h.AttributeDefinitionHandler.PreviewArchive))
-		attrDefs.POST("/:id/archive/apply", permChecker.RequirePermission(permissions.ResourceKeyAttributeDefinition, permissions.PermissionScopeDelete), noStore, captureIdentityCommandID(), handler.Wrap(h.AttributeDefinitionHandler.ApplyArchive))
+		attrDefs.POST("/:id/archive", permChecker.RequirePermission(permissions.ResourceKeyAttributeDefinition, permissions.PermissionScopeDelete), noStore, captureIdentityCommandID(), handler.Wrap(h.AttributeDefinitionHandler.Archive))
 	}
 
 	// Users
 	users := r.Group("/users")
 	{
 		users.POST("/find", permChecker.RequirePermission(permissions.ResourceKeyUser, permissions.PermissionScopeRead), handler.Wrap(h.UserHandler.Find))
-		users.POST("/invitations/preview",
-			permChecker.RequirePermission(permissions.ResourceKeyUser, permissions.PermissionScopeCreate),
-			permChecker.RequirePermission(permissions.ResourceKeyAuthorization, permissions.PermissionScopeManage),
-			noStore,
-			captureIdentityCommandID(),
-			handler.Wrap(h.UserHandler.PreviewInvitation),
-		)
-		users.POST("/invitations/apply",
-			permChecker.RequirePermission(permissions.ResourceKeyUser, permissions.PermissionScopeCreate),
-			permChecker.RequirePermission(permissions.ResourceKeyAuthorization, permissions.PermissionScopeManage),
-			noStore,
-			captureIdentityCommandID(),
-			handler.Wrap(h.UserHandler.ApplyInvitation),
-		)
-		users.POST("/:id/invitation/resend/preview",
-			permChecker.RequirePermission(permissions.ResourceKeyUser, permissions.PermissionScopeCreate),
-			noStore,
-			captureIdentityCommandID(),
-			handler.Wrap(h.UserHandler.PreviewInvitationResend),
-		)
-		users.POST("/:id/invitation/resend/apply",
-			permChecker.RequirePermission(permissions.ResourceKeyUser, permissions.PermissionScopeCreate),
-			noStore,
-			captureIdentityCommandID(),
-			handler.Wrap(h.UserHandler.ApplyInvitationResend),
-		)
 		users.POST("/:id/roles/preview",
 			permChecker.RequirePermission(permissions.ResourceKeyUser, permissions.PermissionScopeUpdate),
 			permChecker.RequirePermission(permissions.ResourceKeyAuthorization, permissions.PermissionScopeManage),
@@ -333,6 +314,7 @@ type browserSessionMeResponse struct {
 	Session               browserSessionInfo `json:"session"`
 	Capabilities          []string           `json:"capabilities"`
 	AuthorizationRevision int64              `json:"authorization_revision"`
+	OnboardingRequired    bool               `json:"onboarding_required"`
 }
 
 type browserSessionUser struct {
@@ -380,6 +362,15 @@ func (h *IdentityHandler) sessionMe(c *gin.Context) {
 		identityHTTPFail(c, apperr.New(apperr.CodeInternalServer, "invalid session authorization", nil))
 		return
 	}
+	if h.OnboardingRequired == nil {
+		identityHTTPFail(c, apperr.New(apperr.CodeInternalServer, "onboarding status unavailable", nil))
+		return
+	}
+	onboardingRequired, err := h.OnboardingRequired(ctx, userID)
+	if err != nil {
+		identityHTTPFail(c, err)
+		return
+	}
 	capabilities := make([]string, 0, len(grants.Capabilities)*2)
 	seen := make(map[string]struct{}, len(grants.Capabilities)*2)
 	for _, grant := range grants.Capabilities {
@@ -400,7 +391,33 @@ func (h *IdentityHandler) sessionMe(c *gin.Context) {
 		User:         browserSessionUser{ID: profile.ID, Username: profile.Username, FirstName: profile.FirstName, LastName: profile.LastName},
 		Session:      browserSessionInfo{ID: sessionID.String()},
 		Capabilities: capabilities, AuthorizationRevision: grants.Revision,
+		OnboardingRequired: onboardingRequired,
 	})
+}
+
+func (h *IdentityHandler) completeOnboarding(c *gin.Context) {
+	if h == nil || h.AuthenticationHandler == nil {
+		identityHTTPFail(c, apperr.New(apperr.CodeInternalServer, "onboarding service unavailable", nil))
+		return
+	}
+	request, err := commonrequest.ParseRequest[onboardingTraitOfferSelectionRequest](c)
+	if err != nil {
+		identityHTTPFail(c, err)
+		return
+	}
+	if err := h.AuthenticationHandler.CompleteOnboarding(c.Request.Context(), &dto.CompleteOnboardingRequest{
+		TraitOfferSelectionRequest: dto.TraitOfferSelectionRequest{
+			OfferID: request.OfferID, OfferSequence: request.OfferSequence,
+			CatalogRevisionID: request.CatalogRevisionID, CatalogChecksum: request.CatalogChecksum,
+			OfferChecksum: request.OfferChecksum, RootBoneID: request.RootBoneID,
+			TalentIDs: append([]uuid.UUID(nil), request.TalentIDs...),
+		},
+	}); err != nil {
+		identityHTTPFail(c, err)
+		return
+	}
+	noStore(c)
+	response.Respond(c, &successResponse{Success: true})
 }
 
 func (h *IdentityHandler) registerAuthorizationRoutes(
@@ -428,6 +445,16 @@ func (h *IdentityHandler) registerAuthorizationRoutes(
 			},
 		),
 		handler.WrapNoReq(h.AuthorizationHandler.Catalog),
+	)
+	// Replacing the catalog is revision-fenced and audited. Omitted entries are
+	// deactivated, and their stored policy grants are removed in the same write.
+	authorizationGroup.PUT(
+		"/catalog",
+		permChecker.RequirePermission(
+			permissions.ResourceKeyAuthorization,
+			permissions.PermissionScopeManage,
+		),
+		handler.Wrap(h.AuthorizationHandler.ReplaceCatalog),
 	)
 }
 

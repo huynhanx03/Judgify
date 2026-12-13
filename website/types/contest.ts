@@ -26,7 +26,6 @@ export type ContestRegistrationStatus =
 
 export interface ContestDraftProblem {
   problem_id: EntityID;
-  problem_slug: string;
   problem_title: string;
   display_order: number;
   alias: string;
@@ -37,7 +36,6 @@ export interface ContestDraftProblem {
 export interface ContestProblemMembership {
   contest_problem_id: EntityID;
   problem_id: EntityID;
-  problem_slug: string;
   problem_title: string;
   display_order: number;
   alias: string;
@@ -47,7 +45,7 @@ export interface ContestProblemMembership {
 
 export interface ContestProblemDifficulty {
   id: EntityID;
-  revision: number;
+  version: number;
   name: string;
   level: number;
   description?: string;
@@ -55,7 +53,7 @@ export interface ContestProblemDifficulty {
 
 export interface ContestProblemTag {
   id: EntityID;
-  revision: number;
+  version: number;
   name: string;
 }
 
@@ -65,13 +63,12 @@ export interface ContestProblemSample {
   order_index: number;
 }
 
-/** Exact participant-facing revision frozen when the contest was published. */
+/** Exact participant-facing problem snapshot frozen when the contest was published. */
 export interface ContestProblemDetail {
   contest_id: EntityID;
   contest_problem_id: EntityID;
   problem_id: EntityID;
-  problem_slug: string;
-  revision_number: number;
+  version_number: number;
   title: string;
   statement_markdown: string;
   difficulty: ContestProblemDifficulty;
@@ -116,7 +113,6 @@ export interface Contest {
   scoring_policy: ContestScoringPolicy;
   scoring_policy_version: number;
   standings_projection_version: number;
-  freeze_standings_at?: ISODateTime;
   rated: boolean;
   rating_algorithm_version: "expected-rank-v1";
   draft_problems: ContestDraftProblem[];
@@ -148,7 +144,6 @@ export interface ContestDraftInput {
   registration_opens_at?: ISODateTime;
   registration_closes_at?: ISODateTime;
   max_participants?: number;
-  freeze_standings_at?: ISODateTime;
   rated: boolean;
   problems: ContestDraftProblemInput[];
 }
@@ -187,19 +182,15 @@ export interface Standing {
   rank: number;
   user_id: EntityID;
   username: string;
-  solved_count: number;
-  penalty: number;
+  score: number;
+  penalty_seconds: number;
   problem_results: Record<string, unknown>;
-  pending_attempts: number;
-  pending_by_problem: Record<string, number>;
 }
 
 export interface StandingsSnapshot {
   contest_id: EntityID;
-  view: "frozen" | "official";
   projection_version: number;
   last_cursor: string;
-  frozen_at?: ISODateTime;
   items: Standing[];
 }
 

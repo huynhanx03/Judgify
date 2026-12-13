@@ -11,7 +11,6 @@ import (
 	d "github.com/huynhanx03/go-common/pkg/dto"
 	contract "github.com/huynhanx03/judgify/internal/cultivation/contract"
 	entity "github.com/huynhanx03/judgify/internal/cultivation/domain"
-	"github.com/huynhanx03/judgify/internal/platform/operation"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
 )
 
@@ -128,44 +127,13 @@ type RankService interface {
 	Delete(ctx context.Context, id uuid.UUID) error
 }
 
-type RankingProjectionQuery struct {
-	Kind   entity.RankingKind
-	Cursor *entity.RankingCursor
-	Limit  int
+type DailyRankingRepository interface {
+	Find(context.Context, entity.RankingBoard) ([]entity.DailyRankingEntry, error)
+	Refresh(context.Context, string) error
 }
 
-type RankingProjectionRepository interface {
-	Find(context.Context, RankingProjectionQuery) (entity.RankingProjectionPage, error)
-	Privacy(context.Context, uuid.UUID) (entity.RankingPrivacy, error)
-	UpdatePrivacy(context.Context, entity.RankingPrivacyCommand) (entity.RankingPrivacyResult, error)
-}
-
-type RankingService interface {
-	Find(context.Context, entity.RankingKind, string, int) (*contract.RankingPageResponse, error)
-	Privacy(context.Context, uuid.UUID) (*contract.RankingPrivacyResponse, error)
-	UpdatePrivacy(context.Context, entity.RankingPrivacyCommand) (*contract.RankingPrivacyResponse, error)
-}
-
-type RankingReconciliationRepository interface {
-	Preview(context.Context) (entity.RankingReconciliationPlan, error)
-	Prepare(context.Context, uuid.UUID, entity.RankingReconciliationPlan) (entity.RankingReconciliationPlan, error)
-	ReconcileBatch(context.Context, entity.RankingReconciliationBatchQuery) (entity.RankingReconciliationBatch, error)
-	State(context.Context) (entity.RankingReconciliationState, error)
-}
-
-type RankingOperationStarter interface {
-	StartInTransaction(context.Context, operation.StartRequest) (operation.CreateResult, error)
-}
-
-type RankingOperationReader interface {
-	Get(context.Context, uuid.UUID) (operation.Operation, error)
-	Find(context.Context, operation.ListFilter) (operation.Page, error)
-}
-
-type RankingReconciliationService interface {
-	Preview(context.Context, entity.RankingReconciliationPreviewCommand) (*contract.RankingReconciliationPreviewResponse, error)
-	Start(context.Context, entity.RankingReconciliationCommand) (*contract.RankingReconciliationStartResponse, error)
-	Status(context.Context) (*contract.RankingReconciliationStatusResponse, error)
+type DailyRankingService interface {
+	Find(context.Context, entity.RankingBoard) (*contract.DailyRankingResponse, error)
 }
 
 // RarityRepository defines the rarity data access interface.
@@ -198,21 +166,16 @@ type RarityService interface {
 	Delete(ctx context.Context, id uuid.UUID) error
 }
 
-// RewardProfileRepository is the sole write/read boundary for reward-bearing
-// trait assignments. Callers never derive rewards from the mutable user_traits
-// projection.
+// RewardProfileRepository reads the account's fixed onboarding traits and
+// provisions them once during onboarding.
 type RewardProfileRepository interface {
-	Current(context.Context, uuid.UUID) (entity.UserRewardProfileRevision, error)
-	EffectiveAt(context.Context, uuid.UUID, time.Time) (entity.UserRewardProfileRevision, error)
-	PreviewAssignment(context.Context, uuid.UUID, entity.RewardProfileSelection) (entity.RewardProfileAssignmentPreview, error)
-	Assign(context.Context, entity.RewardProfileAssignmentCommand) (entity.RewardProfileAssignmentResult, error)
-	ProvisionOnboarding(context.Context, uuid.UUID, entity.TraitOffer, entity.RewardProfileSelection) (entity.UserRewardProfileRevision, error)
+	Current(context.Context, uuid.UUID) (entity.UserRewardProfile, error)
+	EffectiveAt(context.Context, uuid.UUID, time.Time) (entity.UserRewardProfile, error)
+	ProvisionOnboarding(context.Context, uuid.UUID, entity.TraitOffer, entity.RewardProfileSelection) (entity.UserRewardProfile, error)
 }
 
 type RewardProfileService interface {
-	Current(context.Context, uuid.UUID) (entity.UserRewardProfileRevision, error)
-	PreviewAssignment(context.Context, uuid.UUID, entity.RewardProfileSelection) (entity.RewardProfileAssignmentPreview, error)
-	Assign(context.Context, entity.RewardProfileAssignmentCommand) (entity.RewardProfileAssignmentResult, error)
+	Current(context.Context, uuid.UUID) (entity.UserRewardProfile, error)
 }
 
 type RewardRulePage struct {
@@ -245,10 +208,10 @@ const (
 
 // SolveRewardResult distinguishes an applied transition from an idempotent
 // duplicate and a safely deferred aggregate gap. A deferred gap is successful
-// delivery: PostgreSQL reconciliation, not Forge redelivery, repairs ordering.
+// delivery: PostgreSQL reconciliation, not broker redelivery, repairs ordering.
 type SolveRewardResult struct {
 	Outcome              SolveRewardOutcome
-	TransitionApplied    bool
+	ChangeApplied        bool
 	LedgerEntryID        *uuid.UUID
 	TotalExperienceDelta int64
 	ElementDeltaCount    int
@@ -257,7 +220,7 @@ type SolveRewardResult struct {
 // SolveRewardProjector applies live events and rebuilds the same projection
 // from immutable PostgreSQL transition history.
 type SolveRewardProjector interface {
-	ApplySolveTransition(
+	ApplySolveChange(
 		context.Context,
 		submissioncontract.ProblemSolveStatusChangedV1,
 	) (SolveRewardResult, error)
@@ -350,13 +313,12 @@ type TraitEffectRepository interface {
 }
 
 type CreateOfferCommand struct {
-	PreSessionID   uuid.UUID
+	UserID         uuid.UUID
 	IdempotencyKey uuid.UUID
 }
 
 type ConsumeOfferCommand struct {
 	OfferID          uuid.UUID
-	PreSessionID     uuid.UUID
 	ExpectedSequence int64
 	RootBoneID       uuid.UUID
 	TalentIDs        []uuid.UUID
@@ -368,12 +330,13 @@ type TraitOfferRepository interface {
 	LoadLatestCatalog(context.Context) (entity.CatalogRevision, bool, error)
 	LoadLiveCatalog(context.Context) ([]entity.CatalogTrait, error)
 	StoreCatalog(context.Context, entity.CatalogRevision) error
-	LockPreSession(context.Context, uuid.UUID) error
+	LockUser(context.Context, uuid.UUID) error
 	LoadByIdempotency(context.Context, uuid.UUID, uuid.UUID) (entity.TraitOffer, bool, error)
-	CountForPreSession(context.Context, uuid.UUID) (int, error)
+	CountForUser(context.Context, uuid.UUID) (int, error)
 	NextSequence(context.Context, uuid.UUID) (int64, error)
 	ExpireIssued(context.Context, uuid.UUID, time.Time) error
 	SupersedeIssued(context.Context, uuid.UUID, time.Time) error
+	LoadIssued(context.Context, uuid.UUID) (entity.TraitOffer, bool, error)
 	StoreOffer(context.Context, entity.TraitOffer) error
 	LockOffer(context.Context, uuid.UUID) (entity.TraitOffer, error)
 	ConsumeOffer(context.Context, uuid.UUID, uuid.UUID, time.Time) error
@@ -418,6 +381,7 @@ type UserDifficultyStatsRepository interface {
 type UserTraitRepository interface {
 	Find(ctx context.Context, opts *d.QueryOptions) (*d.Paginated[*entity.UserTrait], error)
 	Get(ctx context.Context, id uuid.UUID) (*entity.UserTrait, error)
+	HasForUser(ctx context.Context, userID uuid.UUID) (bool, error)
 }
 
 // UserTraitService defines the user trait business logic interface.

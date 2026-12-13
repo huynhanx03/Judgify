@@ -14,35 +14,24 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authrefreshtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessioncommandreceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
-	"github.com/huynhanx03/judgify/internal/ent/generate/oauthcompletionticket"
 	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactcommandreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
 // AuthSessionQuery is the builder for querying AuthSession entities.
 type AuthSessionQuery struct {
 	config
-	ctx                         *QueryContext
-	order                       []authsession.OrderOption
-	inters                      []Interceptor
-	predicates                  []predicate.AuthSession
-	withUser                    *UserQuery
-	withRefreshTokens           *AuthRefreshTokenQuery
-	withRefreshReceipts         *AuthRefreshReceiptQuery
-	withIssuanceReceipts        *AuthSessionIssuanceReceiptQuery
-	withOauthFlows              *OAuthFlowQuery
-	withOauthCompletionTickets  *OAuthCompletionTicketQuery
-	withRecoveryContactCommands *RecoveryContactCommandReceiptQuery
-	withActorCommands           *AuthSessionCommandReceiptQuery
-	withTargetedCommands        *AuthSessionCommandReceiptQuery
-	modifiers                   []func(*sql.Selector)
+	ctx               *QueryContext
+	order             []authsession.OrderOption
+	inters            []Interceptor
+	predicates        []predicate.AuthSession
+	withUser          *UserQuery
+	withRefreshTokens *AuthRefreshTokenQuery
+	withOauthFlows    *OAuthFlowQuery
+	modifiers         []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -123,50 +112,6 @@ func (_q *AuthSessionQuery) QueryRefreshTokens() *AuthRefreshTokenQuery {
 	return query
 }
 
-// QueryRefreshReceipts chains the current query on the "refresh_receipts" edge.
-func (_q *AuthSessionQuery) QueryRefreshReceipts() *AuthRefreshReceiptQuery {
-	query := (&AuthRefreshReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, selector),
-			sqlgraph.To(authrefreshreceipt.Table, authrefreshreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.RefreshReceiptsTable, authsession.RefreshReceiptsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryIssuanceReceipts chains the current query on the "issuance_receipts" edge.
-func (_q *AuthSessionQuery) QueryIssuanceReceipts() *AuthSessionIssuanceReceiptQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, selector),
-			sqlgraph.To(authsessionissuancereceipt.Table, authsessionissuancereceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.IssuanceReceiptsTable, authsession.IssuanceReceiptsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
 // QueryOauthFlows chains the current query on the "oauth_flows" edge.
 func (_q *AuthSessionQuery) QueryOauthFlows() *OAuthFlowQuery {
 	query := (&OAuthFlowClient{config: _q.config}).Query()
@@ -182,94 +127,6 @@ func (_q *AuthSessionQuery) QueryOauthFlows() *OAuthFlowQuery {
 			sqlgraph.From(authsession.Table, authsession.FieldID, selector),
 			sqlgraph.To(oauthflow.Table, oauthflow.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, authsession.OauthFlowsTable, authsession.OauthFlowsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryOauthCompletionTickets chains the current query on the "oauth_completion_tickets" edge.
-func (_q *AuthSessionQuery) QueryOauthCompletionTickets() *OAuthCompletionTicketQuery {
-	query := (&OAuthCompletionTicketClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, selector),
-			sqlgraph.To(oauthcompletionticket.Table, oauthcompletionticket.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.OauthCompletionTicketsTable, authsession.OauthCompletionTicketsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryRecoveryContactCommands chains the current query on the "recovery_contact_commands" edge.
-func (_q *AuthSessionQuery) QueryRecoveryContactCommands() *RecoveryContactCommandReceiptQuery {
-	query := (&RecoveryContactCommandReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, selector),
-			sqlgraph.To(recoverycontactcommandreceipt.Table, recoverycontactcommandreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.RecoveryContactCommandsTable, authsession.RecoveryContactCommandsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryActorCommands chains the current query on the "actor_commands" edge.
-func (_q *AuthSessionQuery) QueryActorCommands() *AuthSessionCommandReceiptQuery {
-	query := (&AuthSessionCommandReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, selector),
-			sqlgraph.To(authsessioncommandreceipt.Table, authsessioncommandreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.ActorCommandsTable, authsession.ActorCommandsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryTargetedCommands chains the current query on the "targeted_commands" edge.
-func (_q *AuthSessionQuery) QueryTargetedCommands() *AuthSessionCommandReceiptQuery {
-	query := (&AuthSessionCommandReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(authsession.Table, authsession.FieldID, selector),
-			sqlgraph.To(authsessioncommandreceipt.Table, authsessioncommandreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, authsession.TargetedCommandsTable, authsession.TargetedCommandsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -464,20 +321,14 @@ func (_q *AuthSessionQuery) Clone() *AuthSessionQuery {
 		return nil
 	}
 	return &AuthSessionQuery{
-		config:                      _q.config,
-		ctx:                         _q.ctx.Clone(),
-		order:                       append([]authsession.OrderOption{}, _q.order...),
-		inters:                      append([]Interceptor{}, _q.inters...),
-		predicates:                  append([]predicate.AuthSession{}, _q.predicates...),
-		withUser:                    _q.withUser.Clone(),
-		withRefreshTokens:           _q.withRefreshTokens.Clone(),
-		withRefreshReceipts:         _q.withRefreshReceipts.Clone(),
-		withIssuanceReceipts:        _q.withIssuanceReceipts.Clone(),
-		withOauthFlows:              _q.withOauthFlows.Clone(),
-		withOauthCompletionTickets:  _q.withOauthCompletionTickets.Clone(),
-		withRecoveryContactCommands: _q.withRecoveryContactCommands.Clone(),
-		withActorCommands:           _q.withActorCommands.Clone(),
-		withTargetedCommands:        _q.withTargetedCommands.Clone(),
+		config:            _q.config,
+		ctx:               _q.ctx.Clone(),
+		order:             append([]authsession.OrderOption{}, _q.order...),
+		inters:            append([]Interceptor{}, _q.inters...),
+		predicates:        append([]predicate.AuthSession{}, _q.predicates...),
+		withUser:          _q.withUser.Clone(),
+		withRefreshTokens: _q.withRefreshTokens.Clone(),
+		withOauthFlows:    _q.withOauthFlows.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -507,28 +358,6 @@ func (_q *AuthSessionQuery) WithRefreshTokens(opts ...func(*AuthRefreshTokenQuer
 	return _q
 }
 
-// WithRefreshReceipts tells the query-builder to eager-load the nodes that are connected to
-// the "refresh_receipts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuthSessionQuery) WithRefreshReceipts(opts ...func(*AuthRefreshReceiptQuery)) *AuthSessionQuery {
-	query := (&AuthRefreshReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withRefreshReceipts = query
-	return _q
-}
-
-// WithIssuanceReceipts tells the query-builder to eager-load the nodes that are connected to
-// the "issuance_receipts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuthSessionQuery) WithIssuanceReceipts(opts ...func(*AuthSessionIssuanceReceiptQuery)) *AuthSessionQuery {
-	query := (&AuthSessionIssuanceReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withIssuanceReceipts = query
-	return _q
-}
-
 // WithOauthFlows tells the query-builder to eager-load the nodes that are connected to
 // the "oauth_flows" edge. The optional arguments are used to configure the query builder of the edge.
 func (_q *AuthSessionQuery) WithOauthFlows(opts ...func(*OAuthFlowQuery)) *AuthSessionQuery {
@@ -537,50 +366,6 @@ func (_q *AuthSessionQuery) WithOauthFlows(opts ...func(*OAuthFlowQuery)) *AuthS
 		opt(query)
 	}
 	_q.withOauthFlows = query
-	return _q
-}
-
-// WithOauthCompletionTickets tells the query-builder to eager-load the nodes that are connected to
-// the "oauth_completion_tickets" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuthSessionQuery) WithOauthCompletionTickets(opts ...func(*OAuthCompletionTicketQuery)) *AuthSessionQuery {
-	query := (&OAuthCompletionTicketClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withOauthCompletionTickets = query
-	return _q
-}
-
-// WithRecoveryContactCommands tells the query-builder to eager-load the nodes that are connected to
-// the "recovery_contact_commands" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuthSessionQuery) WithRecoveryContactCommands(opts ...func(*RecoveryContactCommandReceiptQuery)) *AuthSessionQuery {
-	query := (&RecoveryContactCommandReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withRecoveryContactCommands = query
-	return _q
-}
-
-// WithActorCommands tells the query-builder to eager-load the nodes that are connected to
-// the "actor_commands" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuthSessionQuery) WithActorCommands(opts ...func(*AuthSessionCommandReceiptQuery)) *AuthSessionQuery {
-	query := (&AuthSessionCommandReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withActorCommands = query
-	return _q
-}
-
-// WithTargetedCommands tells the query-builder to eager-load the nodes that are connected to
-// the "targeted_commands" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *AuthSessionQuery) WithTargetedCommands(opts ...func(*AuthSessionCommandReceiptQuery)) *AuthSessionQuery {
-	query := (&AuthSessionCommandReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withTargetedCommands = query
 	return _q
 }
 
@@ -662,16 +447,10 @@ func (_q *AuthSessionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 	var (
 		nodes       = []*AuthSession{}
 		_spec       = _q.querySpec()
-		loadedTypes = [9]bool{
+		loadedTypes = [3]bool{
 			_q.withUser != nil,
 			_q.withRefreshTokens != nil,
-			_q.withRefreshReceipts != nil,
-			_q.withIssuanceReceipts != nil,
 			_q.withOauthFlows != nil,
-			_q.withOauthCompletionTickets != nil,
-			_q.withRecoveryContactCommands != nil,
-			_q.withActorCommands != nil,
-			_q.withTargetedCommands != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -713,30 +492,6 @@ func (_q *AuthSessionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 			return nil, err
 		}
 	}
-	if query := _q.withRefreshReceipts; query != nil {
-		if err := _q.loadRefreshReceipts(ctx, query, nodes,
-			func(n *AuthSession) { n.Edges.RefreshReceipts = []*AuthRefreshReceipt{} },
-			func(n *AuthSession, e *AuthRefreshReceipt) {
-				n.Edges.RefreshReceipts = append(n.Edges.RefreshReceipts, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Session = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withIssuanceReceipts; query != nil {
-		if err := _q.loadIssuanceReceipts(ctx, query, nodes,
-			func(n *AuthSession) { n.Edges.IssuanceReceipts = []*AuthSessionIssuanceReceipt{} },
-			func(n *AuthSession, e *AuthSessionIssuanceReceipt) {
-				n.Edges.IssuanceReceipts = append(n.Edges.IssuanceReceipts, e)
-				if !e.Edges.loadedTypes[1] {
-					e.Edges.Session = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
 	if query := _q.withOauthFlows; query != nil {
 		if err := _q.loadOauthFlows(ctx, query, nodes,
 			func(n *AuthSession) { n.Edges.OauthFlows = []*OAuthFlow{} },
@@ -744,54 +499,6 @@ func (_q *AuthSessionQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*
 				n.Edges.OauthFlows = append(n.Edges.OauthFlows, e)
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.Session = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withOauthCompletionTickets; query != nil {
-		if err := _q.loadOauthCompletionTickets(ctx, query, nodes,
-			func(n *AuthSession) { n.Edges.OauthCompletionTickets = []*OAuthCompletionTicket{} },
-			func(n *AuthSession, e *OAuthCompletionTicket) {
-				n.Edges.OauthCompletionTickets = append(n.Edges.OauthCompletionTickets, e)
-				if !e.Edges.loadedTypes[2] {
-					e.Edges.BoundSession = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withRecoveryContactCommands; query != nil {
-		if err := _q.loadRecoveryContactCommands(ctx, query, nodes,
-			func(n *AuthSession) { n.Edges.RecoveryContactCommands = []*RecoveryContactCommandReceipt{} },
-			func(n *AuthSession, e *RecoveryContactCommandReceipt) {
-				n.Edges.RecoveryContactCommands = append(n.Edges.RecoveryContactCommands, e)
-				if !e.Edges.loadedTypes[1] {
-					e.Edges.Session = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withActorCommands; query != nil {
-		if err := _q.loadActorCommands(ctx, query, nodes,
-			func(n *AuthSession) { n.Edges.ActorCommands = []*AuthSessionCommandReceipt{} },
-			func(n *AuthSession, e *AuthSessionCommandReceipt) {
-				n.Edges.ActorCommands = append(n.Edges.ActorCommands, e)
-				if !e.Edges.loadedTypes[1] {
-					e.Edges.ActorSession = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withTargetedCommands; query != nil {
-		if err := _q.loadTargetedCommands(ctx, query, nodes,
-			func(n *AuthSession) { n.Edges.TargetedCommands = []*AuthSessionCommandReceipt{} },
-			func(n *AuthSession, e *AuthSessionCommandReceipt) {
-				n.Edges.TargetedCommands = append(n.Edges.TargetedCommands, e)
-				if !e.Edges.loadedTypes[2] {
-					e.Edges.TargetSession = n
 				}
 			}); err != nil {
 			return nil, err
@@ -859,66 +566,6 @@ func (_q *AuthSessionQuery) loadRefreshTokens(ctx context.Context, query *AuthRe
 	}
 	return nil
 }
-func (_q *AuthSessionQuery) loadRefreshReceipts(ctx context.Context, query *AuthRefreshReceiptQuery, nodes []*AuthSession, init func(*AuthSession), assign func(*AuthSession, *AuthRefreshReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*AuthSession)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(authrefreshreceipt.FieldSessionID)
-	}
-	query.Where(predicate.AuthRefreshReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(authsession.RefreshReceiptsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.SessionID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "session_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *AuthSessionQuery) loadIssuanceReceipts(ctx context.Context, query *AuthSessionIssuanceReceiptQuery, nodes []*AuthSession, init func(*AuthSession), assign func(*AuthSession, *AuthSessionIssuanceReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*AuthSession)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(authsessionissuancereceipt.FieldSessionID)
-	}
-	query.Where(predicate.AuthSessionIssuanceReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(authsession.IssuanceReceiptsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.SessionID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "session_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
 func (_q *AuthSessionQuery) loadOauthFlows(ctx context.Context, query *OAuthFlowQuery, nodes []*AuthSession, init func(*AuthSession), assign func(*AuthSession, *OAuthFlow)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*AuthSession)
@@ -947,132 +594,6 @@ func (_q *AuthSessionQuery) loadOauthFlows(ctx context.Context, query *OAuthFlow
 		node, ok := nodeids[*fk]
 		if !ok {
 			return fmt.Errorf(`unexpected referenced foreign-key "session_id" returned %v for node %v`, *fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *AuthSessionQuery) loadOauthCompletionTickets(ctx context.Context, query *OAuthCompletionTicketQuery, nodes []*AuthSession, init func(*AuthSession), assign func(*AuthSession, *OAuthCompletionTicket)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*AuthSession)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(oauthcompletionticket.FieldBoundSessionID)
-	}
-	query.Where(predicate.OAuthCompletionTicket(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(authsession.OauthCompletionTicketsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.BoundSessionID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "bound_session_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "bound_session_id" returned %v for node %v`, *fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *AuthSessionQuery) loadRecoveryContactCommands(ctx context.Context, query *RecoveryContactCommandReceiptQuery, nodes []*AuthSession, init func(*AuthSession), assign func(*AuthSession, *RecoveryContactCommandReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*AuthSession)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(recoverycontactcommandreceipt.FieldSessionID)
-	}
-	query.Where(predicate.RecoveryContactCommandReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(authsession.RecoveryContactCommandsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.SessionID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "session_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *AuthSessionQuery) loadActorCommands(ctx context.Context, query *AuthSessionCommandReceiptQuery, nodes []*AuthSession, init func(*AuthSession), assign func(*AuthSession, *AuthSessionCommandReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*AuthSession)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(authsessioncommandreceipt.FieldActorSessionID)
-	}
-	query.Where(predicate.AuthSessionCommandReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(authsession.ActorCommandsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ActorSessionID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "actor_session_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *AuthSessionQuery) loadTargetedCommands(ctx context.Context, query *AuthSessionCommandReceiptQuery, nodes []*AuthSession, init func(*AuthSession), assign func(*AuthSession, *AuthSessionCommandReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*AuthSession)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(authsessioncommandreceipt.FieldTargetSessionID)
-	}
-	query.Where(predicate.AuthSessionCommandReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(authsession.TargetedCommandsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.TargetSessionID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "target_session_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "target_session_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

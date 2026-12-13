@@ -2,7 +2,6 @@ package schema
 
 import (
 	"github.com/google/uuid"
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
@@ -15,13 +14,11 @@ import (
 )
 
 // ContestProblemResult is the normalized official contribution of one
-// contestant/problem. It is always rebuilt from ContestScoringAttempt order,
-// never incremented from delivery timing.
+// contestant/problem, rebuilt from the current verdicts on submissions.
 type ContestProblemResult struct{ ent.Schema }
 
 func (ContestProblemResult) Mixin() []ent.Mixin {
-	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{},
-		mixin.TenantOwnedMixin{}}
+	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{}, commonent.VersionMixin{}}
 }
 
 func (ContestProblemResult) Edges() []ent.Edge {
@@ -40,24 +37,12 @@ func (ContestProblemResult) Edges() []ent.Edge {
 			Required().
 			Immutable().
 			Annotations(entsql.OnDelete(entsql.NoAction)),
-		edge.From("problem", Problem.Type).
-			Ref("contest_problem_results").
-			Field("problem_id").
-			Unique().
-			Required().
-			Immutable().
-			Annotations(entsql.OnDelete(entsql.NoAction)),
 		edge.From("contest_problem", ContestProblem.Type).
 			Ref("scoring_results").
 			Field("contest_problem_id").
 			Unique().
 			Required().
 			Immutable().
-			Annotations(entsql.OnDelete(entsql.NoAction)),
-		edge.From("last_scoring_submission", Submission.Type).
-			Ref("last_contest_problem_results").
-			Field("last_scoring_submission_id").
-			Unique().
 			Annotations(entsql.OnDelete(entsql.NoAction)),
 	}
 }
@@ -66,31 +51,26 @@ func (ContestProblemResult) Fields() []ent.Field {
 	return []ent.Field{
 		field.UUID("contest_id", uuid.UUID{}).Immutable(),
 		field.UUID("user_id", uuid.UUID{}).Immutable(),
-		field.UUID("problem_id", uuid.UUID{}).Immutable(),
 		field.UUID("contest_problem_id", uuid.UUID{}).Immutable(),
-		field.Bool("accepted").Default(false),
+		field.Int("score").NonNegative().Default(0),
 		field.Int64("accepted_elapsed_ms").Min(0).Optional().Nillable(),
 		field.Int("wrong_attempts_before_accept").NonNegative().Default(0),
-		field.Int("best_score").NonNegative().Default(0),
-		field.UUID("last_scoring_submission_id", uuid.UUID{}).Optional().Nillable(),
-		field.Int64("last_accepted_sequence").Min(1).Optional().Nillable(),
-		field.Int64("version").Min(1).Default(1),
 	}
 }
 
 func (ContestProblemResult) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("contest_id", "user_id", "contest_problem_id").Unique(),
-		index.Fields("contest_id", "user_id", "problem_id").Unique(),
-		index.Fields("last_scoring_submission_id"),
 	}
 }
 
 func (ContestProblemResult) Annotations() []entschema.Annotation {
 	return []entschema.Annotation{
 		entsql.Checks(map[string]string{
-			"contest_problem_result_nonzero_ids": "contest_id <> '00000000-0000-0000-0000-000000000000'::uuid AND user_id <> '00000000-0000-0000-0000-000000000000'::uuid AND problem_id <> '00000000-0000-0000-0000-000000000000'::uuid AND contest_problem_id <> '00000000-0000-0000-0000-000000000000'::uuid",
-			"contest_problem_result_acceptance":  "(accepted AND accepted_elapsed_ms IS NOT NULL AND last_scoring_submission_id IS NOT NULL AND last_accepted_sequence IS NOT NULL) OR (NOT accepted AND accepted_elapsed_ms IS NULL AND last_accepted_sequence IS NULL)",
+			"contest_problem_result_nonzero_ids":      "contest_id <> '00000000-0000-0000-0000-000000000000'::uuid AND user_id <> '00000000-0000-0000-0000-000000000000'::uuid AND contest_problem_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+			"contest_problem_result_acceptance":       "(score = 0 AND accepted_elapsed_ms IS NULL) OR (score > 0 AND accepted_elapsed_ms IS NOT NULL)",
+			"contest_problem_result_nonnegative":      "score >= 0 AND wrong_attempts_before_accept >= 0 AND (accepted_elapsed_ms IS NULL OR accepted_elapsed_ms >= 0)",
+			"contest_problem_result_positive_version": "version >= 1",
 		}),
 	}
 }

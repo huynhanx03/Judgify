@@ -12,10 +12,8 @@ type CreateRarityCommand struct {
 
 // UpdateRarityCommand contains mutable rarity data.
 type UpdateRarityCommand struct {
-	Name        *string
-	Code        *string
-	Weight      *int
-	Description *string
+	Code   *string
+	Weight *int
 }
 
 // RarityResponse represents a rarity result.

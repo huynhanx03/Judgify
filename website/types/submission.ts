@@ -24,7 +24,8 @@ export type SubmissionStatus =
   | "output_limit_exceeded"
   | "runtime_error"
   | "compile_error"
-  | "internal_error";
+  | "internal_error"
+  | "cancelled";
 
 declare const runtimeKeyBrand: unique symbol;
 
@@ -60,6 +61,9 @@ export interface SubmissionSummary {
   contest_id?: EntityID;
   language: Language;
   status: SubmissionStatus;
+  status_id?: number;
+  status_name?: string;
+  status_description?: string;
   passed_count: number;
   total_count: number;
   time_ms?: number;
@@ -84,11 +88,23 @@ export interface SubmissionCursorQuery {
 export interface Submission extends SubmissionSummary {
   source_code: string;
   error_message?: string;
+  latest_run_number?: number;
+  test_results?: SubmissionTestResult[];
+}
+
+export interface SubmissionTestResult {
+  test_number: number;
+  status: SubmissionStatus;
+  status_id?: number;
+  status_name?: string;
+  status_description?: string;
+  time_ms: number;
+  memory_kb: number;
 }
 
 /** Safe administrative monitoring projection; source and diagnostics excluded. */
 export interface AdminSubmissionSummary extends SubmissionSummary {
-  latest_generation_started_at?: ISODateTime;
+  latest_run_started_at?: ISODateTime;
   judged_at?: ISODateTime;
   verdict_version: number;
   updated_at: ISODateTime;
@@ -99,9 +115,9 @@ export interface AdminSubmissionDetail extends AdminSubmissionSummary {
   source_code: string;
   error_message?: string;
   aggregate_version: number;
-  latest_generation: number;
-  latest_generation_phase: SubmissionGenerationPhase;
-  latest_generation_outcome?: SubmissionGenerationOutcome;
+  latest_run_number: number;
+  latest_run_phase: SubmissionRunPhase;
+  latest_run_outcome?: SubmissionRunOutcome;
 }
 
 export interface AdminRejudgeSubmissionRequest {
@@ -110,17 +126,17 @@ export interface AdminRejudgeSubmissionRequest {
 }
 
 export interface AdminCancelSubmissionRequest extends AdminRejudgeSubmissionRequest {
-  generation: number;
+  run_number: number;
 }
 
 /** Bounded acknowledgement for an administrative judge operation. */
 export interface AdminJudgeOperationReceipt {
   submission_id: EntityID;
-  generation: number;
+  run_number: number;
   aggregate_version: number;
-  phase: SubmissionGenerationPhase;
-  outcome?: SubmissionGenerationOutcome;
-  job_id?: EntityID;
+  phase: SubmissionRunPhase;
+  outcome?: SubmissionRunOutcome;
+  run_id?: EntityID;
   idempotent_replay: boolean;
 }
 
@@ -155,7 +171,7 @@ export type CreateSubmissionRequest = CreateSubmissionBase &
       }
   );
 
-export type SubmissionGenerationPhase =
+export type SubmissionRunPhase =
   | "queued"
   | "claimed"
   | "compiling"
@@ -164,7 +180,7 @@ export type SubmissionGenerationPhase =
   | "terminal"
   | "cancelled";
 
-export type SubmissionGenerationOutcome =
+export type SubmissionRunOutcome =
   | "accepted"
   | "wrong_answer"
   | "compile_error"
@@ -177,7 +193,7 @@ export type SubmissionGenerationOutcome =
   | "cancelled";
 
 export type ActiveSubmissionVerdict = Exclude<
-  SubmissionGenerationOutcome,
+  SubmissionRunOutcome,
   "system_error" | "cancelled"
 >;
 
@@ -185,11 +201,14 @@ export type ActiveSubmissionVerdict = Exclude<
 export interface SubmissionAcceptedSnapshot {
   id: EntityID;
   aggregate_version: number;
-  latest_generation: number;
-  latest_generation_phase: SubmissionGenerationPhase;
-  latest_generation_outcome: SubmissionGenerationOutcome | null;
-  active_judgement_id: EntityID | null;
-  active_judgement_generation: number | null;
+  latest_run_number: number;
+  latest_run_phase: SubmissionRunPhase;
+  latest_run_outcome: SubmissionRunOutcome | null;
+  status_id?: number;
+  status_name?: string;
+  status_description?: string;
+  active_run_id: EntityID | null;
+  active_run_number: number | null;
   active_verdict: ActiveSubmissionVerdict | null;
   submitted_at: ISODateTime;
   contest_submission_sequence?: number;

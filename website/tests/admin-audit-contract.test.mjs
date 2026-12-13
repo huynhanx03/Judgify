@@ -60,7 +60,7 @@ test("audit service uses GET /admin/audit with an allowlisted cursor query", asy
   );
 
   const signal = new AbortController().signal;
-  await auditService.list(
+  await auditService.find(
     {
       actor_user_id: "01982f5c-a2d3-7abc-8def-1234567890ab",
       action: "identity.role.replace",
@@ -204,9 +204,9 @@ test("audit explorer is real-data, responsive, recoverable, and inspectable", as
   ]);
 
   assert.match(page, /AdminAuditExplorer/);
-  assert.match(explorer, /auditService[\s\S]*?\.list/);
+  assert.match(explorer, /auditService[\s\S]*?\.find/);
   assert.match(explorer, /useRetryableResource/);
-  assert.match(explorer, /auditService\.list\([\s\S]*?signal/);
+  assert.match(explorer, /auditService\.find\([\s\S]*?signal/);
   assert.match(explorer, /keepPreviousData:\s*true/);
   assert.match(explorer, /normalizeAuditFilters/);
   assert.match(explorer, /role="alert"/);
@@ -288,9 +288,9 @@ test("dashboard recent activity is isolated, capability-aware, and backed by aud
   assert.match(dashboard, /AUTHORIZATION_ACTION\.READ/);
   assert.match(dashboard, /canReadAudit\s*\?/);
   assert.match(dashboard, /AdminRecentAudit/);
-  assert.match(recent, /auditService[\s\S]*?\.list/);
+  assert.match(recent, /auditService[\s\S]*?\.find/);
   assert.match(recent, /useRetryableResource/);
-  assert.match(recent, /auditService\.list\([\s\S]*?signal/);
+  assert.match(recent, /auditService\.find\([\s\S]*?signal/);
   assert.match(recent, /keepPreviousData:\s*true/);
   assert.match(recent, /role="alert"/);
   assert.match(recent, /onClick=\{recentResource\.retry\}/);

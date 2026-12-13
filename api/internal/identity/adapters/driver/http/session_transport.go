@@ -80,7 +80,21 @@ func (h *IdentityHandler) loginSession(c *gin.Context) {
 		identityHTTPFail(c, err)
 		return
 	}
-	if result == nil || result.SessionID == uuid.Nil {
+	if result == nil {
+		identityHTTPFail(c, apperr.New(apperr.CodeInternalServer, "invalid login response", nil))
+		return
+	}
+	if result.MFARequired {
+		challenge := &dto.MFAChallengeResponse{ChallengeID: result.ChallengeID, ExpiresAt: result.ExpiresAt}
+		if !validMFAChallengeResponse(challenge) {
+			identityHTTPFail(c, apperr.New(apperr.CodeInternalServer, "invalid MFA challenge", nil))
+			return
+		}
+		noStore(c)
+		response.Respond(c, completeMFAResponse(challenge))
+		return
+	}
+	if result.SessionID == uuid.Nil {
 		identityHTTPFail(c, apperr.New(apperr.CodeInternalServer, "invalid session issuance", nil))
 		return
 	}
@@ -407,7 +421,21 @@ func (h *IdentityHandler) oauthFinalizeLoginSession(c *gin.Context) {
 		identityHTTPFail(c, err)
 		return
 	}
-	if result == nil || result.SessionID == uuid.Nil {
+	if result == nil {
+		identityHTTPFail(c, apperr.New(apperr.CodeInternalServer, "invalid OAuth login response", nil))
+		return
+	}
+	if result.MFARequired {
+		challenge := &dto.MFAChallengeResponse{ChallengeID: result.ChallengeID, ExpiresAt: result.ExpiresAt}
+		if !validMFAChallengeResponse(challenge) {
+			identityHTTPFail(c, apperr.New(apperr.CodeInternalServer, "invalid MFA challenge", nil))
+			return
+		}
+		noStore(c)
+		response.Respond(c, completeMFAResponse(challenge))
+		return
+	}
+	if result.SessionID == uuid.Nil {
 		identityHTTPFail(c, apperr.New(apperr.CodeInternalServer, "invalid session issuance", nil))
 		return
 	}

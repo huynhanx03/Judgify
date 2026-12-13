@@ -9,7 +9,7 @@ one authorization model, and one realtime WebSocket transport.
 
 - Versioned problems, taxonomy, statements, test groups, immutable testsets,
   checker profiles, language runtimes, publication, archive, and rollback.
-- Idempotent submissions, durable jobs/attempts/judgements, isolated execution,
+- Idempotent submissions, JetStream dispatches, durable attempts/judgements, isolated execution,
   capability-aware workers, cancellation/rejudge, and realtime verdict updates.
 - Contest registration, announcements, clarifications, standings, rating runs,
   rerating, participant visibility rules, and replayable realtime updates.
@@ -32,21 +32,22 @@ same tokenized design system across public and admin routes.
 ```mermaid
 flowchart LR
     Browser["Next.js web + admin"] --> Ingress["TLS ingress"]
-    Ingress --> API["Go API role"]
+    Ingress --> BFF["Go BFF"]
+    BFF --> API["Go API role"]
     Ingress --> Web["Next.js standalone role"]
     API --> DB[("PostgreSQL system of record")]
     API --> WS["Authorized WebSocket hub"]
     API --> Outbox["Transactional outbox"]
-    Outbox --> Forge["Forge local durable queue"]
-    Forge --> Worker["Go judge worker role"]
+    Outbox --> NATS["NATS JetStream"]
+    NATS --> Worker["Go judge worker role"]
     Worker --> DB
     Worker --> Sandbox["Dedicated rootless sandbox daemon"]
 ```
 
 The backend is a modular monolith with explicit API, worker, and migration
-roles. PostgreSQL is canonical; Forge is a single-host durable accelerator and
-can be rebuilt/reconciled from canonical state. API processes never receive a
-Docker socket. Browser realtime uses short-lived authenticated tickets,
+roles. PostgreSQL is canonical; JetStream durably delivers dispatch and domain
+events, while PostgreSQL keeps execution attempts and reconciliation state.
+API processes never receive a Docker socket. Browser realtime uses short-lived authenticated tickets,
 bounded queues, replay cursors, and resynchronization rather than SSE or network
 polling.
 
@@ -54,8 +55,8 @@ polling.
 
 - Go 1.27.1, Gin, Ent, Casbin with the Ent adapter, PostgreSQL 18
 - Next.js 16, React 19, TypeScript, Tailwind CSS 4
-- `go-common` lifecycle, health, security, observability, WebSocket, outbox, and
-  Forge packages
+- `go-common` lifecycle, health, security, observability, WebSocket, outbox,
+  inbox, and JetStream packages
 - Docker/Compose for local and single-host production topology
 
 Only focused packages are imported from the sibling `go-common` module. Local
@@ -89,12 +90,41 @@ and creates the local admin.
 To build and start the server stack:
 
 ```sh
+# Start observability-platform first; it creates the shared local telemetry network.
 make run-local
 ```
 
-Open <http://localhost:8080>. This command only builds and starts PostgreSQL,
-the API, website, and Envoy; it does not rerun migrations. Stop the
-stack with `docker compose down`; add `--volumes` to reset the database. After
+The local observability stack lives in the separate `observability-platform`
+repository. Start it first, then start Judgify:
+
+```sh
+cd ../observability-platform
+cp .env.example .env
+# Set GRAFANA_ADMIN_PASSWORD in .env, then:
+make up
+cd ../Judgify
+make run-local
+```
+
+It listens on Grafana `localhost:3301` and local OTLP `localhost:14319`/`14320`,
+leaving the previous Judgify monitor's ports available during migration.
+Judgify's API and Envoy containers send telemetry to Alloy over the shared
+`observability_telemetry` Docker network. `api/.env.example` and
+`api/config/local.yaml` use the host OTLP ports when running the API directly.
+
+Open <http://localhost:8080>. This command builds and starts PostgreSQL, NATS
+JetStream, Temporal, the API, website, and Envoy; it does not rerun migrations.
+The Temporal UI is available at <http://localhost:8233>. Start the local BFF
+from the sibling `go-bff` checkout so `/api/*` and `/ws` follow the same path as
+the deployed stack:
+
+```sh
+cd ../go-bff
+LISTEN_ADDR=0.0.0.0:8010 BFF_UPSTREAM_URL=http://127.0.0.1:8000 go run ./cmd/edge-bff
+```
+
+The API's port 8000 is published to loopback only for this host-run BFF. Stop
+the stack with `docker compose down`; add `--volumes` to reset the database. After
 resetting volumes, run `make local-setup` again. Local settings
 live in `api/config/local.yaml`; the local admin is `admin` / `judgify-local-admin`.
 The API reads `config/<GO_ENV>.yaml`; if `GO_ENV` is unset, it uses

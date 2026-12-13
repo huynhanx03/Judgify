@@ -66,9 +66,9 @@ func UpdatedAt(v time.Time) predicate.ContestClarification {
 	return predicate.ContestClarification(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldEQ(FieldTenantID, v))
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.ContestClarification {
+	return predicate.ContestClarification(sql.FieldEQ(FieldVersion, v))
 }
 
 // ContestID applies equality check predicate on the "contest_id" field. It's identical to ContestIDEQ.
@@ -144,11 +144,6 @@ func CurrentAnswerNormalizedSourceChecksum(v []byte) predicate.ContestClarificat
 // CurrentAnswerRenderArtifactID applies equality check predicate on the "current_answer_render_artifact_id" field. It's identical to CurrentAnswerRenderArtifactIDEQ.
 func CurrentAnswerRenderArtifactID(v uuid.UUID) predicate.ContestClarification {
 	return predicate.ContestClarification(sql.FieldEQ(FieldCurrentAnswerRenderArtifactID, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldEQ(FieldVersion, v))
 }
 
 // AnsweredAt applies equality check predicate on the "answered_at" field. It's identical to AnsweredAtEQ.
@@ -246,44 +241,44 @@ func UpdatedAtLTE(v time.Time) predicate.ContestClarification {
 	return predicate.ContestClarification(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldEQ(FieldTenantID, v))
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.ContestClarification {
+	return predicate.ContestClarification(sql.FieldEQ(FieldVersion, v))
 }
 
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldNEQ(FieldTenantID, v))
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.ContestClarification {
+	return predicate.ContestClarification(sql.FieldNEQ(FieldVersion, v))
 }
 
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldIn(FieldTenantID, vs...))
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.ContestClarification {
+	return predicate.ContestClarification(sql.FieldIn(FieldVersion, vs...))
 }
 
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldNotIn(FieldTenantID, vs...))
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.ContestClarification {
+	return predicate.ContestClarification(sql.FieldNotIn(FieldVersion, vs...))
 }
 
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldGT(FieldTenantID, v))
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.ContestClarification {
+	return predicate.ContestClarification(sql.FieldGT(FieldVersion, v))
 }
 
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldGTE(FieldTenantID, v))
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.ContestClarification {
+	return predicate.ContestClarification(sql.FieldGTE(FieldVersion, v))
 }
 
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldLT(FieldTenantID, v))
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.ContestClarification {
+	return predicate.ContestClarification(sql.FieldLT(FieldVersion, v))
 }
 
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldLTE(FieldTenantID, v))
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.ContestClarification {
+	return predicate.ContestClarification(sql.FieldLTE(FieldVersion, v))
 }
 
 // ContestIDEQ applies the EQ predicate on the "contest_id" field.
@@ -1194,46 +1189,6 @@ func CurrentAnswerRenderArtifactIDIsNil() predicate.ContestClarification {
 // CurrentAnswerRenderArtifactIDNotNil applies the NotNil predicate on the "current_answer_render_artifact_id" field.
 func CurrentAnswerRenderArtifactIDNotNil() predicate.ContestClarification {
 	return predicate.ContestClarification(sql.FieldNotNull(FieldCurrentAnswerRenderArtifactID))
-}
-
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.ContestClarification {
-	return predicate.ContestClarification(sql.FieldLTE(FieldVersion, v))
 }
 
 // AnsweredAtEQ applies the EQ predicate on the "answered_at" field.

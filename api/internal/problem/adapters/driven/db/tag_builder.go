@@ -15,8 +15,8 @@ func BuildCreateTag(client *generate.Client, e *entity.Tag) *generate.TagCreate 
 }
 
 // BuildUpdateTag builds the update mutation for Tag entity.
-func BuildUpdateTag(client *generate.Client, e *entity.Tag, nextVersion int64) *generate.TagUpdateOne {
-	u := client.Tag.UpdateOneID(e.ID).SetName(e.Name).SetVersion(nextVersion)
+func BuildUpdateTag(client *generate.Client, e *entity.Tag) *generate.TagUpdateOne {
+	u := client.Tag.UpdateOneID(e.ID)
 	u = u.ClearElements().AddElementIDs(e.ElementIDs()...)
 	return u
 }

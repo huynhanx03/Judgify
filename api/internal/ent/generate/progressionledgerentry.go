@@ -14,7 +14,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/progressionledgerentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rewardrulerevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
 )
 
 // ProgressionLedgerEntry is the model entity for the ProgressionLedgerEntry schema.
@@ -22,8 +21,6 @@ type ProgressionLedgerEntry struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// Kind holds the value of the "kind" field.
@@ -34,16 +31,12 @@ type ProgressionLedgerEntry struct {
 	SourceAggregateID uuid.UUID `json:"source_aggregate_id,omitempty"`
 	// SourceAggregateVersion holds the value of the "source_aggregate_version" field.
 	SourceAggregateVersion int64 `json:"source_aggregate_version,omitempty"`
-	// SourceTransitionID holds the value of the "source_transition_id" field.
-	SourceTransitionID uuid.UUID `json:"source_transition_id,omitempty"`
 	// SourceEventID holds the value of the "source_event_id" field.
 	SourceEventID uuid.UUID `json:"source_event_id,omitempty"`
 	// ReversedEntryID holds the value of the "reversed_entry_id" field.
 	ReversedEntryID *uuid.UUID `json:"reversed_entry_id,omitempty"`
 	// RewardRuleRevisionID holds the value of the "reward_rule_revision_id" field.
 	RewardRuleRevisionID *uuid.UUID `json:"reward_rule_revision_id,omitempty"`
-	// RewardProfileRevisionID holds the value of the "reward_profile_revision_id" field.
-	RewardProfileRevisionID *uuid.UUID `json:"reward_profile_revision_id,omitempty"`
 	// TotalExpDelta holds the value of the "total_exp_delta" field.
 	TotalExpDelta int64 `json:"total_exp_delta,omitempty"`
 	// BalanceBefore holds the value of the "balance_before" field.
@@ -82,11 +75,9 @@ type ProgressionLedgerEntryEdges struct {
 	Reversal *ProgressionLedgerEntry `json:"reversal,omitempty"`
 	// RewardRuleRevision holds the value of the reward_rule_revision edge.
 	RewardRuleRevision *RewardRuleRevision `json:"reward_rule_revision,omitempty"`
-	// RewardProfileRevision holds the value of the reward_profile_revision edge.
-	RewardProfileRevision *UserRewardProfileRevision `json:"reward_profile_revision,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [4]bool
+	loadedTypes [3]bool
 }
 
 // ReversedEntryOrErr returns the ReversedEntry value or an error if the edge
@@ -122,23 +113,12 @@ func (e ProgressionLedgerEntryEdges) RewardRuleRevisionOrErr() (*RewardRuleRevis
 	return nil, &NotLoadedError{edge: "reward_rule_revision"}
 }
 
-// RewardProfileRevisionOrErr returns the RewardProfileRevision value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e ProgressionLedgerEntryEdges) RewardProfileRevisionOrErr() (*UserRewardProfileRevision, error) {
-	if e.RewardProfileRevision != nil {
-		return e.RewardProfileRevision, nil
-	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: userrewardprofilerevision.Label}
-	}
-	return nil, &NotLoadedError{edge: "reward_profile_revision"}
-}
-
 // scanValues returns the types for scanning values from sql.Rows.
 func (*ProgressionLedgerEntry) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case progressionledgerentry.FieldReversedEntryID, progressionledgerentry.FieldRewardRuleRevisionID, progressionledgerentry.FieldRewardProfileRevisionID:
+		case progressionledgerentry.FieldReversedEntryID, progressionledgerentry.FieldRewardRuleRevisionID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case progressionledgerentry.FieldElementDeltas, progressionledgerentry.FieldDifficultyDeltas, progressionledgerentry.FieldTagDeltas, progressionledgerentry.FieldSourceChecksum, progressionledgerentry.FieldProvenance:
 			values[i] = new([]byte)
@@ -148,7 +128,7 @@ func (*ProgressionLedgerEntry) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullString)
 		case progressionledgerentry.FieldOccurredAt, progressionledgerentry.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
-		case progressionledgerentry.FieldID, progressionledgerentry.FieldTenantID, progressionledgerentry.FieldUserID, progressionledgerentry.FieldSourceAggregateID, progressionledgerentry.FieldSourceTransitionID, progressionledgerentry.FieldSourceEventID:
+		case progressionledgerentry.FieldID, progressionledgerentry.FieldUserID, progressionledgerentry.FieldSourceAggregateID, progressionledgerentry.FieldSourceEventID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -170,12 +150,6 @@ func (_m *ProgressionLedgerEntry) assignValues(columns []string, values []any) e
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.ID = *value
-			}
-		case progressionledgerentry.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
 			}
 		case progressionledgerentry.FieldUserID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -207,12 +181,6 @@ func (_m *ProgressionLedgerEntry) assignValues(columns []string, values []any) e
 			} else if value.Valid {
 				_m.SourceAggregateVersion = value.Int64
 			}
-		case progressionledgerentry.FieldSourceTransitionID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field source_transition_id", values[i])
-			} else if value != nil {
-				_m.SourceTransitionID = *value
-			}
 		case progressionledgerentry.FieldSourceEventID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field source_event_id", values[i])
@@ -232,13 +200,6 @@ func (_m *ProgressionLedgerEntry) assignValues(columns []string, values []any) e
 			} else if value.Valid {
 				_m.RewardRuleRevisionID = new(uuid.UUID)
 				*_m.RewardRuleRevisionID = *value.S.(*uuid.UUID)
-			}
-		case progressionledgerentry.FieldRewardProfileRevisionID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field reward_profile_revision_id", values[i])
-			} else if value.Valid {
-				_m.RewardProfileRevisionID = new(uuid.UUID)
-				*_m.RewardProfileRevisionID = *value.S.(*uuid.UUID)
 			}
 		case progressionledgerentry.FieldTotalExpDelta:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -348,11 +309,6 @@ func (_m *ProgressionLedgerEntry) QueryRewardRuleRevision() *RewardRuleRevisionQ
 	return NewProgressionLedgerEntryClient(_m.config).QueryRewardRuleRevision(_m)
 }
 
-// QueryRewardProfileRevision queries the "reward_profile_revision" edge of the ProgressionLedgerEntry entity.
-func (_m *ProgressionLedgerEntry) QueryRewardProfileRevision() *UserRewardProfileRevisionQuery {
-	return NewProgressionLedgerEntryClient(_m.config).QueryRewardProfileRevision(_m)
-}
-
 // Update returns a builder for updating this ProgressionLedgerEntry.
 // Note that you need to call ProgressionLedgerEntry.Unwrap() before calling this method if this ProgressionLedgerEntry
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -376,9 +332,6 @@ func (_m *ProgressionLedgerEntry) String() string {
 	var builder strings.Builder
 	builder.WriteString("ProgressionLedgerEntry(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
-	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
 	builder.WriteString(", ")
@@ -394,9 +347,6 @@ func (_m *ProgressionLedgerEntry) String() string {
 	builder.WriteString("source_aggregate_version=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SourceAggregateVersion))
 	builder.WriteString(", ")
-	builder.WriteString("source_transition_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.SourceTransitionID))
-	builder.WriteString(", ")
 	builder.WriteString("source_event_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SourceEventID))
 	builder.WriteString(", ")
@@ -407,11 +357,6 @@ func (_m *ProgressionLedgerEntry) String() string {
 	builder.WriteString(", ")
 	if v := _m.RewardRuleRevisionID; v != nil {
 		builder.WriteString("reward_rule_revision_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.RewardProfileRevisionID; v != nil {
-		builder.WriteString("reward_profile_revision_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import type { EntityID } from "@/types/api";
 import { Button } from "@/components/ui/button";
 import {
   CardContent,
@@ -27,6 +28,7 @@ export default function ForgotPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [challengeID, setChallengeID] = useState<EntityID | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -34,10 +36,11 @@ export default function ForgotPasswordPage() {
     setError("");
 
     try {
-      const response = await authService.forgotPassword(username);
+      const response = await authService.forgotPassword(username, "email_code");
       if (response.status !== PASSWORD_RESET_REQUEST_STATUS.ACCEPTED) {
         throw new Error(TEXT.AUTH.FORGOT_PASSWORD_FAILED);
       }
+      setChallengeID(response.challenge_id ?? null);
       setSuccess(true);
     } catch {
       setError(TEXT.AUTH.FORGOT_PASSWORD_FAILED);
@@ -69,6 +72,15 @@ export default function ForgotPasswordPage() {
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
               <p>{TEXT.AUTH.FORGOT_PASSWORD_SUCCESS}</p>
             </div>
+            {challengeID ? (
+              <Link
+                href={`${APP_ROUTES.RESET_PASSWORD}#challenge_id=${encodeURIComponent(challengeID)}`}
+              >
+                <Button className="h-11 w-full cursor-pointer">
+                  {TEXT.AUTH.ENTER_RESET_CODE}
+                </Button>
+              </Link>
+            ) : null}
             <Link href={APP_ROUTES.LOGIN}>
               <Button
                 variant="outline"

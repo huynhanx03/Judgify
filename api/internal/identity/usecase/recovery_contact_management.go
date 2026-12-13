@@ -162,8 +162,24 @@ func (service *RecoveryContactService) Replace(
 	recoveryEmail string,
 	expectedCurrentVersion uint64,
 ) (*entity.RecoveryContactProjection, error) {
+	return service.ReplaceWithProofFormat(
+		ctx, userID, sessionID, idempotencyKey, recoveryEmail,
+		expectedCurrentVersion, entity.RecoveryContactProofFormatLink,
+	)
+}
+
+func (service *RecoveryContactService) ReplaceWithProofFormat(
+	ctx context.Context,
+	userID, sessionID, idempotencyKey uuid.UUID,
+	recoveryEmail string,
+	expectedCurrentVersion uint64,
+	proofFormat entity.RecoveryContactProofFormat,
+) (*entity.RecoveryContactProjection, error) {
 	if err := service.validateMutationInput(ctx, userID, sessionID, idempotencyKey, expectedCurrentVersion); err != nil {
 		return nil, err
+	}
+	if !validRecoveryContactProofFormat(proofFormat) {
+		return nil, apperr.New(apperr.CodeBadRequest, "invalid recovery contact delivery method", ErrInvalidRecoveryContactLifecycle)
 	}
 	if expectedCurrentVersion == math.MaxUint64 {
 		return nil, apperr.New(apperr.CodeBadRequest, "invalid recovery contact version", ports.ErrRecoveryContactVersionConflict)
@@ -173,6 +189,7 @@ func (service *RecoveryContactService) Replace(
 		recoveryEmail,
 		entity.RecoveryContactPurposeReplacement,
 		expectedCurrentVersion+1,
+		proofFormat,
 	)
 	if err != nil {
 		return nil, err
@@ -183,7 +200,7 @@ func (service *RecoveryContactService) Replace(
 		sessionID,
 		idempotencyKey,
 		expectedCurrentVersion,
-		prepared.Issue.FingerprintHash,
+		recoveryContactCommandFingerprintExtra(prepared.Issue.FingerprintHash, proofFormat),
 	)
 	if err != nil {
 		return nil, err
@@ -233,8 +250,23 @@ func (service *RecoveryContactService) Resend(
 	userID, sessionID, idempotencyKey uuid.UUID,
 	expectedPendingVersion uint64,
 ) (*entity.RecoveryContactProjection, error) {
+	return service.ResendWithProofFormat(
+		ctx, userID, sessionID, idempotencyKey,
+		expectedPendingVersion, entity.RecoveryContactProofFormatLink,
+	)
+}
+
+func (service *RecoveryContactService) ResendWithProofFormat(
+	ctx context.Context,
+	userID, sessionID, idempotencyKey uuid.UUID,
+	expectedPendingVersion uint64,
+	proofFormat entity.RecoveryContactProofFormat,
+) (*entity.RecoveryContactProjection, error) {
 	if err := service.validateMutationInput(ctx, userID, sessionID, idempotencyKey, expectedPendingVersion); err != nil {
 		return nil, err
+	}
+	if !validRecoveryContactProofFormat(proofFormat) {
+		return nil, apperr.New(apperr.CodeBadRequest, "invalid recovery contact delivery method", ErrInvalidRecoveryContactLifecycle)
 	}
 	now := service.config.Clock().UTC()
 	state, err := service.repository.GetState(ctx, userID, sessionID, now)
@@ -252,7 +284,7 @@ func (service *RecoveryContactService) Resend(
 	if err != nil {
 		return nil, recoveryContactInternal("open pending recovery contact", err)
 	}
-	tokenID, token, delivery, err := service.prepareResendDelivery(pending, address, now)
+	tokenID, token, delivery, err := service.prepareResendDelivery(pending, address, now, proofFormat)
 	if err != nil {
 		return nil, err
 	}
@@ -262,7 +294,7 @@ func (service *RecoveryContactService) Resend(
 		sessionID,
 		idempotencyKey,
 		expectedPendingVersion,
-		nil,
+		recoveryContactCommandFingerprintExtra(nil, proofFormat),
 	)
 	if err != nil {
 		return nil, err
@@ -270,6 +302,7 @@ func (service *RecoveryContactService) Resend(
 	resend := ports.RecoveryContactResendCommand{
 		Command: command, ContactID: pending.ID, ExpectedPendingVersion: expectedPendingVersion,
 		TokenID: tokenID, Token: token, IssuedAt: now, ExpiresAt: delivery.PayloadExpiresAt,
+		ProofFormat:       proofFormat,
 		HourlyWindowStart: now.Add(-time.Hour), DailyWindowStart: now.Add(-24 * time.Hour),
 		MaximumPerHour: service.config.VerificationHourlyLimit,
 		MaximumPerDay:  service.config.VerificationDailyLimit,
@@ -304,61 +337,6 @@ func (service *RecoveryContactService) Resend(
 		zap.Bool("idempotent_replay", !applied),
 	)
 	return service.Get(ctx, userID, sessionID)
-}
-
-func (service *RecoveryContactService) PrepareInvitationResend(
-	state ports.AccountInvitationResendState,
-) (*ports.PreparedAccountInvitationResend, error) {
-	contact := state.Contact
-	if service == nil || service.protector == nil ||
-		state.UserID == uuid.Nil || state.UserID != contact.UserID ||
-		state.UserSecurityVersion == 0 || state.LastTokenID == uuid.Nil ||
-		state.LastIssuedAt.IsZero() || state.ExpiresAt.IsZero() ||
-		contact.ID == uuid.Nil || contact.Kind != recoveryContactKindEmail ||
-		contact.Purpose != entity.RecoveryContactPurposeInvitation ||
-		contact.Status != entity.RecoveryContactStatusPending ||
-		contact.Version == 0 || contact.Version == math.MaxUint64 ||
-		len(contact.AddressCiphertext) == 0 || contact.KeyID == "" {
-		return nil, recoveryContactInternal(
-			"prepare invitation resend",
-			ErrInvalidRecoveryContactLifecycle,
-		)
-	}
-	address, err := service.protector.Open(RecoveryContactMetadata{
-		UserID: contact.UserID, ContactID: contact.ID,
-		Kind: contact.Kind, Version: contact.Version,
-	}, contact.KeyID, contact.AddressCiphertext)
-	if err != nil {
-		return nil, recoveryContactInternal("open invitation destination", err)
-	}
-	now := service.config.Clock().UTC()
-	next := contact
-	next.Version++
-	next.UpdatedAt = now
-	next.AddressCiphertext, next.KeyID, err = service.protector.Protect(
-		RecoveryContactMetadata{
-			UserID: next.UserID, ContactID: next.ID,
-			Kind: next.Kind, Version: next.Version,
-		},
-		address,
-	)
-	if err != nil {
-		return nil, recoveryContactInternal("rotate invitation destination protection", err)
-	}
-	tokenID, token, delivery, err := service.prepareResendDelivery(next, address, now)
-	if err != nil {
-		return nil, err
-	}
-	return &ports.PreparedAccountInvitationResend{
-		Contact: next, TokenID: tokenID, Token: token,
-		IssuedAt: now, ExpiresAt: delivery.PayloadExpiresAt,
-		HourlyWindowStart: now.Add(-time.Hour),
-		DailyWindowStart:  now.Add(-24 * time.Hour),
-		MaximumPerHour:    service.config.VerificationHourlyLimit,
-		MaximumPerDay:     service.config.VerificationDailyLimit,
-		Cooldown:          service.config.ResendCooldown,
-		Delivery:          delivery,
-	}, nil
 }
 
 func (service *RecoveryContactService) CancelPending(
@@ -508,9 +486,9 @@ func (service *RecoveryContactService) prepareResendDelivery(
 	contact entity.RecoveryContact,
 	address string,
 	now time.Time,
+	proofFormat entity.RecoveryContactProofFormat,
 ) (uuid.UUID, entity.KeyedTokenHash, ports.SecurityEmailDeliveryIntent, error) {
-	if contact.Purpose != entity.RecoveryContactPurposeReplacement &&
-		contact.Purpose != entity.RecoveryContactPurposeInvitation {
+	if contact.Purpose != entity.RecoveryContactPurposeReplacement || !validRecoveryContactProofFormat(proofFormat) {
 		return uuid.Nil, entity.KeyedTokenHash{}, ports.SecurityEmailDeliveryIntent{},
 			recoveryContactInternal("prepare verification resend", ErrInvalidRecoveryContactLifecycle)
 	}
@@ -522,12 +500,12 @@ func (service *RecoveryContactService) prepareResendDelivery(
 	if err != nil {
 		return uuid.Nil, entity.KeyedTokenHash{}, ports.SecurityEmailDeliveryIntent{}, recoveryContactInternal("generate verification delivery identifier", err)
 	}
-	var rawToken string
+	var proof string
 	var token entity.KeyedTokenHash
-	if contact.Purpose == entity.RecoveryContactPurposeInvitation {
-		rawToken, token, err = service.protector.NewInvitationToken()
+	if proofFormat == entity.RecoveryContactProofFormatEmailCode {
+		proof, token, err = service.protector.NewVerificationCode(tokenID)
 	} else {
-		rawToken, token, err = service.protector.NewVerificationToken()
+		proof, token, err = service.protector.NewVerificationToken()
 	}
 	if err != nil {
 		return uuid.Nil, entity.KeyedTokenHash{}, ports.SecurityEmailDeliveryIntent{}, recoveryContactInternal("generate verification credential", err)
@@ -535,42 +513,50 @@ func (service *RecoveryContactService) prepareResendDelivery(
 	expiresAt := now.Add(service.config.VerificationTTL)
 	idempotencyKey := securityEmailProviderIdempotencyKey(deliveryID)
 	deliveryKind := ports.SecurityEmailKindRecoveryContactVerification
-	if contact.Purpose == entity.RecoveryContactPurposeInvitation {
-		deliveryKind = ports.SecurityEmailKindAccountInvitation
-	}
 	metadata := SecurityEmailPayloadMetadata{
-		DeliveryID: deliveryID, CredentialID: tokenID,
+		DeliveryID: deliveryID, ChallengeID: tokenID,
 		Kind:                   deliveryKind,
 		ProviderIdempotencyKey: idempotencyKey, ExpiresAt: expiresAt,
 	}
-	var ciphertext []byte
-	var keyID string
-	if contact.Purpose == entity.RecoveryContactPurposeInvitation {
-		ciphertext, keyID, err = service.payloadCodec.SealAccountInvitation(
-			metadata,
-			ports.AccountInvitationDeliveryMessage{
-				Recipient: address, Token: rawToken, ExpiresAt: expiresAt,
-				ProviderIdempotencyKey: idempotencyKey,
-			},
-		)
-	} else {
-		ciphertext, keyID, err = service.payloadCodec.SealRecoveryContactVerification(
-			metadata,
-			ports.RecoveryContactVerificationDeliveryMessage{
-				Recipient: address, Token: rawToken, ExpiresAt: expiresAt,
-				ProviderIdempotencyKey: idempotencyKey,
-			},
-		)
+	message := ports.RecoveryContactVerificationDeliveryMessage{
+		Recipient: address, ExpiresAt: expiresAt,
+		ProviderIdempotencyKey: idempotencyKey,
 	}
+	if proofFormat == entity.RecoveryContactProofFormatEmailCode {
+		message.ChallengeID = tokenID
+		message.Code = proof
+	} else {
+		message.Token = proof
+	}
+	payload, err := service.payloadCodec.EncodeRecoveryContactVerification(
+		metadata,
+		message,
+	)
 	if err != nil {
-		return uuid.Nil, entity.KeyedTokenHash{}, ports.SecurityEmailDeliveryIntent{}, recoveryContactInternal("protect verification delivery", err)
+		return uuid.Nil, entity.KeyedTokenHash{}, ports.SecurityEmailDeliveryIntent{}, recoveryContactInternal("encode verification delivery", err)
 	}
 	return tokenID, token, ports.SecurityEmailDeliveryIntent{
 		ID: deliveryID, Kind: deliveryKind,
-		VerificationTokenID: tokenID, ProviderIdempotencyKey: idempotencyKey,
-		PayloadCiphertext: ciphertext, KeyID: keyID,
+		ChallengeID: tokenID, ProviderIdempotencyKey: idempotencyKey,
+		Payload:          payload,
 		PayloadExpiresAt: expiresAt, AvailableAt: now,
 	}, nil
+}
+
+func recoveryContactCommandFingerprintExtra(
+	fingerprint []byte,
+	proofFormat entity.RecoveryContactProofFormat,
+) []byte {
+	result := make([]byte, len(fingerprint)+1+len(proofFormat))
+	copy(result, fingerprint)
+	result[len(fingerprint)] = 0
+	copy(result[len(fingerprint)+1:], string(proofFormat))
+	return result
+}
+
+func validRecoveryContactProofFormat(value entity.RecoveryContactProofFormat) bool {
+	return value == entity.RecoveryContactProofFormatLink ||
+		value == entity.RecoveryContactProofFormatEmailCode
 }
 
 func (service *RecoveryContactService) mapMutationError(operation string, cause error) error {

@@ -18,15 +18,14 @@ func TestLeaseLogContextCarriesDurableIdentityWithoutCapability(t *testing.T) {
 
 	core, logs := observer.New(zap.DebugLevel)
 	ctx := commonlogger.WithContext(context.Background(), zap.New(core))
-	lease := submissionports.JobLease{
-		Job: submissionentity.JudgeJob{
-			ID:           uuid.MustParse("00000000-0000-7000-8000-000000000001"),
+	lease := submissionports.RunLease{
+		Dispatch: submissionentity.RunDispatch{
 			SubmissionID: uuid.MustParse("00000000-0000-7000-8000-000000000002"),
-			JudgeSpecID:  uuid.MustParse("00000000-0000-7000-8000-000000000003"),
-			Generation:   7,
+			RunID:        uuid.MustParse("00000000-0000-7000-8000-000000000003"),
+			RunNumber:    7,
 			OriginCID:    "job-origin-cid",
 		},
-		Attempt: submissionentity.JudgeAttempt{
+		Attempt: submissionentity.RunAttempt{
 			ID:            uuid.MustParse("00000000-0000-7000-8000-000000000004"),
 			AttemptNumber: 2,
 		},
@@ -46,8 +45,8 @@ func TestLeaseLogContextCarriesDurableIdentityWithoutCapability(t *testing.T) {
 		t.Fatalf("correlation_id = %v, want job-origin-cid", fields["correlation_id"])
 	}
 	for _, forbidden := range []string{
-		"job_id", "submission_id", "judge_spec_id", "attempt_id",
-		"generation", "attempt", "lease_token", "lease_owner",
+		"run_id", "submission_id", "run_id", "attempt_id",
+		"run_number", "attempt", "lease_token", "lease_owner",
 	} {
 		if _, exists := fields[forbidden]; exists {
 			t.Fatalf("lease capability field %q was logged", forbidden)

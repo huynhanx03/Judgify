@@ -499,7 +499,7 @@ func roleMetadataAfter(
 	action string,
 	req *dto.UpdateRoleRequest,
 ) (*dto.RoleResponse, error) {
-	if role == nil || role.ID == uuid.Nil || role.Version < 1 || role.IsSystem ||
+	if role == nil || role.ID == uuid.Nil || role.Version < 1 || role.Type != entity.RoleTypeSystem ||
 		role.Key == protectedSuperadminRoleKey || role.Status != entity.RoleStatusActive {
 		return nil, apperr.New(
 			apperr.CodeConflict,
@@ -564,7 +564,7 @@ func roleAudit(role *dto.RoleResponse) map[string]any {
 		"key":          role.Key,
 		"name":         role.Name,
 		"description":  role.Description,
-		"is_system":    role.IsSystem,
+		"type":         role.Type,
 		"is_protected": role.IsProtected,
 		"status":       role.Status,
 		"version":      role.Version,
@@ -593,6 +593,11 @@ func (s *roleService) loadReceipt(
 	}
 	var payload roleReceiptPayload
 	unmarshalErr := json.Unmarshal(receipt.Payload, &payload)
+	if payload.Role.Type == 0 {
+		// Role receipts created before role types were introduced contain only
+		// system roles because this API has always managed the global catalog.
+		payload.Role.Type = int8(entity.RoleTypeSystem)
+	}
 	auditID, auditErr := uuid.Parse(payload.AuditID)
 	if receipt.EventID != commandID || receipt.EventType != eventType ||
 		receipt.AggregateType != "role" || receipt.AggregateID == uuid.Nil ||
@@ -622,7 +627,7 @@ func validRoleReceiptProjection(action string, role dto.RoleResponse) bool {
 	if role.ID == uuid.Nil || !validRoleKey(role.Key) || len(role.Key) > 50 ||
 		strings.TrimSpace(role.Name) != role.Name || len(role.Name) < 2 || len(role.Name) > 50 ||
 		strings.TrimSpace(role.Description) != role.Description || len(role.Description) > 255 ||
-		role.IsSystem || role.IsProtected || role.Version < 1 {
+		role.Type != int8(entity.RoleTypeSystem) || role.IsProtected || role.Version < 1 {
 		return false
 	}
 	if action == "archive" {

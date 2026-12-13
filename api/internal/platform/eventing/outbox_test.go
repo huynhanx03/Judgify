@@ -42,9 +42,9 @@ func TestOutboxRejectsInvalidClosedMetadata(t *testing.T) {
 	}
 }
 
-func TestOutboxAcceptsProfilePrivacyAggregateType(t *testing.T) {
+func TestOutboxAcceptsProfilePublicAggregateType(t *testing.T) {
 	event := validEvent()
-	event.Type = identitycontract.EventProfileVisibilityChangedV1
+	event.Type = identitycontract.EventProfilePublicChangedV1
 	event.AggregateType = identitycontract.AggregateUserProfilePrivacy
 
 	_, err := prepareEvents(context.Background(), []Event{event})

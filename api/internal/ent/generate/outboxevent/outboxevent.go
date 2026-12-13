@@ -34,6 +34,10 @@ const (
 	FieldCausationID = "causation_id"
 	// FieldPayload holds the string denoting the payload field in the database.
 	FieldPayload = "payload"
+	// FieldPayloadExpiresAt holds the string denoting the payload_expires_at field in the database.
+	FieldPayloadExpiresAt = "payload_expires_at"
+	// FieldPayloadErasedAt holds the string denoting the payload_erased_at field in the database.
+	FieldPayloadErasedAt = "payload_erased_at"
 	// FieldOccurredAt holds the string denoting the occurred_at field in the database.
 	FieldOccurredAt = "occurred_at"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -56,6 +60,8 @@ const (
 	FieldPublishedAt = "published_at"
 	// FieldDeadAt holds the string denoting the dead_at field in the database.
 	FieldDeadAt = "dead_at"
+	// FieldCancelledAt holds the string denoting the cancelled_at field in the database.
+	FieldCancelledAt = "cancelled_at"
 	// FieldPublishReference holds the string denoting the publish_reference field in the database.
 	FieldPublishReference = "publish_reference"
 	// FieldLastErrorCode holds the string denoting the last_error_code field in the database.
@@ -68,9 +74,9 @@ const (
 	Table = "outbox_events"
 	// TenantTable is the table that holds the tenant relation/edge.
 	TenantTable = "outbox_events"
-	// TenantInverseTable is the table name for the Tenant entity.
-	// It exists in this package in order to avoid circular dependency with the "tenant" package.
-	TenantInverseTable = "tenants"
+	// TenantInverseTable is the table name for the Organization entity.
+	// It exists in this package in order to avoid circular dependency with the "organization" package.
+	TenantInverseTable = "organizations"
 	// TenantColumn is the table column denoting the tenant relation/edge.
 	TenantColumn = "tenant_id"
 )
@@ -87,6 +93,8 @@ var Columns = []string{
 	FieldTraceparent,
 	FieldCausationID,
 	FieldPayload,
+	FieldPayloadExpiresAt,
+	FieldPayloadErasedAt,
 	FieldOccurredAt,
 	FieldCreatedAt,
 	FieldState,
@@ -98,6 +106,7 @@ var Columns = []string{
 	FieldLastAttemptAt,
 	FieldPublishedAt,
 	FieldDeadAt,
+	FieldCancelledAt,
 	FieldPublishReference,
 	FieldLastErrorCode,
 	FieldAmbiguous,
@@ -154,6 +163,7 @@ const (
 	StateLeased    State = "leased"
 	StatePublished State = "published"
 	StateDead      State = "dead"
+	StateCancelled State = "cancelled"
 )
 
 func (s State) String() string {
@@ -163,7 +173,7 @@ func (s State) String() string {
 // StateValidator is a validator for the "state" field enum values. It is called by the builders before save.
 func StateValidator(s State) error {
 	switch s {
-	case StatePending, StateLeased, StatePublished, StateDead:
+	case StatePending, StateLeased, StatePublished, StateDead, StateCancelled:
 		return nil
 	default:
 		return fmt.Errorf("outboxevent: invalid enum value for state field: %q", s)
@@ -216,6 +226,16 @@ func ByTraceparent(opts ...sql.OrderTermOption) OrderOption {
 // ByCausationID orders the results by the causation_id field.
 func ByCausationID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCausationID, opts...).ToFunc()
+}
+
+// ByPayloadExpiresAt orders the results by the payload_expires_at field.
+func ByPayloadExpiresAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPayloadExpiresAt, opts...).ToFunc()
+}
+
+// ByPayloadErasedAt orders the results by the payload_erased_at field.
+func ByPayloadErasedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPayloadErasedAt, opts...).ToFunc()
 }
 
 // ByOccurredAt orders the results by the occurred_at field.
@@ -271,6 +291,11 @@ func ByPublishedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByDeadAt orders the results by the dead_at field.
 func ByDeadAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDeadAt, opts...).ToFunc()
+}
+
+// ByCancelledAt orders the results by the cancelled_at field.
+func ByCancelledAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCancelledAt, opts...).ToFunc()
 }
 
 // ByPublishReference orders the results by the publish_reference field.

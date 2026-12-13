@@ -11,12 +11,10 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { AUTHORIZATION_ACTION, AUTHORIZATION_RESOURCE } from "@/constants/authorization";
-import { OPERATION_STATUS } from "@/constants/operation";
 import { TEXT } from "@/constants/text";
 import { ADMIN_TEXT } from "@/constants/admin-text";
 import { useAuth } from "@/contexts/auth-context";
 import { getErrorMessage, notify } from "@/lib/toast";
-import { operationStatusLabel } from "@/lib/operations/presentation";
 import { formatDateTime, formatNumber } from "@/lib/format";
 import { progressionService } from "@/services/progression.service";
 import type {
@@ -24,8 +22,6 @@ import type {
 	ProgressionLedgerEntry,
 	RewardRule,
 	RewardRulePublicationPreview,
-	RankingReconciliationPreview,
-	RankingReconciliationStatus,
 } from "@/types/progression";
 
 export default function AdminProgressionPage() {
@@ -33,7 +29,6 @@ export default function AdminProgressionPage() {
 	const canReadLedger = can(AUTHORIZATION_RESOURCE.CULTIVATION_LEDGER, AUTHORIZATION_ACTION.READ);
 	const canAdjust = can(AUTHORIZATION_RESOURCE.CULTIVATION_LEDGER, AUTHORIZATION_ACTION.ADJUST);
 	const canReverse = can(AUTHORIZATION_RESOURCE.CULTIVATION_LEDGER, AUTHORIZATION_ACTION.REVERSE);
-	const canRebuild = canReadLedger && can(AUTHORIZATION_RESOURCE.CULTIVATION_LEDGER, AUTHORIZATION_ACTION.REBUILD);
 	const canReadRules = can(AUTHORIZATION_RESOURCE.CULTIVATION_REWARD_RULE, AUTHORIZATION_ACTION.READ);
 	const canPublishRules = can(AUTHORIZATION_RESOURCE.CULTIVATION_REWARD_RULE, AUTHORIZATION_ACTION.PUBLISH);
 	const defaultTab = canReadLedger ? "ledger" : "rules";
@@ -49,10 +44,6 @@ export default function AdminProgressionPage() {
 	const [reversalEntry, setReversalEntry] = useState<ProgressionLedgerEntry>();
 	const [adjustmentPreview, setAdjustmentPreview] = useState<ProgressionAdjustmentPreview>();
 	const [adjustmentBusy, setAdjustmentBusy] = useState(false);
-	const [reconciliationStatus, setReconciliationStatus] = useState<RankingReconciliationStatus>();
-	const [reconciliationPreview, setReconciliationPreview] = useState<RankingReconciliationPreview>();
-	const [reconciliationReason, setReconciliationReason] = useState("");
-	const [reconciliationBusy, setReconciliationBusy] = useState(false);
 
 	const [rules, setRules] = useState<RewardRule[]>([]);
 	const [rulesCursor, setRulesCursor] = useState<number>();
@@ -101,63 +92,9 @@ export default function AdminProgressionPage() {
 		}
 	}, [canReadRules]);
 
-	const loadReconciliationStatus = useCallback(async () => {
-		if (!canReadLedger) return;
-		setReconciliationBusy(true);
-		try {
-			setReconciliationStatus(await progressionService.rankingReconciliationStatus());
-		} catch (error) {
-			notify.error(getErrorMessage(error, ADMIN_TEXT.PROGRESSION.RECONCILIATION_STATUS_ERROR));
-		} finally {
-			setReconciliationBusy(false);
-		}
-	}, [canReadLedger]);
-
 	useEffect(() => {
 		if (canReadRules) void loadRules();
 	}, [canReadRules, loadRules]);
-
-	useEffect(() => {
-		if (canReadLedger) void loadReconciliationStatus();
-	}, [canReadLedger, loadReconciliationStatus]);
-
-	async function startRankingReconciliation() {
-		if (!canRebuild || reconciliationBusy || !reconciliationPreview) return;
-		setReconciliationBusy(true);
-		try {
-			const started = await progressionService.startRankingReconciliation(
-				reconciliationReason,
-				reconciliationPreview,
-			);
-			setReconciliationStatus((current) => ({
-				projection_revision: current?.projection_revision ?? 0,
-				last_reconciled_at: current?.last_reconciled_at,
-				latest_operation: started.operation,
-			}));
-			setReconciliationReason("");
-			setReconciliationPreview(undefined);
-			notify.success(started.idempotent_replay
-				? ADMIN_TEXT.PROGRESSION.RECONCILIATION_REPLAYED
-				: ADMIN_TEXT.PROGRESSION.RECONCILIATION_STARTED);
-		} catch (error) {
-			notify.error(getErrorMessage(error, ADMIN_TEXT.PROGRESSION.RECONCILIATION_START_ERROR));
-		} finally {
-			setReconciliationBusy(false);
-		}
-	}
-
-	async function previewRankingReconciliation() {
-		if (!canRebuild || reconciliationBusy) return;
-		setReconciliationBusy(true);
-		try {
-			setReconciliationPreview(await progressionService.rankingReconciliationPreview());
-		} catch (error) {
-			setReconciliationPreview(undefined);
-			notify.error(getErrorMessage(error, ADMIN_TEXT.PROGRESSION.RECONCILIATION_PREVIEW_ERROR));
-		} finally {
-			setReconciliationBusy(false);
-		}
-	}
 
 	async function previewAdjustment() {
 		setAdjustmentBusy(true);
@@ -259,42 +196,6 @@ export default function AdminProgressionPage() {
 
 				{canReadLedger ? (
 					<TabsContent value="ledger" className="space-y-5">
-						<Card className="border-primary/20">
-							<CardHeader className="flex flex-row items-start justify-between gap-4">
-								<div>
-									<CardTitle>{ADMIN_TEXT.PROGRESSION.RECONCILIATION_TITLE}</CardTitle>
-									<CardDescription>{ADMIN_TEXT.PROGRESSION.RECONCILIATION_DESC}</CardDescription>
-								</div>
-								<Button type="button" variant="ghost" size="sm" disabled={reconciliationBusy} onClick={() => void loadReconciliationStatus()} aria-label={ADMIN_TEXT.PROGRESSION.RECONCILIATION_REFRESH}>
-									<RefreshCw className={reconciliationBusy ? "size-4 animate-spin motion-reduce:animate-none" : "size-4"} aria-hidden="true" />
-								</Button>
-							</CardHeader>
-							<CardContent className="space-y-4">
-								<div className="grid gap-3 text-sm sm:grid-cols-3">
-									<div className="rounded-lg border bg-muted/30 p-3"><p className="text-xs text-muted-foreground">{ADMIN_TEXT.PROGRESSION.RECONCILIATION_REVISION}</p><p className="mt-1 font-semibold tabular-nums">{reconciliationStatus?.projection_revision ?? 0}</p></div>
-									<div className="rounded-lg border bg-muted/30 p-3"><p className="text-xs text-muted-foreground">{ADMIN_TEXT.PROGRESSION.LAST_RECONCILED}</p><p className="mt-1 font-semibold">{reconciliationStatus?.last_reconciled_at ? formatDateTime(reconciliationStatus.last_reconciled_at) : ADMIN_TEXT.PROGRESSION.NEVER_RECONCILED}</p></div>
-									<div className="rounded-lg border bg-muted/30 p-3"><p className="text-xs text-muted-foreground">{ADMIN_TEXT.PROGRESSION.LATEST_RECONCILIATION}</p>{reconciliationStatus?.latest_operation ? <div className="mt-1 flex items-center gap-2"><Badge variant="outline">{operationStatusLabel(reconciliationStatus.latest_operation.status)}</Badge><span className="text-xs tabular-nums">{formatNumber(reconciliationStatus.latest_operation.processed)} / {formatNumber(reconciliationStatus.latest_operation.total)}</span></div> : <p className="mt-1 font-semibold">{ADMIN_TEXT.PROGRESSION.NO_RECONCILIATION}</p>}</div>
-								</div>
-								{canRebuild ? (
-									<div className="grid gap-3 border-t pt-4">
-										<div className="space-y-2"><Label htmlFor="ranking-reconciliation-reason">{ADMIN_TEXT.PROGRESSION.RECONCILIATION_REASON}</Label><Textarea id="ranking-reconciliation-reason" value={reconciliationReason} maxLength={1024} onChange={(event) => setReconciliationReason(event.target.value)} placeholder={ADMIN_TEXT.PROGRESSION.RECONCILIATION_REASON_PLACEHOLDER} /></div>
-										{reconciliationPreview ? (
-											<div className="grid gap-2 rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm sm:grid-cols-3" role="status">
-												<span>{ADMIN_TEXT.PROGRESSION.RECONCILIATION_SOURCE_COUNT}: <strong>{formatNumber(reconciliationPreview.source_count)}</strong></span>
-												<span>{ADMIN_TEXT.PROGRESSION.RECONCILIATION_REPAIR_COUNT}: <strong>{formatNumber(reconciliationPreview.repair_count)}</strong></span>
-												<span>{ADMIN_TEXT.PROGRESSION.RECONCILIATION_PREVIEW_REVISION}: <strong>{formatNumber(reconciliationPreview.projection_revision)}</strong></span>
-												<span className="sm:col-span-3">{ADMIN_TEXT.PROGRESSION.RECONCILIATION_PREVIEW_CUTOFF}: <strong>{formatDateTime(reconciliationPreview.source_cutoff)}</strong></span>
-											</div>
-										) : null}
-										<div className="flex flex-wrap justify-end gap-2">
-											<Button type="button" variant="outline" disabled={reconciliationBusy || reconciliationStatus?.latest_operation?.status === OPERATION_STATUS.PENDING || reconciliationStatus?.latest_operation?.status === OPERATION_STATUS.RUNNING || reconciliationStatus?.latest_operation?.status === OPERATION_STATUS.PAUSED} onClick={() => void previewRankingReconciliation()}>{ADMIN_TEXT.PROGRESSION.PREVIEW}</Button>
-											<Button type="button" disabled={reconciliationBusy || !reconciliationPreview || reconciliationReason.trim().length < 3 || reconciliationStatus?.latest_operation?.status === OPERATION_STATUS.PENDING || reconciliationStatus?.latest_operation?.status === OPERATION_STATUS.RUNNING || reconciliationStatus?.latest_operation?.status === OPERATION_STATUS.PAUSED} onClick={() => void startRankingReconciliation()}>{reconciliationBusy ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}{ADMIN_TEXT.PROGRESSION.CONFIRM_RECONCILIATION}</Button>
-										</div>
-									</div>
-								) : null}
-							</CardContent>
-						</Card>
-
 						<Card>
 							<CardHeader>
 								<CardTitle>{ADMIN_TEXT.PROGRESSION.LEDGER_QUERY_TITLE}</CardTitle>

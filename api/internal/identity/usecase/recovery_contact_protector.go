@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	commonotp "github.com/huynhanx03/go-common/pkg/security/otp"
 
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
 )
@@ -28,11 +29,11 @@ const (
 	recoveryContactLookupDomain      = "judgify/identity/recovery-contact-lookup/v2/"
 	recoveryContactFingerprintDomain = "judgify/identity/recovery-contact-fingerprint/v2/"
 	recoveryVerificationTokenDomain  = "judgify/identity/recovery-verification-token-hmac/v1/"
-	recoveryInvitationTokenDomain    = "judgify/identity/account-invitation-token-hmac/v1/"
+	recoveryVerificationOTPKeyDomain = "judgify/identity/recovery-verification-otp-hmac/v1/"
+	recoveryVerificationOTPPurpose   = "recovery_contact_verification"
 	recoveryPasswordResetTokenDomain = "judgify/identity/password-reset-token-hmac/v2/"
 	recoveryRateLimitDomain          = "judgify/identity/recovery-rate-limit-hmac/v1/"
 	recoveryVerificationTokenPrefix  = "jcv1."
-	recoveryInvitationTokenPrefix    = "jai1."
 )
 
 var (
@@ -60,7 +61,6 @@ type recoveryContactKeyMaterial struct {
 	lookupKey             []byte
 	fingerprintKey        []byte
 	verificationTokenKey  []byte
-	invitationTokenKey    []byte
 	passwordResetTokenKey []byte
 	rateLimitKey          []byte
 }
@@ -69,7 +69,6 @@ type recoveryOneTimeTokenKind uint8
 
 const (
 	recoveryOneTimeTokenVerification recoveryOneTimeTokenKind = iota + 1
-	recoveryOneTimeTokenInvitation
 	recoveryOneTimeTokenPasswordReset
 )
 
@@ -77,11 +76,12 @@ const (
 // recovery destinations and their domain-separated blind indexes. It never
 // retains address plaintext.
 type RecoveryContactProtector struct {
-	activeKeyID       string
-	keys              map[string]recoveryContactKeyMaterial
-	keyIDs            []string
-	maximumEmailBytes int
-	random            io.Reader
+	activeKeyID            string
+	keys                   map[string]recoveryContactKeyMaterial
+	verificationOTPByKeyID map[string]*commonotp.Client
+	keyIDs                 []string
+	maximumEmailBytes      int
+	random                 io.Reader
 }
 
 func NewRecoveryContactProtector(
@@ -101,6 +101,7 @@ func NewRecoveryContactProtector(
 	}
 
 	keys := make(map[string]recoveryContactKeyMaterial, len(config.Keys))
+	verificationOTPByKeyID := make(map[string]*commonotp.Client, len(config.Keys))
 	for keyID, secret := range config.Keys {
 		if !validSecurityEmailKeyID(keyID) || len(secret) < minimumSecretBytes ||
 			len(secret) > 4096 || strings.Contains(string(secret), "${") {
@@ -126,11 +127,15 @@ func NewRecoveryContactProtector(
 		if err != nil {
 			return nil, errors.Join(ErrInvalidRecoveryContactProtector, err)
 		}
-		invitationTokenKey, err := deriveIdentityKey(secret, recoveryInvitationTokenDomain+keyID)
+		passwordResetTokenKey, err := deriveIdentityKey(secret, recoveryPasswordResetTokenDomain+keyID)
 		if err != nil {
 			return nil, errors.Join(ErrInvalidRecoveryContactProtector, err)
 		}
-		passwordResetTokenKey, err := deriveIdentityKey(secret, recoveryPasswordResetTokenDomain+keyID)
+		verificationOTPKey, err := deriveIdentityKey(secret, recoveryVerificationOTPKeyDomain+keyID)
+		if err != nil {
+			return nil, errors.Join(ErrInvalidRecoveryContactProtector, err)
+		}
+		verificationOTP, err := commonotp.New(verificationOTPKey)
 		if err != nil {
 			return nil, errors.Join(ErrInvalidRecoveryContactProtector, err)
 		}
@@ -141,10 +146,10 @@ func NewRecoveryContactProtector(
 		keys[keyID] = recoveryContactKeyMaterial{
 			aead: aead, lookupKey: lookupKey, fingerprintKey: fingerprintKey,
 			verificationTokenKey:  verificationTokenKey,
-			invitationTokenKey:    invitationTokenKey,
 			passwordResetTokenKey: passwordResetTokenKey,
 			rateLimitKey:          rateLimitKey,
 		}
+		verificationOTPByKeyID[keyID] = verificationOTP
 	}
 	if _, exists := keys[config.ActiveKeyID]; !exists {
 		return nil, ErrInvalidRecoveryContactProtector
@@ -161,9 +166,10 @@ func NewRecoveryContactProtector(
 
 	return &RecoveryContactProtector{
 		activeKeyID: config.ActiveKeyID, keys: keys,
-		keyIDs:            keyIDs,
-		maximumEmailBytes: config.MaximumEmailBytes,
-		random:            config.Random,
+		verificationOTPByKeyID: verificationOTPByKeyID,
+		keyIDs:                 keyIDs,
+		maximumEmailBytes:      config.MaximumEmailBytes,
+		random:                 config.Random,
 	}, nil
 }
 
@@ -189,15 +195,33 @@ func (protector *RecoveryContactProtector) NewVerificationToken() (
 	)
 }
 
-func (protector *RecoveryContactProtector) NewInvitationToken() (
-	string,
-	entity.KeyedTokenHash,
-	error,
-) {
-	return protector.newOneTimeToken(
-		recoveryInvitationTokenPrefix,
-		recoveryOneTimeTokenInvitation,
-	)
+func (protector *RecoveryContactProtector) NewVerificationCode(
+	challengeID uuid.UUID,
+) (string, entity.KeyedTokenHash, error) {
+	if protector == nil || challengeID == uuid.Nil {
+		return "", entity.KeyedTokenHash{}, ErrInvalidRecoveryContactProtector
+	}
+	client := protector.verificationOTPByKeyID[protector.activeKeyID]
+	if client == nil {
+		return "", entity.KeyedTokenHash{}, ErrInvalidRecoveryContactProtector
+	}
+	code, digest, err := client.Issue(challengeID.String(), recoveryVerificationOTPPurpose)
+	if err != nil {
+		return "", entity.KeyedTokenHash{}, errors.Join(ErrInvalidRecoveryContactProtector, err)
+	}
+	return code, entity.KeyedTokenHash{KeyID: protector.activeKeyID, Hash: digest}, nil
+}
+
+func (protector *RecoveryContactProtector) VerifyVerificationCode(
+	challengeID uuid.UUID,
+	code string,
+	proof entity.KeyedTokenHash,
+) bool {
+	if protector == nil || challengeID == uuid.Nil || proof.KeyID == "" || len(proof.Hash) != 32 {
+		return false
+	}
+	client := protector.verificationOTPByKeyID[proof.KeyID]
+	return client != nil && client.Verify(challengeID.String(), recoveryVerificationOTPPurpose, code, proof.Hash)
 }
 
 func (protector *RecoveryContactProtector) NewPasswordResetToken() (
@@ -220,18 +244,6 @@ func (protector *RecoveryContactProtector) VerificationTokenCandidates(
 		recoveryVerificationTokenPrefix,
 		maximumBytes,
 		recoveryOneTimeTokenVerification,
-	)
-}
-
-func (protector *RecoveryContactProtector) InvitationTokenCandidates(
-	raw string,
-	maximumBytes int,
-) ([]entity.KeyedTokenHash, error) {
-	return protector.oneTimeTokenCandidates(
-		raw,
-		recoveryInvitationTokenPrefix,
-		maximumBytes,
-		recoveryOneTimeTokenInvitation,
 	)
 }
 
@@ -309,8 +321,6 @@ func recoveryOneTimeTokenKey(
 	switch kind {
 	case recoveryOneTimeTokenVerification:
 		key = material.verificationTokenKey
-	case recoveryOneTimeTokenInvitation:
-		key = material.invitationTokenKey
 	case recoveryOneTimeTokenPasswordReset:
 		key = material.passwordResetTokenKey
 	default:

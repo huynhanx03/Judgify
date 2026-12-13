@@ -48,7 +48,7 @@ func TestNormalizeExecuteRequestRejectsRawShellAndUntrustedShape(t *testing.T) {
 	t.Parallel()
 
 	for _, mutate := range []func(*ExecuteRequest){
-		func(request *ExecuteRequest) { request.Identity.JobID = uuid.Nil },
+		func(request *ExecuteRequest) { request.Identity.RunID = uuid.Nil },
 		func(request *ExecuteRequest) { request.Boundary = "unknown" },
 		func(request *ExecuteRequest) { request.ImageDigest = "runtime:latest" },
 		func(request *ExecuteRequest) { request.Argv = []string{"/bin/sh", "-c", "id"} },
@@ -151,7 +151,7 @@ func TestNormalizeExecuteRequestAcceptsPublishedMinimumCPUContract(t *testing.T)
 func validExecuteRequest() ExecuteRequest {
 	return ExecuteRequest{
 		Identity: ExecutionIdentity{
-			JobID:        uuid.MustParse("11111111-1111-4111-8111-111111111111"),
+			RunID:        uuid.MustParse("11111111-1111-4111-8111-111111111111"),
 			AttemptID:    uuid.MustParse("22222222-2222-4222-8222-222222222222"),
 			WorkerBootID: uuid.MustParse("33333333-3333-4333-8333-333333333333"),
 		},

@@ -43,7 +43,7 @@ func TestCalculateSolveRewardRejectsAggregateOverflowAndInvalidHistory(t *testin
 	require.ErrorIs(t, err, ErrInvalidRewardProfile)
 }
 
-func rewardCalculationProfile(t *testing.T, fire uuid.UUID) UserRewardProfileRevision {
+func rewardCalculationProfile(t *testing.T, fire uuid.UUID) UserRewardProfile {
 	t.Helper()
 	at := time.Date(2026, 8, 9, 3, 0, 0, 0, time.UTC)
 	specifications := []struct {
@@ -71,10 +71,8 @@ func rewardCalculationProfile(t *testing.T, fire uuid.UUID) UserRewardProfileRev
 	traits[0].TraitType = TraitTypeRootBone
 	traits[0].Slot = RewardProfileSlotRootBone
 	traits[0].SlotOrder = 0
-	profile := UserRewardProfileRevision{
-		ID: uuid.New(), UserID: uuid.New(), Revision: 1,
-		Source: RewardProfileSourceAdministrative, CommandID: uuidPointer(uuid.New()),
-		RequestChecksum: [32]byte{1}, EffectiveAt: at, Traits: traits,
+	profile := UserRewardProfile{
+		UserID: uuid.New(), EffectiveAt: at, Traits: traits,
 	}
 	profile.AssignmentChecksum, _ = profile.CalculateChecksum()
 	return profile

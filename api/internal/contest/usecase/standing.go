@@ -2,12 +2,9 @@ package usecase
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"math"
 	"sort"
 	"strconv"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -35,7 +32,6 @@ type limitedStandingRepository interface {
 type standingService struct {
 	standingRepo ports.StandingRepository
 	contestRepo  ports.ContestRepository
-	clock        func() time.Time
 }
 
 // NewStandingService creates a standings reader. Contest lookup is optional
@@ -47,7 +43,6 @@ func NewStandingService(
 ) ports.StandingService {
 	service := &standingService{
 		standingRepo: standingRepo,
-		clock:        func() time.Time { return time.Now().UTC() },
 	}
 	if len(contestRepos) > 0 {
 		service.contestRepo = contestRepos[0]
@@ -55,10 +50,7 @@ func NewStandingService(
 	return service
 }
 
-// GetStandings returns the public, bounded standings table. It uses the
-// contest repository's public boundary so a direct standings URL cannot expose
-// a draft/private contest, and applies the configured freeze only while the
-// contest is running.
+// GetStandings returns the public, bounded live standings table.
 func (s *standingService) GetStandings(ctx context.Context, contestID uuid.UUID) (*contract.StandingsResponse, error) {
 	if s == nil || s.standingRepo == nil || contestID == uuid.Nil {
 		return nil, errInvalidStandingProjection
@@ -72,29 +64,12 @@ func (s *standingService) GetStandings(ctx context.Context, contestID uuid.UUID)
 		return nil, err
 	}
 
-	// Freeze projection can change order. Load the whole bounded public working
-	// set before calculating the frozen table, then trim only after ranking.
 	standings, err := s.findStandings(ctx, contestID, maximumSettlementStanding+1)
 	if err != nil {
 		return nil, err
 	}
 	if len(standings) > maximumSettlementStanding {
 		return nil, errInvalidStandingProjection
-	}
-
-	view := "official"
-	var frozenAt *time.Time
-	if s.freezeActive(contest) {
-		view = "frozen"
-		frozenAt = utcStandingTimePointer(contest.FreezeStandingsAt)
-		frozen := make([]*entity.ContestStanding, len(standings))
-		for i, standing := range standings {
-			frozen[i], err = frozenStandingProjection(standing)
-			if err != nil {
-				return nil, err
-			}
-		}
-		standings = frozen
 	}
 
 	responses, err := toRankedStandingResponses(standings)
@@ -110,10 +85,8 @@ func (s *standingService) GetStandings(ctx context.Context, contestID uuid.UUID)
 	}
 	return &contract.StandingsResponse{
 		ContestID:         contestID,
-		View:              view,
 		ProjectionVersion: version,
 		LastCursor:        strconv.FormatInt(version, 10),
-		FrozenAt:          frozenAt,
 		Items:             responses,
 	}, nil
 }
@@ -143,16 +116,14 @@ func (s *standingService) GetOfficialStandings(
 	}
 	return &contract.StandingsResponse{
 		ContestID:         contestID,
-		View:              "official",
 		ProjectionVersion: version,
 		LastCursor:        strconv.FormatInt(version, 10),
 		Items:             items,
 	}, nil
 }
 
-// GetMyStanding returns one authenticated participant's official projection,
-// even while the public table is frozen. No other participant row crosses the
-// boundary.
+// GetMyStanding returns one authenticated participant's standing. No other
+// participant row crosses the boundary.
 func (s *standingService) GetMyStanding(
 	ctx context.Context,
 	contestID uuid.UUID,
@@ -191,8 +162,8 @@ func (s *standingService) GetMyStanding(
 }
 
 // GetFinalStandings is for internal settlement only. It deliberately bypasses
-// public visibility and freeze projection, but refuses oversized tables rather
-// than calculating ratings from a partial result set.
+// public visibility and refuses oversized tables rather than calculating
+// ratings from a partial result set.
 func (s *standingService) GetFinalStandings(ctx context.Context, contestID uuid.UUID) ([]*contract.StandingResponse, error) {
 	if s == nil || s.standingRepo == nil || contestID == uuid.Nil {
 		return nil, errInvalidStandingProjection
@@ -222,165 +193,18 @@ func (s *standingService) findStandings(
 	return standings[:limit], nil
 }
 
-func (s *standingService) freezeActive(contest *entity.Contest) bool {
-	if contest == nil || contest.FreezeStandingsAt == nil || s.clock == nil ||
-		contest.EffectiveState() != entity.ContestRunning {
-		return false
-	}
-	now := s.clock().UTC()
-	return !now.Before(contest.FreezeStandingsAt.UTC()) && now.Before(contest.EndTime.UTC())
-}
-
-func projectStandingAtFreeze(
-	standing *entity.ContestStanding,
-	freezeElapsedMilliseconds int64,
-) (*entity.ContestStanding, error) {
-	if standing == nil || standing.ContestID == uuid.Nil ||
-		standing.UserID == uuid.Nil || freezeElapsedMilliseconds < 0 {
-		return nil, errInvalidStandingProjection
-	}
-	projected := &entity.ContestStanding{
-		ContestID:      standing.ContestID,
-		UserID:         standing.UserID,
-		Username:       standing.Username,
-		ProblemResults: make(map[string]any),
-	}
-	for key, raw := range standing.ProblemResults {
-		problemID, err := uuid.Parse(key)
-		if err != nil || problemID == uuid.Nil || problemID.String() != key {
-			return nil, errInvalidStandingProjection
-		}
-		accepted, wrongAttempts, elapsedMilliseconds, ok :=
-			standingProblemResult(raw)
-		if !ok {
-			return nil, errInvalidStandingProjection
-		}
-		// A result whose accepted submission is after the cutoff is entirely
-		// hidden. Unsolved attempts are also omitted because the aggregate
-		// projection has no per-attempt timestamps and therefore cannot safely
-		// distinguish attempts made before vs. after the freeze.
-		if !accepted || elapsedMilliseconds > freezeElapsedMilliseconds {
-			continue
-		}
-		if err := entity.ReplaceProblemScore(projected, problemID, entity.ContestProblemScore{
-			Accepted:            true,
-			WrongAttempts:       wrongAttempts,
-			ElapsedMilliseconds: elapsedMilliseconds,
-		}); err != nil {
-			return nil, errInvalidStandingProjection
-		}
-	}
-	return projected, nil
-}
-
-func frozenStandingProjection(
-	standing *entity.ContestStanding,
-) (*entity.ContestStanding, error) {
-	if standing == nil || standing.ContestID == uuid.Nil ||
-		standing.UserID == uuid.Nil || standing.FrozenSolvedCount < 0 ||
-		standing.FrozenPenalty < 0 || standing.FrozenPendingAttemptCount < 0 ||
-		standing.FrozenVersion < 1 || standing.FrozenProblemResults == nil ||
-		standing.FrozenPendingByProblem == nil {
-		return nil, errInvalidStandingProjection
-	}
-	projected := &entity.ContestStanding{
-		ID:                      standing.ID,
-		ContestID:               standing.ContestID,
-		UserID:                  standing.UserID,
-		Username:                standing.Username,
-		SolvedCount:             standing.FrozenSolvedCount,
-		Penalty:                 standing.FrozenPenalty,
-		ProblemResults:          standing.FrozenProblemResults,
-		LastAcceptedElapsedMS:   standing.FrozenLastAcceptedMS,
-		Version:                 standing.FrozenVersion,
-		VisiblePendingAttempts:  standing.FrozenPendingAttemptCount,
-		VisiblePendingByProblem: standing.FrozenPendingByProblem,
-	}
-	for problemID, count := range projected.VisiblePendingByProblem {
-		parsed, err := uuid.Parse(problemID)
-		if err != nil || parsed == uuid.Nil || parsed.String() != problemID ||
-			count < 1 {
-			return nil, errInvalidStandingProjection
-		}
-	}
-	return projected, nil
-}
-
-func utcStandingTimePointer(value *time.Time) *time.Time {
-	if value == nil {
-		return nil
-	}
-	normalized := value.UTC()
-	return &normalized
-}
-
-func standingProblemResult(raw any) (bool, int, int64, bool) {
-	result, ok := raw.(map[string]any)
-	if !ok || len(result) != 4 {
-		return false, 0, 0, false
-	}
-	accepted, acceptedOK := result["ac"].(bool)
-	wrongAttempts, wrongOK := standingJSONInt(result["wa_count"])
-	elapsedSeconds, elapsedOK := standingJSONInt(result["time"])
-	elapsedMilliseconds, elapsedMillisecondsOK :=
-		standingJSONInt64(result["time_ms"])
-	if !acceptedOK || !wrongOK || !elapsedOK ||
-		!elapsedMillisecondsOK ||
-		elapsedMilliseconds/1_000 != int64(elapsedSeconds) ||
-		(!accepted && (elapsedSeconds != 0 || elapsedMilliseconds != 0)) {
-		return false, 0, 0, false
-	}
-	return accepted, wrongAttempts, elapsedMilliseconds, true
-}
-
-func standingJSONInt(value any) (int, bool) {
-	switch typed := value.(type) {
-	case int:
-		return typed, typed >= 0
-	case int64:
-		if typed < 0 || uint64(typed) > uint64(math.MaxInt) {
-			return 0, false
-		}
-		return int(typed), true
-	case float64:
-		return int(typed), typed >= 0 && typed < float64(math.MaxInt) && math.Trunc(typed) == typed
-	case json.Number:
-		parsed, err := typed.Int64()
-		return int(parsed), err == nil && parsed >= 0 && uint64(parsed) <= uint64(math.MaxInt)
-	default:
-		return 0, false
-	}
-}
-
-func standingJSONInt64(value any) (int64, bool) {
-	switch typed := value.(type) {
-	case int:
-		return int64(typed), typed >= 0
-	case int64:
-		return typed, typed >= 0
-	case float64:
-		return int64(typed), typed >= 0 &&
-			typed < float64(math.MaxInt64) && math.Trunc(typed) == typed
-	case json.Number:
-		parsed, err := typed.Int64()
-		return parsed, err == nil && parsed >= 0
-	default:
-		return 0, false
-	}
-}
-
 func toRankedStandingResponses(standings []*entity.ContestStanding) ([]*contract.StandingResponse, error) {
 	for _, standing := range standings {
-		if standing == nil || standing.UserID == uuid.Nil || standing.SolvedCount < 0 || standing.Penalty < 0 {
+		if standing == nil || standing.UserID == uuid.Nil || standing.Score < 0 || standing.PenaltySeconds < 0 {
 			return nil, errInvalidStandingProjection
 		}
 	}
 	sort.Slice(standings, func(i, j int) bool {
-		if standings[i].SolvedCount != standings[j].SolvedCount {
-			return standings[i].SolvedCount > standings[j].SolvedCount
+		if standings[i].Score != standings[j].Score {
+			return standings[i].Score > standings[j].Score
 		}
-		if standings[i].Penalty != standings[j].Penalty {
-			return standings[i].Penalty < standings[j].Penalty
+		if standings[i].PenaltySeconds != standings[j].PenaltySeconds {
+			return standings[i].PenaltySeconds < standings[j].PenaltySeconds
 		}
 		leftAccepted := standings[i].LastAcceptedElapsedMS
 		rightAccepted := standings[j].LastAcceptedElapsedMS
@@ -400,10 +224,20 @@ func toRankedStandingResponses(standings []*entity.ContestStanding) ([]*contract
 	responses := make([]*contract.StandingResponse, len(standings))
 	rank := 0
 	for i, standing := range standings {
-		if i == 0 || standing.SolvedCount != standings[i-1].SolvedCount || standing.Penalty != standings[i-1].Penalty {
+		if i == 0 || !sameStandingResult(standing, standings[i-1]) {
 			rank = i + 1
 		}
 		responses[i] = ToStandingResponse(rank, standing, standing.Username)
 	}
 	return responses, nil
+}
+
+func sameStandingResult(left, right *entity.ContestStanding) bool {
+	if left.Score != right.Score || left.PenaltySeconds != right.PenaltySeconds {
+		return false
+	}
+	if left.LastAcceptedElapsedMS == nil || right.LastAcceptedElapsedMS == nil {
+		return left.LastAcceptedElapsedMS == nil && right.LastAcceptedElapsedMS == nil
+	}
+	return *left.LastAcceptedElapsedMS == *right.LastAcceptedElapsedMS
 }

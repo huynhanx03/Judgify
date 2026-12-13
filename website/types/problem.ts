@@ -8,23 +8,23 @@ import type { EntityID, ISODateTime } from "@/types/api";
 
 /** Difficulty string key — used for local styling lookups. */
 export type Difficulty = "easy" | "medium" | "hard";
-export type ProblemLifecycle = "draft" | "published" | "archived";
+export type ProblemStatus = 0 | 1;
+export const PROBLEM_STATUS = { PUBLISHED: 0, ARCHIVED: 1 } as const;
 
 /** Problem entity returned by GET /problems/:id and POST /problems/find. */
 export interface Problem {
   id: EntityID;
   tenant_id?: EntityID;
-  slug: string;
-  lifecycle: ProblemLifecycle;
+  status: ProblemStatus;
   version: number;
   title: string;
   description: string;
   difficulty_id: EntityID;
   difficulty?: DifficultyResponse;
-  time_limit_ms: number;
+  cpu_time_limit_ms: number;
+  wall_time_limit_ms: number;
   memory_limit_kb: number;
   author_id: EntityID;
-  is_published: boolean;
   submission_count: number;
   accepted_count: number;
   acceptance_rate: number;
@@ -42,7 +42,8 @@ export interface ProblemWorkspaceStatement {
     name: string;
     level: number;
   };
-  time_limit_ms: number;
+  cpu_time_limit_ms: number;
+  wall_time_limit_ms: number;
   memory_limit_kb: number;
   submission_count: number;
   acceptance_rate: number;
@@ -73,19 +74,23 @@ export interface ProblemAuthoringTestcaseGroup {
   cases: ProblemAuthoringTestcase[];
 }
 
-export interface ProblemAuthoringDraft {
-  problem_id: EntityID;
-  slug: string;
-  lifecycle: ProblemLifecycle;
+export interface ProblemAuthoringVersion {
+  problem_version_id: EntityID;
   version: number;
-  revision_id: EntityID;
-  testset_revision_id: EntityID;
+  created_at: ISODateTime;
+  current: boolean;
+}
+
+export interface ProblemAuthoringState {
+  problem_id: EntityID;
+  status: ProblemStatus;
+  version: number;
   title: string;
   statement_markdown: string;
   difficulty_id: EntityID;
   tag_ids: EntityID[];
-  cpu_time_ms: number;
-  wall_time_ms: number;
+  cpu_time_limit_ms: number;
+  wall_time_limit_ms: number;
   memory_limit_kb: number;
   output_limit_bytes: number;
   process_limit: number;
@@ -96,6 +101,7 @@ export interface ProblemAuthoringDraft {
   artifact_status: "ready" | "rejected";
   artifact_diagnostics: ProblemArtifactDiagnostic[];
   saved_at: ISODateTime;
+  versions: ProblemAuthoringVersion[];
   groups: ProblemAuthoringTestcaseGroup[];
 }
 
@@ -127,7 +133,6 @@ export interface ProblemAuthoringNumericPolicy {
 }
 
 export interface ProblemAuthoringPolicy {
-  slug_maximum_bytes: number;
   title_maximum_bytes: number;
   statement_maximum_bytes: number;
   reason_maximum_bytes: number;
@@ -136,8 +141,8 @@ export interface ProblemAuthoringPolicy {
   maximum_groups: number;
   maximum_tags: number;
   maximum_runtimes: number;
-  cpu_time_ms: ProblemAuthoringNumericPolicy;
-  wall_time_ms: ProblemAuthoringNumericPolicy;
+  cpu_time_limit_ms: ProblemAuthoringNumericPolicy;
+  wall_time_limit_ms: ProblemAuthoringNumericPolicy;
   memory_limit_kb: ProblemAuthoringNumericPolicy;
   output_limit_bytes: ProblemAuthoringNumericPolicy;
   process_limit: ProblemAuthoringNumericPolicy;
@@ -152,15 +157,15 @@ export interface ProblemAuthoringCatalog {
   policy: ProblemAuthoringPolicy;
 }
 
-export interface SaveProblemDraftInput {
+export interface SaveProblemInput {
   expected_version: number;
   catalog_version: string;
   title: string;
   statement_markdown: string;
   difficulty_id: EntityID;
   tag_ids: EntityID[];
-  cpu_time_ms: number;
-  wall_time_ms: number;
+  cpu_time_limit_ms: number;
+  wall_time_limit_ms: number;
   memory_limit_kb: number;
   output_limit_bytes: number;
   process_limit: number;
@@ -180,21 +185,25 @@ export interface SaveProblemDraftInput {
   reason: string;
 }
 
-export interface ProblemDraftReceipt {
+export interface ProblemSaveReceipt {
   problem_id: EntityID;
-  revision_id: EntityID;
-  testset_revision_id: EntityID;
+  problem_version_id: EntityID;
   version: number;
+  status: ProblemStatus;
   artifact_status: "ready" | "rejected";
   artifact_diagnostics: ProblemArtifactDiagnostic[];
   saved_at: ISODateTime;
 }
 
-export interface ProblemPublicationReceipt {
+export interface ProblemStatusReceipt {
   problem_id: EntityID;
-  revision_id?: EntityID;
-  testset_revision_id?: EntityID;
+  problem_version_id: EntityID;
   version: number;
-  published_at?: ISODateTime;
-  lifecycle: ProblemLifecycle;
+  status: ProblemStatus;
+  saved_at: ISODateTime;
+}
+
+export interface ProblemRollbackReceipt extends ProblemStatusReceipt {
+  problem_version_id: EntityID;
+  restored_from_version_id: EntityID;
 }

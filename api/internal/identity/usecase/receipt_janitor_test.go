@@ -59,20 +59,18 @@ func TestReceiptJanitorRunsImmediateBoundedBatchesAndReportsHealth(t *testing.T)
 	notified := make(chan struct{})
 	repository := &receiptJanitorRepositoryStub{
 		result: ports.ReceiptCleanupResult{
-			SessionIssuanceErased:                  2,
-			RefreshRotationErased:                  2,
-			RecoveryCommandReceiptsDeleted:         2,
-			SessionCommandReceiptsDeleted:          2,
-			VerificationTokensExpired:              2,
-			PasswordResetTokensExpired:             2,
-			SecurityEmailDeliveriesCancelled:       2,
-			PendingRecoveryContactsRevoked:         2,
-			RevokedRecoveryContactsErased:          2,
-			TerminalSecurityEmailDeliveriesDeleted: 2,
-			TerminalVerificationTokensDeleted:      2,
-			TerminalPasswordResetTokensDeleted:     2,
-			TerminalRecoveryContactsDeleted:        2,
-			MayHaveMore:                            true,
+			SessionIssuanceErased:              2,
+			RefreshRotationErased:              2,
+			RecoveryCommandReceiptsDeleted:     2,
+			SessionCommandReceiptsDeleted:      2,
+			AuthChallengesExpired:              4,
+			SecurityEmailEventsCancelled:       2,
+			PendingRecoveryContactsRevoked:     2,
+			RevokedRecoveryContactsErased:      2,
+			TerminalSecurityEmailEventsDeleted: 2,
+			TerminalAuthChallengesDeleted:      4,
+			TerminalRecoveryContactsDeleted:    2,
+			MayHaveMore:                        true,
 		},
 		notifyAt: 3,
 		notified: notified,
@@ -103,22 +101,18 @@ func TestReceiptJanitorRunsImmediateBoundedBatchesAndReportsHealth(t *testing.T)
 	require.Equal(t, uint64(6), stats.TotalRecoveryCommandReceiptsDeleted)
 	require.Equal(t, 6, stats.LastSessionCommandReceiptsDeleted)
 	require.Equal(t, uint64(6), stats.TotalSessionCommandReceiptsDeleted)
-	require.Equal(t, 6, stats.LastVerificationTokensExpired)
-	require.Equal(t, uint64(6), stats.TotalVerificationTokensExpired)
-	require.Equal(t, 6, stats.LastPasswordResetTokensExpired)
-	require.Equal(t, uint64(6), stats.TotalPasswordResetTokensExpired)
-	require.Equal(t, 6, stats.LastSecurityEmailDeliveriesCancelled)
-	require.Equal(t, uint64(6), stats.TotalSecurityEmailDeliveriesCancelled)
+	require.Equal(t, 12, stats.LastAuthChallengesExpired)
+	require.Equal(t, uint64(12), stats.TotalAuthChallengesExpired)
+	require.Equal(t, 6, stats.LastSecurityEmailEventsCancelled)
+	require.Equal(t, uint64(6), stats.TotalSecurityEmailEventsCancelled)
 	require.Equal(t, 6, stats.LastPendingRecoveryContactsRevoked)
 	require.Equal(t, uint64(6), stats.TotalPendingRecoveryContactsRevoked)
 	require.Equal(t, 6, stats.LastRevokedRecoveryContactsErased)
 	require.Equal(t, uint64(6), stats.TotalRevokedRecoveryContactsErased)
-	require.Equal(t, 6, stats.LastTerminalSecurityEmailDeliveriesDeleted)
-	require.Equal(t, uint64(6), stats.TotalTerminalSecurityEmailDeliveriesDeleted)
-	require.Equal(t, 6, stats.LastTerminalVerificationTokensDeleted)
-	require.Equal(t, uint64(6), stats.TotalTerminalVerificationTokensDeleted)
-	require.Equal(t, 6, stats.LastTerminalPasswordResetTokensDeleted)
-	require.Equal(t, uint64(6), stats.TotalTerminalPasswordResetTokensDeleted)
+	require.Equal(t, 6, stats.LastTerminalSecurityEmailEventsDeleted)
+	require.Equal(t, uint64(6), stats.TotalTerminalSecurityEmailEventsDeleted)
+	require.Equal(t, 12, stats.LastTerminalAuthChallengesDeleted)
+	require.Equal(t, uint64(12), stats.TotalTerminalAuthChallengesDeleted)
 	require.Equal(t, 6, stats.LastTerminalRecoveryContactsDeleted)
 	require.Equal(t, uint64(6), stats.TotalTerminalRecoveryContactsDeleted)
 	repository.mu.Lock()
@@ -187,17 +181,15 @@ func TestReceiptJanitorRejectsUnboundedConfiguration(t *testing.T) {
 
 func TestReceiptCleanupLogFieldsAreCompleteAndLowCardinality(t *testing.T) {
 	result := ports.ReceiptCleanupResult{
-		RecoveryCommandReceiptsDeleted:         1,
-		SessionCommandReceiptsDeleted:          2,
-		VerificationTokensExpired:              3,
-		PasswordResetTokensExpired:             4,
-		SecurityEmailDeliveriesCancelled:       5,
-		PendingRecoveryContactsRevoked:         6,
-		RevokedRecoveryContactsErased:          7,
-		TerminalSecurityEmailDeliveriesDeleted: 8,
-		TerminalVerificationTokensDeleted:      9,
-		TerminalPasswordResetTokensDeleted:     10,
-		TerminalRecoveryContactsDeleted:        11,
+		RecoveryCommandReceiptsDeleted:     1,
+		SessionCommandReceiptsDeleted:      2,
+		AuthChallengesExpired:              7,
+		SecurityEmailEventsCancelled:       5,
+		PendingRecoveryContactsRevoked:     6,
+		RevokedRecoveryContactsErased:      7,
+		TerminalSecurityEmailEventsDeleted: 8,
+		TerminalAuthChallengesDeleted:      19,
+		TerminalRecoveryContactsDeleted:    11,
 	}
 	core, observed := observer.New(zap.DebugLevel)
 	zap.New(core).Info("cleanup", receiptCleanupLogFields(result, 2, true, time.Second)...)
@@ -205,14 +197,12 @@ func TestReceiptCleanupLogFieldsAreCompleteAndLowCardinality(t *testing.T) {
 	for _, key := range []string{
 		"recovery_command_receipts_deleted",
 		"session_command_receipts_deleted",
-		"verification_tokens_expired",
-		"password_reset_tokens_expired",
-		"security_email_deliveries_cancelled",
+		"auth_challenges_expired",
+		"security_email_events_cancelled",
 		"pending_recovery_contacts_revoked",
 		"revoked_recovery_contacts_erased",
-		"terminal_security_email_deliveries_deleted",
-		"terminal_verification_tokens_deleted",
-		"terminal_password_reset_tokens_deleted",
+		"terminal_security_email_events_deleted",
+		"terminal_auth_challenges_deleted",
 		"terminal_recovery_contacts_deleted",
 	} {
 		require.Contains(t, contextMap, key)

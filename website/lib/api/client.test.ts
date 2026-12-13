@@ -14,7 +14,7 @@ function success(body: unknown, status = 200): Response {
     status,
     headers: {
       "Content-Type": "application/json",
-      "X-Correlation-ID": CID,
+      "X-Request-ID": CID,
     },
   });
 }
@@ -97,6 +97,45 @@ test("each browser attempt leaves gateway identity headers to Envoy", async () =
   }
 });
 
+test("same-origin keepalive requests use the shared credential-free transport", async () => {
+  const requests: Request[] = [];
+  const client = createApiClient({
+    baseUrl: window.location.origin,
+    fetcher: async (input, init) => {
+      requests.push(requestFromFetchArguments(input, init));
+      return new Response(null, { status: 204 });
+    },
+  });
+  const body = { route: "/problems", name: "LCP", value: 123.5 };
+
+  await client.sendKeepalive("/telemetry/vitals", body);
+
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, `${window.location.origin}/telemetry/vitals`);
+  assert.equal(requests[0].method, "POST");
+  assert.equal(requests[0].credentials, "omit");
+  assert.equal(requests[0].keepalive, true);
+  assert.equal(requests[0].headers.get("Content-Type"), "application/json");
+  assert.deepEqual(await requests[0].json(), body);
+});
+
+test("keepalive requests reject paths that escape the browser origin", async () => {
+  let calls = 0;
+  const client = createApiClient({
+    baseUrl: window.location.origin,
+    fetcher: async () => {
+      calls += 1;
+      return new Response(null, { status: 204 });
+    },
+  });
+
+  await assert.rejects(
+    () => client.sendKeepalive("//outside.example/vitals", {}),
+    /same-origin absolute path/,
+  );
+  assert.equal(calls, 0);
+});
+
 test("safe requests omit CSRF and 204 returns undefined", async () => {
   const requests: Request[] = [];
   const client = createApiClient({
@@ -106,7 +145,7 @@ test("safe requests omit CSRF and 204 returns undefined", async () => {
       requests.push(requestFromFetchArguments(input, init));
       return new Response(null, {
         status: 204,
-        headers: { "X-Correlation-ID": CID },
+        headers: { "X-Request-ID": CID },
       });
     },
   });
@@ -126,7 +165,7 @@ test("a data-bearing 200 response cannot silently become undefined", async () =>
         status: 200,
         headers: {
           "Content-Length": "0",
-          "X-Correlation-ID": CID,
+          "X-Request-ID": CID,
         },
       }),
   });
@@ -327,7 +366,7 @@ test("request contract rejects unsafe method, version, and entity-tag combinatio
 test("successful response contracts require the declared status, JSON media type, and CID", async () => {
   const mismatched = createApiClient({ baseUrl: window.location.origin, fetcher: async () => success({ code: 20000, message: "success", data: {} }, 200) });
   await assert.rejects(() => mismatched.api("/safe", { expectedStatus: 201 }), /invalid_response/);
-  const nonJson = createApiClient({ baseUrl: window.location.origin, fetcher: async () => new Response("ok", { status: 200, headers: { "X-Correlation-ID": CID } }) });
+  const nonJson = createApiClient({ baseUrl: window.location.origin, fetcher: async () => new Response("ok", { status: 200, headers: { "X-Request-ID": CID } }) });
   await assert.rejects(() => nonJson.api("/safe"), /invalid_response/);
   const emptyMissingCID = createApiClient({ baseUrl: window.location.origin, fetcher: async () => new Response(null, { status: 204 }) });
   await assert.rejects(() => emptyMissingCID.api("/safe"), /invalid_response/);

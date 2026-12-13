@@ -29,23 +29,20 @@ import (
 const maximumUserLifecyclePayloadBytes = 16 << 10
 
 type userLifecycleDependencies struct {
-	audit      audit.Appender
-	outbox     eventing.OutboxAppender
-	invitation ports.AccountInvitationRepository
-	now        func() time.Time
+	audit  audit.Appender
+	outbox eventing.OutboxAppender
+	now    func() time.Time
 }
 
 func WithUserLifecycle(
 	auditAppender audit.Appender,
 	outboxAppender eventing.OutboxAppender,
-	invitationRepository ports.AccountInvitationRepository,
 ) UserServiceOption {
 	return func(service *userService) {
 		service.lifecycle = &userLifecycleDependencies{
-			audit:      auditAppender,
-			outbox:     outboxAppender,
-			invitation: invitationRepository,
-			now:        func() time.Time { return time.Now().UTC() },
+			audit:  auditAppender,
+			outbox: outboxAppender,
+			now:    func() time.Time { return time.Now().UTC() },
 		}
 	}
 }
@@ -162,11 +159,6 @@ func (s *userService) ApplyLifecycle(
 			return err
 		}
 		if action == "delete" {
-			if current.SecurityStatus == entity.UserSecurityStatusInvited {
-				if err := s.lifecycle.invitation.RevokeInvitation(txCtx, id, now); err != nil {
-					return err
-				}
-			}
 			if err := s.authzService.SetUserRoles(txCtx, id, nil); err != nil {
 				return err
 			}
@@ -301,7 +293,6 @@ func (s *userService) validateUserLifecycle(ctx context.Context) error {
 	if s == nil || s.userRepo == nil || s.authzService == nil ||
 		s.tokenLifecycle == nil || s.txMgr == nil || s.lifecycle == nil ||
 		s.lifecycle.audit == nil || s.lifecycle.outbox == nil ||
-		s.lifecycle.invitation == nil ||
 		s.lifecycle.now == nil || ctx == nil || ctx.Err() != nil {
 		return apperr.New(
 			apperr.CodeInternalServer,
@@ -388,35 +379,26 @@ func userLifecycleProjection(
 	after.Version = version + 1
 	switch action {
 	case "suspend":
-		if current.SecurityStatus != entity.UserSecurityStatusActive ||
-			current.SuspendedAt != nil {
+		if current.SecurityStatus != entity.UserSecurityStatusActive {
 			return dto.UserLifecycleProjection{}, dto.UserLifecycleProjection{}, "",
 				invalidUserLifecycle("only an active account can be suspended")
 		}
-		suspendedAt := at.UTC()
 		after.Status = string(entity.UserSecurityStatusSuspended)
-		after.SuspendedAt = &suspendedAt
 		return before, after, entity.UserSecurityStatusSuspended, nil
 	case "reactivate":
-		if current.SecurityStatus != entity.UserSecurityStatusSuspended ||
-			current.SuspendedAt == nil || current.SuspendedAt.IsZero() {
+		if current.SecurityStatus != entity.UserSecurityStatusSuspended {
 			return dto.UserLifecycleProjection{}, dto.UserLifecycleProjection{}, "",
 				invalidUserLifecycle("only a suspended account can be reactivated")
 		}
 		after.Status = string(entity.UserSecurityStatusActive)
-		after.SuspendedAt = nil
 		return before, after, entity.UserSecurityStatusActive, nil
 	case "delete":
-		if (current.SecurityStatus != entity.UserSecurityStatusInvited &&
-			current.SecurityStatus != entity.UserSecurityStatusActive &&
-			current.SecurityStatus != entity.UserSecurityStatusSuspended) ||
-			(current.SecurityStatus == entity.UserSecurityStatusSuspended &&
-				(current.SuspendedAt == nil || current.SuspendedAt.IsZero())) {
+		if current.SecurityStatus != entity.UserSecurityStatusActive &&
+			current.SecurityStatus != entity.UserSecurityStatusSuspended {
 			return dto.UserLifecycleProjection{}, dto.UserLifecycleProjection{}, "",
-				invalidUserLifecycle("only an invited, active or suspended account can be deleted")
+				invalidUserLifecycle("only an active or suspended account can be deleted")
 		}
 		after.Status = string(entity.UserSecurityStatusDeleted)
-		after.SuspendedAt = nil
 		return before, after, entity.UserSecurityStatusDeleted, nil
 	default:
 		return dto.UserLifecycleProjection{}, dto.UserLifecycleProjection{}, "",
@@ -428,18 +410,12 @@ func lifecycleProjection(user *entity.User) dto.UserLifecycleProjection {
 	if user == nil {
 		return dto.UserLifecycleProjection{}
 	}
-	var suspendedAt *time.Time
-	if user.SuspendedAt != nil {
-		copyValue := user.SuspendedAt.UTC()
-		suspendedAt = &copyValue
-	}
 	version, _ := userLifecycleVersion(user)
 	return dto.UserLifecycleProjection{
-		ID:          user.ID,
-		Username:    user.Username,
-		Status:      string(user.SecurityStatus),
-		Version:     version,
-		SuspendedAt: suspendedAt,
+		ID:       user.ID,
+		Username: user.Username,
+		Status:   string(user.SecurityStatus),
+		Version:  version,
 	}
 }
 
@@ -448,22 +424,20 @@ func sameUserLifecycleProjection(
 	right dto.UserLifecycleProjection,
 ) bool {
 	if left.ID != right.ID || left.Username != right.Username ||
-		left.Status != right.Status || left.Version != right.Version ||
-		(left.SuspendedAt == nil) != (right.SuspendedAt == nil) {
+		left.Status != right.Status || left.Version != right.Version {
 		return false
 	}
-	return left.SuspendedAt == nil || left.SuspendedAt.Equal(*right.SuspendedAt)
+	return true
 }
 
 func lifecycleContractProjection(
 	projection dto.UserLifecycleProjection,
 ) identitycontract.UserLifecycleStateV1 {
 	return identitycontract.UserLifecycleStateV1{
-		UserID:      projection.ID.String(),
-		Username:    projection.Username,
-		Status:      projection.Status,
-		Version:     projection.Version,
-		SuspendedAt: projection.SuspendedAt,
+		UserID:   projection.ID.String(),
+		Username: projection.Username,
+		Status:   projection.Status,
+		Version:  projection.Version,
 	}
 }
 
@@ -475,15 +449,10 @@ func lifecycleDTOProjection(
 		return dto.UserLifecycleProjection{}, ports.ErrInvalidUserLifecycle
 	}
 	result := dto.UserLifecycleProjection{
-		ID:          userID,
-		Username:    projection.Username,
-		Status:      projection.Status,
-		Version:     projection.Version,
-		SuspendedAt: projection.SuspendedAt,
-	}
-	if result.SuspendedAt != nil {
-		copyValue := result.SuspendedAt.UTC()
-		result.SuspendedAt = &copyValue
+		ID:       userID,
+		Username: projection.Username,
+		Status:   projection.Status,
+		Version:  projection.Version,
 	}
 	return result, nil
 }
@@ -494,9 +463,6 @@ func userLifecycleAudit(projection dto.UserLifecycleProjection) map[string]any {
 		"username": projection.Username,
 		"status":   projection.Status,
 		"version":  projection.Version,
-	}
-	if projection.SuspendedAt != nil {
-		result["suspended_at"] = projection.SuspendedAt.UTC().Format(time.RFC3339Nano)
 	}
 	return result
 }
@@ -586,20 +552,15 @@ func validUserLifecycleTransitionProjection(
 	switch action {
 	case "suspend":
 		return before.Status == string(entity.UserSecurityStatusActive) &&
-			before.SuspendedAt == nil &&
 			after.Status == string(entity.UserSecurityStatusSuspended) &&
-			after.SuspendedAt != nil && !after.SuspendedAt.IsZero()
+			after.Version == before.Version+1
 	case "reactivate":
 		return before.Status == string(entity.UserSecurityStatusSuspended) &&
-			before.SuspendedAt != nil && !before.SuspendedAt.IsZero() &&
-			after.Status == string(entity.UserSecurityStatusActive) &&
-			after.SuspendedAt == nil
+			after.Status == string(entity.UserSecurityStatusActive)
 	case "delete":
-		return (before.Status == string(entity.UserSecurityStatusInvited) ||
-			before.Status == string(entity.UserSecurityStatusActive) ||
+		return (before.Status == string(entity.UserSecurityStatusActive) ||
 			before.Status == string(entity.UserSecurityStatusSuspended)) &&
-			after.Status == string(entity.UserSecurityStatusDeleted) &&
-			after.SuspendedAt == nil
+			after.Status == string(entity.UserSecurityStatusDeleted)
 	default:
 		return false
 	}

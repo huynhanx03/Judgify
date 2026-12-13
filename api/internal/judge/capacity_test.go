@@ -18,8 +18,8 @@ func TestHostCapacityProbeReportsOnlyIdleExecutorsAndTrustedDiskBytes(
 		t.Fatalf("NewFairScheduler() error = %v", err)
 	}
 	scheduler.mu.Lock()
-	scheduler.owned[schedulerLeaseKey{jobID: uuid.New(), attemptID: uuid.New()}] = struct{}{}
-	scheduler.owned[schedulerLeaseKey{jobID: uuid.New(), attemptID: uuid.New()}] = struct{}{}
+	scheduler.owned[schedulerLeaseKey{runID: uuid.New(), attemptID: uuid.New()}] = struct{}{}
+	scheduler.owned[schedulerLeaseKey{runID: uuid.New(), attemptID: uuid.New()}] = struct{}{}
 	scheduler.depth = 1
 	scheduler.mu.Unlock()
 

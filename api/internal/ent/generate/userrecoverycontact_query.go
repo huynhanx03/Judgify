@@ -14,10 +14,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
-	"github.com/huynhanx03/judgify/internal/ent/generate/passwordresettoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactverificationtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
 )
@@ -30,8 +29,7 @@ type UserRecoveryContactQuery struct {
 	inters                      []Interceptor
 	predicates                  []predicate.UserRecoveryContact
 	withUser                    *UserQuery
-	withVerificationTokens      *RecoveryContactVerificationTokenQuery
-	withPasswordResetTokens     *PasswordResetTokenQuery
+	withAuthChallenges          *AuthChallengeQuery
 	withSourceFederatedIdentity *FederatedIdentityQuery
 	modifiers                   []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
@@ -92,9 +90,9 @@ func (_q *UserRecoveryContactQuery) QueryUser() *UserQuery {
 	return query
 }
 
-// QueryVerificationTokens chains the current query on the "verification_tokens" edge.
-func (_q *UserRecoveryContactQuery) QueryVerificationTokens() *RecoveryContactVerificationTokenQuery {
-	query := (&RecoveryContactVerificationTokenClient{config: _q.config}).Query()
+// QueryAuthChallenges chains the current query on the "auth_challenges" edge.
+func (_q *UserRecoveryContactQuery) QueryAuthChallenges() *AuthChallengeQuery {
+	query := (&AuthChallengeClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -105,30 +103,8 @@ func (_q *UserRecoveryContactQuery) QueryVerificationTokens() *RecoveryContactVe
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(userrecoverycontact.Table, userrecoverycontact.FieldID, selector),
-			sqlgraph.To(recoverycontactverificationtoken.Table, recoverycontactverificationtoken.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, userrecoverycontact.VerificationTokensTable, userrecoverycontact.VerificationTokensColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryPasswordResetTokens chains the current query on the "password_reset_tokens" edge.
-func (_q *UserRecoveryContactQuery) QueryPasswordResetTokens() *PasswordResetTokenQuery {
-	query := (&PasswordResetTokenClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(userrecoverycontact.Table, userrecoverycontact.FieldID, selector),
-			sqlgraph.To(passwordresettoken.Table, passwordresettoken.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, userrecoverycontact.PasswordResetTokensTable, userrecoverycontact.PasswordResetTokensColumn),
+			sqlgraph.To(authchallenge.Table, authchallenge.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, userrecoverycontact.AuthChallengesTable, userrecoverycontact.AuthChallengesColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -351,8 +327,7 @@ func (_q *UserRecoveryContactQuery) Clone() *UserRecoveryContactQuery {
 		inters:                      append([]Interceptor{}, _q.inters...),
 		predicates:                  append([]predicate.UserRecoveryContact{}, _q.predicates...),
 		withUser:                    _q.withUser.Clone(),
-		withVerificationTokens:      _q.withVerificationTokens.Clone(),
-		withPasswordResetTokens:     _q.withPasswordResetTokens.Clone(),
+		withAuthChallenges:          _q.withAuthChallenges.Clone(),
 		withSourceFederatedIdentity: _q.withSourceFederatedIdentity.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
@@ -372,25 +347,14 @@ func (_q *UserRecoveryContactQuery) WithUser(opts ...func(*UserQuery)) *UserReco
 	return _q
 }
 
-// WithVerificationTokens tells the query-builder to eager-load the nodes that are connected to
-// the "verification_tokens" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *UserRecoveryContactQuery) WithVerificationTokens(opts ...func(*RecoveryContactVerificationTokenQuery)) *UserRecoveryContactQuery {
-	query := (&RecoveryContactVerificationTokenClient{config: _q.config}).Query()
+// WithAuthChallenges tells the query-builder to eager-load the nodes that are connected to
+// the "auth_challenges" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *UserRecoveryContactQuery) WithAuthChallenges(opts ...func(*AuthChallengeQuery)) *UserRecoveryContactQuery {
+	query := (&AuthChallengeClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withVerificationTokens = query
-	return _q
-}
-
-// WithPasswordResetTokens tells the query-builder to eager-load the nodes that are connected to
-// the "password_reset_tokens" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *UserRecoveryContactQuery) WithPasswordResetTokens(opts ...func(*PasswordResetTokenQuery)) *UserRecoveryContactQuery {
-	query := (&PasswordResetTokenClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withPasswordResetTokens = query
+	_q.withAuthChallenges = query
 	return _q
 }
 
@@ -483,10 +447,9 @@ func (_q *UserRecoveryContactQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	var (
 		nodes       = []*UserRecoveryContact{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [3]bool{
 			_q.withUser != nil,
-			_q.withVerificationTokens != nil,
-			_q.withPasswordResetTokens != nil,
+			_q.withAuthChallenges != nil,
 			_q.withSourceFederatedIdentity != nil,
 		}
 	)
@@ -517,24 +480,12 @@ func (_q *UserRecoveryContactQuery) sqlAll(ctx context.Context, hooks ...queryHo
 			return nil, err
 		}
 	}
-	if query := _q.withVerificationTokens; query != nil {
-		if err := _q.loadVerificationTokens(ctx, query, nodes,
-			func(n *UserRecoveryContact) { n.Edges.VerificationTokens = []*RecoveryContactVerificationToken{} },
-			func(n *UserRecoveryContact, e *RecoveryContactVerificationToken) {
-				n.Edges.VerificationTokens = append(n.Edges.VerificationTokens, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Contact = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withPasswordResetTokens; query != nil {
-		if err := _q.loadPasswordResetTokens(ctx, query, nodes,
-			func(n *UserRecoveryContact) { n.Edges.PasswordResetTokens = []*PasswordResetToken{} },
-			func(n *UserRecoveryContact, e *PasswordResetToken) {
-				n.Edges.PasswordResetTokens = append(n.Edges.PasswordResetTokens, e)
-				if !e.Edges.loadedTypes[1] {
+	if query := _q.withAuthChallenges; query != nil {
+		if err := _q.loadAuthChallenges(ctx, query, nodes,
+			func(n *UserRecoveryContact) { n.Edges.AuthChallenges = []*AuthChallenge{} },
+			func(n *UserRecoveryContact, e *AuthChallenge) {
+				n.Edges.AuthChallenges = append(n.Edges.AuthChallenges, e)
+				if !e.Edges.loadedTypes[2] {
 					e.Edges.Contact = n
 				}
 			}); err != nil {
@@ -579,7 +530,7 @@ func (_q *UserRecoveryContactQuery) loadUser(ctx context.Context, query *UserQue
 	}
 	return nil
 }
-func (_q *UserRecoveryContactQuery) loadVerificationTokens(ctx context.Context, query *RecoveryContactVerificationTokenQuery, nodes []*UserRecoveryContact, init func(*UserRecoveryContact), assign func(*UserRecoveryContact, *RecoveryContactVerificationToken)) error {
+func (_q *UserRecoveryContactQuery) loadAuthChallenges(ctx context.Context, query *AuthChallengeQuery, nodes []*UserRecoveryContact, init func(*UserRecoveryContact), assign func(*UserRecoveryContact, *AuthChallenge)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*UserRecoveryContact)
 	for i := range nodes {
@@ -590,10 +541,10 @@ func (_q *UserRecoveryContactQuery) loadVerificationTokens(ctx context.Context, 
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(recoverycontactverificationtoken.FieldContactID)
+		query.ctx.AppendFieldOnce(authchallenge.FieldContactID)
 	}
-	query.Where(predicate.RecoveryContactVerificationToken(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(userrecoverycontact.VerificationTokensColumn), fks...))
+	query.Where(predicate.AuthChallenge(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(userrecoverycontact.AuthChallengesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -601,39 +552,12 @@ func (_q *UserRecoveryContactQuery) loadVerificationTokens(ctx context.Context, 
 	}
 	for _, n := range neighbors {
 		fk := n.ContactID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "contact_id" returned %v for node %v`, fk, n.ID)
+		if fk == nil {
+			return fmt.Errorf(`foreign-key "contact_id" is nil for node %v`, n.ID)
 		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *UserRecoveryContactQuery) loadPasswordResetTokens(ctx context.Context, query *PasswordResetTokenQuery, nodes []*UserRecoveryContact, init func(*UserRecoveryContact), assign func(*UserRecoveryContact, *PasswordResetToken)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*UserRecoveryContact)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(passwordresettoken.FieldContactID)
-	}
-	query.Where(predicate.PasswordResetToken(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(userrecoverycontact.PasswordResetTokensColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.ContactID
-		node, ok := nodeids[fk]
+		node, ok := nodeids[*fk]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "contact_id" returned %v for node %v`, fk, n.ID)
+			return fmt.Errorf(`unexpected referenced foreign-key "contact_id" returned %v for node %v`, *fk, n.ID)
 		}
 		assign(node, n)
 	}

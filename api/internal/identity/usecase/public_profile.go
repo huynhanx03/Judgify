@@ -151,8 +151,7 @@ func (service *publicProfileService) GetPrivacy(
 	logger.FromContext(ctx).Debug(
 		"profile privacy projected",
 		zap.String("user_id", userID.String()),
-		zap.String("visibility", response.Visibility),
-		zap.Int64("profile_visibility_version", response.Version),
+		zap.Bool("public", response.Public),
 	)
 	return response, nil
 }
@@ -180,27 +179,19 @@ func (service *publicProfileService) UpdatePrivacy(
 
 	var result *dto.ProfilePrivacyMutationReceipt
 	err = service.writeTx.DoInTx(ctx, func(txCtx context.Context) error {
-		before, err := service.repository.GetPrivacy(txCtx, command.UserID)
+		change, err := service.repository.SetPrivacy(txCtx, command.UserID, command.Public)
 		if err != nil {
 			return err
 		}
-		if before == nil || !before.Valid() || before.UserID != command.UserID ||
-			before.Version != command.ExpectedVersion ||
-			before.Visibility == command.Visibility {
-			return ports.ErrProfilePrivacyVersionConflict
+		if change == nil || change.Before.UserID != command.UserID ||
+			change.After.UserID != command.UserID || change.After.Public != command.Public {
+			return ports.ErrInvalidProfilePrivacyCommand
 		}
-		after, err := service.repository.UpdatePrivacyCAS(
-			txCtx,
-			command.UserID,
-			command.ExpectedVersion,
-			command.Visibility,
-		)
+		version, err := service.repository.NextPrivacyVersion(txCtx, command.UserID)
 		if err != nil {
 			return err
 		}
-		if after == nil || !after.Valid() || after.UserID != command.UserID ||
-			after.Version != command.ExpectedVersion+1 ||
-			after.Visibility != command.Visibility {
+		if version < 1 {
 			return ports.ErrInvalidProfilePrivacyCommand
 		}
 
@@ -212,8 +203,8 @@ func (service *publicProfileService) UpdatePrivacy(
 			Resource:       "identity.user_profile",
 			ResourceID:     command.UserID.String(),
 			Reason:         profilePrivacyAuditReason,
-			Before:         profilePrivacyAuditState(*before),
-			After:          profilePrivacyAuditState(*after),
+			Before:         profilePrivacyAuditState(change.Before),
+			After:          profilePrivacyAuditState(change.After),
 			OccurredAt:     now,
 		})
 		if err != nil {
@@ -222,23 +213,20 @@ func (service *publicProfileService) UpdatePrivacy(
 		if auditID == uuid.Nil {
 			return ports.ErrInvalidProfilePrivacyCommand
 		}
-		stateResponse, err := profilePrivacyResponse(after)
+		stateResponse, err := profilePrivacyResponse(&change.After)
 		if err != nil {
 			return err
 		}
-		payload, err := json.Marshal(identitycontract.ProfileVisibilityChangedV1{
-			Version:          identitycontract.ProfileVisibilityPayloadVersionV1,
-			ActorID:          command.ActorID.String(),
-			ActorSessionID:   command.ActorSessionID.String(),
-			CommandID:        command.CommandID.String(),
-			RequestHash:      hex.EncodeToString(requestHash[:]),
-			ExpectedVersion:  command.ExpectedVersion,
-			ResultingVersion: after.Version,
-			AuditID:          auditID.String(),
-			State: identitycontract.ProfilePrivacyStateV1{
-				Visibility: stateResponse.Visibility,
-				Version:    stateResponse.Version,
-				UpdatedAt:  stateResponse.UpdatedAt,
+		payload, err := json.Marshal(identitycontract.ProfilePublicChangedV1{
+			Version:        identitycontract.ProfilePublicPayloadVersionV1,
+			ActorID:        command.ActorID.String(),
+			ActorSessionID: command.ActorSessionID.String(),
+			CommandID:      command.CommandID.String(),
+			RequestHash:    hex.EncodeToString(requestHash[:]),
+			AuditID:        auditID.String(),
+			State: identitycontract.ProfilePublicStateV1{
+				Public:    stateResponse.Public,
+				UpdatedAt: now.Format(time.RFC3339Nano),
 			},
 		})
 		if err != nil {
@@ -246,10 +234,10 @@ func (service *publicProfileService) UpdatePrivacy(
 		}
 		if err := service.outbox.Append(txCtx, eventing.Event{
 			ID:               command.CommandID,
-			Type:             identitycontract.EventProfileVisibilityChangedV1,
+			Type:             identitycontract.EventProfilePublicChangedV1,
 			AggregateType:    identitycontract.AggregateUserProfilePrivacy,
 			AggregateID:      command.UserID,
-			AggregateVersion: after.Version,
+			AggregateVersion: version,
 			Payload:          payload,
 			OccurredAt:       now,
 		}); err != nil {
@@ -273,13 +261,6 @@ func (service *publicProfileService) UpdatePrivacy(
 		} else if found {
 			return receipt, nil
 		}
-		if errors.Is(err, ports.ErrProfilePrivacyVersionConflict) {
-			return nil, apperr.New(
-				apperr.CodeConflict,
-				"profile privacy changed; reload before retrying",
-				err,
-			)
-		}
 		if errors.Is(err, ports.ErrPublicProfileNotFound) {
 			return nil, apperr.For("profile privacy").NotFound(err)
 		}
@@ -299,8 +280,7 @@ func (service *publicProfileService) UpdatePrivacy(
 	logger.FromContext(ctx).Info(
 		"profile privacy updated",
 		zap.String("user_id", command.UserID.String()),
-		zap.String("visibility", string(command.Visibility)),
-		zap.Int64("profile_visibility_version", result.State.Version),
+		zap.Bool("public", command.Public),
 		zap.String("event_id", result.EventID.String()),
 	)
 	return result, nil
@@ -314,8 +294,7 @@ func (service *publicProfileService) validatePrivacyCommand(
 		service.audit == nil || service.outbox == nil || ctx == nil ||
 		ctx.Err() != nil || command.UserID == uuid.Nil ||
 		command.ActorID == uuid.Nil || command.ActorID != command.UserID ||
-		command.ActorSessionID == uuid.Nil || command.CommandID == uuid.Nil ||
-		!command.Visibility.Valid() || command.ExpectedVersion < 1 {
+		command.ActorSessionID == uuid.Nil || command.CommandID == uuid.Nil {
 		return invalidProfilePrivacyCommand(ports.ErrInvalidProfilePrivacyCommand)
 	}
 	return nil
@@ -354,10 +333,9 @@ func publicProfileResponse(
 		JoinedAt:   profile.JoinedAt.UTC().Format(time.RFC3339Nano),
 		Attributes: make([]dto.PublicProfileAttributeResponse, len(profile.Attributes)),
 	}
-	seen := make(map[string]struct{}, len(profile.Attributes))
+	seen := make(map[uuid.UUID]struct{}, len(profile.Attributes))
 	for index, attribute := range profile.Attributes {
-		if !attributeDefinitionKeyPattern.MatchString(attribute.Key) ||
-			!attribute.DataType.Valid() ||
+		if attribute.DefinitionID == uuid.Nil ||
 			strings.TrimSpace(attribute.Label) != attribute.Label ||
 			len(attribute.Label) < 2 || len(attribute.Label) > 128 ||
 			len(attribute.Description) > 1_024 ||
@@ -368,7 +346,7 @@ func publicProfileResponse(
 		}
 		canonical, err := attributevalue.Canonicalize(
 			attribute.Value,
-			entity.AttributeDefinitionRevision{
+			entity.AttributeDefinition{
 				DataType:    attribute.DataType,
 				Label:       attribute.Label,
 				Description: attribute.Description,
@@ -379,12 +357,11 @@ func publicProfileResponse(
 		if err != nil || !bytes.Equal(canonical, attribute.Value) {
 			return nil, ports.ErrInvalidPublicProfile
 		}
-		if _, duplicate := seen[attribute.Key]; duplicate {
+		if _, duplicate := seen[attribute.DefinitionID]; duplicate {
 			return nil, ports.ErrInvalidPublicProfile
 		}
-		seen[attribute.Key] = struct{}{}
+		seen[attribute.DefinitionID] = struct{}{}
 		response.Attributes[index] = dto.PublicProfileAttributeResponse{
-			Key:         attribute.Key,
 			DataType:    string(attribute.DataType),
 			Label:       attribute.Label,
 			Description: attribute.Description,
@@ -397,45 +374,35 @@ func publicProfileResponse(
 func profilePrivacyResponse(
 	state *entity.ProfilePrivacyState,
 ) (*dto.ProfilePrivacyResponse, error) {
-	if state == nil || !state.Valid() {
+	if state == nil || state.UserID == uuid.Nil {
 		return nil, ports.ErrInvalidProfilePrivacyCommand
 	}
-	return &dto.ProfilePrivacyResponse{
-		Visibility: string(state.Visibility),
-		Version:    state.Version,
-		UpdatedAt:  state.UpdatedAt.UTC().Format(time.RFC3339Nano),
-	}, nil
+	return &dto.ProfilePrivacyResponse{Public: state.Public}, nil
 }
 
 func profilePrivacyAuditState(
 	state entity.ProfilePrivacyState,
 ) map[string]any {
-	return map[string]any{
-		"visibility": string(state.Visibility),
-		"version":    state.Version,
-		"updated_at": state.UpdatedAt.UTC(),
-	}
+	return map[string]any{"public": state.Public}
 }
 
 func hashProfilePrivacyCommand(
 	command ports.UpdateProfilePrivacyCommand,
 ) ([sha256.Size]byte, error) {
 	document, err := json.Marshal(struct {
-		UserID          string `json:"user_id"`
-		ActorID         string `json:"actor_id"`
-		ActorSessionID  string `json:"actor_session_id"`
-		Visibility      string `json:"visibility"`
-		ExpectedVersion int64  `json:"expected_version"`
+		UserID         string `json:"user_id"`
+		ActorID        string `json:"actor_id"`
+		ActorSessionID string `json:"actor_session_id"`
+		Public         bool   `json:"public"`
 	}{
-		UserID:          command.UserID.String(),
-		ActorID:         command.ActorID.String(),
-		ActorSessionID:  command.ActorSessionID.String(),
-		Visibility:      string(command.Visibility),
-		ExpectedVersion: command.ExpectedVersion,
+		UserID:         command.UserID.String(),
+		ActorID:        command.ActorID.String(),
+		ActorSessionID: command.ActorSessionID.String(),
+		Public:         command.Public,
 	})
 	if err != nil || command.UserID == uuid.Nil || command.ActorID == uuid.Nil ||
 		command.ActorID != command.UserID || command.ActorSessionID == uuid.Nil ||
-		!command.Visibility.Valid() || command.ExpectedVersion < 1 {
+		command.CommandID == uuid.Nil {
 		return [sha256.Size]byte{}, ports.ErrInvalidProfilePrivacyCommand
 	}
 	hash := sha256.New()
@@ -476,9 +443,7 @@ func (service *publicProfileService) loadPrivacyReceipt(
 		CommandID: command.CommandID,
 		EventID:   receipt.EventID,
 		State: dto.ProfilePrivacyResponse{
-			Visibility: payload.State.Visibility,
-			Version:    payload.State.Version,
-			UpdatedAt:  payload.State.UpdatedAt,
+			Public: payload.State.Public,
 		},
 		CommittedAt: receipt.OccurredAt.UTC(),
 	}, true, nil
@@ -486,26 +451,26 @@ func (service *publicProfileService) loadPrivacyReceipt(
 
 func decodeProfilePrivacyReceipt(
 	raw json.RawMessage,
-) (identitycontract.ProfileVisibilityChangedV1, error) {
+) (identitycontract.ProfilePublicChangedV1, error) {
 	if len(raw) == 0 || len(raw) > 32<<10 {
-		return identitycontract.ProfileVisibilityChangedV1{}, ports.ErrProfilePrivacyReceiptMismatch
+		return identitycontract.ProfilePublicChangedV1{}, ports.ErrProfilePrivacyReceiptMismatch
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	var payload identitycontract.ProfileVisibilityChangedV1
+	var payload identitycontract.ProfilePublicChangedV1
 	if err := decoder.Decode(&payload); err != nil {
-		return identitycontract.ProfileVisibilityChangedV1{}, err
+		return identitycontract.ProfilePublicChangedV1{}, err
 	}
 	var trailing any
 	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return identitycontract.ProfileVisibilityChangedV1{}, ports.ErrProfilePrivacyReceiptMismatch
+		return identitycontract.ProfilePublicChangedV1{}, ports.ErrProfilePrivacyReceiptMismatch
 	}
 	return payload, nil
 }
 
 func matchesProfilePrivacyReceipt(
 	receipt ports.ProfilePrivacyCommandReceipt,
-	payload identitycontract.ProfileVisibilityChangedV1,
+	payload identitycontract.ProfilePublicChangedV1,
 	command ports.UpdateProfilePrivacyCommand,
 	requestHash [sha256.Size]byte,
 ) bool {
@@ -528,18 +493,15 @@ func matchesProfilePrivacyReceipt(
 		auditID.String() == payload.AuditID &&
 		updatedAt.UTC().Format(time.RFC3339Nano) == payload.State.UpdatedAt &&
 		receipt.EventID == command.CommandID &&
-		receipt.EventType == identitycontract.EventProfileVisibilityChangedV1 &&
+		receipt.EventType == identitycontract.EventProfilePublicChangedV1 &&
 		receipt.AggregateType == identitycontract.AggregateUserProfilePrivacy &&
 		receipt.AggregateID == command.UserID &&
-		receipt.AggregateVersion == command.ExpectedVersion+1 &&
+		receipt.AggregateVersion >= 1 &&
 		!receipt.OccurredAt.IsZero() &&
-		payload.Version == identitycontract.ProfileVisibilityPayloadVersionV1 &&
+		payload.Version == identitycontract.ProfilePublicPayloadVersionV1 &&
 		actorID == command.ActorID && actorID == command.UserID &&
 		actorSessionID == command.ActorSessionID &&
 		commandID == command.CommandID && auditID != uuid.Nil &&
-		payload.ExpectedVersion == command.ExpectedVersion &&
-		payload.ResultingVersion == command.ExpectedVersion+1 &&
-		payload.State.Visibility == string(command.Visibility) &&
-		payload.State.Version == command.ExpectedVersion+1 &&
+		payload.State.Public == command.Public &&
 		subtle.ConstantTimeCompare(storedHash, requestHash[:]) == 1
 }

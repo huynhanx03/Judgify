@@ -436,18 +436,6 @@ func (u *RarityUpsert) ClearDeletedBy() *RarityUpsert {
 	return u
 }
 
-// SetName sets the "name" field.
-func (u *RarityUpsert) SetName(v string) *RarityUpsert {
-	u.Set(rarity.FieldName, v)
-	return u
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *RarityUpsert) UpdateName() *RarityUpsert {
-	u.SetExcluded(rarity.FieldName)
-	return u
-}
-
 // SetCode sets the "code" field.
 func (u *RarityUpsert) SetCode(v string) *RarityUpsert {
 	u.Set(rarity.FieldCode, v)
@@ -478,24 +466,6 @@ func (u *RarityUpsert) AddWeight(v int) *RarityUpsert {
 	return u
 }
 
-// SetDescription sets the "description" field.
-func (u *RarityUpsert) SetDescription(v string) *RarityUpsert {
-	u.Set(rarity.FieldDescription, v)
-	return u
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *RarityUpsert) UpdateDescription() *RarityUpsert {
-	u.SetExcluded(rarity.FieldDescription)
-	return u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *RarityUpsert) ClearDescription() *RarityUpsert {
-	u.SetNull(rarity.FieldDescription)
-	return u
-}
-
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -515,6 +485,12 @@ func (u *RarityUpsertOne) UpdateNewValues() *RarityUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(rarity.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(rarity.FieldName)
+		}
+		if _, exists := u.create.mutation.Description(); exists {
+			s.SetIgnore(rarity.FieldDescription)
 		}
 	}))
 	return u
@@ -603,20 +579,6 @@ func (u *RarityUpsertOne) ClearDeletedBy() *RarityUpsertOne {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *RarityUpsertOne) SetName(v string) *RarityUpsertOne {
-	return u.Update(func(s *RarityUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *RarityUpsertOne) UpdateName() *RarityUpsertOne {
-	return u.Update(func(s *RarityUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetCode sets the "code" field.
 func (u *RarityUpsertOne) SetCode(v string) *RarityUpsertOne {
 	return u.Update(func(s *RarityUpsert) {
@@ -649,27 +611,6 @@ func (u *RarityUpsertOne) AddWeight(v int) *RarityUpsertOne {
 func (u *RarityUpsertOne) UpdateWeight() *RarityUpsertOne {
 	return u.Update(func(s *RarityUpsert) {
 		s.UpdateWeight()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *RarityUpsertOne) SetDescription(v string) *RarityUpsertOne {
-	return u.Update(func(s *RarityUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *RarityUpsertOne) UpdateDescription() *RarityUpsertOne {
-	return u.Update(func(s *RarityUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *RarityUpsertOne) ClearDescription() *RarityUpsertOne {
-	return u.Update(func(s *RarityUpsert) {
-		s.ClearDescription()
 	})
 }
 
@@ -859,6 +800,12 @@ func (u *RarityUpsertBulk) UpdateNewValues() *RarityUpsertBulk {
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(rarity.FieldCreatedAt)
 			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(rarity.FieldName)
+			}
+			if _, exists := b.mutation.Description(); exists {
+				s.SetIgnore(rarity.FieldDescription)
+			}
 		}
 	}))
 	return u
@@ -947,20 +894,6 @@ func (u *RarityUpsertBulk) ClearDeletedBy() *RarityUpsertBulk {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *RarityUpsertBulk) SetName(v string) *RarityUpsertBulk {
-	return u.Update(func(s *RarityUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *RarityUpsertBulk) UpdateName() *RarityUpsertBulk {
-	return u.Update(func(s *RarityUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetCode sets the "code" field.
 func (u *RarityUpsertBulk) SetCode(v string) *RarityUpsertBulk {
 	return u.Update(func(s *RarityUpsert) {
@@ -993,27 +926,6 @@ func (u *RarityUpsertBulk) AddWeight(v int) *RarityUpsertBulk {
 func (u *RarityUpsertBulk) UpdateWeight() *RarityUpsertBulk {
 	return u.Update(func(s *RarityUpsert) {
 		s.UpdateWeight()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *RarityUpsertBulk) SetDescription(v string) *RarityUpsertBulk {
-	return u.Update(func(s *RarityUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *RarityUpsertBulk) UpdateDescription() *RarityUpsertBulk {
-	return u.Update(func(s *RarityUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *RarityUpsertBulk) ClearDescription() *RarityUpsertBulk {
-	return u.Update(func(s *RarityUpsert) {
-		s.ClearDescription()
 	})
 }
 

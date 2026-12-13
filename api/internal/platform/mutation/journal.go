@@ -43,6 +43,7 @@ type Command struct {
 	// evidence. The original command already owns that immutable evidence.
 	Noop             bool
 	EventID          uuid.UUID
+	OccurredAt       time.Time
 	Action           string
 	Resource         string
 	ResourceID       string
@@ -107,7 +108,10 @@ func (journal *Journal) append(ctx context.Context, command Command) error {
 			return fmt.Errorf("create mutation event identity: %w", err)
 		}
 	}
-	occurredAt := journal.now().UTC()
+	occurredAt := command.OccurredAt.UTC()
+	if occurredAt.IsZero() {
+		occurredAt = journal.now().UTC()
+	}
 	if command.AggregateVersion <= 0 {
 		return eventing.ErrInvalidEvent
 	}

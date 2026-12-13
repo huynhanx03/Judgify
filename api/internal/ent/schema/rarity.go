@@ -30,7 +30,9 @@ func (Rarity) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("name").
 			NotEmpty().
-			MaxLen(50),
+			MaxLen(50).
+			Match(catalogTranslationKey("rarity", "name")).
+			Immutable(),
 		field.String("code").
 			NotEmpty().
 			MaxLen(20).
@@ -41,7 +43,9 @@ func (Rarity) Fields() []ent.Field {
 			Comment("Trait-offer weight; higher values increase draw probability"),
 		field.String("description").
 			Optional().
-			MaxLen(255),
+			MaxLen(255).
+			Match(catalogTranslationKey("rarity", "description")).
+			Immutable(),
 	}
 }
 

@@ -68,9 +68,6 @@ function statusTone(status: UserLifecycleStatus): string {
   if (status === "suspended") {
     return "border-warning/30 bg-warning/10 text-warning";
   }
-  if (status === "invited") {
-    return "border-info/30 bg-info/10 text-info";
-  }
   return "border-destructive/30 bg-destructive/10 text-destructive";
 }
 
@@ -244,7 +241,7 @@ export function UserLifecycleDialog({
                   : "border-warning/25 bg-warning/5 text-foreground"
               }`}
             >
-              {copy.EFFECT(action, target.status)}
+              {copy.EFFECT(action)}
             </p>
 
             {operationError ? (

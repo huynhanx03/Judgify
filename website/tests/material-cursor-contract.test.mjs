@@ -19,8 +19,8 @@ test("public materials consume every cursor page without duplicating feed state"
   assert.match(page, /useCursorFeed<MaterialArticle>/);
   assert.match(page, /cursor \? \{ cursor \} : \{\}/);
   assert.match(page, /items:\s*page\.records/);
-  assert.match(page, /articlesFeed\.loadMore/);
-  assert.match(page, /articlesFeed\.hasMore/);
+  assert.match(page, /feed\.loadMore/);
+  assert.match(page, /feed\.hasMore/);
   assert.match(feed, /deduplicates items/);
   assert.match(text, /ARTICLES_LOAD_MORE/);
   assert.match(text, /ARTICLES_LOADING_MORE/);

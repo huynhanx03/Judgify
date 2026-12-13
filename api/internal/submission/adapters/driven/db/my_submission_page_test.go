@@ -30,18 +30,19 @@ func TestFindMySubmissionsByProblemUsesCompositeSeekAndLimitPlusOne(t *testing.T
 			problemID,
 			userID,
 			"go",
-			"accepted",
-			3,
-			3,
-			10,
-			1024,
 			contestID,
 		)
 	}
 	mock.ExpectQuery("my submissions").WillReturnRows(rows)
+	mock.ExpectQuery("latest runs").WillReturnRows(sqlmock.NewRows([]string{
+		"submission_id", "run_id", "run_number", "status_id", "created_at",
+		"name", "description", "passed_count", "total_count", "started_at",
+		"completed_at", "time_ms", "memory_kb", "active_run_id",
+		"active_run_number", "active_status_id",
+	}))
 
 	page, err := repository.FindMySubmissionsByProblem(
-		context.Background(),
+		adminSubmissionContext(t),
 		ports.MySubmissionQuery{
 			UserID: userID, ProblemID: problemID, ContestID: &contestID,
 			After: &after, Limit: 2,
@@ -55,7 +56,7 @@ func TestFindMySubmissionsByProblemUsesCompositeSeekAndLimitPlusOne(t *testing.T
 	require.NoError(t, mock.ExpectationsWereMet())
 
 	queries := captured.snapshot()
-	require.Len(t, queries, 1)
+	require.Len(t, queries, 2)
 	query := strings.ToLower(queries[0])
 	require.Contains(t, query, `"user_id"`)
 	require.Contains(t, query, `"problem_id"`)
@@ -67,6 +68,10 @@ func TestFindMySubmissionsByProblemUsesCompositeSeekAndLimitPlusOne(t *testing.T
 	require.Contains(t, query, `"id" desc`)
 	require.Contains(t, query, "limit 3")
 	require.NotContains(t, query, "offset")
+	hydrationQuery := strings.ToLower(queries[1])
+	require.Contains(t, hydrationQuery, "distinct on")
+	require.Contains(t, hydrationQuery, "submission_runs")
+	require.Contains(t, hydrationQuery, "submission_test_results")
 	for _, secret := range []string{
 		"source_code", "error_message", "judge_bundle_id", "judge_lease_token",
 	} {

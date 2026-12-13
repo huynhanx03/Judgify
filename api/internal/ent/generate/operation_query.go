@@ -16,20 +16,18 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operation"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operationbatch"
-	"github.com/huynhanx03/judgify/internal/ent/generate/operationcontrolreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
 
 // OperationQuery is the builder for querying Operation entities.
 type OperationQuery struct {
 	config
-	ctx                 *QueryContext
-	order               []operation.OrderOption
-	inters              []Interceptor
-	predicates          []predicate.Operation
-	withBatches         *OperationBatchQuery
-	withControlReceipts *OperationControlReceiptQuery
-	modifiers           []func(*sql.Selector)
+	ctx         *QueryContext
+	order       []operation.OrderOption
+	inters      []Interceptor
+	predicates  []predicate.Operation
+	withBatches *OperationBatchQuery
+	modifiers   []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -81,28 +79,6 @@ func (_q *OperationQuery) QueryBatches() *OperationBatchQuery {
 			sqlgraph.From(operation.Table, operation.FieldID, selector),
 			sqlgraph.To(operationbatch.Table, operationbatch.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, operation.BatchesTable, operation.BatchesColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryControlReceipts chains the current query on the "control_receipts" edge.
-func (_q *OperationQuery) QueryControlReceipts() *OperationControlReceiptQuery {
-	query := (&OperationControlReceiptClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(operation.Table, operation.FieldID, selector),
-			sqlgraph.To(operationcontrolreceipt.Table, operationcontrolreceipt.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, operation.ControlReceiptsTable, operation.ControlReceiptsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -297,13 +273,12 @@ func (_q *OperationQuery) Clone() *OperationQuery {
 		return nil
 	}
 	return &OperationQuery{
-		config:              _q.config,
-		ctx:                 _q.ctx.Clone(),
-		order:               append([]operation.OrderOption{}, _q.order...),
-		inters:              append([]Interceptor{}, _q.inters...),
-		predicates:          append([]predicate.Operation{}, _q.predicates...),
-		withBatches:         _q.withBatches.Clone(),
-		withControlReceipts: _q.withControlReceipts.Clone(),
+		config:      _q.config,
+		ctx:         _q.ctx.Clone(),
+		order:       append([]operation.OrderOption{}, _q.order...),
+		inters:      append([]Interceptor{}, _q.inters...),
+		predicates:  append([]predicate.Operation{}, _q.predicates...),
+		withBatches: _q.withBatches.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -319,17 +294,6 @@ func (_q *OperationQuery) WithBatches(opts ...func(*OperationBatchQuery)) *Opera
 		opt(query)
 	}
 	_q.withBatches = query
-	return _q
-}
-
-// WithControlReceipts tells the query-builder to eager-load the nodes that are connected to
-// the "control_receipts" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OperationQuery) WithControlReceipts(opts ...func(*OperationControlReceiptQuery)) *OperationQuery {
-	query := (&OperationControlReceiptClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withControlReceipts = query
 	return _q
 }
 
@@ -411,9 +375,8 @@ func (_q *OperationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Op
 	var (
 		nodes       = []*Operation{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [1]bool{
 			_q.withBatches != nil,
-			_q.withControlReceipts != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -449,18 +412,6 @@ func (_q *OperationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Op
 			return nil, err
 		}
 	}
-	if query := _q.withControlReceipts; query != nil {
-		if err := _q.loadControlReceipts(ctx, query, nodes,
-			func(n *Operation) { n.Edges.ControlReceipts = []*OperationControlReceipt{} },
-			func(n *Operation, e *OperationControlReceipt) {
-				n.Edges.ControlReceipts = append(n.Edges.ControlReceipts, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Operation = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
 	return nodes, nil
 }
 
@@ -479,36 +430,6 @@ func (_q *OperationQuery) loadBatches(ctx context.Context, query *OperationBatch
 	}
 	query.Where(predicate.OperationBatch(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(operation.BatchesColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.OperationID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "operation_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *OperationQuery) loadControlReceipts(ctx context.Context, query *OperationControlReceiptQuery, nodes []*Operation, init func(*Operation), assign func(*Operation, *OperationControlReceipt)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Operation)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(operationcontrolreceipt.FieldOperationID)
-	}
-	query.Where(predicate.OperationControlReceipt(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(operation.ControlReceiptsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

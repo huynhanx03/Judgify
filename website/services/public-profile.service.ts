@@ -6,7 +6,6 @@ import { runIdempotentCommand } from "@/lib/api/idempotent-command"
 import {
   profilePrivacyMutationReceiptSchema,
   profilePrivacySchema,
-  profileVisibilitySchema,
   publicProfileSchema,
   publicUsernameSchema,
 } from "@/lib/profile/public-profile-schema"
@@ -43,10 +42,9 @@ export const publicProfileService = {
   ): Promise<ProfilePrivacyMutationReceipt> {
     const canonicalUserID = entityIDSchema.parse(userID)
     const body: UpdateProfilePrivacyInput = {
-      visibility: profileVisibilitySchema.parse(input.visibility),
-      expected_version: input.expected_version,
+      public: input.public,
     }
-    if (!Number.isSafeInteger(body.expected_version) || body.expected_version < 1) {
+    if (typeof body.public !== "boolean") {
       throw new TypeError("profile privacy command is invalid")
     }
     const purpose = await commandPurpose("profile-privacy", {
@@ -66,8 +64,7 @@ export const publicProfileService = {
       if (
         receipt.command_id !== idempotencyKey ||
         receipt.event_id !== idempotencyKey ||
-        receipt.state.visibility !== body.visibility ||
-        receipt.state.version !== body.expected_version + 1
+        receipt.state.public !== body.public
       ) {
         throw new TypeError("profile privacy receipt does not match command")
       }

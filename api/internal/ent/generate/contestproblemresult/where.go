@@ -66,9 +66,9 @@ func UpdatedAt(v time.Time) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldTenantID, v))
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldEQ(FieldVersion, v))
 }
 
 // ContestID applies equality check predicate on the "contest_id" field. It's identical to ContestIDEQ.
@@ -81,19 +81,14 @@ func UserID(v uuid.UUID) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(sql.FieldEQ(FieldUserID, v))
 }
 
-// ProblemID applies equality check predicate on the "problem_id" field. It's identical to ProblemIDEQ.
-func ProblemID(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldProblemID, v))
-}
-
 // ContestProblemID applies equality check predicate on the "contest_problem_id" field. It's identical to ContestProblemIDEQ.
 func ContestProblemID(v uuid.UUID) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(sql.FieldEQ(FieldContestProblemID, v))
 }
 
-// Accepted applies equality check predicate on the "accepted" field. It's identical to AcceptedEQ.
-func Accepted(v bool) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldAccepted, v))
+// Score applies equality check predicate on the "score" field. It's identical to ScoreEQ.
+func Score(v int) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldEQ(FieldScore, v))
 }
 
 // AcceptedElapsedMs applies equality check predicate on the "accepted_elapsed_ms" field. It's identical to AcceptedElapsedMsEQ.
@@ -104,26 +99,6 @@ func AcceptedElapsedMs(v int64) predicate.ContestProblemResult {
 // WrongAttemptsBeforeAccept applies equality check predicate on the "wrong_attempts_before_accept" field. It's identical to WrongAttemptsBeforeAcceptEQ.
 func WrongAttemptsBeforeAccept(v int) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(sql.FieldEQ(FieldWrongAttemptsBeforeAccept, v))
-}
-
-// BestScore applies equality check predicate on the "best_score" field. It's identical to BestScoreEQ.
-func BestScore(v int) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldBestScore, v))
-}
-
-// LastScoringSubmissionID applies equality check predicate on the "last_scoring_submission_id" field. It's identical to LastScoringSubmissionIDEQ.
-func LastScoringSubmissionID(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldLastScoringSubmissionID, v))
-}
-
-// LastAcceptedSequence applies equality check predicate on the "last_accepted_sequence" field. It's identical to LastAcceptedSequenceEQ.
-func LastAcceptedSequence(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldLastAcceptedSequence, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldVersion, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -206,44 +181,44 @@ func UpdatedAtLTE(v time.Time) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldTenantID, v))
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldEQ(FieldVersion, v))
 }
 
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNEQ(FieldTenantID, v))
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldNEQ(FieldVersion, v))
 }
 
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldIn(FieldTenantID, vs...))
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldIn(FieldVersion, vs...))
 }
 
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNotIn(FieldTenantID, vs...))
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldNotIn(FieldVersion, vs...))
 }
 
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldGT(FieldTenantID, v))
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldGT(FieldVersion, v))
 }
 
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldGTE(FieldTenantID, v))
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldGTE(FieldVersion, v))
 }
 
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldLT(FieldTenantID, v))
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldLT(FieldVersion, v))
 }
 
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldLTE(FieldTenantID, v))
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldLTE(FieldVersion, v))
 }
 
 // ContestIDEQ applies the EQ predicate on the "contest_id" field.
@@ -286,26 +261,6 @@ func UserIDNotIn(vs ...uuid.UUID) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(sql.FieldNotIn(FieldUserID, vs...))
 }
 
-// ProblemIDEQ applies the EQ predicate on the "problem_id" field.
-func ProblemIDEQ(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldProblemID, v))
-}
-
-// ProblemIDNEQ applies the NEQ predicate on the "problem_id" field.
-func ProblemIDNEQ(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNEQ(FieldProblemID, v))
-}
-
-// ProblemIDIn applies the In predicate on the "problem_id" field.
-func ProblemIDIn(vs ...uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldIn(FieldProblemID, vs...))
-}
-
-// ProblemIDNotIn applies the NotIn predicate on the "problem_id" field.
-func ProblemIDNotIn(vs ...uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNotIn(FieldProblemID, vs...))
-}
-
 // ContestProblemIDEQ applies the EQ predicate on the "contest_problem_id" field.
 func ContestProblemIDEQ(v uuid.UUID) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(sql.FieldEQ(FieldContestProblemID, v))
@@ -326,14 +281,44 @@ func ContestProblemIDNotIn(vs ...uuid.UUID) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(sql.FieldNotIn(FieldContestProblemID, vs...))
 }
 
-// AcceptedEQ applies the EQ predicate on the "accepted" field.
-func AcceptedEQ(v bool) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldAccepted, v))
+// ScoreEQ applies the EQ predicate on the "score" field.
+func ScoreEQ(v int) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldEQ(FieldScore, v))
 }
 
-// AcceptedNEQ applies the NEQ predicate on the "accepted" field.
-func AcceptedNEQ(v bool) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNEQ(FieldAccepted, v))
+// ScoreNEQ applies the NEQ predicate on the "score" field.
+func ScoreNEQ(v int) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldNEQ(FieldScore, v))
+}
+
+// ScoreIn applies the In predicate on the "score" field.
+func ScoreIn(vs ...int) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldIn(FieldScore, vs...))
+}
+
+// ScoreNotIn applies the NotIn predicate on the "score" field.
+func ScoreNotIn(vs ...int) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldNotIn(FieldScore, vs...))
+}
+
+// ScoreGT applies the GT predicate on the "score" field.
+func ScoreGT(v int) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldGT(FieldScore, v))
+}
+
+// ScoreGTE applies the GTE predicate on the "score" field.
+func ScoreGTE(v int) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldGTE(FieldScore, v))
+}
+
+// ScoreLT applies the LT predicate on the "score" field.
+func ScoreLT(v int) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldLT(FieldScore, v))
+}
+
+// ScoreLTE applies the LTE predicate on the "score" field.
+func ScoreLTE(v int) predicate.ContestProblemResult {
+	return predicate.ContestProblemResult(sql.FieldLTE(FieldScore, v))
 }
 
 // AcceptedElapsedMsEQ applies the EQ predicate on the "accepted_elapsed_ms" field.
@@ -426,166 +411,6 @@ func WrongAttemptsBeforeAcceptLTE(v int) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(sql.FieldLTE(FieldWrongAttemptsBeforeAccept, v))
 }
 
-// BestScoreEQ applies the EQ predicate on the "best_score" field.
-func BestScoreEQ(v int) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldBestScore, v))
-}
-
-// BestScoreNEQ applies the NEQ predicate on the "best_score" field.
-func BestScoreNEQ(v int) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNEQ(FieldBestScore, v))
-}
-
-// BestScoreIn applies the In predicate on the "best_score" field.
-func BestScoreIn(vs ...int) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldIn(FieldBestScore, vs...))
-}
-
-// BestScoreNotIn applies the NotIn predicate on the "best_score" field.
-func BestScoreNotIn(vs ...int) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNotIn(FieldBestScore, vs...))
-}
-
-// BestScoreGT applies the GT predicate on the "best_score" field.
-func BestScoreGT(v int) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldGT(FieldBestScore, v))
-}
-
-// BestScoreGTE applies the GTE predicate on the "best_score" field.
-func BestScoreGTE(v int) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldGTE(FieldBestScore, v))
-}
-
-// BestScoreLT applies the LT predicate on the "best_score" field.
-func BestScoreLT(v int) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldLT(FieldBestScore, v))
-}
-
-// BestScoreLTE applies the LTE predicate on the "best_score" field.
-func BestScoreLTE(v int) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldLTE(FieldBestScore, v))
-}
-
-// LastScoringSubmissionIDEQ applies the EQ predicate on the "last_scoring_submission_id" field.
-func LastScoringSubmissionIDEQ(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldLastScoringSubmissionID, v))
-}
-
-// LastScoringSubmissionIDNEQ applies the NEQ predicate on the "last_scoring_submission_id" field.
-func LastScoringSubmissionIDNEQ(v uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNEQ(FieldLastScoringSubmissionID, v))
-}
-
-// LastScoringSubmissionIDIn applies the In predicate on the "last_scoring_submission_id" field.
-func LastScoringSubmissionIDIn(vs ...uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldIn(FieldLastScoringSubmissionID, vs...))
-}
-
-// LastScoringSubmissionIDNotIn applies the NotIn predicate on the "last_scoring_submission_id" field.
-func LastScoringSubmissionIDNotIn(vs ...uuid.UUID) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNotIn(FieldLastScoringSubmissionID, vs...))
-}
-
-// LastScoringSubmissionIDIsNil applies the IsNil predicate on the "last_scoring_submission_id" field.
-func LastScoringSubmissionIDIsNil() predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldIsNull(FieldLastScoringSubmissionID))
-}
-
-// LastScoringSubmissionIDNotNil applies the NotNil predicate on the "last_scoring_submission_id" field.
-func LastScoringSubmissionIDNotNil() predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNotNull(FieldLastScoringSubmissionID))
-}
-
-// LastAcceptedSequenceEQ applies the EQ predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceEQ(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldLastAcceptedSequence, v))
-}
-
-// LastAcceptedSequenceNEQ applies the NEQ predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceNEQ(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNEQ(FieldLastAcceptedSequence, v))
-}
-
-// LastAcceptedSequenceIn applies the In predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceIn(vs ...int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldIn(FieldLastAcceptedSequence, vs...))
-}
-
-// LastAcceptedSequenceNotIn applies the NotIn predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceNotIn(vs ...int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNotIn(FieldLastAcceptedSequence, vs...))
-}
-
-// LastAcceptedSequenceGT applies the GT predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceGT(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldGT(FieldLastAcceptedSequence, v))
-}
-
-// LastAcceptedSequenceGTE applies the GTE predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceGTE(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldGTE(FieldLastAcceptedSequence, v))
-}
-
-// LastAcceptedSequenceLT applies the LT predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceLT(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldLT(FieldLastAcceptedSequence, v))
-}
-
-// LastAcceptedSequenceLTE applies the LTE predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceLTE(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldLTE(FieldLastAcceptedSequence, v))
-}
-
-// LastAcceptedSequenceIsNil applies the IsNil predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceIsNil() predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldIsNull(FieldLastAcceptedSequence))
-}
-
-// LastAcceptedSequenceNotNil applies the NotNil predicate on the "last_accepted_sequence" field.
-func LastAcceptedSequenceNotNil() predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNotNull(FieldLastAcceptedSequence))
-}
-
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(sql.FieldLTE(FieldVersion, v))
-}
-
 // HasContest applies the HasEdge predicate on the "contest" edge.
 func HasContest() predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(func(s *sql.Selector) {
@@ -632,29 +457,6 @@ func HasUserWith(preds ...predicate.User) predicate.ContestProblemResult {
 	})
 }
 
-// HasProblem applies the HasEdge predicate on the "problem" edge.
-func HasProblem() predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, ProblemTable, ProblemColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasProblemWith applies the HasEdge predicate on the "problem" edge with a given conditions (other predicates).
-func HasProblemWith(preds ...predicate.Problem) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(func(s *sql.Selector) {
-		step := newProblemStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // HasContestProblem applies the HasEdge predicate on the "contest_problem" edge.
 func HasContestProblem() predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(func(s *sql.Selector) {
@@ -670,29 +472,6 @@ func HasContestProblem() predicate.ContestProblemResult {
 func HasContestProblemWith(preds ...predicate.ContestProblem) predicate.ContestProblemResult {
 	return predicate.ContestProblemResult(func(s *sql.Selector) {
 		step := newContestProblemStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasLastScoringSubmission applies the HasEdge predicate on the "last_scoring_submission" edge.
-func HasLastScoringSubmission() predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, LastScoringSubmissionTable, LastScoringSubmissionColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasLastScoringSubmissionWith applies the HasEdge predicate on the "last_scoring_submission" edge with a given conditions (other predicates).
-func HasLastScoringSubmissionWith(preds ...predicate.Submission) predicate.ContestProblemResult {
-	return predicate.ContestProblemResult(func(s *sql.Selector) {
-		step := newLastScoringSubmissionStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

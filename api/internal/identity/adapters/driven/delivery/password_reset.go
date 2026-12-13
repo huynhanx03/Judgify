@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/huynhanx03/go-common/pkg/encoding/json"
 
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -26,14 +27,15 @@ const maximumProviderErrorBodyBytes = 8 << 10
 const (
 	passwordResetDeliveryTokenPrefix = "jpr1."
 	verificationDeliveryTokenPrefix  = "jcv1."
-	invitationDeliveryTokenPrefix    = "jai1."
 	passwordResetDeliveryEntropySize = 32
 	passwordResetSubject             = "Đặt lại mật khẩu Judgify"
 	passwordResetBody                = "Dùng liên kết một lần này để đặt lại mật khẩu trước khi hết hạn:\n\n"
+	passwordResetCodeSubject         = "Mã đặt lại mật khẩu Judgify"
+	passwordResetCodeBody            = "Nhập mã dùng một lần sau đây để đặt lại mật khẩu. Mã chỉ dùng được một lần:\n\n"
 	verificationSubject              = "Xác minh email khôi phục Judgify"
 	verificationBody                 = "Dùng liên kết một lần này để xác minh email khôi phục trước khi hết hạn:\n\n"
-	invitationSubject                = "Lời mời tham gia Judgify"
-	invitationBody                   = "Dùng liên kết một lần này để xác nhận lời mời và tự đặt mật khẩu trước khi hết hạn:\n\n"
+	verificationCodeSubject          = "Mã xác minh email khôi phục Judgify"
+	verificationCodeBody             = "Nhập mã dùng một lần sau đây để xác minh email khôi phục. Mã chỉ dùng được một lần:\n\n"
 )
 
 type ResendPasswordResetConfig struct {
@@ -42,7 +44,6 @@ type ResendPasswordResetConfig struct {
 	FromName        string
 	ResetURL        string
 	VerificationURL string
-	InvitationURL   string
 	Endpoint        string
 	// Client is cloned during construction. Redirects and the cookie jar are
 	// disabled on the clone because each request carries one-time credentials.
@@ -56,7 +57,6 @@ type ResendPasswordResetDelivery struct {
 	url    string
 	reset  *url.URL
 	verify *url.URL
-	invite *url.URL
 	client *http.Client
 }
 
@@ -99,7 +99,6 @@ func NewResendPasswordResetDelivery(
 	config.FromName = strings.TrimSpace(config.FromName)
 	config.ResetURL = strings.TrimSpace(config.ResetURL)
 	config.VerificationURL = strings.TrimSpace(config.VerificationURL)
-	config.InvitationURL = strings.TrimSpace(config.InvitationURL)
 	if config.Endpoint == "" {
 		config.Endpoint = defaultResendEndpoint
 	}
@@ -108,7 +107,7 @@ func NewResendPasswordResetDelivery(
 	}
 	if !validResendSecret(config.APIKey) || !validMailbox(config.FromEmail) ||
 		!validMailboxDisplayName(config.FromName) ||
-		config.ResetURL == "" || config.VerificationURL == "" || config.InvitationURL == "" ||
+		config.ResetURL == "" || config.VerificationURL == "" ||
 		config.Endpoint == "" ||
 		config.Client.Timeout <= 0 || config.Client.Timeout > 30*time.Second {
 		return nil, fmt.Errorf("password reset delivery: invalid Resend configuration")
@@ -125,11 +124,6 @@ func NewResendPasswordResetDelivery(
 	if err != nil || verificationURL.RawQuery != "" || verificationURL.Fragment != "" ||
 		verificationURL.User != nil {
 		return nil, fmt.Errorf("password reset delivery: invalid verification URL")
-	}
-	invitationURL, err := validatedDeliveryURL(config.InvitationURL, config.AllowInsecureDevelopment)
-	if err != nil || invitationURL.RawQuery != "" || invitationURL.Fragment != "" ||
-		invitationURL.User != nil {
-		return nil, fmt.Errorf("password reset delivery: invalid invitation URL")
 	}
 	// Provider credentials, the recipient, and the one-time credential must
 	// never be replayed to a redirect target. Clone the caller's client so the
@@ -149,7 +143,6 @@ func NewResendPasswordResetDelivery(
 		url:    endpoint.String(),
 		reset:  resetURL,
 		verify: verificationURL,
-		invite: invitationURL,
 		client: &client,
 	}, nil
 }
@@ -158,11 +151,16 @@ func (delivery *ResendPasswordResetDelivery) Deliver(
 	ctx context.Context,
 	message ports.PasswordResetDeliveryMessage,
 ) error {
-	if delivery == nil || !validSecurityEmailDeliveryMessage(
-		ctx, message.Recipient, message.Token, passwordResetDeliveryTokenPrefix,
-		message.ExpiresAt, message.ProviderIdempotencyKey,
-	) {
+	if delivery == nil || !validPasswordResetDeliveryMessage(ctx, message) {
 		return fmt.Errorf("password reset delivery: invalid message")
+	}
+	if message.Code != "" {
+		link := oneTimeChallengeLink(delivery.reset, message.ChallengeID.String())
+		body := passwordResetCodeBody + message.Code + "\n\n" + link
+		return delivery.deliverProvider(
+			ctx, message.Recipient, body, passwordResetCodeSubject, "",
+			message.ProviderIdempotencyKey,
+		)
 	}
 	return delivery.deliverProvider(
 		ctx,
@@ -178,11 +176,16 @@ func (delivery *ResendPasswordResetDelivery) DeliverVerification(
 	ctx context.Context,
 	message ports.RecoveryContactVerificationDeliveryMessage,
 ) error {
-	if delivery == nil || !validSecurityEmailDeliveryMessage(
-		ctx, message.Recipient, message.Token, verificationDeliveryTokenPrefix,
-		message.ExpiresAt, message.ProviderIdempotencyKey,
-	) {
+	if delivery == nil || !validRecoveryContactVerificationDeliveryMessage(ctx, message) {
 		return fmt.Errorf("recovery contact verification delivery: invalid message")
+	}
+	if message.Code != "" {
+		link := oneTimeChallengeLink(delivery.verify, message.ChallengeID.String())
+		body := verificationCodeBody + message.Code + "\n\n" + link
+		return delivery.deliverProvider(
+			ctx, message.Recipient, body, verificationCodeSubject, "",
+			message.ProviderIdempotencyKey,
+		)
 	}
 	return delivery.deliverProvider(
 		ctx,
@@ -194,24 +197,27 @@ func (delivery *ResendPasswordResetDelivery) DeliverVerification(
 	)
 }
 
-func (delivery *ResendPasswordResetDelivery) DeliverInvitation(
+func validRecoveryContactVerificationDeliveryMessage(
 	ctx context.Context,
-	message ports.AccountInvitationDeliveryMessage,
-) error {
-	if delivery == nil || !validSecurityEmailDeliveryMessage(
-		ctx, message.Recipient, message.Token, invitationDeliveryTokenPrefix,
-		message.ExpiresAt, message.ProviderIdempotencyKey,
-	) {
-		return fmt.Errorf("account invitation delivery: invalid message")
+	message ports.RecoveryContactVerificationDeliveryMessage,
+) bool {
+	if ctx == nil || ctx.Err() != nil || !validMailbox(message.Recipient) ||
+		message.ExpiresAt.IsZero() || !validProviderIdempotencyKey(message.ProviderIdempotencyKey) {
+		return false
 	}
-	return delivery.deliverProvider(
-		ctx,
-		message.Recipient,
-		oneTimeDeliveryLink(delivery.invite, message.Token),
-		invitationSubject,
-		invitationBody,
-		message.ProviderIdempotencyKey,
-	)
+	if message.Code != "" {
+		if message.Token != "" || message.ChallengeID == uuid.Nil || len(message.Code) != 8 {
+			return false
+		}
+		for index := range message.Code {
+			if message.Code[index] < '0' || message.Code[index] > '9' {
+				return false
+			}
+		}
+		return true
+	}
+	return message.ChallengeID == uuid.Nil &&
+		validOneTimeDeliveryToken(message.Token, verificationDeliveryTokenPrefix)
 }
 
 func oneTimeDeliveryLink(base *url.URL, token string) string {
@@ -222,10 +228,16 @@ func oneTimeDeliveryLink(base *url.URL, token string) string {
 	return link.String()
 }
 
+func oneTimeChallengeLink(base *url.URL, challengeID string) string {
+	link := *base
+	link.Fragment = "challenge_id=" + challengeID
+	return link.String()
+}
+
 func (delivery *ResendPasswordResetDelivery) deliverProvider(
 	ctx context.Context,
 	recipient string,
-	link string,
+	content string,
 	subject string,
 	bodyPrefix string,
 	idempotencyKey string,
@@ -234,7 +246,7 @@ func (delivery *ResendPasswordResetDelivery) deliverProvider(
 		"from":    delivery.from,
 		"to":      []string{recipient},
 		"subject": subject,
-		"text":    bodyPrefix + link,
+		"text":    bodyPrefix + content,
 	})
 	if err != nil {
 		return fmt.Errorf("password reset delivery: encode request: %w", err)
@@ -276,6 +288,29 @@ func validSecurityEmailDeliveryMessage(
 	return ctx != nil && ctx.Err() == nil && validMailbox(recipient) &&
 		validOneTimeDeliveryToken(token, tokenPrefix) && !expiresAt.IsZero() &&
 		validProviderIdempotencyKey(idempotencyKey)
+}
+
+func validPasswordResetDeliveryMessage(
+	ctx context.Context,
+	message ports.PasswordResetDeliveryMessage,
+) bool {
+	if ctx == nil || ctx.Err() != nil || !validMailbox(message.Recipient) ||
+		message.ExpiresAt.IsZero() || !validProviderIdempotencyKey(message.ProviderIdempotencyKey) {
+		return false
+	}
+	if message.Token != "" {
+		return message.ChallengeID == uuid.Nil && message.Code == "" &&
+			validOneTimeDeliveryToken(message.Token, passwordResetDeliveryTokenPrefix)
+	}
+	if message.ChallengeID == uuid.Nil || len(message.Code) != 8 {
+		return false
+	}
+	for index := range message.Code {
+		if message.Code[index] < '0' || message.Code[index] > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func validOneTimeDeliveryToken(value string, prefix string) bool {
@@ -428,24 +463,8 @@ func (DiscardPasswordResetDelivery) DeliverVerification(
 	ctx context.Context,
 	message ports.RecoveryContactVerificationDeliveryMessage,
 ) error {
-	if !validSecurityEmailDeliveryMessage(
-		ctx, message.Recipient, message.Token, verificationDeliveryTokenPrefix,
-		message.ExpiresAt, message.ProviderIdempotencyKey,
-	) {
+	if !validRecoveryContactVerificationDeliveryMessage(ctx, message) {
 		return fmt.Errorf("recovery contact verification discard sink: invalid message")
-	}
-	return nil
-}
-
-func (DiscardPasswordResetDelivery) DeliverInvitation(
-	ctx context.Context,
-	message ports.AccountInvitationDeliveryMessage,
-) error {
-	if !validSecurityEmailDeliveryMessage(
-		ctx, message.Recipient, message.Token, invitationDeliveryTokenPrefix,
-		message.ExpiresAt, message.ProviderIdempotencyKey,
-	) {
-		return fmt.Errorf("account invitation discard sink: invalid message")
 	}
 	return nil
 }

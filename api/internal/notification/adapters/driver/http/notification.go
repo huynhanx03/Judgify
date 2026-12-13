@@ -30,10 +30,8 @@ func (handler *Handler) RegisterProtected(router *gin.RouterGroup) {
 	{
 		notifications.GET("", commonhandler.Wrap(handler.Find))
 		notifications.GET("/unread", commonhandler.WrapNoReq(handler.Unread))
-		notifications.GET("/:id/content", commonhandler.Wrap(handler.CampaignContent))
 		notifications.POST("/read-all", commonhandler.WrapNoReq(handler.MarkAllRead))
 		notifications.POST("/:id/read", commonhandler.Wrap(handler.MarkRead))
-		notifications.DELETE("/:id", commonhandler.Wrap(handler.Archive))
 	}
 
 	preferences := router.Group("/notification-preferences")
@@ -68,25 +66,6 @@ func (handler *Handler) Unread(ctx context.Context) (*unreadCountResponse, error
 	return toUnreadCountResponse(result), nil
 }
 
-func (handler *Handler) CampaignContent(
-	ctx context.Context,
-	request *notificationIDRequest,
-) (*campaignContentResponse, error) {
-	userID, err := authenticatedUserID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	id, err := toNotificationID(request)
-	if err != nil {
-		return nil, err
-	}
-	result, err := handler.service.CampaignContent(ctx, userID, id)
-	if err != nil {
-		return nil, err
-	}
-	return toCampaignContentResponse(result), nil
-}
-
 func (handler *Handler) MarkRead(
 	ctx context.Context,
 	request *notificationIDRequest,
@@ -112,25 +91,6 @@ func (handler *Handler) MarkAllRead(ctx context.Context) (*notificationMutationR
 		return nil, err
 	}
 	result, err := handler.service.MarkAllRead(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	return toNotificationMutationResponse(result), nil
-}
-
-func (handler *Handler) Archive(
-	ctx context.Context,
-	request *notificationIDRequest,
-) (*notificationMutationResponse, error) {
-	userID, err := authenticatedUserID(ctx)
-	if err != nil {
-		return nil, err
-	}
-	id, err := toNotificationID(request)
-	if err != nil {
-		return nil, err
-	}
-	result, err := handler.service.Archive(ctx, userID, id)
 	if err != nil {
 		return nil, err
 	}

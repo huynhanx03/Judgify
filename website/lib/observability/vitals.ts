@@ -23,7 +23,6 @@ export function routeKey(pathname: string): RouteKey {
     case "forgot-password":
     case "reset-password":
     case "verify-recovery-contact":
-    case "accept-invitation":
     case "auth": return "auth";
     default: return "other";
   }

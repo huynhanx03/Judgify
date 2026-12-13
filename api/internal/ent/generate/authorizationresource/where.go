@@ -86,6 +86,11 @@ func CatalogRevision(v int64) predicate.AuthorizationResource {
 	return predicate.AuthorizationResource(sql.FieldEQ(FieldCatalogRevision, v))
 }
 
+// Active applies equality check predicate on the "active" field. It's identical to ActiveEQ.
+func Active(v bool) predicate.AuthorizationResource {
+	return predicate.AuthorizationResource(sql.FieldEQ(FieldActive, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.AuthorizationResource {
 	return predicate.AuthorizationResource(sql.FieldEQ(FieldCreatedAt, v))
@@ -449,6 +454,16 @@ func CatalogRevisionLT(v int64) predicate.AuthorizationResource {
 // CatalogRevisionLTE applies the LTE predicate on the "catalog_revision" field.
 func CatalogRevisionLTE(v int64) predicate.AuthorizationResource {
 	return predicate.AuthorizationResource(sql.FieldLTE(FieldCatalogRevision, v))
+}
+
+// ActiveEQ applies the EQ predicate on the "active" field.
+func ActiveEQ(v bool) predicate.AuthorizationResource {
+	return predicate.AuthorizationResource(sql.FieldEQ(FieldActive, v))
+}
+
+// ActiveNEQ applies the NEQ predicate on the "active" field.
+func ActiveNEQ(v bool) predicate.AuthorizationResource {
+	return predicate.AuthorizationResource(sql.FieldNEQ(FieldActive, v))
 }
 
 // HasActions applies the HasEdge predicate on the "actions" edge.

@@ -4,7 +4,6 @@ package generate
 
 import (
 	"context"
-	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -15,21 +14,21 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/oauthcompletionticket"
 	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
 // OAuthFlowQuery is the builder for querying OAuthFlow entities.
 type OAuthFlowQuery struct {
 	config
-	ctx                   *QueryContext
-	order                 []oauthflow.OrderOption
-	inters                []Interceptor
-	predicates            []predicate.OAuthFlow
-	withSession           *AuthSessionQuery
-	withCompletionTickets *OAuthCompletionTicketQuery
-	modifiers             []func(*sql.Selector)
+	ctx           *QueryContext
+	order         []oauthflow.OrderOption
+	inters        []Interceptor
+	predicates    []predicate.OAuthFlow
+	withSession   *AuthSessionQuery
+	withBoundUser *UserQuery
+	modifiers     []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -88,9 +87,9 @@ func (_q *OAuthFlowQuery) QuerySession() *AuthSessionQuery {
 	return query
 }
 
-// QueryCompletionTickets chains the current query on the "completion_tickets" edge.
-func (_q *OAuthFlowQuery) QueryCompletionTickets() *OAuthCompletionTicketQuery {
-	query := (&OAuthCompletionTicketClient{config: _q.config}).Query()
+// QueryBoundUser chains the current query on the "bound_user" edge.
+func (_q *OAuthFlowQuery) QueryBoundUser() *UserQuery {
+	query := (&UserClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -101,8 +100,8 @@ func (_q *OAuthFlowQuery) QueryCompletionTickets() *OAuthCompletionTicketQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(oauthflow.Table, oauthflow.FieldID, selector),
-			sqlgraph.To(oauthcompletionticket.Table, oauthcompletionticket.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, oauthflow.CompletionTicketsTable, oauthflow.CompletionTicketsColumn),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, oauthflow.BoundUserTable, oauthflow.BoundUserColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -297,13 +296,13 @@ func (_q *OAuthFlowQuery) Clone() *OAuthFlowQuery {
 		return nil
 	}
 	return &OAuthFlowQuery{
-		config:                _q.config,
-		ctx:                   _q.ctx.Clone(),
-		order:                 append([]oauthflow.OrderOption{}, _q.order...),
-		inters:                append([]Interceptor{}, _q.inters...),
-		predicates:            append([]predicate.OAuthFlow{}, _q.predicates...),
-		withSession:           _q.withSession.Clone(),
-		withCompletionTickets: _q.withCompletionTickets.Clone(),
+		config:        _q.config,
+		ctx:           _q.ctx.Clone(),
+		order:         append([]oauthflow.OrderOption{}, _q.order...),
+		inters:        append([]Interceptor{}, _q.inters...),
+		predicates:    append([]predicate.OAuthFlow{}, _q.predicates...),
+		withSession:   _q.withSession.Clone(),
+		withBoundUser: _q.withBoundUser.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -322,14 +321,14 @@ func (_q *OAuthFlowQuery) WithSession(opts ...func(*AuthSessionQuery)) *OAuthFlo
 	return _q
 }
 
-// WithCompletionTickets tells the query-builder to eager-load the nodes that are connected to
-// the "completion_tickets" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *OAuthFlowQuery) WithCompletionTickets(opts ...func(*OAuthCompletionTicketQuery)) *OAuthFlowQuery {
-	query := (&OAuthCompletionTicketClient{config: _q.config}).Query()
+// WithBoundUser tells the query-builder to eager-load the nodes that are connected to
+// the "bound_user" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *OAuthFlowQuery) WithBoundUser(opts ...func(*UserQuery)) *OAuthFlowQuery {
+	query := (&UserClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withCompletionTickets = query
+	_q.withBoundUser = query
 	return _q
 }
 
@@ -413,7 +412,7 @@ func (_q *OAuthFlowQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*OA
 		_spec       = _q.querySpec()
 		loadedTypes = [2]bool{
 			_q.withSession != nil,
-			_q.withCompletionTickets != nil,
+			_q.withBoundUser != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -443,15 +442,9 @@ func (_q *OAuthFlowQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*OA
 			return nil, err
 		}
 	}
-	if query := _q.withCompletionTickets; query != nil {
-		if err := _q.loadCompletionTickets(ctx, query, nodes,
-			func(n *OAuthFlow) { n.Edges.CompletionTickets = []*OAuthCompletionTicket{} },
-			func(n *OAuthFlow, e *OAuthCompletionTicket) {
-				n.Edges.CompletionTickets = append(n.Edges.CompletionTickets, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Flow = n
-				}
-			}); err != nil {
+	if query := _q.withBoundUser; query != nil {
+		if err := _q.loadBoundUser(ctx, query, nodes, nil,
+			func(n *OAuthFlow, e *User) { n.Edges.BoundUser = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -490,33 +483,35 @@ func (_q *OAuthFlowQuery) loadSession(ctx context.Context, query *AuthSessionQue
 	}
 	return nil
 }
-func (_q *OAuthFlowQuery) loadCompletionTickets(ctx context.Context, query *OAuthCompletionTicketQuery, nodes []*OAuthFlow, init func(*OAuthFlow), assign func(*OAuthFlow, *OAuthCompletionTicket)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*OAuthFlow)
+func (_q *OAuthFlowQuery) loadBoundUser(ctx context.Context, query *UserQuery, nodes []*OAuthFlow, init func(*OAuthFlow), assign func(*OAuthFlow, *User)) error {
+	ids := make([]uuid.UUID, 0, len(nodes))
+	nodeids := make(map[uuid.UUID][]*OAuthFlow)
 	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
+		if nodes[i].BoundUserID == nil {
+			continue
 		}
+		fk := *nodes[i].BoundUserID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
 	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(oauthcompletionticket.FieldFlowID)
+	if len(ids) == 0 {
+		return nil
 	}
-	query.Where(predicate.OAuthCompletionTicket(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(oauthflow.CompletionTicketsColumn), fks...))
-	}))
+	query.Where(user.IDIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
 	}
 	for _, n := range neighbors {
-		fk := n.FlowID
-		node, ok := nodeids[fk]
+		nodes, ok := nodeids[n.ID]
 		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "flow_id" returned %v for node %v`, fk, n.ID)
+			return fmt.Errorf(`unexpected foreign-key "bound_user_id" returned %v`, n.ID)
 		}
-		assign(node, n)
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
 	}
 	return nil
 }
@@ -551,6 +546,9 @@ func (_q *OAuthFlowQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withSession != nil {
 			_spec.Node.AddColumnOnce(oauthflow.FieldSessionID)
+		}
+		if _q.withBoundUser != nil {
+			_spec.Node.AddColumnOnce(oauthflow.FieldBoundUserID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

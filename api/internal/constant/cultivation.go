@@ -20,4 +20,12 @@ const (
 	CultivationRarityAllKey         = "judgify:v1:cultivation:rarity:all"
 	CultivationTraitByIDKeyPrefix   = "judgify:v1:cultivation:trait:id:"
 	CultivationTraitAllKey          = "judgify:v1:cultivation:trait:all"
+
+	// CultivationElementID* mirror the immutable catalog IDs in the seed migration.
+	// Ranking boards use IDs so localized/display codes never become query identity.
+	CultivationElementIDMetal = "019c1234-abcd-7005-8000-000000000001"
+	CultivationElementIDWood  = "019c1234-abcd-7005-8000-000000000002"
+	CultivationElementIDWater = "019c1234-abcd-7005-8000-000000000003"
+	CultivationElementIDFire  = "019c1234-abcd-7005-8000-000000000004"
+	CultivationElementIDEarth = "019c1234-abcd-7005-8000-000000000005"
 )

@@ -11,13 +11,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/authsessionissuancereceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffer"
-	"github.com/huynhanx03/judgify/internal/ent/generate/onboardingtraitoffertalent"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/user"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
 )
 
 // OnboardingTraitOfferUpdate is the builder for updating OnboardingTraitOffer entities.
@@ -48,26 +43,6 @@ func (_u *OnboardingTraitOfferUpdate) SetNillableStatus(v *onboardingtraitoffer.
 	return _u
 }
 
-// SetConsumedByUserID sets the "consumed_by_user_id" field.
-func (_u *OnboardingTraitOfferUpdate) SetConsumedByUserID(v uuid.UUID) *OnboardingTraitOfferUpdate {
-	_u.mutation.SetConsumedByUserID(v)
-	return _u
-}
-
-// SetNillableConsumedByUserID sets the "consumed_by_user_id" field if the given value is not nil.
-func (_u *OnboardingTraitOfferUpdate) SetNillableConsumedByUserID(v *uuid.UUID) *OnboardingTraitOfferUpdate {
-	if v != nil {
-		_u.SetConsumedByUserID(*v)
-	}
-	return _u
-}
-
-// ClearConsumedByUserID clears the value of the "consumed_by_user_id" field.
-func (_u *OnboardingTraitOfferUpdate) ClearConsumedByUserID() *OnboardingTraitOfferUpdate {
-	_u.mutation.ClearConsumedByUserID()
-	return _u
-}
-
 // SetConsumedAt sets the "consumed_at" field.
 func (_u *OnboardingTraitOfferUpdate) SetConsumedAt(v time.Time) *OnboardingTraitOfferUpdate {
 	_u.mutation.SetConsumedAt(v)
@@ -88,117 +63,9 @@ func (_u *OnboardingTraitOfferUpdate) ClearConsumedAt() *OnboardingTraitOfferUpd
 	return _u
 }
 
-// SetConsumedByUser sets the "consumed_by_user" edge to the User entity.
-func (_u *OnboardingTraitOfferUpdate) SetConsumedByUser(v *User) *OnboardingTraitOfferUpdate {
-	return _u.SetConsumedByUserID(v.ID)
-}
-
-// AddTalentIDs adds the "talents" edge to the OnboardingTraitOfferTalent entity by IDs.
-func (_u *OnboardingTraitOfferUpdate) AddTalentIDs(ids ...int) *OnboardingTraitOfferUpdate {
-	_u.mutation.AddTalentIDs(ids...)
-	return _u
-}
-
-// AddTalents adds the "talents" edges to the OnboardingTraitOfferTalent entity.
-func (_u *OnboardingTraitOfferUpdate) AddTalents(v ...*OnboardingTraitOfferTalent) *OnboardingTraitOfferUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddTalentIDs(ids...)
-}
-
-// SetRewardProfileRevisionID sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity by ID.
-func (_u *OnboardingTraitOfferUpdate) SetRewardProfileRevisionID(id uuid.UUID) *OnboardingTraitOfferUpdate {
-	_u.mutation.SetRewardProfileRevisionID(id)
-	return _u
-}
-
-// SetNillableRewardProfileRevisionID sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity by ID if the given value is not nil.
-func (_u *OnboardingTraitOfferUpdate) SetNillableRewardProfileRevisionID(id *uuid.UUID) *OnboardingTraitOfferUpdate {
-	if id != nil {
-		_u = _u.SetRewardProfileRevisionID(*id)
-	}
-	return _u
-}
-
-// SetRewardProfileRevision sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity.
-func (_u *OnboardingTraitOfferUpdate) SetRewardProfileRevision(v *UserRewardProfileRevision) *OnboardingTraitOfferUpdate {
-	return _u.SetRewardProfileRevisionID(v.ID)
-}
-
-// AddIssuanceReceiptIDs adds the "issuance_receipts" edge to the AuthSessionIssuanceReceipt entity by IDs.
-func (_u *OnboardingTraitOfferUpdate) AddIssuanceReceiptIDs(ids ...uuid.UUID) *OnboardingTraitOfferUpdate {
-	_u.mutation.AddIssuanceReceiptIDs(ids...)
-	return _u
-}
-
-// AddIssuanceReceipts adds the "issuance_receipts" edges to the AuthSessionIssuanceReceipt entity.
-func (_u *OnboardingTraitOfferUpdate) AddIssuanceReceipts(v ...*AuthSessionIssuanceReceipt) *OnboardingTraitOfferUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddIssuanceReceiptIDs(ids...)
-}
-
 // Mutation returns the OnboardingTraitOfferMutation object of the builder.
 func (_u *OnboardingTraitOfferUpdate) Mutation() *OnboardingTraitOfferMutation {
 	return _u.mutation
-}
-
-// ClearConsumedByUser clears the "consumed_by_user" edge to the User entity.
-func (_u *OnboardingTraitOfferUpdate) ClearConsumedByUser() *OnboardingTraitOfferUpdate {
-	_u.mutation.ClearConsumedByUser()
-	return _u
-}
-
-// ClearTalents clears all "talents" edges to the OnboardingTraitOfferTalent entity.
-func (_u *OnboardingTraitOfferUpdate) ClearTalents() *OnboardingTraitOfferUpdate {
-	_u.mutation.ClearTalents()
-	return _u
-}
-
-// RemoveTalentIDs removes the "talents" edge to OnboardingTraitOfferTalent entities by IDs.
-func (_u *OnboardingTraitOfferUpdate) RemoveTalentIDs(ids ...int) *OnboardingTraitOfferUpdate {
-	_u.mutation.RemoveTalentIDs(ids...)
-	return _u
-}
-
-// RemoveTalents removes "talents" edges to OnboardingTraitOfferTalent entities.
-func (_u *OnboardingTraitOfferUpdate) RemoveTalents(v ...*OnboardingTraitOfferTalent) *OnboardingTraitOfferUpdate {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveTalentIDs(ids...)
-}
-
-// ClearRewardProfileRevision clears the "reward_profile_revision" edge to the UserRewardProfileRevision entity.
-func (_u *OnboardingTraitOfferUpdate) ClearRewardProfileRevision() *OnboardingTraitOfferUpdate {
-	_u.mutation.ClearRewardProfileRevision()
-	return _u
-}
-
-// ClearIssuanceReceipts clears all "issuance_receipts" edges to the AuthSessionIssuanceReceipt entity.
-func (_u *OnboardingTraitOfferUpdate) ClearIssuanceReceipts() *OnboardingTraitOfferUpdate {
-	_u.mutation.ClearIssuanceReceipts()
-	return _u
-}
-
-// RemoveIssuanceReceiptIDs removes the "issuance_receipts" edge to AuthSessionIssuanceReceipt entities by IDs.
-func (_u *OnboardingTraitOfferUpdate) RemoveIssuanceReceiptIDs(ids ...uuid.UUID) *OnboardingTraitOfferUpdate {
-	_u.mutation.RemoveIssuanceReceiptIDs(ids...)
-	return _u
-}
-
-// RemoveIssuanceReceipts removes "issuance_receipts" edges to AuthSessionIssuanceReceipt entities.
-func (_u *OnboardingTraitOfferUpdate) RemoveIssuanceReceipts(v ...*AuthSessionIssuanceReceipt) *OnboardingTraitOfferUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveIssuanceReceiptIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -238,6 +105,9 @@ func (_u *OnboardingTraitOfferUpdate) check() error {
 	if _u.mutation.CatalogRevisionCleared() && len(_u.mutation.CatalogRevisionIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "OnboardingTraitOffer.catalog_revision"`)
 	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "OnboardingTraitOffer.user"`)
+	}
 	return nil
 }
 
@@ -267,154 +137,6 @@ func (_u *OnboardingTraitOfferUpdate) sqlSave(ctx context.Context) (_node int, e
 	}
 	if _u.mutation.ConsumedAtCleared() {
 		_spec.ClearField(onboardingtraitoffer.FieldConsumedAt, field.TypeTime)
-	}
-	if _u.mutation.ConsumedByUserCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   onboardingtraitoffer.ConsumedByUserTable,
-			Columns: []string{onboardingtraitoffer.ConsumedByUserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ConsumedByUserIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   onboardingtraitoffer.ConsumedByUserTable,
-			Columns: []string{onboardingtraitoffer.ConsumedByUserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.TalentsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.TalentsTable,
-			Columns: []string{onboardingtraitoffer.TalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedTalentsIDs(); len(nodes) > 0 && !_u.mutation.TalentsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.TalentsTable,
-			Columns: []string{onboardingtraitoffer.TalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TalentsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.TalentsTable,
-			Columns: []string{onboardingtraitoffer.TalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.RewardProfileRevisionCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   onboardingtraitoffer.RewardProfileRevisionTable,
-			Columns: []string{onboardingtraitoffer.RewardProfileRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofilerevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RewardProfileRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   onboardingtraitoffer.RewardProfileRevisionTable,
-			Columns: []string{onboardingtraitoffer.RewardProfileRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofilerevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.IssuanceReceiptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.IssuanceReceiptsTable,
-			Columns: []string{onboardingtraitoffer.IssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedIssuanceReceiptsIDs(); len(nodes) > 0 && !_u.mutation.IssuanceReceiptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.IssuanceReceiptsTable,
-			Columns: []string{onboardingtraitoffer.IssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.IssuanceReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.IssuanceReceiptsTable,
-			Columns: []string{onboardingtraitoffer.IssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -452,26 +174,6 @@ func (_u *OnboardingTraitOfferUpdateOne) SetNillableStatus(v *onboardingtraitoff
 	return _u
 }
 
-// SetConsumedByUserID sets the "consumed_by_user_id" field.
-func (_u *OnboardingTraitOfferUpdateOne) SetConsumedByUserID(v uuid.UUID) *OnboardingTraitOfferUpdateOne {
-	_u.mutation.SetConsumedByUserID(v)
-	return _u
-}
-
-// SetNillableConsumedByUserID sets the "consumed_by_user_id" field if the given value is not nil.
-func (_u *OnboardingTraitOfferUpdateOne) SetNillableConsumedByUserID(v *uuid.UUID) *OnboardingTraitOfferUpdateOne {
-	if v != nil {
-		_u.SetConsumedByUserID(*v)
-	}
-	return _u
-}
-
-// ClearConsumedByUserID clears the value of the "consumed_by_user_id" field.
-func (_u *OnboardingTraitOfferUpdateOne) ClearConsumedByUserID() *OnboardingTraitOfferUpdateOne {
-	_u.mutation.ClearConsumedByUserID()
-	return _u
-}
-
 // SetConsumedAt sets the "consumed_at" field.
 func (_u *OnboardingTraitOfferUpdateOne) SetConsumedAt(v time.Time) *OnboardingTraitOfferUpdateOne {
 	_u.mutation.SetConsumedAt(v)
@@ -492,117 +194,9 @@ func (_u *OnboardingTraitOfferUpdateOne) ClearConsumedAt() *OnboardingTraitOffer
 	return _u
 }
 
-// SetConsumedByUser sets the "consumed_by_user" edge to the User entity.
-func (_u *OnboardingTraitOfferUpdateOne) SetConsumedByUser(v *User) *OnboardingTraitOfferUpdateOne {
-	return _u.SetConsumedByUserID(v.ID)
-}
-
-// AddTalentIDs adds the "talents" edge to the OnboardingTraitOfferTalent entity by IDs.
-func (_u *OnboardingTraitOfferUpdateOne) AddTalentIDs(ids ...int) *OnboardingTraitOfferUpdateOne {
-	_u.mutation.AddTalentIDs(ids...)
-	return _u
-}
-
-// AddTalents adds the "talents" edges to the OnboardingTraitOfferTalent entity.
-func (_u *OnboardingTraitOfferUpdateOne) AddTalents(v ...*OnboardingTraitOfferTalent) *OnboardingTraitOfferUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddTalentIDs(ids...)
-}
-
-// SetRewardProfileRevisionID sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity by ID.
-func (_u *OnboardingTraitOfferUpdateOne) SetRewardProfileRevisionID(id uuid.UUID) *OnboardingTraitOfferUpdateOne {
-	_u.mutation.SetRewardProfileRevisionID(id)
-	return _u
-}
-
-// SetNillableRewardProfileRevisionID sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity by ID if the given value is not nil.
-func (_u *OnboardingTraitOfferUpdateOne) SetNillableRewardProfileRevisionID(id *uuid.UUID) *OnboardingTraitOfferUpdateOne {
-	if id != nil {
-		_u = _u.SetRewardProfileRevisionID(*id)
-	}
-	return _u
-}
-
-// SetRewardProfileRevision sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity.
-func (_u *OnboardingTraitOfferUpdateOne) SetRewardProfileRevision(v *UserRewardProfileRevision) *OnboardingTraitOfferUpdateOne {
-	return _u.SetRewardProfileRevisionID(v.ID)
-}
-
-// AddIssuanceReceiptIDs adds the "issuance_receipts" edge to the AuthSessionIssuanceReceipt entity by IDs.
-func (_u *OnboardingTraitOfferUpdateOne) AddIssuanceReceiptIDs(ids ...uuid.UUID) *OnboardingTraitOfferUpdateOne {
-	_u.mutation.AddIssuanceReceiptIDs(ids...)
-	return _u
-}
-
-// AddIssuanceReceipts adds the "issuance_receipts" edges to the AuthSessionIssuanceReceipt entity.
-func (_u *OnboardingTraitOfferUpdateOne) AddIssuanceReceipts(v ...*AuthSessionIssuanceReceipt) *OnboardingTraitOfferUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddIssuanceReceiptIDs(ids...)
-}
-
 // Mutation returns the OnboardingTraitOfferMutation object of the builder.
 func (_u *OnboardingTraitOfferUpdateOne) Mutation() *OnboardingTraitOfferMutation {
 	return _u.mutation
-}
-
-// ClearConsumedByUser clears the "consumed_by_user" edge to the User entity.
-func (_u *OnboardingTraitOfferUpdateOne) ClearConsumedByUser() *OnboardingTraitOfferUpdateOne {
-	_u.mutation.ClearConsumedByUser()
-	return _u
-}
-
-// ClearTalents clears all "talents" edges to the OnboardingTraitOfferTalent entity.
-func (_u *OnboardingTraitOfferUpdateOne) ClearTalents() *OnboardingTraitOfferUpdateOne {
-	_u.mutation.ClearTalents()
-	return _u
-}
-
-// RemoveTalentIDs removes the "talents" edge to OnboardingTraitOfferTalent entities by IDs.
-func (_u *OnboardingTraitOfferUpdateOne) RemoveTalentIDs(ids ...int) *OnboardingTraitOfferUpdateOne {
-	_u.mutation.RemoveTalentIDs(ids...)
-	return _u
-}
-
-// RemoveTalents removes "talents" edges to OnboardingTraitOfferTalent entities.
-func (_u *OnboardingTraitOfferUpdateOne) RemoveTalents(v ...*OnboardingTraitOfferTalent) *OnboardingTraitOfferUpdateOne {
-	ids := make([]int, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveTalentIDs(ids...)
-}
-
-// ClearRewardProfileRevision clears the "reward_profile_revision" edge to the UserRewardProfileRevision entity.
-func (_u *OnboardingTraitOfferUpdateOne) ClearRewardProfileRevision() *OnboardingTraitOfferUpdateOne {
-	_u.mutation.ClearRewardProfileRevision()
-	return _u
-}
-
-// ClearIssuanceReceipts clears all "issuance_receipts" edges to the AuthSessionIssuanceReceipt entity.
-func (_u *OnboardingTraitOfferUpdateOne) ClearIssuanceReceipts() *OnboardingTraitOfferUpdateOne {
-	_u.mutation.ClearIssuanceReceipts()
-	return _u
-}
-
-// RemoveIssuanceReceiptIDs removes the "issuance_receipts" edge to AuthSessionIssuanceReceipt entities by IDs.
-func (_u *OnboardingTraitOfferUpdateOne) RemoveIssuanceReceiptIDs(ids ...uuid.UUID) *OnboardingTraitOfferUpdateOne {
-	_u.mutation.RemoveIssuanceReceiptIDs(ids...)
-	return _u
-}
-
-// RemoveIssuanceReceipts removes "issuance_receipts" edges to AuthSessionIssuanceReceipt entities.
-func (_u *OnboardingTraitOfferUpdateOne) RemoveIssuanceReceipts(v ...*AuthSessionIssuanceReceipt) *OnboardingTraitOfferUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveIssuanceReceiptIDs(ids...)
 }
 
 // Where appends a list predicates to the OnboardingTraitOfferUpdate builder.
@@ -655,6 +249,9 @@ func (_u *OnboardingTraitOfferUpdateOne) check() error {
 	if _u.mutation.CatalogRevisionCleared() && len(_u.mutation.CatalogRevisionIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "OnboardingTraitOffer.catalog_revision"`)
 	}
+	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "OnboardingTraitOffer.user"`)
+	}
 	return nil
 }
 
@@ -701,154 +298,6 @@ func (_u *OnboardingTraitOfferUpdateOne) sqlSave(ctx context.Context) (_node *On
 	}
 	if _u.mutation.ConsumedAtCleared() {
 		_spec.ClearField(onboardingtraitoffer.FieldConsumedAt, field.TypeTime)
-	}
-	if _u.mutation.ConsumedByUserCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   onboardingtraitoffer.ConsumedByUserTable,
-			Columns: []string{onboardingtraitoffer.ConsumedByUserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ConsumedByUserIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   onboardingtraitoffer.ConsumedByUserTable,
-			Columns: []string{onboardingtraitoffer.ConsumedByUserColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.TalentsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.TalentsTable,
-			Columns: []string{onboardingtraitoffer.TalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedTalentsIDs(); len(nodes) > 0 && !_u.mutation.TalentsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.TalentsTable,
-			Columns: []string{onboardingtraitoffer.TalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TalentsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.TalentsTable,
-			Columns: []string{onboardingtraitoffer.TalentsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(onboardingtraitoffertalent.FieldID, field.TypeInt),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.RewardProfileRevisionCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   onboardingtraitoffer.RewardProfileRevisionTable,
-			Columns: []string{onboardingtraitoffer.RewardProfileRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofilerevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RewardProfileRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   onboardingtraitoffer.RewardProfileRevisionTable,
-			Columns: []string{onboardingtraitoffer.RewardProfileRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofilerevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.IssuanceReceiptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.IssuanceReceiptsTable,
-			Columns: []string{onboardingtraitoffer.IssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedIssuanceReceiptsIDs(); len(nodes) > 0 && !_u.mutation.IssuanceReceiptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.IssuanceReceiptsTable,
-			Columns: []string{onboardingtraitoffer.IssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.IssuanceReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   onboardingtraitoffer.IssuanceReceiptsTable,
-			Columns: []string{onboardingtraitoffer.IssuanceReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(authsessionissuancereceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &OnboardingTraitOffer{config: _u.config}

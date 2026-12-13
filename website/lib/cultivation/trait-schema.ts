@@ -161,6 +161,8 @@ const nullableOptionalSchema = <T>(schema: Schema<T>): Schema<T | undefined> => 
 
 const rawTraitSchema = strictObjectSchema({
   id: entityIDSchema,
+  name_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
+  description_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
   code: stringSchema({
     minimumLength: 1,
     maximumLength: 64,
@@ -185,8 +187,10 @@ export const traitSchema: Schema<TraitResponse> = {
       code: trait.code,
       type: trait.type,
       name: trait.name,
+      ...(trait.name_key === undefined ? {} : { name_key: trait.name_key }),
       ...(trait.rarity === undefined ? {} : { rarity: trait.rarity }),
       ...(trait.description === undefined ? {} : { description: trait.description }),
+      ...(trait.description_key === undefined ? {} : { description_key: trait.description_key }),
       display_order: trait.display_order,
       active: trait.active,
       ...(trait.effect_revision === undefined

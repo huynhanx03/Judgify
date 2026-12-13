@@ -1,9 +1,9 @@
 package db
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
-	"crypto/subtle"
 	"database/sql"
 	"encoding/binary"
 	"encoding/json"
@@ -14,11 +14,14 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/huynhanx03/judgify/internal/constant"
 	entity "github.com/huynhanx03/judgify/internal/contest/domain"
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
+	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
+	problementity "github.com/huynhanx03/judgify/internal/problem/domain"
 )
 
 var ErrInvalidLifecycleRepository = errors.New("contest lifecycle repository: invalid dependency or command")
@@ -50,7 +53,6 @@ type lockedLifecycleContest struct {
 	standingsProjectionVersion int64
 	rated                      bool
 	ratingAlgorithmVersion     string
-	freezeStandingsAt          sql.NullTime
 }
 
 func (repository *LifecycleRepository) Transition(
@@ -92,40 +94,18 @@ func (repository *LifecycleRepository) Transition(
 	if err := validateLockedLifecycleTransition(ctx, client, contest, command.Target, now, command.System); err != nil {
 		return ports.TransitionResult{}, err
 	}
-	transitionID, err := uuid.NewV7()
-	if err != nil {
-		return ports.TransitionResult{}, fmt.Errorf("create contest transition identity: %w", err)
-	}
 	nextVersion := contest.version + 1
-	var actorUserID any
-	if command.System {
-		actorUserID = nil
-	} else {
-		actorUserID = command.ActorUserID
-	}
-	if _, err := client.Contest.ExecContext(ctx, `
-INSERT INTO contest_transitions
-    (id, contest_id, command_id, command_hash, version, from_state, to_state,
-     actor_user_id, actor_session_id, reason, occurred_at, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)`,
-		transitionID, command.ContestID, command.IdempotencyKey, command.CommandHash[:],
-		nextVersion, contest.state, command.Target, actorUserID,
-		command.ActorSessionID, command.Reason, now,
-	); err != nil {
-		return ports.TransitionResult{}, fmt.Errorf("append contest transition: %w", err)
-	}
-	// Every use of $3 is cast to text. Without the casts PostgreSQL deduces the
-	// column type from the SET clause and text from the CASE comparisons, then
-	// rejects the statement at prepare time with 42P08 inconsistent types.
 	result, err := client.Contest.ExecContext(ctx, `
 UPDATE contests
-SET status = $3::text, version = $4, updated_at = $5,
-    published_at = CASE WHEN $3::text = 'upcoming' THEN $5 ELSE published_at END,
-    started_at = CASE WHEN $3::text = 'running' THEN $5 ELSE started_at END,
-    ended_at = CASE WHEN $3::text = 'ended' THEN $5 ELSE ended_at END,
-    cancelled_at = CASE WHEN $3::text = 'cancelled' THEN $5 ELSE cancelled_at END
-WHERE id = $1 AND version = $2 AND status = $6 AND deleted_at IS NULL`,
-		command.ContestID, command.ExpectedVersion, command.Target, nextVersion, now, contest.state,
+SET status_id = $3::bigint, version = $4, updated_at = $5,
+    published_at = CASE WHEN $3::bigint = $7::bigint THEN $5 ELSE published_at END,
+    started_at = CASE WHEN $3::bigint = $8::bigint THEN $5 ELSE started_at END,
+    ended_at = CASE WHEN $3::bigint = $9::bigint THEN $5 ELSE ended_at END,
+    cancelled_at = CASE WHEN $3::bigint = $10::bigint THEN $5 ELSE cancelled_at END
+WHERE id = $1 AND version = $2 AND status_id = $6::bigint AND deleted_at IS NULL`,
+		command.ContestID, command.ExpectedVersion, contestStateID(command.Target), nextVersion, now,
+		contestStateID(contest.state), constant.ContestStatusUpcomingID, constant.ContestStatusRunningID,
+		constant.ContestStatusEndedID, constant.ContestStatusCancelledID,
 	)
 	if err != nil {
 		return ports.TransitionResult{}, fmt.Errorf("update contest lifecycle: %w", err)
@@ -134,19 +114,25 @@ WHERE id = $1 AND version = $2 AND status = $6 AND deleted_at IS NULL`,
 	if err != nil || updated != 1 {
 		return ports.TransitionResult{}, entity.ErrContestVersionConflict
 	}
-	return ports.TransitionResult{
+	transition := ports.TransitionResult{
 		ContestID: command.ContestID, From: contest.state, To: command.Target,
 		Version: nextVersion, OccurredAt: now, CommandID: command.IdempotencyKey,
-	}, nil
+	}
+	if err := storeContestCommandReceipt(
+		ctx, client, contestLifecycleReceiptType, contestLifecycleScopeType,
+		command.ContestID.String(), command.IdempotencyKey, command.CommandHash, transition,
+	); err != nil {
+		return ports.TransitionResult{}, err
+	}
+	return transition, nil
 }
 
 func lockLifecycleContest(ctx context.Context, client *generate.Client, contestID uuid.UUID) (lockedLifecycleContest, error) {
 	rows, err := client.Contest.QueryContext(ctx, `
-SELECT id, status, version, start_time, end_time, registration_mode,
+SELECT id, status_id, version, start_time, end_time, registration_mode,
        registration_opens_at, registration_closes_at, max_participants,
        next_submission_sequence, scoring_policy, scoring_policy_version,
-       standings_projection_version, rated, rating_algorithm_version,
-       freeze_standings_at
+       standings_projection_version, rated, rating_algorithm_version
 FROM contests
 WHERE id = $1 AND deleted_at IS NULL
 FOR UPDATE`, contestID)
@@ -161,23 +147,23 @@ FOR UPDATE`, contestID)
 		return lockedLifecycleContest{}, entity.ErrContestNotFound
 	}
 	var result lockedLifecycleContest
-	var state, mode, policy string
+	var stateID int
+	var mode, policy string
 	if err := rows.Scan(
-		&result.id, &state, &result.version, &result.startTime, &result.endTime,
+		&result.id, &stateID, &result.version, &result.startTime, &result.endTime,
 		&mode, &result.registrationOpensAt, &result.registrationClosesAt,
 		&result.maxParticipants, &result.nextSequence, &policy,
 		&result.scoringPolicyVersion,
 		&result.standingsProjectionVersion,
 		&result.rated,
 		&result.ratingAlgorithmVersion,
-		&result.freezeStandingsAt,
 	); err != nil {
 		return lockedLifecycleContest{}, fmt.Errorf("scan contest lifecycle: %w", err)
 	}
 	if rows.Next() {
 		return lockedLifecycleContest{}, ErrInvalidLifecycleRepository
 	}
-	result.state = entity.ContestState(state)
+	result.state = contestStateFromID(stateID)
 	result.registrationMode = entity.RegistrationMode(mode)
 	result.scoringPolicy = entity.ScoringPolicy(policy)
 	return result, rows.Err()
@@ -188,38 +174,23 @@ func lifecycleReplay(
 	client *generate.Client,
 	command ports.TransitionCommand,
 ) (ports.TransitionResult, bool, error) {
-	rows, err := client.Contest.QueryContext(ctx, `
-SELECT command_hash, version, from_state, to_state, occurred_at
-FROM contest_transitions
-WHERE contest_id = $1 AND command_id = $2`, command.ContestID, command.IdempotencyKey)
+	payload, found, err := loadContestCommandReceipt(
+		ctx, client, contestLifecycleReceiptType, contestLifecycleScopeType,
+		command.ContestID.String(), command.IdempotencyKey, command.CommandHash,
+	)
 	if err != nil {
-		return ports.TransitionResult{}, false, fmt.Errorf("read contest transition receipt: %w", err)
+		return ports.TransitionResult{}, false, err
 	}
-	defer func() { _ = rows.Close() }()
-	if !rows.Next() {
-		return ports.TransitionResult{}, false, rows.Err()
+	if !found {
+		return ports.TransitionResult{}, false, nil
 	}
-	var storedHash []byte
-	var result ports.TransitionResult
-	var from, to string
-	if err := rows.Scan(&storedHash, &result.Version, &from, &to, &result.OccurredAt); err != nil {
-		return ports.TransitionResult{}, false, fmt.Errorf("scan contest transition receipt: %w", err)
-	}
-	if rows.Next() {
+	result, err := decodeContestCommandReceipt[ports.TransitionResult](payload)
+	if err != nil || result.ContestID != command.ContestID || result.CommandID != command.IdempotencyKey ||
+		result.Version < 2 || result.OccurredAt.IsZero() || !result.From.Valid() || !result.To.Valid() {
 		return ports.TransitionResult{}, false, ErrInvalidLifecycleRepository
 	}
-	if len(storedHash) != len(command.CommandHash) {
-		return ports.TransitionResult{}, false, ErrInvalidLifecycleRepository
-	}
-	if subtle.ConstantTimeCompare(storedHash, command.CommandHash[:]) != 1 {
-		return ports.TransitionResult{}, false, entity.ErrContestCommandConflict
-	}
-	result.ContestID = command.ContestID
-	result.CommandID = command.IdempotencyKey
-	result.From = entity.ContestState(from)
-	result.To = entity.ContestState(to)
 	result.ExactReplay = true
-	return result, true, rows.Err()
+	return result, true, nil
 }
 
 func lifecycleDatabaseClock(ctx context.Context, client *generate.Client) (time.Time, error) {
@@ -251,10 +222,8 @@ func validateLockedLifecycleTransition(
 			!contest.scoringPolicy.Valid() || contest.scoringPolicyVersion < 1 ||
 			contest.standingsProjectionVersion < 1 ||
 			contest.ratingAlgorithmVersion !=
-				entity.RatingAlgorithmExpectedRankV1 ||
-			contest.nextSequence < 1 || (contest.maxParticipants.Valid && contest.maxParticipants.Int64 < 1) ||
-			(contest.freezeStandingsAt.Valid && (contest.freezeStandingsAt.Time.Before(contest.startTime) ||
-				!contest.freezeStandingsAt.Time.Before(contest.endTime))) {
+				entity.RatingAlgorithmExpectedScoreV2 ||
+			contest.nextSequence < 1 || (contest.maxParticipants.Valid && contest.maxParticipants.Int64 < 1) {
 			return entity.ErrContestPolicy
 		}
 		if contest.registrationMode == entity.RegistrationModeRegistered {
@@ -304,7 +273,7 @@ func validateLockedLifecycleTransition(
 }
 
 func countContestProblemSnapshots(ctx context.Context, client *generate.Client, contestID uuid.UUID) (int64, error) {
-	rows, err := client.Contest.QueryContext(ctx, `SELECT COUNT(*) FROM contest_problems WHERE contest_id = $1`, contestID)
+	rows, err := client.Contest.QueryContext(ctx, `SELECT COUNT(*) FROM contest_problems WHERE contest_id = $1 AND snapshot_checksum IS NOT NULL`, contestID)
 	if err != nil {
 		return 0, fmt.Errorf("count contest problem snapshots: %w", err)
 	}
@@ -320,18 +289,20 @@ func countContestProblemSnapshots(ctx context.Context, client *generate.Client, 
 }
 
 type selectedContestProblem struct {
+	id                 uuid.UUID
 	displayOrder       int
 	alias              string
 	points             sql.NullInt64
 	visibleBeforeStart bool
 	problemID          uuid.UUID
-	problemRevisionID  uuid.UUID
+	problemVersionID   uuid.UUID
 	testsetRevisionID  uuid.UUID
 	checkerKey         string
 	checkerVersion     string
 	checkerConfig      json.RawMessage
 	allowedRuntimeKeys json.RawMessage
 	contentChecksum    []byte
+	problemSnapshot    json.RawMessage
 }
 
 func freezeContestProblemSnapshots(
@@ -342,8 +313,8 @@ func freezeContestProblemSnapshots(
 ) (int64, error) {
 	countRows, err := client.Contest.QueryContext(ctx, `
 SELECT COUNT(*)
-FROM contest_draft_problems
-WHERE contest_id = $1`,
+FROM contest_problems
+WHERE contest_id = $1 AND problem_version_id IS NULL`,
 		contestID,
 	)
 	if err != nil {
@@ -380,19 +351,23 @@ WHERE contest_id = $1`,
 	}
 
 	rows, err := client.Contest.QueryContext(ctx, `
-SELECT selected.display_order, selected.alias, selected.points,
+SELECT selected.id, selected.display_order, selected.alias, selected.points,
        selected.visible_before_start,
-       p.id, pr.id, pr.testset_revision_id, pr.checker_key, pr.checker_version,
-       pr.checker_config, pr.allowed_runtime_keys, pr.content_checksum
-FROM contest_draft_problems AS selected
-JOIN problems AS p ON p.id = selected.problem_id
-JOIN problem_revisions AS pr ON pr.id = p.published_revision_id AND pr.problem_id = p.id
-WHERE selected.contest_id = $1 AND p.lifecycle = 'published' AND p.deleted_at IS NULL
+       current_problem.id, current_version.id, current_version.snapshot
+FROM contest_problems AS selected
+JOIN problems AS current_problem ON current_problem.id = selected.problem_id
+JOIN problem_versions AS current_version
+  ON current_version.problem_id = current_problem.id
+ AND current_version.version = current_problem.version
+WHERE selected.contest_id = $1
+  AND selected.problem_version_id IS NULL
+  AND current_problem.status_id = $3
 ORDER BY selected.display_order, selected.id
 LIMIT $2
-FOR UPDATE OF selected`,
+FOR UPDATE OF selected, current_problem`,
 		contestID,
 		maximumContestProblemProjections+1,
+		problemcontract.StatusPublished,
 	)
 	if err != nil {
 		return 0, fmt.Errorf("lock contest draft problem selection: %w", err)
@@ -401,14 +376,26 @@ FOR UPDATE OF selected`,
 	for rows.Next() {
 		var problem selectedContestProblem
 		if err := rows.Scan(
-			&problem.displayOrder, &problem.alias, &problem.points,
+			&problem.id, &problem.displayOrder, &problem.alias, &problem.points,
 			&problem.visibleBeforeStart,
-			&problem.problemID, &problem.problemRevisionID, &problem.testsetRevisionID,
-			&problem.checkerKey, &problem.checkerVersion, &problem.checkerConfig,
-			&problem.allowedRuntimeKeys, &problem.contentChecksum,
+			&problem.problemID, &problem.problemVersionID,
+			&problem.problemSnapshot,
 		); err != nil {
 			return 0, errors.Join(fmt.Errorf("scan contest draft problem selection: %w", err), rows.Close())
 		}
+		var snapshot problementity.ProblemVersion
+		if err := json.Unmarshal(problem.problemSnapshot, &snapshot); err != nil {
+			return 0, errors.Join(entity.ErrContestProblemSnapshot, rows.Close())
+		}
+		if snapshot.ID != problem.problemVersionID {
+			return 0, errors.Join(entity.ErrContestProblemSnapshot, rows.Close())
+		}
+		problem.testsetRevisionID = snapshot.TestsetRevisionID
+		problem.checkerKey = snapshot.CheckerKey
+		problem.checkerVersion = snapshot.CheckerVersion
+		problem.checkerConfig = append(problem.checkerConfig[:0], snapshot.CheckerConfig...)
+		problem.allowedRuntimeKeys, _ = json.Marshal(snapshot.AllowedRuntimeKeys)
+		problem.contentChecksum = append(problem.contentChecksum[:0], snapshot.ContentChecksum[:]...)
 		selected = append(selected, problem)
 		if len(selected) > maximumContestProblemProjections {
 			return 0, errors.Join(entity.ErrContestProblemSnapshot, rows.Close())
@@ -426,12 +413,9 @@ FOR UPDATE OF selected`,
 
 	for index, problem := range selected {
 		if !validSelectedContestProblem(problem) ||
+			problem.id == uuid.Nil ||
 			problem.displayOrder != index+1 {
 			return 0, entity.ErrContestProblemSnapshot
-		}
-		id, err := uuid.NewV7()
-		if err != nil {
-			return 0, fmt.Errorf("create contest problem snapshot identity: %w", err)
 		}
 		checksum := sha256.New()
 		writeContestProblemChecksumPart(
@@ -442,13 +426,14 @@ FOR UPDATE OF selected`,
 		writeContestProblemChecksumPart(checksum, problem.problemID[:])
 		writeContestProblemChecksumPart(
 			checksum,
-			problem.problemRevisionID[:],
+			problem.problemVersionID[:],
 		)
 		writeContestProblemChecksumPart(
 			checksum,
 			problem.testsetRevisionID[:],
 		)
 		writeContestProblemChecksumPart(checksum, problem.contentChecksum)
+		writeContestProblemChecksumPart(checksum, problem.problemSnapshot)
 		writeContestProblemChecksumPart(
 			checksum,
 			[]byte(problem.checkerKey),
@@ -495,21 +480,34 @@ FOR UPDATE OF selected`,
 			checksum,
 			[]byte{visibleBeforeStart},
 		)
-		if _, err := client.Contest.ExecContext(ctx, `
-INSERT INTO contest_problems
-    (id, contest_id, problem_id, problem_revision_id, testset_revision_id,
-     display_order, alias, points, penalty_policy, visible_before_start,
-     checker_key, checker_version, checker_config, allowed_runtime_keys,
-     snapshot_checksum, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, '{}'::jsonb, $9,
-        $10, $11, $12, $13, $14, $15)`,
-			id, contestID, problem.problemID, problem.problemRevisionID,
-			problem.testsetRevisionID, problem.displayOrder, problem.alias,
-			storedPoints, problem.visibleBeforeStart,
+		result, err := client.Contest.ExecContext(ctx, `
+UPDATE contest_problems
+SET problem_version_id = $1,
+    testset_revision_id = $2,
+    problem_snapshot = $3,
+    points = $4,
+    penalty_policy = '{}'::jsonb,
+    checker_key = $5,
+    checker_version = $6,
+    checker_config = $7,
+    allowed_runtime_keys = $8,
+    snapshot_checksum = $9,
+    updated_at = $10
+WHERE id = $11 AND contest_id = $12 AND problem_version_id IS NULL`,
+			problem.problemVersionID, problem.testsetRevisionID,
+			problem.problemSnapshot, storedPoints,
 			problem.checkerKey, problem.checkerVersion, problem.checkerConfig,
-			problem.allowedRuntimeKeys, checksum.Sum(nil), now,
-		); err != nil {
+			problem.allowedRuntimeKeys, checksum.Sum(nil), now, problem.id, contestID,
+		)
+		if err != nil {
 			return 0, fmt.Errorf("freeze contest problem snapshot: %w", err)
+		}
+		updated, err := result.RowsAffected()
+		if err != nil {
+			return 0, fmt.Errorf("count frozen contest problem snapshot: %w", err)
+		}
+		if updated != 1 {
+			return 0, entity.ErrContestProblemSnapshot
 		}
 	}
 	return int64(len(selected)), nil
@@ -520,7 +518,7 @@ func validSelectedContestProblem(problem selectedContestProblem) bool {
 		!contestProblemAliasPattern.MatchString(problem.alias) ||
 		(problem.points.Valid && problem.points.Int64 < 1) ||
 		problem.problemID == uuid.Nil ||
-		problem.problemRevisionID == uuid.Nil ||
+		problem.problemVersionID == uuid.Nil ||
 		problem.testsetRevisionID == uuid.Nil ||
 		problem.checkerKey == "" ||
 		problem.checkerVersion == "" ||
@@ -536,7 +534,12 @@ func validSelectedContestProblem(problem selectedContestProblem) bool {
 	}
 	var checkerConfig map[string]any
 	var runtimeKeys []string
+	var snapshot problementity.ProblemVersion
 	if !nonzeroChecksum ||
+		json.Unmarshal(problem.problemSnapshot, &snapshot) != nil ||
+		snapshot.ID != problem.problemVersionID ||
+		snapshot.TestsetRevisionID != problem.testsetRevisionID ||
+		!bytes.Equal(snapshot.ContentChecksum[:], problem.contentChecksum) ||
 		json.Unmarshal(problem.checkerConfig, &checkerConfig) != nil ||
 		checkerConfig == nil ||
 		json.Unmarshal(problem.allowedRuntimeKeys, &runtimeKeys) != nil ||

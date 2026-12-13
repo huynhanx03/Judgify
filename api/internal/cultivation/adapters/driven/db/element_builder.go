@@ -12,8 +12,10 @@ func BuildCreateElement(client *generate.Client, e *entity.Element) *generate.El
 	b := client.Element.Create().
 		SetName(e.Name).
 		SetCode(e.Code).
-		SetDescription(e.Description).
 		SetVersion(1)
+	if e.Description != "" {
+		b.SetDescription(e.Description)
+	}
 
 	if e.ID != uuid.Nil {
 		b.SetID(e.ID)
@@ -22,10 +24,7 @@ func BuildCreateElement(client *generate.Client, e *entity.Element) *generate.El
 }
 
 // BuildUpdateElement builds the update mutation for Element.
-func BuildUpdateElement(client *generate.Client, e *entity.Element, nextVersion int64) *generate.ElementUpdateOne {
+func BuildUpdateElement(client *generate.Client, e *entity.Element) *generate.ElementUpdateOne {
 	return client.Element.UpdateOneID(e.ID).
-		SetName(e.Name).
-		SetCode(e.Code).
-		SetDescription(e.Description).
-		SetVersion(nextVersion)
+		SetCode(e.Code)
 }

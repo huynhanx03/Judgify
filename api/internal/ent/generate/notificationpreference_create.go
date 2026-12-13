@@ -25,9 +25,17 @@ type NotificationPreferenceCreate struct {
 	conflict []sql.ConflictOption
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *NotificationPreferenceCreate) SetTenantID(v uuid.UUID) *NotificationPreferenceCreate {
-	_c.mutation.SetTenantID(v)
+// SetVersion sets the "version" field.
+func (_c *NotificationPreferenceCreate) SetVersion(v int64) *NotificationPreferenceCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *NotificationPreferenceCreate) SetNillableVersion(v *int64) *NotificationPreferenceCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
 	return _c
 }
 
@@ -53,20 +61,6 @@ func (_c *NotificationPreferenceCreate) SetInApp(v bool) *NotificationPreference
 func (_c *NotificationPreferenceCreate) SetNillableInApp(v *bool) *NotificationPreferenceCreate {
 	if v != nil {
 		_c.SetInApp(*v)
-	}
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *NotificationPreferenceCreate) SetVersion(v int64) *NotificationPreferenceCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *NotificationPreferenceCreate) SetNillableVersion(v *int64) *NotificationPreferenceCreate {
-	if v != nil {
-		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -103,7 +97,9 @@ func (_c *NotificationPreferenceCreate) Mutation() *NotificationPreferenceMutati
 
 // Save creates the NotificationPreference in the database.
 func (_c *NotificationPreferenceCreate) Save(ctx context.Context) (*NotificationPreference, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -130,25 +126,34 @@ func (_c *NotificationPreferenceCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *NotificationPreferenceCreate) defaults() {
-	if _, ok := _c.mutation.InApp(); !ok {
-		v := notificationpreference.DefaultInApp
-		_c.mutation.SetInApp(v)
-	}
+func (_c *NotificationPreferenceCreate) defaults() error {
 	if _, ok := _c.mutation.Version(); !ok {
 		v := notificationpreference.DefaultVersion
 		_c.mutation.SetVersion(v)
 	}
+	if _, ok := _c.mutation.InApp(); !ok {
+		v := notificationpreference.DefaultInApp
+		_c.mutation.SetInApp(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if notificationpreference.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized notificationpreference.DefaultID (forgotten import generate/runtime?)")
+		}
 		v := notificationpreference.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *NotificationPreferenceCreate) check() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "NotificationPreference.tenant_id"`)}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "NotificationPreference.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := notificationpreference.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "NotificationPreference.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "NotificationPreference.user_id"`)}
@@ -163,14 +168,6 @@ func (_c *NotificationPreferenceCreate) check() error {
 	}
 	if _, ok := _c.mutation.InApp(); !ok {
 		return &ValidationError{Name: "in_app", err: errors.New(`generate: missing required field "NotificationPreference.in_app"`)}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "NotificationPreference.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := notificationpreference.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "NotificationPreference.version": %w`, err)}
-		}
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "NotificationPreference.updated_at"`)}
@@ -214,9 +211,9 @@ func (_c *NotificationPreferenceCreate) createSpec() (*NotificationPreference, *
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(notificationpreference.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(notificationpreference.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
 	}
 	if value, ok := _c.mutation.Category(); ok {
 		_spec.SetField(notificationpreference.FieldCategory, field.TypeEnum, value)
@@ -225,10 +222,6 @@ func (_c *NotificationPreferenceCreate) createSpec() (*NotificationPreference, *
 	if value, ok := _c.mutation.InApp(); ok {
 		_spec.SetField(notificationpreference.FieldInApp, field.TypeBool, value)
 		_node.InApp = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(notificationpreference.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(notificationpreference.FieldUpdatedAt, field.TypeTime, value)
@@ -258,7 +251,7 @@ func (_c *NotificationPreferenceCreate) createSpec() (*NotificationPreference, *
 // of the `INSERT` statement. For example:
 //
 //	client.NotificationPreference.Create().
-//		SetTenantID(v).
+//		SetVersion(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -267,7 +260,7 @@ func (_c *NotificationPreferenceCreate) createSpec() (*NotificationPreference, *
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.NotificationPreferenceUpsert) {
-//			SetTenantID(v+v).
+//			SetVersion(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *NotificationPreferenceCreate) OnConflict(opts ...sql.ConflictOption) *NotificationPreferenceUpsertOne {
@@ -303,18 +296,6 @@ type (
 	}
 )
 
-// SetInApp sets the "in_app" field.
-func (u *NotificationPreferenceUpsert) SetInApp(v bool) *NotificationPreferenceUpsert {
-	u.Set(notificationpreference.FieldInApp, v)
-	return u
-}
-
-// UpdateInApp sets the "in_app" field to the value that was provided on create.
-func (u *NotificationPreferenceUpsert) UpdateInApp() *NotificationPreferenceUpsert {
-	u.SetExcluded(notificationpreference.FieldInApp)
-	return u
-}
-
 // SetVersion sets the "version" field.
 func (u *NotificationPreferenceUpsert) SetVersion(v int64) *NotificationPreferenceUpsert {
 	u.Set(notificationpreference.FieldVersion, v)
@@ -330,6 +311,18 @@ func (u *NotificationPreferenceUpsert) UpdateVersion() *NotificationPreferenceUp
 // AddVersion adds v to the "version" field.
 func (u *NotificationPreferenceUpsert) AddVersion(v int64) *NotificationPreferenceUpsert {
 	u.Add(notificationpreference.FieldVersion, v)
+	return u
+}
+
+// SetInApp sets the "in_app" field.
+func (u *NotificationPreferenceUpsert) SetInApp(v bool) *NotificationPreferenceUpsert {
+	u.Set(notificationpreference.FieldInApp, v)
+	return u
+}
+
+// UpdateInApp sets the "in_app" field to the value that was provided on create.
+func (u *NotificationPreferenceUpsert) UpdateInApp() *NotificationPreferenceUpsert {
+	u.SetExcluded(notificationpreference.FieldInApp)
 	return u
 }
 
@@ -361,9 +354,6 @@ func (u *NotificationPreferenceUpsertOne) UpdateNewValues() *NotificationPrefere
 	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
 		if _, exists := u.create.mutation.ID(); exists {
 			s.SetIgnore(notificationpreference.FieldID)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(notificationpreference.FieldTenantID)
 		}
 		if _, exists := u.create.mutation.UserID(); exists {
 			s.SetIgnore(notificationpreference.FieldUserID)
@@ -402,20 +392,6 @@ func (u *NotificationPreferenceUpsertOne) Update(set func(*NotificationPreferenc
 	return u
 }
 
-// SetInApp sets the "in_app" field.
-func (u *NotificationPreferenceUpsertOne) SetInApp(v bool) *NotificationPreferenceUpsertOne {
-	return u.Update(func(s *NotificationPreferenceUpsert) {
-		s.SetInApp(v)
-	})
-}
-
-// UpdateInApp sets the "in_app" field to the value that was provided on create.
-func (u *NotificationPreferenceUpsertOne) UpdateInApp() *NotificationPreferenceUpsertOne {
-	return u.Update(func(s *NotificationPreferenceUpsert) {
-		s.UpdateInApp()
-	})
-}
-
 // SetVersion sets the "version" field.
 func (u *NotificationPreferenceUpsertOne) SetVersion(v int64) *NotificationPreferenceUpsertOne {
 	return u.Update(func(s *NotificationPreferenceUpsert) {
@@ -434,6 +410,20 @@ func (u *NotificationPreferenceUpsertOne) AddVersion(v int64) *NotificationPrefe
 func (u *NotificationPreferenceUpsertOne) UpdateVersion() *NotificationPreferenceUpsertOne {
 	return u.Update(func(s *NotificationPreferenceUpsert) {
 		s.UpdateVersion()
+	})
+}
+
+// SetInApp sets the "in_app" field.
+func (u *NotificationPreferenceUpsertOne) SetInApp(v bool) *NotificationPreferenceUpsertOne {
+	return u.Update(func(s *NotificationPreferenceUpsert) {
+		s.SetInApp(v)
+	})
+}
+
+// UpdateInApp sets the "in_app" field to the value that was provided on create.
+func (u *NotificationPreferenceUpsertOne) UpdateInApp() *NotificationPreferenceUpsertOne {
+	return u.Update(func(s *NotificationPreferenceUpsert) {
+		s.UpdateInApp()
 	})
 }
 
@@ -587,7 +577,7 @@ func (_c *NotificationPreferenceCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.NotificationPreferenceUpsert) {
-//			SetTenantID(v+v).
+//			SetVersion(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *NotificationPreferenceCreateBulk) OnConflict(opts ...sql.ConflictOption) *NotificationPreferenceUpsertBulk {
@@ -634,9 +624,6 @@ func (u *NotificationPreferenceUpsertBulk) UpdateNewValues() *NotificationPrefer
 			if _, exists := b.mutation.ID(); exists {
 				s.SetIgnore(notificationpreference.FieldID)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(notificationpreference.FieldTenantID)
-			}
 			if _, exists := b.mutation.UserID(); exists {
 				s.SetIgnore(notificationpreference.FieldUserID)
 			}
@@ -675,20 +662,6 @@ func (u *NotificationPreferenceUpsertBulk) Update(set func(*NotificationPreferen
 	return u
 }
 
-// SetInApp sets the "in_app" field.
-func (u *NotificationPreferenceUpsertBulk) SetInApp(v bool) *NotificationPreferenceUpsertBulk {
-	return u.Update(func(s *NotificationPreferenceUpsert) {
-		s.SetInApp(v)
-	})
-}
-
-// UpdateInApp sets the "in_app" field to the value that was provided on create.
-func (u *NotificationPreferenceUpsertBulk) UpdateInApp() *NotificationPreferenceUpsertBulk {
-	return u.Update(func(s *NotificationPreferenceUpsert) {
-		s.UpdateInApp()
-	})
-}
-
 // SetVersion sets the "version" field.
 func (u *NotificationPreferenceUpsertBulk) SetVersion(v int64) *NotificationPreferenceUpsertBulk {
 	return u.Update(func(s *NotificationPreferenceUpsert) {
@@ -707,6 +680,20 @@ func (u *NotificationPreferenceUpsertBulk) AddVersion(v int64) *NotificationPref
 func (u *NotificationPreferenceUpsertBulk) UpdateVersion() *NotificationPreferenceUpsertBulk {
 	return u.Update(func(s *NotificationPreferenceUpsert) {
 		s.UpdateVersion()
+	})
+}
+
+// SetInApp sets the "in_app" field.
+func (u *NotificationPreferenceUpsertBulk) SetInApp(v bool) *NotificationPreferenceUpsertBulk {
+	return u.Update(func(s *NotificationPreferenceUpsert) {
+		s.SetInApp(v)
+	})
+}
+
+// UpdateInApp sets the "in_app" field to the value that was provided on create.
+func (u *NotificationPreferenceUpsertBulk) UpdateInApp() *NotificationPreferenceUpsertBulk {
+	return u.Update(func(s *NotificationPreferenceUpsert) {
+		s.UpdateInApp()
 	})
 }
 

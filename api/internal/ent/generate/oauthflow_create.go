@@ -14,8 +14,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authsession"
-	"github.com/huynhanx03/judgify/internal/ent/generate/oauthcompletionticket"
 	"github.com/huynhanx03/judgify/internal/ent/generate/oauthflow"
+	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
 // OAuthFlowCreate is the builder for creating a OAuthFlow entity.
@@ -118,6 +118,88 @@ func (_c *OAuthFlowCreate) SetKeyID(v string) *OAuthFlowCreate {
 	return _c
 }
 
+// SetCompletionTicketID sets the "completion_ticket_id" field.
+func (_c *OAuthFlowCreate) SetCompletionTicketID(v uuid.UUID) *OAuthFlowCreate {
+	_c.mutation.SetCompletionTicketID(v)
+	return _c
+}
+
+// SetNillableCompletionTicketID sets the "completion_ticket_id" field if the given value is not nil.
+func (_c *OAuthFlowCreate) SetNillableCompletionTicketID(v *uuid.UUID) *OAuthFlowCreate {
+	if v != nil {
+		_c.SetCompletionTicketID(*v)
+	}
+	return _c
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (_c *OAuthFlowCreate) SetTicketHash(v []byte) *OAuthFlowCreate {
+	_c.mutation.SetTicketHash(v)
+	return _c
+}
+
+// SetProviderSubject sets the "provider_subject" field.
+func (_c *OAuthFlowCreate) SetProviderSubject(v string) *OAuthFlowCreate {
+	_c.mutation.SetProviderSubject(v)
+	return _c
+}
+
+// SetNillableProviderSubject sets the "provider_subject" field if the given value is not nil.
+func (_c *OAuthFlowCreate) SetNillableProviderSubject(v *string) *OAuthFlowCreate {
+	if v != nil {
+		_c.SetProviderSubject(*v)
+	}
+	return _c
+}
+
+// SetProviderProfileCiphertext sets the "provider_profile_ciphertext" field.
+func (_c *OAuthFlowCreate) SetProviderProfileCiphertext(v []byte) *OAuthFlowCreate {
+	_c.mutation.SetProviderProfileCiphertext(v)
+	return _c
+}
+
+// SetBoundUserID sets the "bound_user_id" field.
+func (_c *OAuthFlowCreate) SetBoundUserID(v uuid.UUID) *OAuthFlowCreate {
+	_c.mutation.SetBoundUserID(v)
+	return _c
+}
+
+// SetNillableBoundUserID sets the "bound_user_id" field if the given value is not nil.
+func (_c *OAuthFlowCreate) SetNillableBoundUserID(v *uuid.UUID) *OAuthFlowCreate {
+	if v != nil {
+		_c.SetBoundUserID(*v)
+	}
+	return _c
+}
+
+// SetCompletionExpiresAt sets the "completion_expires_at" field.
+func (_c *OAuthFlowCreate) SetCompletionExpiresAt(v time.Time) *OAuthFlowCreate {
+	_c.mutation.SetCompletionExpiresAt(v)
+	return _c
+}
+
+// SetNillableCompletionExpiresAt sets the "completion_expires_at" field if the given value is not nil.
+func (_c *OAuthFlowCreate) SetNillableCompletionExpiresAt(v *time.Time) *OAuthFlowCreate {
+	if v != nil {
+		_c.SetCompletionExpiresAt(*v)
+	}
+	return _c
+}
+
+// SetCompletionConsumedAt sets the "completion_consumed_at" field.
+func (_c *OAuthFlowCreate) SetCompletionConsumedAt(v time.Time) *OAuthFlowCreate {
+	_c.mutation.SetCompletionConsumedAt(v)
+	return _c
+}
+
+// SetNillableCompletionConsumedAt sets the "completion_consumed_at" field if the given value is not nil.
+func (_c *OAuthFlowCreate) SetNillableCompletionConsumedAt(v *time.Time) *OAuthFlowCreate {
+	if v != nil {
+		_c.SetCompletionConsumedAt(*v)
+	}
+	return _c
+}
+
 // SetStatus sets the "status" field.
 func (_c *OAuthFlowCreate) SetStatus(v oauthflow.Status) *OAuthFlowCreate {
 	_c.mutation.SetStatus(v)
@@ -171,19 +253,9 @@ func (_c *OAuthFlowCreate) SetSession(v *AuthSession) *OAuthFlowCreate {
 	return _c.SetSessionID(v.ID)
 }
 
-// AddCompletionTicketIDs adds the "completion_tickets" edge to the OAuthCompletionTicket entity by IDs.
-func (_c *OAuthFlowCreate) AddCompletionTicketIDs(ids ...uuid.UUID) *OAuthFlowCreate {
-	_c.mutation.AddCompletionTicketIDs(ids...)
-	return _c
-}
-
-// AddCompletionTickets adds the "completion_tickets" edges to the OAuthCompletionTicket entity.
-func (_c *OAuthFlowCreate) AddCompletionTickets(v ...*OAuthCompletionTicket) *OAuthFlowCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddCompletionTicketIDs(ids...)
+// SetBoundUser sets the "bound_user" edge to the User entity.
+func (_c *OAuthFlowCreate) SetBoundUser(v *User) *OAuthFlowCreate {
+	return _c.SetBoundUserID(v.ID)
 }
 
 // Mutation returns the OAuthFlowMutation object of the builder.
@@ -295,6 +367,16 @@ func (_c *OAuthFlowCreate) check() error {
 			return &ValidationError{Name: "key_id", err: fmt.Errorf(`generate: validator failed for field "OAuthFlow.key_id": %w`, err)}
 		}
 	}
+	if v, ok := _c.mutation.TicketHash(); ok {
+		if err := oauthflow.TicketHashValidator(v); err != nil {
+			return &ValidationError{Name: "ticket_hash", err: fmt.Errorf(`generate: validator failed for field "OAuthFlow.ticket_hash": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.ProviderSubject(); ok {
+		if err := oauthflow.ProviderSubjectValidator(v); err != nil {
+			return &ValidationError{Name: "provider_subject", err: fmt.Errorf(`generate: validator failed for field "OAuthFlow.provider_subject": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`generate: missing required field "OAuthFlow.status"`)}
 	}
@@ -378,6 +460,30 @@ func (_c *OAuthFlowCreate) createSpec() (*OAuthFlow, *sqlgraph.CreateSpec) {
 		_spec.SetField(oauthflow.FieldKeyID, field.TypeString, value)
 		_node.KeyID = value
 	}
+	if value, ok := _c.mutation.CompletionTicketID(); ok {
+		_spec.SetField(oauthflow.FieldCompletionTicketID, field.TypeUUID, value)
+		_node.CompletionTicketID = &value
+	}
+	if value, ok := _c.mutation.TicketHash(); ok {
+		_spec.SetField(oauthflow.FieldTicketHash, field.TypeBytes, value)
+		_node.TicketHash = &value
+	}
+	if value, ok := _c.mutation.ProviderSubject(); ok {
+		_spec.SetField(oauthflow.FieldProviderSubject, field.TypeString, value)
+		_node.ProviderSubject = &value
+	}
+	if value, ok := _c.mutation.ProviderProfileCiphertext(); ok {
+		_spec.SetField(oauthflow.FieldProviderProfileCiphertext, field.TypeBytes, value)
+		_node.ProviderProfileCiphertext = &value
+	}
+	if value, ok := _c.mutation.CompletionExpiresAt(); ok {
+		_spec.SetField(oauthflow.FieldCompletionExpiresAt, field.TypeTime, value)
+		_node.CompletionExpiresAt = &value
+	}
+	if value, ok := _c.mutation.CompletionConsumedAt(); ok {
+		_spec.SetField(oauthflow.FieldCompletionConsumedAt, field.TypeTime, value)
+		_node.CompletionConsumedAt = &value
+	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(oauthflow.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
@@ -407,20 +513,21 @@ func (_c *OAuthFlowCreate) createSpec() (*OAuthFlow, *sqlgraph.CreateSpec) {
 		_node.SessionID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.CompletionTicketsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.BoundUserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   oauthflow.CompletionTicketsTable,
-			Columns: []string{oauthflow.CompletionTicketsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   oauthflow.BoundUserTable,
+			Columns: []string{oauthflow.BoundUserColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(oauthcompletionticket.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(user.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
+		_node.BoundUserID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -484,6 +591,132 @@ func (u *OAuthFlowUpsert) SetUpdatedAt(v time.Time) *OAuthFlowUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *OAuthFlowUpsert) UpdateUpdatedAt() *OAuthFlowUpsert {
 	u.SetExcluded(oauthflow.FieldUpdatedAt)
+	return u
+}
+
+// SetCompletionTicketID sets the "completion_ticket_id" field.
+func (u *OAuthFlowUpsert) SetCompletionTicketID(v uuid.UUID) *OAuthFlowUpsert {
+	u.Set(oauthflow.FieldCompletionTicketID, v)
+	return u
+}
+
+// UpdateCompletionTicketID sets the "completion_ticket_id" field to the value that was provided on create.
+func (u *OAuthFlowUpsert) UpdateCompletionTicketID() *OAuthFlowUpsert {
+	u.SetExcluded(oauthflow.FieldCompletionTicketID)
+	return u
+}
+
+// ClearCompletionTicketID clears the value of the "completion_ticket_id" field.
+func (u *OAuthFlowUpsert) ClearCompletionTicketID() *OAuthFlowUpsert {
+	u.SetNull(oauthflow.FieldCompletionTicketID)
+	return u
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (u *OAuthFlowUpsert) SetTicketHash(v []byte) *OAuthFlowUpsert {
+	u.Set(oauthflow.FieldTicketHash, v)
+	return u
+}
+
+// UpdateTicketHash sets the "ticket_hash" field to the value that was provided on create.
+func (u *OAuthFlowUpsert) UpdateTicketHash() *OAuthFlowUpsert {
+	u.SetExcluded(oauthflow.FieldTicketHash)
+	return u
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (u *OAuthFlowUpsert) ClearTicketHash() *OAuthFlowUpsert {
+	u.SetNull(oauthflow.FieldTicketHash)
+	return u
+}
+
+// SetProviderSubject sets the "provider_subject" field.
+func (u *OAuthFlowUpsert) SetProviderSubject(v string) *OAuthFlowUpsert {
+	u.Set(oauthflow.FieldProviderSubject, v)
+	return u
+}
+
+// UpdateProviderSubject sets the "provider_subject" field to the value that was provided on create.
+func (u *OAuthFlowUpsert) UpdateProviderSubject() *OAuthFlowUpsert {
+	u.SetExcluded(oauthflow.FieldProviderSubject)
+	return u
+}
+
+// ClearProviderSubject clears the value of the "provider_subject" field.
+func (u *OAuthFlowUpsert) ClearProviderSubject() *OAuthFlowUpsert {
+	u.SetNull(oauthflow.FieldProviderSubject)
+	return u
+}
+
+// SetProviderProfileCiphertext sets the "provider_profile_ciphertext" field.
+func (u *OAuthFlowUpsert) SetProviderProfileCiphertext(v []byte) *OAuthFlowUpsert {
+	u.Set(oauthflow.FieldProviderProfileCiphertext, v)
+	return u
+}
+
+// UpdateProviderProfileCiphertext sets the "provider_profile_ciphertext" field to the value that was provided on create.
+func (u *OAuthFlowUpsert) UpdateProviderProfileCiphertext() *OAuthFlowUpsert {
+	u.SetExcluded(oauthflow.FieldProviderProfileCiphertext)
+	return u
+}
+
+// ClearProviderProfileCiphertext clears the value of the "provider_profile_ciphertext" field.
+func (u *OAuthFlowUpsert) ClearProviderProfileCiphertext() *OAuthFlowUpsert {
+	u.SetNull(oauthflow.FieldProviderProfileCiphertext)
+	return u
+}
+
+// SetBoundUserID sets the "bound_user_id" field.
+func (u *OAuthFlowUpsert) SetBoundUserID(v uuid.UUID) *OAuthFlowUpsert {
+	u.Set(oauthflow.FieldBoundUserID, v)
+	return u
+}
+
+// UpdateBoundUserID sets the "bound_user_id" field to the value that was provided on create.
+func (u *OAuthFlowUpsert) UpdateBoundUserID() *OAuthFlowUpsert {
+	u.SetExcluded(oauthflow.FieldBoundUserID)
+	return u
+}
+
+// ClearBoundUserID clears the value of the "bound_user_id" field.
+func (u *OAuthFlowUpsert) ClearBoundUserID() *OAuthFlowUpsert {
+	u.SetNull(oauthflow.FieldBoundUserID)
+	return u
+}
+
+// SetCompletionExpiresAt sets the "completion_expires_at" field.
+func (u *OAuthFlowUpsert) SetCompletionExpiresAt(v time.Time) *OAuthFlowUpsert {
+	u.Set(oauthflow.FieldCompletionExpiresAt, v)
+	return u
+}
+
+// UpdateCompletionExpiresAt sets the "completion_expires_at" field to the value that was provided on create.
+func (u *OAuthFlowUpsert) UpdateCompletionExpiresAt() *OAuthFlowUpsert {
+	u.SetExcluded(oauthflow.FieldCompletionExpiresAt)
+	return u
+}
+
+// ClearCompletionExpiresAt clears the value of the "completion_expires_at" field.
+func (u *OAuthFlowUpsert) ClearCompletionExpiresAt() *OAuthFlowUpsert {
+	u.SetNull(oauthflow.FieldCompletionExpiresAt)
+	return u
+}
+
+// SetCompletionConsumedAt sets the "completion_consumed_at" field.
+func (u *OAuthFlowUpsert) SetCompletionConsumedAt(v time.Time) *OAuthFlowUpsert {
+	u.Set(oauthflow.FieldCompletionConsumedAt, v)
+	return u
+}
+
+// UpdateCompletionConsumedAt sets the "completion_consumed_at" field to the value that was provided on create.
+func (u *OAuthFlowUpsert) UpdateCompletionConsumedAt() *OAuthFlowUpsert {
+	u.SetExcluded(oauthflow.FieldCompletionConsumedAt)
+	return u
+}
+
+// ClearCompletionConsumedAt clears the value of the "completion_consumed_at" field.
+func (u *OAuthFlowUpsert) ClearCompletionConsumedAt() *OAuthFlowUpsert {
+	u.SetNull(oauthflow.FieldCompletionConsumedAt)
 	return u
 }
 
@@ -606,6 +839,153 @@ func (u *OAuthFlowUpsertOne) SetUpdatedAt(v time.Time) *OAuthFlowUpsertOne {
 func (u *OAuthFlowUpsertOne) UpdateUpdatedAt() *OAuthFlowUpsertOne {
 	return u.Update(func(s *OAuthFlowUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetCompletionTicketID sets the "completion_ticket_id" field.
+func (u *OAuthFlowUpsertOne) SetCompletionTicketID(v uuid.UUID) *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetCompletionTicketID(v)
+	})
+}
+
+// UpdateCompletionTicketID sets the "completion_ticket_id" field to the value that was provided on create.
+func (u *OAuthFlowUpsertOne) UpdateCompletionTicketID() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateCompletionTicketID()
+	})
+}
+
+// ClearCompletionTicketID clears the value of the "completion_ticket_id" field.
+func (u *OAuthFlowUpsertOne) ClearCompletionTicketID() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearCompletionTicketID()
+	})
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (u *OAuthFlowUpsertOne) SetTicketHash(v []byte) *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetTicketHash(v)
+	})
+}
+
+// UpdateTicketHash sets the "ticket_hash" field to the value that was provided on create.
+func (u *OAuthFlowUpsertOne) UpdateTicketHash() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateTicketHash()
+	})
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (u *OAuthFlowUpsertOne) ClearTicketHash() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearTicketHash()
+	})
+}
+
+// SetProviderSubject sets the "provider_subject" field.
+func (u *OAuthFlowUpsertOne) SetProviderSubject(v string) *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetProviderSubject(v)
+	})
+}
+
+// UpdateProviderSubject sets the "provider_subject" field to the value that was provided on create.
+func (u *OAuthFlowUpsertOne) UpdateProviderSubject() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateProviderSubject()
+	})
+}
+
+// ClearProviderSubject clears the value of the "provider_subject" field.
+func (u *OAuthFlowUpsertOne) ClearProviderSubject() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearProviderSubject()
+	})
+}
+
+// SetProviderProfileCiphertext sets the "provider_profile_ciphertext" field.
+func (u *OAuthFlowUpsertOne) SetProviderProfileCiphertext(v []byte) *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetProviderProfileCiphertext(v)
+	})
+}
+
+// UpdateProviderProfileCiphertext sets the "provider_profile_ciphertext" field to the value that was provided on create.
+func (u *OAuthFlowUpsertOne) UpdateProviderProfileCiphertext() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateProviderProfileCiphertext()
+	})
+}
+
+// ClearProviderProfileCiphertext clears the value of the "provider_profile_ciphertext" field.
+func (u *OAuthFlowUpsertOne) ClearProviderProfileCiphertext() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearProviderProfileCiphertext()
+	})
+}
+
+// SetBoundUserID sets the "bound_user_id" field.
+func (u *OAuthFlowUpsertOne) SetBoundUserID(v uuid.UUID) *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetBoundUserID(v)
+	})
+}
+
+// UpdateBoundUserID sets the "bound_user_id" field to the value that was provided on create.
+func (u *OAuthFlowUpsertOne) UpdateBoundUserID() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateBoundUserID()
+	})
+}
+
+// ClearBoundUserID clears the value of the "bound_user_id" field.
+func (u *OAuthFlowUpsertOne) ClearBoundUserID() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearBoundUserID()
+	})
+}
+
+// SetCompletionExpiresAt sets the "completion_expires_at" field.
+func (u *OAuthFlowUpsertOne) SetCompletionExpiresAt(v time.Time) *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetCompletionExpiresAt(v)
+	})
+}
+
+// UpdateCompletionExpiresAt sets the "completion_expires_at" field to the value that was provided on create.
+func (u *OAuthFlowUpsertOne) UpdateCompletionExpiresAt() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateCompletionExpiresAt()
+	})
+}
+
+// ClearCompletionExpiresAt clears the value of the "completion_expires_at" field.
+func (u *OAuthFlowUpsertOne) ClearCompletionExpiresAt() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearCompletionExpiresAt()
+	})
+}
+
+// SetCompletionConsumedAt sets the "completion_consumed_at" field.
+func (u *OAuthFlowUpsertOne) SetCompletionConsumedAt(v time.Time) *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetCompletionConsumedAt(v)
+	})
+}
+
+// UpdateCompletionConsumedAt sets the "completion_consumed_at" field to the value that was provided on create.
+func (u *OAuthFlowUpsertOne) UpdateCompletionConsumedAt() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateCompletionConsumedAt()
+	})
+}
+
+// ClearCompletionConsumedAt clears the value of the "completion_consumed_at" field.
+func (u *OAuthFlowUpsertOne) ClearCompletionConsumedAt() *OAuthFlowUpsertOne {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearCompletionConsumedAt()
 	})
 }
 
@@ -900,6 +1280,153 @@ func (u *OAuthFlowUpsertBulk) SetUpdatedAt(v time.Time) *OAuthFlowUpsertBulk {
 func (u *OAuthFlowUpsertBulk) UpdateUpdatedAt() *OAuthFlowUpsertBulk {
 	return u.Update(func(s *OAuthFlowUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetCompletionTicketID sets the "completion_ticket_id" field.
+func (u *OAuthFlowUpsertBulk) SetCompletionTicketID(v uuid.UUID) *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetCompletionTicketID(v)
+	})
+}
+
+// UpdateCompletionTicketID sets the "completion_ticket_id" field to the value that was provided on create.
+func (u *OAuthFlowUpsertBulk) UpdateCompletionTicketID() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateCompletionTicketID()
+	})
+}
+
+// ClearCompletionTicketID clears the value of the "completion_ticket_id" field.
+func (u *OAuthFlowUpsertBulk) ClearCompletionTicketID() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearCompletionTicketID()
+	})
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (u *OAuthFlowUpsertBulk) SetTicketHash(v []byte) *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetTicketHash(v)
+	})
+}
+
+// UpdateTicketHash sets the "ticket_hash" field to the value that was provided on create.
+func (u *OAuthFlowUpsertBulk) UpdateTicketHash() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateTicketHash()
+	})
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (u *OAuthFlowUpsertBulk) ClearTicketHash() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearTicketHash()
+	})
+}
+
+// SetProviderSubject sets the "provider_subject" field.
+func (u *OAuthFlowUpsertBulk) SetProviderSubject(v string) *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetProviderSubject(v)
+	})
+}
+
+// UpdateProviderSubject sets the "provider_subject" field to the value that was provided on create.
+func (u *OAuthFlowUpsertBulk) UpdateProviderSubject() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateProviderSubject()
+	})
+}
+
+// ClearProviderSubject clears the value of the "provider_subject" field.
+func (u *OAuthFlowUpsertBulk) ClearProviderSubject() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearProviderSubject()
+	})
+}
+
+// SetProviderProfileCiphertext sets the "provider_profile_ciphertext" field.
+func (u *OAuthFlowUpsertBulk) SetProviderProfileCiphertext(v []byte) *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetProviderProfileCiphertext(v)
+	})
+}
+
+// UpdateProviderProfileCiphertext sets the "provider_profile_ciphertext" field to the value that was provided on create.
+func (u *OAuthFlowUpsertBulk) UpdateProviderProfileCiphertext() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateProviderProfileCiphertext()
+	})
+}
+
+// ClearProviderProfileCiphertext clears the value of the "provider_profile_ciphertext" field.
+func (u *OAuthFlowUpsertBulk) ClearProviderProfileCiphertext() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearProviderProfileCiphertext()
+	})
+}
+
+// SetBoundUserID sets the "bound_user_id" field.
+func (u *OAuthFlowUpsertBulk) SetBoundUserID(v uuid.UUID) *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetBoundUserID(v)
+	})
+}
+
+// UpdateBoundUserID sets the "bound_user_id" field to the value that was provided on create.
+func (u *OAuthFlowUpsertBulk) UpdateBoundUserID() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateBoundUserID()
+	})
+}
+
+// ClearBoundUserID clears the value of the "bound_user_id" field.
+func (u *OAuthFlowUpsertBulk) ClearBoundUserID() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearBoundUserID()
+	})
+}
+
+// SetCompletionExpiresAt sets the "completion_expires_at" field.
+func (u *OAuthFlowUpsertBulk) SetCompletionExpiresAt(v time.Time) *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetCompletionExpiresAt(v)
+	})
+}
+
+// UpdateCompletionExpiresAt sets the "completion_expires_at" field to the value that was provided on create.
+func (u *OAuthFlowUpsertBulk) UpdateCompletionExpiresAt() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateCompletionExpiresAt()
+	})
+}
+
+// ClearCompletionExpiresAt clears the value of the "completion_expires_at" field.
+func (u *OAuthFlowUpsertBulk) ClearCompletionExpiresAt() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearCompletionExpiresAt()
+	})
+}
+
+// SetCompletionConsumedAt sets the "completion_consumed_at" field.
+func (u *OAuthFlowUpsertBulk) SetCompletionConsumedAt(v time.Time) *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.SetCompletionConsumedAt(v)
+	})
+}
+
+// UpdateCompletionConsumedAt sets the "completion_consumed_at" field to the value that was provided on create.
+func (u *OAuthFlowUpsertBulk) UpdateCompletionConsumedAt() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.UpdateCompletionConsumedAt()
+	})
+}
+
+// ClearCompletionConsumedAt clears the value of the "completion_consumed_at" field.
+func (u *OAuthFlowUpsertBulk) ClearCompletionConsumedAt() *OAuthFlowUpsertBulk {
+	return u.Update(func(s *OAuthFlowUpsert) {
+		s.ClearCompletionConsumedAt()
 	})
 }
 

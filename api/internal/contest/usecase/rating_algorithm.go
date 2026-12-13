@@ -11,19 +11,18 @@ const (
 	// InitialRating is the canonical virtual value for a user that has never
 	// appeared in an applied rating run.
 	InitialRating = 1200
-	// RatingAlgorithmVersion pins every arithmetic and ordering choice below.
-	// Any behavior change requires a new version and a shadow rerating.
-	RatingAlgorithmVersion = "expected-rank-v1"
+	// RatingAlgorithmVersion pins the points-based contest result ordering.
+	RatingAlgorithmVersion = "expected-score-v2"
 )
 
 var ErrInvalidRatingInput = errors.New("rating algorithm: invalid input")
 
-// RatingInput is a complete, immutable participant snapshot. SolvedCount and
-// PenaltySeconds are the official ICPC result used to derive actual rank.
+// RatingInput is the immutable contest score used to derive actual rank.
 type RatingInput struct {
 	UserID                uuid.UUID
-	SolvedCount           int
+	Score                 int
 	PenaltySeconds        int
+	LastAcceptedElapsedMS *int64
 	PreviousRating        int
 	PreviousRatedContests int
 }
@@ -40,15 +39,16 @@ type RatingDelta struct {
 	NewRating             int
 }
 
-// CalculateRatingDeltas implements expected-rank-v1. It owns sorting so a
+// CalculateRatingDeltas implements expected-score-v2. It owns sorting so a
 // database planner or caller cannot influence pairwise arithmetic order.
 func CalculateRatingDeltas(inputs []RatingInput) ([]RatingDelta, error) {
 	participants := make([]ratingParticipant, len(inputs))
 	seen := make(map[uuid.UUID]struct{}, len(inputs))
 	for index, input := range inputs {
-		if input.UserID == uuid.Nil || input.SolvedCount < 0 ||
+		if input.UserID == uuid.Nil || input.Score < 0 ||
 			input.PenaltySeconds < 0 || input.PreviousRating < 0 ||
-			input.PreviousRatedContests < 0 {
+			input.PreviousRatedContests < 0 ||
+			(input.LastAcceptedElapsedMS != nil && *input.LastAcceptedElapsedMS < 0) {
 			return nil, ErrInvalidRatingInput
 		}
 		if _, duplicate := seen[input.UserID]; duplicate {
@@ -56,20 +56,27 @@ func CalculateRatingDeltas(inputs []RatingInput) ([]RatingDelta, error) {
 		}
 		seen[input.UserID] = struct{}{}
 		participants[index] = ratingParticipant{
-			userID:        input.UserID,
-			currentRating: input.PreviousRating,
-			solvedCount:   input.SolvedCount,
-			penalty:       input.PenaltySeconds,
-			contestCount:  input.PreviousRatedContests,
+			userID:                input.UserID,
+			currentRating:         input.PreviousRating,
+			score:                 input.Score,
+			penalty:               input.PenaltySeconds,
+			lastAcceptedElapsedMS: input.LastAcceptedElapsedMS,
+			contestCount:          input.PreviousRatedContests,
 		}
 	}
 	sort.Slice(participants, func(left, right int) bool {
-		if participants[left].solvedCount != participants[right].solvedCount {
-			return participants[left].solvedCount >
-				participants[right].solvedCount
+		if participants[left].score != participants[right].score {
+			return participants[left].score >
+				participants[right].score
 		}
 		if participants[left].penalty != participants[right].penalty {
 			return participants[left].penalty < participants[right].penalty
+		}
+		if acceptedTimeOrder := compareAcceptedElapsed(
+			participants[left].lastAcceptedElapsedMS,
+			participants[right].lastAcceptedElapsedMS,
+		); acceptedTimeOrder != 0 {
+			return acceptedTimeOrder < 0
 		}
 		return participants[left].userID.String() <
 			participants[right].userID.String()
@@ -104,4 +111,21 @@ func CalculateRatingDeltas(inputs []RatingInput) ([]RatingDelta, error) {
 		}
 	}
 	return output, nil
+}
+
+func compareAcceptedElapsed(left, right *int64) int {
+	switch {
+	case left == nil && right == nil:
+		return 0
+	case left == nil:
+		return 1
+	case right == nil:
+		return -1
+	case *left < *right:
+		return -1
+	case *left > *right:
+		return 1
+	default:
+		return 0
+	}
 }

@@ -12,6 +12,7 @@ import (
 	intake "github.com/huynhanx03/judgify/internal/application/workflow/submissionintake"
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
+	"github.com/huynhanx03/judgify/internal/status"
 	entity "github.com/huynhanx03/judgify/internal/submission/domain"
 )
 
@@ -70,7 +71,7 @@ func (gate *IntakeGate) LockAndReplay(ctx context.Context, identity intake.Comma
 		return nil, fmt.Errorf("close submission lock: %w", err)
 	}
 	rows, err := client.Submission.QueryContext(ctx, `
-SELECT id, request_hash, submitted_at, contest_submission_sequence, origin_cid
+SELECT id, request_hash, created_at, contest_submission_sequence, origin_cid
 FROM submissions WHERE user_id = $1 AND idempotency_key = $2`, identity.UserID, identity.IdempotencyKey)
 	if err != nil {
 		return nil, fmt.Errorf("read submission command receipt: %w", err)
@@ -82,7 +83,7 @@ FROM submissions WHERE user_id = $1 AND idempotency_key = $2`, identity.UserID, 
 	var storedHash []byte
 	var contestSequence *int64
 	result := intake.Result{
-		Generation:       1,
+		RunNumber:        1,
 		Phase:            entity.PhaseQueued,
 		AggregateVersion: 1,
 		ExactReplay:      true,
@@ -133,7 +134,19 @@ func (gate *IntakeGate) Reserve(ctx context.Context, userID uuid.UUID) error {
 	if err := lockRows.Close(); err != nil {
 		return fmt.Errorf("close user submission lock: %w", err)
 	}
-	rows, err := client.Submission.QueryContext(ctx, `SELECT COUNT(*) FROM submissions WHERE user_id = $1 AND latest_generation_phase IN ('queued','claimed','compiling','running','finalizing')`, userID)
+	rows, err := client.Submission.QueryContext(ctx, `
+		SELECT COUNT(*)
+		FROM submissions AS submission
+		JOIN LATERAL (
+			SELECT status_id
+			FROM submission_runs
+			WHERE submission_id = submission.id
+			ORDER BY run_number DESC
+			LIMIT 1
+		) AS latest ON TRUE
+		WHERE submission.user_id = $1 AND latest.status_id IN ($2, $3)`,
+		userID, status.SubmissionQueued, status.SubmissionJudging,
+	)
 	if err != nil {
 		return fmt.Errorf("count active user submissions: %w", err)
 	}

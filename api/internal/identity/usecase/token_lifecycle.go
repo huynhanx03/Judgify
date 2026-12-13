@@ -18,9 +18,9 @@ import (
 
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
 	"github.com/huynhanx03/go-common/pkg/common/tx"
+	"github.com/huynhanx03/go-common/pkg/security/authentication"
 	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	"github.com/huynhanx03/judgify/internal/platform/logging"
-	"github.com/huynhanx03/go-common/pkg/security/authentication"
 
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -244,6 +244,29 @@ func (service *TokenLifecycleService) RecoverRegistration(
 		),
 		service.protector.fingerprint(fingerprintMaterial),
 		verifier,
+	)
+}
+
+// RecoverEstablishment returns credentials only from the exact issuance
+// receipt. Unlike Establish, a missing receipt never creates a session.
+func (service *TokenLifecycleService) RecoverEstablishment(
+	ctx context.Context,
+	command ports.SessionEstablishment,
+) (entity.SessionCredentials, bool, error) {
+	if service == nil || ctx == nil || ctx.Err() != nil || validateEstablishment(command, service.config) != nil {
+		return entity.SessionCredentials{}, false, ErrInvalidTokenLifecycle
+	}
+	return service.recoverIssuance(
+		ctx,
+		issuanceSelector(
+			command.Purpose,
+			command.User.ID,
+			command.PreSessionID,
+			command.RequestOrTicketID,
+			command.IdempotencyKey,
+		),
+		service.protector.fingerprint(command.RequestFingerprint),
+		nil,
 	)
 }
 
@@ -751,14 +774,15 @@ func refreshAAD(sessionID, presentedID, idempotencyKey, replacementID uuid.UUID)
 func validateEstablishment(command ports.SessionEstablishment, config TokenLifecycleConfig) error {
 	registration := command.Purpose == entity.SessionIssuancePasswordRegistration ||
 		command.Purpose == entity.SessionIssuanceOAuthRegistration
+	hasOfferEvidence := command.TraitOfferID != uuid.Nil || len(command.OfferChecksum) != 0
 	if command.User == nil || command.User.ID == uuid.Nil || command.User.Username == "" ||
 		command.User.SecurityVersion == 0 || command.User.SecurityStatus != entity.UserSecurityStatusActive ||
 		command.PreSessionID == uuid.Nil || command.IdempotencyKey == uuid.Nil ||
 		(command.Purpose != entity.SessionIssuancePasswordLogin && command.RequestOrTicketID == uuid.Nil) ||
 		len(command.RequestFingerprint) == 0 ||
 		len(command.RequestFingerprint) > 16<<10 || len(command.IPHash) != 0 && len(command.IPHash) != 32 ||
-		(registration && (command.TraitOfferID == uuid.Nil || len(command.OfferChecksum) != 32)) ||
-		(!registration && (command.TraitOfferID != uuid.Nil || len(command.OfferChecksum) != 0)) ||
+		(hasOfferEvidence && (command.TraitOfferID == uuid.Nil || len(command.OfferChecksum) != 32)) ||
+		(!registration && hasOfferEvidence) ||
 		!validSessionIssuancePurpose(command.Purpose) ||
 		!validBoundedText(command.UserAgent, config.MaximumUserAgentBytes) {
 		return ErrInvalidTokenLifecycle
@@ -774,7 +798,12 @@ func validIssuanceOfferEvidence(receipt *entity.SessionIssuanceReceipt) bool {
 		receipt.Purpose == entity.SessionIssuanceOAuthRegistration
 	hasOffer := receipt.TraitOfferID != nil && *receipt.TraitOfferID != uuid.Nil &&
 		len(receipt.OfferChecksum) == 32
-	return registration == hasOffer
+	partialOffer := receipt.TraitOfferID != nil && !hasOffer ||
+		receipt.TraitOfferID == nil && len(receipt.OfferChecksum) != 0
+	if partialOffer {
+		return false
+	}
+	return registration || !hasOffer
 }
 
 func validSessionIssuancePurpose(purpose entity.SessionIssuancePurpose) bool {

@@ -16,8 +16,6 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
-	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
-	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -57,9 +55,17 @@ func (_c *ContestProblemResultCreate) SetNillableUpdatedAt(v *time.Time) *Contes
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *ContestProblemResultCreate) SetTenantID(v uuid.UUID) *ContestProblemResultCreate {
-	_c.mutation.SetTenantID(v)
+// SetVersion sets the "version" field.
+func (_c *ContestProblemResultCreate) SetVersion(v int64) *ContestProblemResultCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *ContestProblemResultCreate) SetNillableVersion(v *int64) *ContestProblemResultCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
 	return _c
 }
 
@@ -75,28 +81,22 @@ func (_c *ContestProblemResultCreate) SetUserID(v uuid.UUID) *ContestProblemResu
 	return _c
 }
 
-// SetProblemID sets the "problem_id" field.
-func (_c *ContestProblemResultCreate) SetProblemID(v uuid.UUID) *ContestProblemResultCreate {
-	_c.mutation.SetProblemID(v)
-	return _c
-}
-
 // SetContestProblemID sets the "contest_problem_id" field.
 func (_c *ContestProblemResultCreate) SetContestProblemID(v uuid.UUID) *ContestProblemResultCreate {
 	_c.mutation.SetContestProblemID(v)
 	return _c
 }
 
-// SetAccepted sets the "accepted" field.
-func (_c *ContestProblemResultCreate) SetAccepted(v bool) *ContestProblemResultCreate {
-	_c.mutation.SetAccepted(v)
+// SetScore sets the "score" field.
+func (_c *ContestProblemResultCreate) SetScore(v int) *ContestProblemResultCreate {
+	_c.mutation.SetScore(v)
 	return _c
 }
 
-// SetNillableAccepted sets the "accepted" field if the given value is not nil.
-func (_c *ContestProblemResultCreate) SetNillableAccepted(v *bool) *ContestProblemResultCreate {
+// SetNillableScore sets the "score" field if the given value is not nil.
+func (_c *ContestProblemResultCreate) SetNillableScore(v *int) *ContestProblemResultCreate {
 	if v != nil {
-		_c.SetAccepted(*v)
+		_c.SetScore(*v)
 	}
 	return _c
 }
@@ -129,62 +129,6 @@ func (_c *ContestProblemResultCreate) SetNillableWrongAttemptsBeforeAccept(v *in
 	return _c
 }
 
-// SetBestScore sets the "best_score" field.
-func (_c *ContestProblemResultCreate) SetBestScore(v int) *ContestProblemResultCreate {
-	_c.mutation.SetBestScore(v)
-	return _c
-}
-
-// SetNillableBestScore sets the "best_score" field if the given value is not nil.
-func (_c *ContestProblemResultCreate) SetNillableBestScore(v *int) *ContestProblemResultCreate {
-	if v != nil {
-		_c.SetBestScore(*v)
-	}
-	return _c
-}
-
-// SetLastScoringSubmissionID sets the "last_scoring_submission_id" field.
-func (_c *ContestProblemResultCreate) SetLastScoringSubmissionID(v uuid.UUID) *ContestProblemResultCreate {
-	_c.mutation.SetLastScoringSubmissionID(v)
-	return _c
-}
-
-// SetNillableLastScoringSubmissionID sets the "last_scoring_submission_id" field if the given value is not nil.
-func (_c *ContestProblemResultCreate) SetNillableLastScoringSubmissionID(v *uuid.UUID) *ContestProblemResultCreate {
-	if v != nil {
-		_c.SetLastScoringSubmissionID(*v)
-	}
-	return _c
-}
-
-// SetLastAcceptedSequence sets the "last_accepted_sequence" field.
-func (_c *ContestProblemResultCreate) SetLastAcceptedSequence(v int64) *ContestProblemResultCreate {
-	_c.mutation.SetLastAcceptedSequence(v)
-	return _c
-}
-
-// SetNillableLastAcceptedSequence sets the "last_accepted_sequence" field if the given value is not nil.
-func (_c *ContestProblemResultCreate) SetNillableLastAcceptedSequence(v *int64) *ContestProblemResultCreate {
-	if v != nil {
-		_c.SetLastAcceptedSequence(*v)
-	}
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *ContestProblemResultCreate) SetVersion(v int64) *ContestProblemResultCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *ContestProblemResultCreate) SetNillableVersion(v *int64) *ContestProblemResultCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetID sets the "id" field.
 func (_c *ContestProblemResultCreate) SetID(v uuid.UUID) *ContestProblemResultCreate {
 	_c.mutation.SetID(v)
@@ -209,19 +153,9 @@ func (_c *ContestProblemResultCreate) SetUser(v *User) *ContestProblemResultCrea
 	return _c.SetUserID(v.ID)
 }
 
-// SetProblem sets the "problem" edge to the Problem entity.
-func (_c *ContestProblemResultCreate) SetProblem(v *Problem) *ContestProblemResultCreate {
-	return _c.SetProblemID(v.ID)
-}
-
 // SetContestProblem sets the "contest_problem" edge to the ContestProblem entity.
 func (_c *ContestProblemResultCreate) SetContestProblem(v *ContestProblem) *ContestProblemResultCreate {
 	return _c.SetContestProblemID(v.ID)
-}
-
-// SetLastScoringSubmission sets the "last_scoring_submission" edge to the Submission entity.
-func (_c *ContestProblemResultCreate) SetLastScoringSubmission(v *Submission) *ContestProblemResultCreate {
-	return _c.SetLastScoringSubmissionID(v.ID)
 }
 
 // Mutation returns the ContestProblemResultMutation object of the builder.
@@ -231,7 +165,9 @@ func (_c *ContestProblemResultCreate) Mutation() *ContestProblemResultMutation {
 
 // Save creates the ContestProblemResult in the database.
 func (_c *ContestProblemResultCreate) Save(ctx context.Context) (*ContestProblemResult, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -258,35 +194,41 @@ func (_c *ContestProblemResultCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *ContestProblemResultCreate) defaults() {
+func (_c *ContestProblemResultCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if contestproblemresult.DefaultCreatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestproblemresult.DefaultCreatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestproblemresult.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if contestproblemresult.DefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestproblemresult.DefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestproblemresult.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
-	}
-	if _, ok := _c.mutation.Accepted(); !ok {
-		v := contestproblemresult.DefaultAccepted
-		_c.mutation.SetAccepted(v)
-	}
-	if _, ok := _c.mutation.WrongAttemptsBeforeAccept(); !ok {
-		v := contestproblemresult.DefaultWrongAttemptsBeforeAccept
-		_c.mutation.SetWrongAttemptsBeforeAccept(v)
-	}
-	if _, ok := _c.mutation.BestScore(); !ok {
-		v := contestproblemresult.DefaultBestScore
-		_c.mutation.SetBestScore(v)
 	}
 	if _, ok := _c.mutation.Version(); !ok {
 		v := contestproblemresult.DefaultVersion
 		_c.mutation.SetVersion(v)
 	}
+	if _, ok := _c.mutation.Score(); !ok {
+		v := contestproblemresult.DefaultScore
+		_c.mutation.SetScore(v)
+	}
+	if _, ok := _c.mutation.WrongAttemptsBeforeAccept(); !ok {
+		v := contestproblemresult.DefaultWrongAttemptsBeforeAccept
+		_c.mutation.SetWrongAttemptsBeforeAccept(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if contestproblemresult.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized contestproblemresult.DefaultID (forgotten import generate/runtime?)")
+		}
 		v := contestproblemresult.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -297,8 +239,13 @@ func (_c *ContestProblemResultCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "ContestProblemResult.updated_at"`)}
 	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "ContestProblemResult.tenant_id"`)}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "ContestProblemResult.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := contestproblemresult.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestProblemResult.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.ContestID(); !ok {
 		return &ValidationError{Name: "contest_id", err: errors.New(`generate: missing required field "ContestProblemResult.contest_id"`)}
@@ -306,14 +253,16 @@ func (_c *ContestProblemResultCreate) check() error {
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "ContestProblemResult.user_id"`)}
 	}
-	if _, ok := _c.mutation.ProblemID(); !ok {
-		return &ValidationError{Name: "problem_id", err: errors.New(`generate: missing required field "ContestProblemResult.problem_id"`)}
-	}
 	if _, ok := _c.mutation.ContestProblemID(); !ok {
 		return &ValidationError{Name: "contest_problem_id", err: errors.New(`generate: missing required field "ContestProblemResult.contest_problem_id"`)}
 	}
-	if _, ok := _c.mutation.Accepted(); !ok {
-		return &ValidationError{Name: "accepted", err: errors.New(`generate: missing required field "ContestProblemResult.accepted"`)}
+	if _, ok := _c.mutation.Score(); !ok {
+		return &ValidationError{Name: "score", err: errors.New(`generate: missing required field "ContestProblemResult.score"`)}
+	}
+	if v, ok := _c.mutation.Score(); ok {
+		if err := contestproblemresult.ScoreValidator(v); err != nil {
+			return &ValidationError{Name: "score", err: fmt.Errorf(`generate: validator failed for field "ContestProblemResult.score": %w`, err)}
+		}
 	}
 	if v, ok := _c.mutation.AcceptedElapsedMs(); ok {
 		if err := contestproblemresult.AcceptedElapsedMsValidator(v); err != nil {
@@ -328,35 +277,11 @@ func (_c *ContestProblemResultCreate) check() error {
 			return &ValidationError{Name: "wrong_attempts_before_accept", err: fmt.Errorf(`generate: validator failed for field "ContestProblemResult.wrong_attempts_before_accept": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.BestScore(); !ok {
-		return &ValidationError{Name: "best_score", err: errors.New(`generate: missing required field "ContestProblemResult.best_score"`)}
-	}
-	if v, ok := _c.mutation.BestScore(); ok {
-		if err := contestproblemresult.BestScoreValidator(v); err != nil {
-			return &ValidationError{Name: "best_score", err: fmt.Errorf(`generate: validator failed for field "ContestProblemResult.best_score": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.LastAcceptedSequence(); ok {
-		if err := contestproblemresult.LastAcceptedSequenceValidator(v); err != nil {
-			return &ValidationError{Name: "last_accepted_sequence", err: fmt.Errorf(`generate: validator failed for field "ContestProblemResult.last_accepted_sequence": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "ContestProblemResult.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := contestproblemresult.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestProblemResult.version": %w`, err)}
-		}
-	}
 	if len(_c.mutation.ContestIDs()) == 0 {
 		return &ValidationError{Name: "contest", err: errors.New(`generate: missing required edge "ContestProblemResult.contest"`)}
 	}
 	if len(_c.mutation.UserIDs()) == 0 {
 		return &ValidationError{Name: "user", err: errors.New(`generate: missing required edge "ContestProblemResult.user"`)}
-	}
-	if len(_c.mutation.ProblemIDs()) == 0 {
-		return &ValidationError{Name: "problem", err: errors.New(`generate: missing required edge "ContestProblemResult.problem"`)}
 	}
 	if len(_c.mutation.ContestProblemIDs()) == 0 {
 		return &ValidationError{Name: "contest_problem", err: errors.New(`generate: missing required edge "ContestProblemResult.contest_problem"`)}
@@ -405,13 +330,13 @@ func (_c *ContestProblemResultCreate) createSpec() (*ContestProblemResult, *sqlg
 		_spec.SetField(contestproblemresult.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(contestproblemresult.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(contestproblemresult.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
 	}
-	if value, ok := _c.mutation.Accepted(); ok {
-		_spec.SetField(contestproblemresult.FieldAccepted, field.TypeBool, value)
-		_node.Accepted = value
+	if value, ok := _c.mutation.Score(); ok {
+		_spec.SetField(contestproblemresult.FieldScore, field.TypeInt, value)
+		_node.Score = value
 	}
 	if value, ok := _c.mutation.AcceptedElapsedMs(); ok {
 		_spec.SetField(contestproblemresult.FieldAcceptedElapsedMs, field.TypeInt64, value)
@@ -420,18 +345,6 @@ func (_c *ContestProblemResultCreate) createSpec() (*ContestProblemResult, *sqlg
 	if value, ok := _c.mutation.WrongAttemptsBeforeAccept(); ok {
 		_spec.SetField(contestproblemresult.FieldWrongAttemptsBeforeAccept, field.TypeInt, value)
 		_node.WrongAttemptsBeforeAccept = value
-	}
-	if value, ok := _c.mutation.BestScore(); ok {
-		_spec.SetField(contestproblemresult.FieldBestScore, field.TypeInt, value)
-		_node.BestScore = value
-	}
-	if value, ok := _c.mutation.LastAcceptedSequence(); ok {
-		_spec.SetField(contestproblemresult.FieldLastAcceptedSequence, field.TypeInt64, value)
-		_node.LastAcceptedSequence = &value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(contestproblemresult.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	if nodes := _c.mutation.ContestIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -467,23 +380,6 @@ func (_c *ContestProblemResultCreate) createSpec() (*ContestProblemResult, *sqlg
 		_node.UserID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.ProblemIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   contestproblemresult.ProblemTable,
-			Columns: []string{contestproblemresult.ProblemColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.ProblemID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	if nodes := _c.mutation.ContestProblemIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -499,23 +395,6 @@ func (_c *ContestProblemResultCreate) createSpec() (*ContestProblemResult, *sqlg
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.ContestProblemID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.LastScoringSubmissionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   contestproblemresult.LastScoringSubmissionTable,
-			Columns: []string{contestproblemresult.LastScoringSubmissionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(submission.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.LastScoringSubmissionID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	return _node, _spec
@@ -582,15 +461,39 @@ func (u *ContestProblemResultUpsert) UpdateUpdatedAt() *ContestProblemResultUpse
 	return u
 }
 
-// SetAccepted sets the "accepted" field.
-func (u *ContestProblemResultUpsert) SetAccepted(v bool) *ContestProblemResultUpsert {
-	u.Set(contestproblemresult.FieldAccepted, v)
+// SetVersion sets the "version" field.
+func (u *ContestProblemResultUpsert) SetVersion(v int64) *ContestProblemResultUpsert {
+	u.Set(contestproblemresult.FieldVersion, v)
 	return u
 }
 
-// UpdateAccepted sets the "accepted" field to the value that was provided on create.
-func (u *ContestProblemResultUpsert) UpdateAccepted() *ContestProblemResultUpsert {
-	u.SetExcluded(contestproblemresult.FieldAccepted)
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestProblemResultUpsert) UpdateVersion() *ContestProblemResultUpsert {
+	u.SetExcluded(contestproblemresult.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestProblemResultUpsert) AddVersion(v int64) *ContestProblemResultUpsert {
+	u.Add(contestproblemresult.FieldVersion, v)
+	return u
+}
+
+// SetScore sets the "score" field.
+func (u *ContestProblemResultUpsert) SetScore(v int) *ContestProblemResultUpsert {
+	u.Set(contestproblemresult.FieldScore, v)
+	return u
+}
+
+// UpdateScore sets the "score" field to the value that was provided on create.
+func (u *ContestProblemResultUpsert) UpdateScore() *ContestProblemResultUpsert {
+	u.SetExcluded(contestproblemresult.FieldScore)
+	return u
+}
+
+// AddScore adds v to the "score" field.
+func (u *ContestProblemResultUpsert) AddScore(v int) *ContestProblemResultUpsert {
+	u.Add(contestproblemresult.FieldScore, v)
 	return u
 }
 
@@ -636,84 +539,6 @@ func (u *ContestProblemResultUpsert) AddWrongAttemptsBeforeAccept(v int) *Contes
 	return u
 }
 
-// SetBestScore sets the "best_score" field.
-func (u *ContestProblemResultUpsert) SetBestScore(v int) *ContestProblemResultUpsert {
-	u.Set(contestproblemresult.FieldBestScore, v)
-	return u
-}
-
-// UpdateBestScore sets the "best_score" field to the value that was provided on create.
-func (u *ContestProblemResultUpsert) UpdateBestScore() *ContestProblemResultUpsert {
-	u.SetExcluded(contestproblemresult.FieldBestScore)
-	return u
-}
-
-// AddBestScore adds v to the "best_score" field.
-func (u *ContestProblemResultUpsert) AddBestScore(v int) *ContestProblemResultUpsert {
-	u.Add(contestproblemresult.FieldBestScore, v)
-	return u
-}
-
-// SetLastScoringSubmissionID sets the "last_scoring_submission_id" field.
-func (u *ContestProblemResultUpsert) SetLastScoringSubmissionID(v uuid.UUID) *ContestProblemResultUpsert {
-	u.Set(contestproblemresult.FieldLastScoringSubmissionID, v)
-	return u
-}
-
-// UpdateLastScoringSubmissionID sets the "last_scoring_submission_id" field to the value that was provided on create.
-func (u *ContestProblemResultUpsert) UpdateLastScoringSubmissionID() *ContestProblemResultUpsert {
-	u.SetExcluded(contestproblemresult.FieldLastScoringSubmissionID)
-	return u
-}
-
-// ClearLastScoringSubmissionID clears the value of the "last_scoring_submission_id" field.
-func (u *ContestProblemResultUpsert) ClearLastScoringSubmissionID() *ContestProblemResultUpsert {
-	u.SetNull(contestproblemresult.FieldLastScoringSubmissionID)
-	return u
-}
-
-// SetLastAcceptedSequence sets the "last_accepted_sequence" field.
-func (u *ContestProblemResultUpsert) SetLastAcceptedSequence(v int64) *ContestProblemResultUpsert {
-	u.Set(contestproblemresult.FieldLastAcceptedSequence, v)
-	return u
-}
-
-// UpdateLastAcceptedSequence sets the "last_accepted_sequence" field to the value that was provided on create.
-func (u *ContestProblemResultUpsert) UpdateLastAcceptedSequence() *ContestProblemResultUpsert {
-	u.SetExcluded(contestproblemresult.FieldLastAcceptedSequence)
-	return u
-}
-
-// AddLastAcceptedSequence adds v to the "last_accepted_sequence" field.
-func (u *ContestProblemResultUpsert) AddLastAcceptedSequence(v int64) *ContestProblemResultUpsert {
-	u.Add(contestproblemresult.FieldLastAcceptedSequence, v)
-	return u
-}
-
-// ClearLastAcceptedSequence clears the value of the "last_accepted_sequence" field.
-func (u *ContestProblemResultUpsert) ClearLastAcceptedSequence() *ContestProblemResultUpsert {
-	u.SetNull(contestproblemresult.FieldLastAcceptedSequence)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestProblemResultUpsert) SetVersion(v int64) *ContestProblemResultUpsert {
-	u.Set(contestproblemresult.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestProblemResultUpsert) UpdateVersion() *ContestProblemResultUpsert {
-	u.SetExcluded(contestproblemresult.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestProblemResultUpsert) AddVersion(v int64) *ContestProblemResultUpsert {
-	u.Add(contestproblemresult.FieldVersion, v)
-	return u
-}
-
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -734,17 +559,11 @@ func (u *ContestProblemResultUpsertOne) UpdateNewValues() *ContestProblemResultU
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(contestproblemresult.FieldCreatedAt)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(contestproblemresult.FieldTenantID)
-		}
 		if _, exists := u.create.mutation.ContestID(); exists {
 			s.SetIgnore(contestproblemresult.FieldContestID)
 		}
 		if _, exists := u.create.mutation.UserID(); exists {
 			s.SetIgnore(contestproblemresult.FieldUserID)
-		}
-		if _, exists := u.create.mutation.ProblemID(); exists {
-			s.SetIgnore(contestproblemresult.FieldProblemID)
 		}
 		if _, exists := u.create.mutation.ContestProblemID(); exists {
 			s.SetIgnore(contestproblemresult.FieldContestProblemID)
@@ -794,17 +613,45 @@ func (u *ContestProblemResultUpsertOne) UpdateUpdatedAt() *ContestProblemResultU
 	})
 }
 
-// SetAccepted sets the "accepted" field.
-func (u *ContestProblemResultUpsertOne) SetAccepted(v bool) *ContestProblemResultUpsertOne {
+// SetVersion sets the "version" field.
+func (u *ContestProblemResultUpsertOne) SetVersion(v int64) *ContestProblemResultUpsertOne {
 	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetAccepted(v)
+		s.SetVersion(v)
 	})
 }
 
-// UpdateAccepted sets the "accepted" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertOne) UpdateAccepted() *ContestProblemResultUpsertOne {
+// AddVersion adds v to the "version" field.
+func (u *ContestProblemResultUpsertOne) AddVersion(v int64) *ContestProblemResultUpsertOne {
 	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateAccepted()
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestProblemResultUpsertOne) UpdateVersion() *ContestProblemResultUpsertOne {
+	return u.Update(func(s *ContestProblemResultUpsert) {
+		s.UpdateVersion()
+	})
+}
+
+// SetScore sets the "score" field.
+func (u *ContestProblemResultUpsertOne) SetScore(v int) *ContestProblemResultUpsertOne {
+	return u.Update(func(s *ContestProblemResultUpsert) {
+		s.SetScore(v)
+	})
+}
+
+// AddScore adds v to the "score" field.
+func (u *ContestProblemResultUpsertOne) AddScore(v int) *ContestProblemResultUpsertOne {
+	return u.Update(func(s *ContestProblemResultUpsert) {
+		s.AddScore(v)
+	})
+}
+
+// UpdateScore sets the "score" field to the value that was provided on create.
+func (u *ContestProblemResultUpsertOne) UpdateScore() *ContestProblemResultUpsertOne {
+	return u.Update(func(s *ContestProblemResultUpsert) {
+		s.UpdateScore()
 	})
 }
 
@@ -854,97 +701,6 @@ func (u *ContestProblemResultUpsertOne) AddWrongAttemptsBeforeAccept(v int) *Con
 func (u *ContestProblemResultUpsertOne) UpdateWrongAttemptsBeforeAccept() *ContestProblemResultUpsertOne {
 	return u.Update(func(s *ContestProblemResultUpsert) {
 		s.UpdateWrongAttemptsBeforeAccept()
-	})
-}
-
-// SetBestScore sets the "best_score" field.
-func (u *ContestProblemResultUpsertOne) SetBestScore(v int) *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetBestScore(v)
-	})
-}
-
-// AddBestScore adds v to the "best_score" field.
-func (u *ContestProblemResultUpsertOne) AddBestScore(v int) *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.AddBestScore(v)
-	})
-}
-
-// UpdateBestScore sets the "best_score" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertOne) UpdateBestScore() *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateBestScore()
-	})
-}
-
-// SetLastScoringSubmissionID sets the "last_scoring_submission_id" field.
-func (u *ContestProblemResultUpsertOne) SetLastScoringSubmissionID(v uuid.UUID) *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetLastScoringSubmissionID(v)
-	})
-}
-
-// UpdateLastScoringSubmissionID sets the "last_scoring_submission_id" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertOne) UpdateLastScoringSubmissionID() *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateLastScoringSubmissionID()
-	})
-}
-
-// ClearLastScoringSubmissionID clears the value of the "last_scoring_submission_id" field.
-func (u *ContestProblemResultUpsertOne) ClearLastScoringSubmissionID() *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.ClearLastScoringSubmissionID()
-	})
-}
-
-// SetLastAcceptedSequence sets the "last_accepted_sequence" field.
-func (u *ContestProblemResultUpsertOne) SetLastAcceptedSequence(v int64) *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetLastAcceptedSequence(v)
-	})
-}
-
-// AddLastAcceptedSequence adds v to the "last_accepted_sequence" field.
-func (u *ContestProblemResultUpsertOne) AddLastAcceptedSequence(v int64) *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.AddLastAcceptedSequence(v)
-	})
-}
-
-// UpdateLastAcceptedSequence sets the "last_accepted_sequence" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertOne) UpdateLastAcceptedSequence() *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateLastAcceptedSequence()
-	})
-}
-
-// ClearLastAcceptedSequence clears the value of the "last_accepted_sequence" field.
-func (u *ContestProblemResultUpsertOne) ClearLastAcceptedSequence() *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.ClearLastAcceptedSequence()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestProblemResultUpsertOne) SetVersion(v int64) *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestProblemResultUpsertOne) AddVersion(v int64) *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertOne) UpdateVersion() *ContestProblemResultUpsertOne {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -1134,17 +890,11 @@ func (u *ContestProblemResultUpsertBulk) UpdateNewValues() *ContestProblemResult
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(contestproblemresult.FieldCreatedAt)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(contestproblemresult.FieldTenantID)
-			}
 			if _, exists := b.mutation.ContestID(); exists {
 				s.SetIgnore(contestproblemresult.FieldContestID)
 			}
 			if _, exists := b.mutation.UserID(); exists {
 				s.SetIgnore(contestproblemresult.FieldUserID)
-			}
-			if _, exists := b.mutation.ProblemID(); exists {
-				s.SetIgnore(contestproblemresult.FieldProblemID)
 			}
 			if _, exists := b.mutation.ContestProblemID(); exists {
 				s.SetIgnore(contestproblemresult.FieldContestProblemID)
@@ -1195,17 +945,45 @@ func (u *ContestProblemResultUpsertBulk) UpdateUpdatedAt() *ContestProblemResult
 	})
 }
 
-// SetAccepted sets the "accepted" field.
-func (u *ContestProblemResultUpsertBulk) SetAccepted(v bool) *ContestProblemResultUpsertBulk {
+// SetVersion sets the "version" field.
+func (u *ContestProblemResultUpsertBulk) SetVersion(v int64) *ContestProblemResultUpsertBulk {
 	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetAccepted(v)
+		s.SetVersion(v)
 	})
 }
 
-// UpdateAccepted sets the "accepted" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertBulk) UpdateAccepted() *ContestProblemResultUpsertBulk {
+// AddVersion adds v to the "version" field.
+func (u *ContestProblemResultUpsertBulk) AddVersion(v int64) *ContestProblemResultUpsertBulk {
 	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateAccepted()
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestProblemResultUpsertBulk) UpdateVersion() *ContestProblemResultUpsertBulk {
+	return u.Update(func(s *ContestProblemResultUpsert) {
+		s.UpdateVersion()
+	})
+}
+
+// SetScore sets the "score" field.
+func (u *ContestProblemResultUpsertBulk) SetScore(v int) *ContestProblemResultUpsertBulk {
+	return u.Update(func(s *ContestProblemResultUpsert) {
+		s.SetScore(v)
+	})
+}
+
+// AddScore adds v to the "score" field.
+func (u *ContestProblemResultUpsertBulk) AddScore(v int) *ContestProblemResultUpsertBulk {
+	return u.Update(func(s *ContestProblemResultUpsert) {
+		s.AddScore(v)
+	})
+}
+
+// UpdateScore sets the "score" field to the value that was provided on create.
+func (u *ContestProblemResultUpsertBulk) UpdateScore() *ContestProblemResultUpsertBulk {
+	return u.Update(func(s *ContestProblemResultUpsert) {
+		s.UpdateScore()
 	})
 }
 
@@ -1255,97 +1033,6 @@ func (u *ContestProblemResultUpsertBulk) AddWrongAttemptsBeforeAccept(v int) *Co
 func (u *ContestProblemResultUpsertBulk) UpdateWrongAttemptsBeforeAccept() *ContestProblemResultUpsertBulk {
 	return u.Update(func(s *ContestProblemResultUpsert) {
 		s.UpdateWrongAttemptsBeforeAccept()
-	})
-}
-
-// SetBestScore sets the "best_score" field.
-func (u *ContestProblemResultUpsertBulk) SetBestScore(v int) *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetBestScore(v)
-	})
-}
-
-// AddBestScore adds v to the "best_score" field.
-func (u *ContestProblemResultUpsertBulk) AddBestScore(v int) *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.AddBestScore(v)
-	})
-}
-
-// UpdateBestScore sets the "best_score" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertBulk) UpdateBestScore() *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateBestScore()
-	})
-}
-
-// SetLastScoringSubmissionID sets the "last_scoring_submission_id" field.
-func (u *ContestProblemResultUpsertBulk) SetLastScoringSubmissionID(v uuid.UUID) *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetLastScoringSubmissionID(v)
-	})
-}
-
-// UpdateLastScoringSubmissionID sets the "last_scoring_submission_id" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertBulk) UpdateLastScoringSubmissionID() *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateLastScoringSubmissionID()
-	})
-}
-
-// ClearLastScoringSubmissionID clears the value of the "last_scoring_submission_id" field.
-func (u *ContestProblemResultUpsertBulk) ClearLastScoringSubmissionID() *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.ClearLastScoringSubmissionID()
-	})
-}
-
-// SetLastAcceptedSequence sets the "last_accepted_sequence" field.
-func (u *ContestProblemResultUpsertBulk) SetLastAcceptedSequence(v int64) *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetLastAcceptedSequence(v)
-	})
-}
-
-// AddLastAcceptedSequence adds v to the "last_accepted_sequence" field.
-func (u *ContestProblemResultUpsertBulk) AddLastAcceptedSequence(v int64) *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.AddLastAcceptedSequence(v)
-	})
-}
-
-// UpdateLastAcceptedSequence sets the "last_accepted_sequence" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertBulk) UpdateLastAcceptedSequence() *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateLastAcceptedSequence()
-	})
-}
-
-// ClearLastAcceptedSequence clears the value of the "last_accepted_sequence" field.
-func (u *ContestProblemResultUpsertBulk) ClearLastAcceptedSequence() *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.ClearLastAcceptedSequence()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestProblemResultUpsertBulk) SetVersion(v int64) *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestProblemResultUpsertBulk) AddVersion(v int64) *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestProblemResultUpsertBulk) UpdateVersion() *ContestProblemResultUpsertBulk {
-	return u.Update(func(s *ContestProblemResultUpsert) {
-		s.UpdateVersion()
 	})
 }
 

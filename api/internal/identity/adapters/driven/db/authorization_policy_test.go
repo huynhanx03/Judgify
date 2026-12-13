@@ -30,19 +30,20 @@ import (
 
 func TestAuthorizationPolicyRuleNormalization(t *testing.T) {
 	roleSubject := "role:teacher"
+	systemScope := authcasbin.SystemScope().Key()
 	input := []authcasbin.PolicyRule{
-		{Type: "p", V0: roleSubject, V1: "submission", V2: "read"},
-		{Type: "p", V0: roleSubject, V1: "problem", V2: "update"},
-		{Type: "p", V0: roleSubject, V1: "problem", V2: "read"},
+		{Type: "p", V0: roleSubject, V1: systemScope, V2: "submission", V3: "read"},
+		{Type: "p", V0: roleSubject, V1: systemScope, V2: "problem", V3: "update"},
+		{Type: "p", V0: roleSubject, V1: systemScope, V2: "problem", V3: "read"},
 	}
 	original := append([]authcasbin.PolicyRule(nil), input...)
 
 	normalized, err := normalizeRolePolicyRules(roleSubject, input)
 	require.NoError(t, err)
 	require.Equal(t, []authcasbin.PolicyRule{
-		{Type: "p", V0: roleSubject, V1: "problem", V2: "read"},
-		{Type: "p", V0: roleSubject, V1: "problem", V2: "update"},
-		{Type: "p", V0: roleSubject, V1: "submission", V2: "read"},
+		{Type: "p", V0: roleSubject, V1: systemScope, V2: "problem", V3: "read"},
+		{Type: "p", V0: roleSubject, V1: systemScope, V2: "problem", V3: "update"},
+		{Type: "p", V0: roleSubject, V1: systemScope, V2: "submission", V3: "read"},
 	}, normalized)
 	require.Equal(t, original, input, "normalization must not mutate caller-owned input")
 
@@ -53,16 +54,16 @@ func TestAuthorizationPolicyRuleNormalization(t *testing.T) {
 	}{
 		{name: "missing prefix", roleSubject: "teacher", rules: input},
 		{name: "uppercase role", roleSubject: "role:Teacher", rules: input},
-		{name: "wrong owner", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: "role:admin", V1: "problem", V2: "read"}}},
-		{name: "wrong type", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "g", V0: roleSubject, V1: "problem", V2: "read"}}},
-		{name: "trim required", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: roleSubject, V1: " problem", V2: "read"}}},
-		{name: "control character", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: roleSubject, V1: "problem", V2: "read\nforged"}}},
-		{name: "unused value", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: roleSubject, V1: "problem", V2: "read", V3: "unexpected"}}},
+		{name: "wrong owner", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: "role:admin", V1: systemScope, V2: "problem", V3: "read"}}},
+		{name: "wrong type", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "g", V0: "user:" + uuid.NewString(), V1: roleSubject, V2: systemScope}}},
+		{name: "trim required", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: roleSubject, V1: systemScope, V2: " problem", V3: "read"}}},
+		{name: "control character", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: roleSubject, V1: systemScope, V2: "problem", V3: "read\nforged"}}},
+		{name: "unused value", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: roleSubject, V1: systemScope, V2: "problem", V3: "read", V4: "unexpected"}}},
 		{name: "duplicate", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{
-			{Type: "p", V0: roleSubject, V1: "problem", V2: "read"},
-			{Type: "p", V0: roleSubject, V1: "problem", V2: "read"},
+			{Type: "p", V0: roleSubject, V1: systemScope, V2: "problem", V3: "read"},
+			{Type: "p", V0: roleSubject, V1: systemScope, V2: "problem", V3: "read"},
 		}},
-		{name: "value bound", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: roleSubject, V1: strings.Repeat("x", maxAuthorizationPolicyValueBytes+1), V2: "read"}}},
+		{name: "value bound", roleSubject: roleSubject, rules: []authcasbin.PolicyRule{{Type: "p", V0: roleSubject, V1: systemScope, V2: strings.Repeat("x", maxAuthorizationPolicyValueBytes+1), V3: "read"}}},
 	}
 	for _, test := range invalid {
 		t.Run(test.name, func(t *testing.T) {
@@ -85,8 +86,8 @@ func TestAuthorizationUserRoleNormalization(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, []authcasbin.PolicyRule{
-		{Type: "g", V0: userSubject, V1: "role:admin"},
-		{Type: "g", V0: userSubject, V1: "role:teacher"},
+		{Type: "g", V0: userSubject, V1: "role:admin", V2: authcasbin.SystemScope().Key(), V3: ""},
+		{Type: "g", V0: userSubject, V1: "role:teacher", V2: authcasbin.SystemScope().Key(), V3: ""},
 	}, rules)
 
 	_, err = normalizeUserRoleRules(userSubject, []string{"role:admin", "role:admin"})
@@ -109,20 +110,20 @@ func TestAuthorizationPolicyCanonicalRecordConversion(t *testing.T) {
 	}{
 		{
 			name:   "policy",
-			record: &generate.CasbinRule{Ptype: "p", V0: "role:admin", V1: "problem", V2: "read"},
-			want:   authcasbin.PolicyRule{Type: "p", V0: "role:admin", V1: "problem", V2: "read"},
+			record: &generate.CasbinRule{Ptype: "p", V0: "role:admin", V1: authcasbin.SystemScope().Key(), V2: "problem", V3: "read"},
+			want:   authcasbin.PolicyRule{Type: "p", V0: "role:admin", V1: authcasbin.SystemScope().Key(), V2: "problem", V3: "read"},
 			valid:  true,
 		},
 		{
 			name:   "grouping",
-			record: &generate.CasbinRule{Ptype: "g", V0: userSubject, V1: "role:admin"},
-			want:   authcasbin.PolicyRule{Type: "g", V0: userSubject, V1: "role:admin"},
+			record: &generate.CasbinRule{Ptype: "g", V0: userSubject, V1: "role:admin", V2: authcasbin.SystemScope().Key()},
+			want:   authcasbin.PolicyRule{Type: "g", V0: userSubject, V1: "role:admin", V2: authcasbin.SystemScope().Key()},
 			valid:  true,
 		},
 		{name: "nil", record: nil},
 		{name: "unknown type", record: &generate.CasbinRule{Ptype: "p2", V0: "role:admin", V1: "problem", V2: "read"}},
-		{name: "raw user id", record: &generate.CasbinRule{Ptype: "g", V0: uuid.NewString(), V1: "role:admin"}},
-		{name: "noncanonical tail", record: &generate.CasbinRule{Ptype: "g", V0: userSubject, V1: "role:admin", V2: "extra"}},
+		{name: "raw user id", record: &generate.CasbinRule{Ptype: "g", V0: uuid.NewString(), V1: "role:admin", V2: authcasbin.SystemScope().Key()}},
+		{name: "noncanonical tail", record: &generate.CasbinRule{Ptype: "g", V0: userSubject, V1: "role:admin", V2: authcasbin.SystemScope().Key(), V3: "extra"}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -162,7 +163,7 @@ func TestAuthorizationStateConversionOwnsUpdater(t *testing.T) {
 }
 
 func TestAuthorizationLockStateRequiresTransactionAndUsesForUpdate(t *testing.T) {
-	repository, generated, sqlMock, cleanup := newAuthorizationPolicySQLMock(t)
+	repository, _, sqlMock, cleanup := newAuthorizationPolicySQLMock(t)
 	defer cleanup()
 
 	_, err := repository.LockState(context.Background())
@@ -183,7 +184,7 @@ func TestAuthorizationLockStateRequiresTransactionAndUsesForUpdate(t *testing.T)
 	sqlMock.ExpectCommit()
 
 	var state ports.AuthorizationState
-	err = platformtx.NewEntUnitOfWork(generated).Within(context.Background(), func(txCtx context.Context) error {
+	err = repository.client.DoInTx(context.Background(), func(txCtx context.Context) error {
 		var lockErr error
 		state, lockErr = repository.LockState(txCtx)
 		return lockErr
@@ -210,18 +211,19 @@ func TestAuthorizationListRulesReturnsCanonicalDeterministicCopy(t *testing.T) {
 	repository, _, sqlMock, cleanup := newAuthorizationPolicySQLMock(t)
 	defer cleanup()
 	userSubject := "user:" + uuid.NewString()
+	systemScope := authcasbin.SystemScope().Key()
 
 	sqlMock.ExpectQuery(`SELECT .* FROM "casbin_rules".*ORDER BY`).
 		WillReturnRows(sqlmock.NewRows(casbinrule.Columns).
-			AddRow(1, "p", "role:teacher", "submission", "read", "", "", "").
-			AddRow(2, "g", userSubject, "role:teacher", "", "", "", "").
-			AddRow(3, "p", "role:teacher", "problem", "read", "", "", ""))
+			AddRow(1, "p", "role:teacher", systemScope, "submission", "read", "", "").
+			AddRow(2, "g", userSubject, "role:teacher", systemScope, "", "", "").
+			AddRow(3, "p", "role:teacher", systemScope, "problem", "read", "", ""))
 	rules, err := repository.FindRules(context.Background())
 	require.NoError(t, err)
 	require.Equal(t, []authcasbin.PolicyRule{
-		{Type: "g", V0: userSubject, V1: "role:teacher"},
-		{Type: "p", V0: "role:teacher", V1: "problem", V2: "read"},
-		{Type: "p", V0: "role:teacher", V1: "submission", V2: "read"},
+		{Type: "g", V0: userSubject, V1: "role:teacher", V2: systemScope},
+		{Type: "p", V0: "role:teacher", V1: systemScope, V2: "problem", V3: "read"},
+		{Type: "p", V0: "role:teacher", V1: systemScope, V2: "submission", V3: "read"},
 	}, rules)
 	require.NoError(t, sqlMock.ExpectationsWereMet())
 }
@@ -278,7 +280,7 @@ func TestAuthorizationPolicyProductionContractGuard(t *testing.T) {
 		"EnsureState":          false,
 		"State":                false,
 		"LockState":            false,
-		"ListRules":            false,
+		"FindRules":            false,
 		"ReplaceRolePolicies":  false,
 		"ReplaceUserRoles":     false,
 		"DeleteRoleReferences": false,

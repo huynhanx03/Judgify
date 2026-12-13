@@ -4,7 +4,6 @@ package generate
 
 import (
 	"context"
-	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -17,19 +16,17 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/trait"
 	"github.com/huynhanx03/judgify/internal/ent/generate/traiteffectrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofiletrait"
 )
 
 // TraitEffectRevisionQuery is the builder for querying TraitEffectRevision entities.
 type TraitEffectRevisionQuery struct {
 	config
-	ctx               *QueryContext
-	order             []traiteffectrevision.OrderOption
-	inters            []Interceptor
-	predicates        []predicate.TraitEffectRevision
-	withTrait         *TraitQuery
-	withProfileTraits *UserRewardProfileTraitQuery
-	modifiers         []func(*sql.Selector)
+	ctx        *QueryContext
+	order      []traiteffectrevision.OrderOption
+	inters     []Interceptor
+	predicates []predicate.TraitEffectRevision
+	withTrait  *TraitQuery
+	modifiers  []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -81,28 +78,6 @@ func (_q *TraitEffectRevisionQuery) QueryTrait() *TraitQuery {
 			sqlgraph.From(traiteffectrevision.Table, traiteffectrevision.FieldID, selector),
 			sqlgraph.To(trait.Table, trait.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, traiteffectrevision.TraitTable, traiteffectrevision.TraitColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryProfileTraits chains the current query on the "profile_traits" edge.
-func (_q *TraitEffectRevisionQuery) QueryProfileTraits() *UserRewardProfileTraitQuery {
-	query := (&UserRewardProfileTraitClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(traiteffectrevision.Table, traiteffectrevision.FieldID, selector),
-			sqlgraph.To(userrewardprofiletrait.Table, userrewardprofiletrait.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, traiteffectrevision.ProfileTraitsTable, traiteffectrevision.ProfileTraitsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -297,13 +272,12 @@ func (_q *TraitEffectRevisionQuery) Clone() *TraitEffectRevisionQuery {
 		return nil
 	}
 	return &TraitEffectRevisionQuery{
-		config:            _q.config,
-		ctx:               _q.ctx.Clone(),
-		order:             append([]traiteffectrevision.OrderOption{}, _q.order...),
-		inters:            append([]Interceptor{}, _q.inters...),
-		predicates:        append([]predicate.TraitEffectRevision{}, _q.predicates...),
-		withTrait:         _q.withTrait.Clone(),
-		withProfileTraits: _q.withProfileTraits.Clone(),
+		config:     _q.config,
+		ctx:        _q.ctx.Clone(),
+		order:      append([]traiteffectrevision.OrderOption{}, _q.order...),
+		inters:     append([]Interceptor{}, _q.inters...),
+		predicates: append([]predicate.TraitEffectRevision{}, _q.predicates...),
+		withTrait:  _q.withTrait.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -319,17 +293,6 @@ func (_q *TraitEffectRevisionQuery) WithTrait(opts ...func(*TraitQuery)) *TraitE
 		opt(query)
 	}
 	_q.withTrait = query
-	return _q
-}
-
-// WithProfileTraits tells the query-builder to eager-load the nodes that are connected to
-// the "profile_traits" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *TraitEffectRevisionQuery) WithProfileTraits(opts ...func(*UserRewardProfileTraitQuery)) *TraitEffectRevisionQuery {
-	query := (&UserRewardProfileTraitClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withProfileTraits = query
 	return _q
 }
 
@@ -411,9 +374,8 @@ func (_q *TraitEffectRevisionQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	var (
 		nodes       = []*TraitEffectRevision{}
 		_spec       = _q.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [1]bool{
 			_q.withTrait != nil,
-			_q.withProfileTraits != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -440,18 +402,6 @@ func (_q *TraitEffectRevisionQuery) sqlAll(ctx context.Context, hooks ...queryHo
 	if query := _q.withTrait; query != nil {
 		if err := _q.loadTrait(ctx, query, nodes, nil,
 			func(n *TraitEffectRevision, e *Trait) { n.Edges.Trait = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withProfileTraits; query != nil {
-		if err := _q.loadProfileTraits(ctx, query, nodes,
-			func(n *TraitEffectRevision) { n.Edges.ProfileTraits = []*UserRewardProfileTrait{} },
-			func(n *TraitEffectRevision, e *UserRewardProfileTrait) {
-				n.Edges.ProfileTraits = append(n.Edges.ProfileTraits, e)
-				if !e.Edges.loadedTypes[2] {
-					e.Edges.TraitEffectRevision = n
-				}
-			}); err != nil {
 			return nil, err
 		}
 	}
@@ -484,36 +434,6 @@ func (_q *TraitEffectRevisionQuery) loadTrait(ctx context.Context, query *TraitQ
 		for i := range nodes {
 			assign(nodes[i], n)
 		}
-	}
-	return nil
-}
-func (_q *TraitEffectRevisionQuery) loadProfileTraits(ctx context.Context, query *UserRewardProfileTraitQuery, nodes []*TraitEffectRevision, init func(*TraitEffectRevision), assign func(*TraitEffectRevision, *UserRewardProfileTrait)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*TraitEffectRevision)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(userrewardprofiletrait.FieldTraitEffectRevisionID)
-	}
-	query.Where(predicate.UserRewardProfileTrait(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(traiteffectrevision.ProfileTraitsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.TraitEffectRevisionID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "trait_effect_revision_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
 	}
 	return nil
 }

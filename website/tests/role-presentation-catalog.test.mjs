@@ -60,22 +60,20 @@ test("canonical server-owned role metadata is localized without hiding administr
 });
 
 test("role lists use the shared presentation boundary instead of raw server labels", async () => {
-  const [presentation, rolePage, usersPage, createDialog, editDialog] =
+  const [presentation, rolePage, usersPage, editDialog] =
     await Promise.all([
       source("lib/auth/role-presentation.ts"),
       source("modules/admin/roles-page.tsx"),
       source("modules/admin/users-page.tsx"),
-      source("modules/admin/dialogs/create-user-dialog.tsx"),
       source("modules/admin/dialogs/edit-role-dialog.tsx"),
     ]);
 
   assert.match(presentation, /ADMIN_TEXT\.ROLES_DISPLAY_NAME/);
   assert.match(presentation, /ADMIN_TEXT\.ROLES_DISPLAY_DESCRIPTION/);
-  for (const consumer of [rolePage, usersPage, createDialog, editDialog]) {
+  for (const consumer of [rolePage, usersPage, editDialog]) {
     assert.match(consumer, /roleDisplayName/);
   }
   assert.doesNotMatch(rolePage, /\{role\.name\}|\{selectedRole\.name\}/);
-  assert.doesNotMatch(createDialog, /\{role\.name\}/);
   assert.doesNotMatch(editDialog, /\{role\.name\}/);
 });
 

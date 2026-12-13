@@ -4,9 +4,6 @@ import { test } from "vitest";
 import {
   progressionAdjustmentPreviewSchema,
   progressionLedgerPageSchema,
-	  rankingReconciliationStartSchema,
-	  rankingReconciliationPreviewSchema,
-	  rankingReconciliationStatusSchema,
   rewardRuleSchema,
 } from "@/lib/cultivation/progression-schema";
 
@@ -45,73 +42,6 @@ test("progression ledger contracts keep immutable source and balance evidence", 
     () => progressionLedgerPageSchema.parse({ entries: [{ ...entry, balance_after: 419 }] }),
     /balance evidence is inconsistent/,
   );
-});
-
-test("ranking reconciliation contracts expose bounded privacy-safe operation state", () => {
-	const operation = {
-		id: ID,
-		kind: "cultivation.ranking.reconciliation.v1",
-		status: "pending",
-		total: 40,
-		processed: 0,
-		succeeded: 0,
-		failed: 0,
-		batch_size: 100,
-		version: 1,
-		requested_action: "none",
-		attempt_count: 0,
-		actor_user_id: SOURCE_ID,
-		audit_id: "019f6abb-8dd5-7581-8449-2b9ad77873e7",
-		correlation_id: "019f6abb-8dd5-7581-8449-2b9ad77873e8",
-		available_at: "2026-07-18T12:00:00.000Z",
-		created_at: "2026-07-18T12:00:00.000Z",
-		updated_at: "2026-07-18T12:00:00.000Z",
-	};
-	const started = rankingReconciliationStartSchema.parse({
-		operation,
-		source_cutoff: "2026-07-18T12:00:00.000Z",
-		source_count: 40,
-		repair_count: 3,
-		projection_revision: 8,
-		idempotent_replay: false,
-	});
-	assert.equal(started.operation.total, 40);
-	assert.equal(
-		rankingReconciliationPreviewSchema.parse({
-			source_cutoff: "2026-07-18T12:00:00.000Z",
-			projection_revision: 8,
-			source_count: 40,
-			repair_count: 3,
-			preview_checksum: CHECKSUM,
-		}).repair_count,
-		3,
-	);
-	assert.equal(
-		rankingReconciliationStatusSchema.parse({
-			projection_revision: 8,
-			last_reconciled_at: "2026-07-18T12:00:00.000Z",
-			latest_operation: operation,
-		}).latest_operation?.correlation_id,
-		"019f6abb-8dd5-7581-8449-2b9ad77873e8",
-	);
-	assert.throws(
-		() => rankingReconciliationStatusSchema.parse({
-			projection_revision: 8,
-			latest_operation: { ...operation, request: { private: true } },
-		}),
-		/unknown field/,
-	);
-	assert.throws(
-		() => rankingReconciliationStartSchema.parse({
-			operation: { ...operation, kind: "other.operation" },
-			source_cutoff: "2026-07-18T12:00:00.000Z",
-			source_count: 40,
-			repair_count: 3,
-			projection_revision: 8,
-			idempotent_replay: false,
-		}),
-		/ranking reconciliation operation/,
-	);
 });
 
 test("adjustment and reward-rule contracts reject unbounded or unverifiable payloads", () => {

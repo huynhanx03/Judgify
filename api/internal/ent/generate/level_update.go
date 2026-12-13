@@ -75,20 +75,6 @@ func (_u *LevelUpdate) ClearDeletedBy() *LevelUpdate {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *LevelUpdate) SetName(v string) *LevelUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *LevelUpdate) SetNillableName(v *string) *LevelUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetMinExp sets the "min_exp" field.
 func (_u *LevelUpdate) SetMinExp(v int64) *LevelUpdate {
 	_u.mutation.ResetMinExp()
@@ -107,26 +93,6 @@ func (_u *LevelUpdate) SetNillableMinExp(v *int64) *LevelUpdate {
 // AddMinExp adds value to the "min_exp" field.
 func (_u *LevelUpdate) AddMinExp(v int64) *LevelUpdate {
 	_u.mutation.AddMinExp(v)
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *LevelUpdate) SetDescription(v string) *LevelUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *LevelUpdate) SetNillableDescription(v *string) *LevelUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *LevelUpdate) ClearDescription() *LevelUpdate {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -179,19 +145,9 @@ func (_u *LevelUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *LevelUpdate) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := level.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Level.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.MinExp(); ok {
 		if err := level.MinExpValidator(v); err != nil {
 			return &ValidationError{Name: "min_exp", err: fmt.Errorf(`generate: validator failed for field "Level.min_exp": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := level.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Level.description": %w`, err)}
 		}
 	}
 	return nil
@@ -230,17 +186,11 @@ func (_u *LevelUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(level.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(level.FieldName, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.MinExp(); ok {
 		_spec.SetField(level.FieldMinExp, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedMinExp(); ok {
 		_spec.AddField(level.FieldMinExp, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(level.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(level.FieldDescription, field.TypeString)
@@ -313,20 +263,6 @@ func (_u *LevelUpdateOne) ClearDeletedBy() *LevelUpdateOne {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *LevelUpdateOne) SetName(v string) *LevelUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *LevelUpdateOne) SetNillableName(v *string) *LevelUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetMinExp sets the "min_exp" field.
 func (_u *LevelUpdateOne) SetMinExp(v int64) *LevelUpdateOne {
 	_u.mutation.ResetMinExp()
@@ -345,26 +281,6 @@ func (_u *LevelUpdateOne) SetNillableMinExp(v *int64) *LevelUpdateOne {
 // AddMinExp adds value to the "min_exp" field.
 func (_u *LevelUpdateOne) AddMinExp(v int64) *LevelUpdateOne {
 	_u.mutation.AddMinExp(v)
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *LevelUpdateOne) SetDescription(v string) *LevelUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *LevelUpdateOne) SetNillableDescription(v *string) *LevelUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *LevelUpdateOne) ClearDescription() *LevelUpdateOne {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -430,19 +346,9 @@ func (_u *LevelUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *LevelUpdateOne) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := level.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Level.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.MinExp(); ok {
 		if err := level.MinExpValidator(v); err != nil {
 			return &ValidationError{Name: "min_exp", err: fmt.Errorf(`generate: validator failed for field "Level.min_exp": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := level.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Level.description": %w`, err)}
 		}
 	}
 	return nil
@@ -498,17 +404,11 @@ func (_u *LevelUpdateOne) sqlSave(ctx context.Context) (_node *Level, err error)
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(level.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(level.FieldName, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.MinExp(); ok {
 		_spec.SetField(level.FieldMinExp, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedMinExp(); ok {
 		_spec.AddField(level.FieldMinExp, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(level.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(level.FieldDescription, field.TypeString)

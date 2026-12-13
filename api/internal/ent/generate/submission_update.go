@@ -12,10 +12,9 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 )
 
 // SubmissionUpdate is the builder for updating Submission entities.
@@ -35,6 +34,27 @@ func (_u *SubmissionUpdate) Where(ps ...predicate.Submission) *SubmissionUpdate 
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *SubmissionUpdate) SetUpdatedAt(v time.Time) *SubmissionUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *SubmissionUpdate) SetVersion(v int64) *SubmissionUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *SubmissionUpdate) SetNillableVersion(v *int64) *SubmissionUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *SubmissionUpdate) AddVersion(v int64) *SubmissionUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -78,406 +98,19 @@ func (_u *SubmissionUpdate) ClearDeletedBy() *SubmissionUpdate {
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *SubmissionUpdate) SetVersion(v int64) *SubmissionUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
+// AddRunIDs adds the "runs" edge to the SubmissionRun entity by IDs.
+func (_u *SubmissionUpdate) AddRunIDs(ids ...uuid.UUID) *SubmissionUpdate {
+	_u.mutation.AddRunIDs(ids...)
 	return _u
 }
 
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableVersion(v *int64) *SubmissionUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *SubmissionUpdate) AddVersion(v int64) *SubmissionUpdate {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// SetLatestGeneration sets the "latest_generation" field.
-func (_u *SubmissionUpdate) SetLatestGeneration(v int64) *SubmissionUpdate {
-	_u.mutation.ResetLatestGeneration()
-	_u.mutation.SetLatestGeneration(v)
-	return _u
-}
-
-// SetNillableLatestGeneration sets the "latest_generation" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableLatestGeneration(v *int64) *SubmissionUpdate {
-	if v != nil {
-		_u.SetLatestGeneration(*v)
-	}
-	return _u
-}
-
-// AddLatestGeneration adds value to the "latest_generation" field.
-func (_u *SubmissionUpdate) AddLatestGeneration(v int64) *SubmissionUpdate {
-	_u.mutation.AddLatestGeneration(v)
-	return _u
-}
-
-// SetLatestGenerationPhase sets the "latest_generation_phase" field.
-func (_u *SubmissionUpdate) SetLatestGenerationPhase(v submission.LatestGenerationPhase) *SubmissionUpdate {
-	_u.mutation.SetLatestGenerationPhase(v)
-	return _u
-}
-
-// SetNillableLatestGenerationPhase sets the "latest_generation_phase" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableLatestGenerationPhase(v *submission.LatestGenerationPhase) *SubmissionUpdate {
-	if v != nil {
-		_u.SetLatestGenerationPhase(*v)
-	}
-	return _u
-}
-
-// SetLatestGenerationOutcome sets the "latest_generation_outcome" field.
-func (_u *SubmissionUpdate) SetLatestGenerationOutcome(v submission.LatestGenerationOutcome) *SubmissionUpdate {
-	_u.mutation.SetLatestGenerationOutcome(v)
-	return _u
-}
-
-// SetNillableLatestGenerationOutcome sets the "latest_generation_outcome" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableLatestGenerationOutcome(v *submission.LatestGenerationOutcome) *SubmissionUpdate {
-	if v != nil {
-		_u.SetLatestGenerationOutcome(*v)
-	}
-	return _u
-}
-
-// ClearLatestGenerationOutcome clears the value of the "latest_generation_outcome" field.
-func (_u *SubmissionUpdate) ClearLatestGenerationOutcome() *SubmissionUpdate {
-	_u.mutation.ClearLatestGenerationOutcome()
-	return _u
-}
-
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (_u *SubmissionUpdate) SetActiveJudgementID(v uuid.UUID) *SubmissionUpdate {
-	_u.mutation.SetActiveJudgementID(v)
-	return _u
-}
-
-// SetNillableActiveJudgementID sets the "active_judgement_id" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableActiveJudgementID(v *uuid.UUID) *SubmissionUpdate {
-	if v != nil {
-		_u.SetActiveJudgementID(*v)
-	}
-	return _u
-}
-
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (_u *SubmissionUpdate) ClearActiveJudgementID() *SubmissionUpdate {
-	_u.mutation.ClearActiveJudgementID()
-	return _u
-}
-
-// SetActiveJudgementGeneration sets the "active_judgement_generation" field.
-func (_u *SubmissionUpdate) SetActiveJudgementGeneration(v int64) *SubmissionUpdate {
-	_u.mutation.ResetActiveJudgementGeneration()
-	_u.mutation.SetActiveJudgementGeneration(v)
-	return _u
-}
-
-// SetNillableActiveJudgementGeneration sets the "active_judgement_generation" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableActiveJudgementGeneration(v *int64) *SubmissionUpdate {
-	if v != nil {
-		_u.SetActiveJudgementGeneration(*v)
-	}
-	return _u
-}
-
-// AddActiveJudgementGeneration adds value to the "active_judgement_generation" field.
-func (_u *SubmissionUpdate) AddActiveJudgementGeneration(v int64) *SubmissionUpdate {
-	_u.mutation.AddActiveJudgementGeneration(v)
-	return _u
-}
-
-// ClearActiveJudgementGeneration clears the value of the "active_judgement_generation" field.
-func (_u *SubmissionUpdate) ClearActiveJudgementGeneration() *SubmissionUpdate {
-	_u.mutation.ClearActiveJudgementGeneration()
-	return _u
-}
-
-// SetActiveVerdict sets the "active_verdict" field.
-func (_u *SubmissionUpdate) SetActiveVerdict(v submission.ActiveVerdict) *SubmissionUpdate {
-	_u.mutation.SetActiveVerdict(v)
-	return _u
-}
-
-// SetNillableActiveVerdict sets the "active_verdict" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableActiveVerdict(v *submission.ActiveVerdict) *SubmissionUpdate {
-	if v != nil {
-		_u.SetActiveVerdict(*v)
-	}
-	return _u
-}
-
-// ClearActiveVerdict clears the value of the "active_verdict" field.
-func (_u *SubmissionUpdate) ClearActiveVerdict() *SubmissionUpdate {
-	_u.mutation.ClearActiveVerdict()
-	return _u
-}
-
-// SetLatestGenerationQueuedAt sets the "latest_generation_queued_at" field.
-func (_u *SubmissionUpdate) SetLatestGenerationQueuedAt(v time.Time) *SubmissionUpdate {
-	_u.mutation.SetLatestGenerationQueuedAt(v)
-	return _u
-}
-
-// SetNillableLatestGenerationQueuedAt sets the "latest_generation_queued_at" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableLatestGenerationQueuedAt(v *time.Time) *SubmissionUpdate {
-	if v != nil {
-		_u.SetLatestGenerationQueuedAt(*v)
-	}
-	return _u
-}
-
-// SetLatestGenerationStartedAt sets the "latest_generation_started_at" field.
-func (_u *SubmissionUpdate) SetLatestGenerationStartedAt(v time.Time) *SubmissionUpdate {
-	_u.mutation.SetLatestGenerationStartedAt(v)
-	return _u
-}
-
-// SetNillableLatestGenerationStartedAt sets the "latest_generation_started_at" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableLatestGenerationStartedAt(v *time.Time) *SubmissionUpdate {
-	if v != nil {
-		_u.SetLatestGenerationStartedAt(*v)
-	}
-	return _u
-}
-
-// ClearLatestGenerationStartedAt clears the value of the "latest_generation_started_at" field.
-func (_u *SubmissionUpdate) ClearLatestGenerationStartedAt() *SubmissionUpdate {
-	_u.mutation.ClearLatestGenerationStartedAt()
-	return _u
-}
-
-// SetLatestGenerationCompletedAt sets the "latest_generation_completed_at" field.
-func (_u *SubmissionUpdate) SetLatestGenerationCompletedAt(v time.Time) *SubmissionUpdate {
-	_u.mutation.SetLatestGenerationCompletedAt(v)
-	return _u
-}
-
-// SetNillableLatestGenerationCompletedAt sets the "latest_generation_completed_at" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableLatestGenerationCompletedAt(v *time.Time) *SubmissionUpdate {
-	if v != nil {
-		_u.SetLatestGenerationCompletedAt(*v)
-	}
-	return _u
-}
-
-// ClearLatestGenerationCompletedAt clears the value of the "latest_generation_completed_at" field.
-func (_u *SubmissionUpdate) ClearLatestGenerationCompletedAt() *SubmissionUpdate {
-	_u.mutation.ClearLatestGenerationCompletedAt()
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *SubmissionUpdate) SetStatus(v submission.Status) *SubmissionUpdate {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableStatus(v *submission.Status) *SubmissionUpdate {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetJudgedAt sets the "judged_at" field.
-func (_u *SubmissionUpdate) SetJudgedAt(v time.Time) *SubmissionUpdate {
-	_u.mutation.SetJudgedAt(v)
-	return _u
-}
-
-// SetNillableJudgedAt sets the "judged_at" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableJudgedAt(v *time.Time) *SubmissionUpdate {
-	if v != nil {
-		_u.SetJudgedAt(*v)
-	}
-	return _u
-}
-
-// ClearJudgedAt clears the value of the "judged_at" field.
-func (_u *SubmissionUpdate) ClearJudgedAt() *SubmissionUpdate {
-	_u.mutation.ClearJudgedAt()
-	return _u
-}
-
-// SetVerdictVersion sets the "verdict_version" field.
-func (_u *SubmissionUpdate) SetVerdictVersion(v int64) *SubmissionUpdate {
-	_u.mutation.ResetVerdictVersion()
-	_u.mutation.SetVerdictVersion(v)
-	return _u
-}
-
-// SetNillableVerdictVersion sets the "verdict_version" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableVerdictVersion(v *int64) *SubmissionUpdate {
-	if v != nil {
-		_u.SetVerdictVersion(*v)
-	}
-	return _u
-}
-
-// AddVerdictVersion adds value to the "verdict_version" field.
-func (_u *SubmissionUpdate) AddVerdictVersion(v int64) *SubmissionUpdate {
-	_u.mutation.AddVerdictVersion(v)
-	return _u
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (_u *SubmissionUpdate) SetPassedCount(v int) *SubmissionUpdate {
-	_u.mutation.ResetPassedCount()
-	_u.mutation.SetPassedCount(v)
-	return _u
-}
-
-// SetNillablePassedCount sets the "passed_count" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillablePassedCount(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetPassedCount(*v)
-	}
-	return _u
-}
-
-// AddPassedCount adds value to the "passed_count" field.
-func (_u *SubmissionUpdate) AddPassedCount(v int) *SubmissionUpdate {
-	_u.mutation.AddPassedCount(v)
-	return _u
-}
-
-// SetTotalCount sets the "total_count" field.
-func (_u *SubmissionUpdate) SetTotalCount(v int) *SubmissionUpdate {
-	_u.mutation.ResetTotalCount()
-	_u.mutation.SetTotalCount(v)
-	return _u
-}
-
-// SetNillableTotalCount sets the "total_count" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableTotalCount(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetTotalCount(*v)
-	}
-	return _u
-}
-
-// AddTotalCount adds value to the "total_count" field.
-func (_u *SubmissionUpdate) AddTotalCount(v int) *SubmissionUpdate {
-	_u.mutation.AddTotalCount(v)
-	return _u
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (_u *SubmissionUpdate) SetTimeMs(v int) *SubmissionUpdate {
-	_u.mutation.ResetTimeMs()
-	_u.mutation.SetTimeMs(v)
-	return _u
-}
-
-// SetNillableTimeMs sets the "time_ms" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableTimeMs(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetTimeMs(*v)
-	}
-	return _u
-}
-
-// AddTimeMs adds value to the "time_ms" field.
-func (_u *SubmissionUpdate) AddTimeMs(v int) *SubmissionUpdate {
-	_u.mutation.AddTimeMs(v)
-	return _u
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (_u *SubmissionUpdate) ClearTimeMs() *SubmissionUpdate {
-	_u.mutation.ClearTimeMs()
-	return _u
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (_u *SubmissionUpdate) SetMemoryKB(v int) *SubmissionUpdate {
-	_u.mutation.ResetMemoryKB()
-	_u.mutation.SetMemoryKB(v)
-	return _u
-}
-
-// SetNillableMemoryKB sets the "memory_kb" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableMemoryKB(v *int) *SubmissionUpdate {
-	if v != nil {
-		_u.SetMemoryKB(*v)
-	}
-	return _u
-}
-
-// AddMemoryKB adds value to the "memory_kb" field.
-func (_u *SubmissionUpdate) AddMemoryKB(v int) *SubmissionUpdate {
-	_u.mutation.AddMemoryKB(v)
-	return _u
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (_u *SubmissionUpdate) ClearMemoryKB() *SubmissionUpdate {
-	_u.mutation.ClearMemoryKB()
-	return _u
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (_u *SubmissionUpdate) SetErrorMessage(v string) *SubmissionUpdate {
-	_u.mutation.SetErrorMessage(v)
-	return _u
-}
-
-// SetNillableErrorMessage sets the "error_message" field if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableErrorMessage(v *string) *SubmissionUpdate {
-	if v != nil {
-		_u.SetErrorMessage(*v)
-	}
-	return _u
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (_u *SubmissionUpdate) ClearErrorMessage() *SubmissionUpdate {
-	_u.mutation.ClearErrorMessage()
-	return _u
-}
-
-// SetContestScoringAttemptID sets the "contest_scoring_attempt" edge to the ContestScoringAttempt entity by ID.
-func (_u *SubmissionUpdate) SetContestScoringAttemptID(id uuid.UUID) *SubmissionUpdate {
-	_u.mutation.SetContestScoringAttemptID(id)
-	return _u
-}
-
-// SetNillableContestScoringAttemptID sets the "contest_scoring_attempt" edge to the ContestScoringAttempt entity by ID if the given value is not nil.
-func (_u *SubmissionUpdate) SetNillableContestScoringAttemptID(id *uuid.UUID) *SubmissionUpdate {
-	if id != nil {
-		_u = _u.SetContestScoringAttemptID(*id)
-	}
-	return _u
-}
-
-// SetContestScoringAttempt sets the "contest_scoring_attempt" edge to the ContestScoringAttempt entity.
-func (_u *SubmissionUpdate) SetContestScoringAttempt(v *ContestScoringAttempt) *SubmissionUpdate {
-	return _u.SetContestScoringAttemptID(v.ID)
-}
-
-// AddLastContestProblemResultIDs adds the "last_contest_problem_results" edge to the ContestProblemResult entity by IDs.
-func (_u *SubmissionUpdate) AddLastContestProblemResultIDs(ids ...uuid.UUID) *SubmissionUpdate {
-	_u.mutation.AddLastContestProblemResultIDs(ids...)
-	return _u
-}
-
-// AddLastContestProblemResults adds the "last_contest_problem_results" edges to the ContestProblemResult entity.
-func (_u *SubmissionUpdate) AddLastContestProblemResults(v ...*ContestProblemResult) *SubmissionUpdate {
+// AddRuns adds the "runs" edges to the SubmissionRun entity.
+func (_u *SubmissionUpdate) AddRuns(v ...*SubmissionRun) *SubmissionUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddLastContestProblemResultIDs(ids...)
+	return _u.AddRunIDs(ids...)
 }
 
 // Mutation returns the SubmissionMutation object of the builder.
@@ -485,31 +118,25 @@ func (_u *SubmissionUpdate) Mutation() *SubmissionMutation {
 	return _u.mutation
 }
 
-// ClearContestScoringAttempt clears the "contest_scoring_attempt" edge to the ContestScoringAttempt entity.
-func (_u *SubmissionUpdate) ClearContestScoringAttempt() *SubmissionUpdate {
-	_u.mutation.ClearContestScoringAttempt()
+// ClearRuns clears all "runs" edges to the SubmissionRun entity.
+func (_u *SubmissionUpdate) ClearRuns() *SubmissionUpdate {
+	_u.mutation.ClearRuns()
 	return _u
 }
 
-// ClearLastContestProblemResults clears all "last_contest_problem_results" edges to the ContestProblemResult entity.
-func (_u *SubmissionUpdate) ClearLastContestProblemResults() *SubmissionUpdate {
-	_u.mutation.ClearLastContestProblemResults()
+// RemoveRunIDs removes the "runs" edge to SubmissionRun entities by IDs.
+func (_u *SubmissionUpdate) RemoveRunIDs(ids ...uuid.UUID) *SubmissionUpdate {
+	_u.mutation.RemoveRunIDs(ids...)
 	return _u
 }
 
-// RemoveLastContestProblemResultIDs removes the "last_contest_problem_results" edge to ContestProblemResult entities by IDs.
-func (_u *SubmissionUpdate) RemoveLastContestProblemResultIDs(ids ...uuid.UUID) *SubmissionUpdate {
-	_u.mutation.RemoveLastContestProblemResultIDs(ids...)
-	return _u
-}
-
-// RemoveLastContestProblemResults removes "last_contest_problem_results" edges to ContestProblemResult entities.
-func (_u *SubmissionUpdate) RemoveLastContestProblemResults(v ...*ContestProblemResult) *SubmissionUpdate {
+// RemoveRuns removes "runs" edges to SubmissionRun entities.
+func (_u *SubmissionUpdate) RemoveRuns(v ...*SubmissionRun) *SubmissionUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveLastContestProblemResultIDs(ids...)
+	return _u.RemoveRunIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -561,41 +188,6 @@ func (_u *SubmissionUpdate) check() error {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Submission.version": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.LatestGeneration(); ok {
-		if err := submission.LatestGenerationValidator(v); err != nil {
-			return &ValidationError{Name: "latest_generation", err: fmt.Errorf(`generate: validator failed for field "Submission.latest_generation": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.LatestGenerationPhase(); ok {
-		if err := submission.LatestGenerationPhaseValidator(v); err != nil {
-			return &ValidationError{Name: "latest_generation_phase", err: fmt.Errorf(`generate: validator failed for field "Submission.latest_generation_phase": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.LatestGenerationOutcome(); ok {
-		if err := submission.LatestGenerationOutcomeValidator(v); err != nil {
-			return &ValidationError{Name: "latest_generation_outcome", err: fmt.Errorf(`generate: validator failed for field "Submission.latest_generation_outcome": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ActiveJudgementGeneration(); ok {
-		if err := submission.ActiveJudgementGenerationValidator(v); err != nil {
-			return &ValidationError{Name: "active_judgement_generation", err: fmt.Errorf(`generate: validator failed for field "Submission.active_judgement_generation": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ActiveVerdict(); ok {
-		if err := submission.ActiveVerdictValidator(v); err != nil {
-			return &ValidationError{Name: "active_verdict", err: fmt.Errorf(`generate: validator failed for field "Submission.active_verdict": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := submission.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Submission.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.VerdictVersion(); ok {
-		if err := submission.VerdictVersionValidator(v); err != nil {
-			return &ValidationError{Name: "verdict_version", err: fmt.Errorf(`generate: validator failed for field "Submission.verdict_version": %w`, err)}
-		}
-	}
 	if _u.mutation.ProblemCleared() && len(_u.mutation.ProblemIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Submission.problem"`)
 	}
@@ -626,6 +218,12 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(submission.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(submission.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(submission.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(submission.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -650,165 +248,28 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if _u.mutation.ContestSubmissionSequenceCleared() {
 		_spec.ClearField(submission.FieldContestSubmissionSequence, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(submission.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(submission.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.LatestGeneration(); ok {
-		_spec.SetField(submission.FieldLatestGeneration, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedLatestGeneration(); ok {
-		_spec.AddField(submission.FieldLatestGeneration, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.LatestGenerationPhase(); ok {
-		_spec.SetField(submission.FieldLatestGenerationPhase, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.LatestGenerationOutcome(); ok {
-		_spec.SetField(submission.FieldLatestGenerationOutcome, field.TypeEnum, value)
-	}
-	if _u.mutation.LatestGenerationOutcomeCleared() {
-		_spec.ClearField(submission.FieldLatestGenerationOutcome, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.ActiveJudgementID(); ok {
-		_spec.SetField(submission.FieldActiveJudgementID, field.TypeUUID, value)
-	}
-	if _u.mutation.ActiveJudgementIDCleared() {
-		_spec.ClearField(submission.FieldActiveJudgementID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.ActiveJudgementGeneration(); ok {
-		_spec.SetField(submission.FieldActiveJudgementGeneration, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedActiveJudgementGeneration(); ok {
-		_spec.AddField(submission.FieldActiveJudgementGeneration, field.TypeInt64, value)
-	}
-	if _u.mutation.ActiveJudgementGenerationCleared() {
-		_spec.ClearField(submission.FieldActiveJudgementGeneration, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.ActiveVerdict(); ok {
-		_spec.SetField(submission.FieldActiveVerdict, field.TypeEnum, value)
-	}
-	if _u.mutation.ActiveVerdictCleared() {
-		_spec.ClearField(submission.FieldActiveVerdict, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.LatestGenerationQueuedAt(); ok {
-		_spec.SetField(submission.FieldLatestGenerationQueuedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.LatestGenerationStartedAt(); ok {
-		_spec.SetField(submission.FieldLatestGenerationStartedAt, field.TypeTime, value)
-	}
-	if _u.mutation.LatestGenerationStartedAtCleared() {
-		_spec.ClearField(submission.FieldLatestGenerationStartedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.LatestGenerationCompletedAt(); ok {
-		_spec.SetField(submission.FieldLatestGenerationCompletedAt, field.TypeTime, value)
-	}
-	if _u.mutation.LatestGenerationCompletedAtCleared() {
-		_spec.ClearField(submission.FieldLatestGenerationCompletedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(submission.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.JudgedAt(); ok {
-		_spec.SetField(submission.FieldJudgedAt, field.TypeTime, value)
-	}
-	if _u.mutation.JudgedAtCleared() {
-		_spec.ClearField(submission.FieldJudgedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.VerdictVersion(); ok {
-		_spec.SetField(submission.FieldVerdictVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVerdictVersion(); ok {
-		_spec.AddField(submission.FieldVerdictVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.PassedCount(); ok {
-		_spec.SetField(submission.FieldPassedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedPassedCount(); ok {
-		_spec.AddField(submission.FieldPassedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.TotalCount(); ok {
-		_spec.SetField(submission.FieldTotalCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedTotalCount(); ok {
-		_spec.AddField(submission.FieldTotalCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.TimeMs(); ok {
-		_spec.SetField(submission.FieldTimeMs, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedTimeMs(); ok {
-		_spec.AddField(submission.FieldTimeMs, field.TypeInt, value)
-	}
-	if _u.mutation.TimeMsCleared() {
-		_spec.ClearField(submission.FieldTimeMs, field.TypeInt)
-	}
-	if value, ok := _u.mutation.MemoryKB(); ok {
-		_spec.SetField(submission.FieldMemoryKB, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedMemoryKB(); ok {
-		_spec.AddField(submission.FieldMemoryKB, field.TypeInt, value)
-	}
-	if _u.mutation.MemoryKBCleared() {
-		_spec.ClearField(submission.FieldMemoryKB, field.TypeInt)
-	}
-	if value, ok := _u.mutation.ErrorMessage(); ok {
-		_spec.SetField(submission.FieldErrorMessage, field.TypeString, value)
-	}
-	if _u.mutation.ErrorMessageCleared() {
-		_spec.ClearField(submission.FieldErrorMessage, field.TypeString)
-	}
-	if _u.mutation.ContestScoringAttemptCleared() {
+	if _u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   submission.ContestScoringAttemptTable,
-			Columns: []string{submission.ContestScoringAttemptColumn},
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ContestScoringAttemptIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   submission.ContestScoringAttemptTable,
-			Columns: []string{submission.ContestScoringAttemptColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.LastContestProblemResultsCleared() {
+	if nodes := _u.mutation.RemovedRunsIDs(); len(nodes) > 0 && !_u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   submission.LastContestProblemResultsTable,
-			Columns: []string{submission.LastContestProblemResultsColumn},
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedLastContestProblemResultsIDs(); len(nodes) > 0 && !_u.mutation.LastContestProblemResultsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   submission.LastContestProblemResultsTable,
-			Columns: []string{submission.LastContestProblemResultsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -816,15 +277,15 @@ func (_u *SubmissionUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.LastContestProblemResultsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RunsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   submission.LastContestProblemResultsTable,
-			Columns: []string{submission.LastContestProblemResultsColumn},
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -857,6 +318,27 @@ type SubmissionUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *SubmissionUpdateOne) SetUpdatedAt(v time.Time) *SubmissionUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *SubmissionUpdateOne) SetVersion(v int64) *SubmissionUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *SubmissionUpdateOne) SetNillableVersion(v *int64) *SubmissionUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *SubmissionUpdateOne) AddVersion(v int64) *SubmissionUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -900,406 +382,19 @@ func (_u *SubmissionUpdateOne) ClearDeletedBy() *SubmissionUpdateOne {
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *SubmissionUpdateOne) SetVersion(v int64) *SubmissionUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
+// AddRunIDs adds the "runs" edge to the SubmissionRun entity by IDs.
+func (_u *SubmissionUpdateOne) AddRunIDs(ids ...uuid.UUID) *SubmissionUpdateOne {
+	_u.mutation.AddRunIDs(ids...)
 	return _u
 }
 
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableVersion(v *int64) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *SubmissionUpdateOne) AddVersion(v int64) *SubmissionUpdateOne {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// SetLatestGeneration sets the "latest_generation" field.
-func (_u *SubmissionUpdateOne) SetLatestGeneration(v int64) *SubmissionUpdateOne {
-	_u.mutation.ResetLatestGeneration()
-	_u.mutation.SetLatestGeneration(v)
-	return _u
-}
-
-// SetNillableLatestGeneration sets the "latest_generation" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableLatestGeneration(v *int64) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetLatestGeneration(*v)
-	}
-	return _u
-}
-
-// AddLatestGeneration adds value to the "latest_generation" field.
-func (_u *SubmissionUpdateOne) AddLatestGeneration(v int64) *SubmissionUpdateOne {
-	_u.mutation.AddLatestGeneration(v)
-	return _u
-}
-
-// SetLatestGenerationPhase sets the "latest_generation_phase" field.
-func (_u *SubmissionUpdateOne) SetLatestGenerationPhase(v submission.LatestGenerationPhase) *SubmissionUpdateOne {
-	_u.mutation.SetLatestGenerationPhase(v)
-	return _u
-}
-
-// SetNillableLatestGenerationPhase sets the "latest_generation_phase" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableLatestGenerationPhase(v *submission.LatestGenerationPhase) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetLatestGenerationPhase(*v)
-	}
-	return _u
-}
-
-// SetLatestGenerationOutcome sets the "latest_generation_outcome" field.
-func (_u *SubmissionUpdateOne) SetLatestGenerationOutcome(v submission.LatestGenerationOutcome) *SubmissionUpdateOne {
-	_u.mutation.SetLatestGenerationOutcome(v)
-	return _u
-}
-
-// SetNillableLatestGenerationOutcome sets the "latest_generation_outcome" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableLatestGenerationOutcome(v *submission.LatestGenerationOutcome) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetLatestGenerationOutcome(*v)
-	}
-	return _u
-}
-
-// ClearLatestGenerationOutcome clears the value of the "latest_generation_outcome" field.
-func (_u *SubmissionUpdateOne) ClearLatestGenerationOutcome() *SubmissionUpdateOne {
-	_u.mutation.ClearLatestGenerationOutcome()
-	return _u
-}
-
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (_u *SubmissionUpdateOne) SetActiveJudgementID(v uuid.UUID) *SubmissionUpdateOne {
-	_u.mutation.SetActiveJudgementID(v)
-	return _u
-}
-
-// SetNillableActiveJudgementID sets the "active_judgement_id" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableActiveJudgementID(v *uuid.UUID) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetActiveJudgementID(*v)
-	}
-	return _u
-}
-
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (_u *SubmissionUpdateOne) ClearActiveJudgementID() *SubmissionUpdateOne {
-	_u.mutation.ClearActiveJudgementID()
-	return _u
-}
-
-// SetActiveJudgementGeneration sets the "active_judgement_generation" field.
-func (_u *SubmissionUpdateOne) SetActiveJudgementGeneration(v int64) *SubmissionUpdateOne {
-	_u.mutation.ResetActiveJudgementGeneration()
-	_u.mutation.SetActiveJudgementGeneration(v)
-	return _u
-}
-
-// SetNillableActiveJudgementGeneration sets the "active_judgement_generation" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableActiveJudgementGeneration(v *int64) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetActiveJudgementGeneration(*v)
-	}
-	return _u
-}
-
-// AddActiveJudgementGeneration adds value to the "active_judgement_generation" field.
-func (_u *SubmissionUpdateOne) AddActiveJudgementGeneration(v int64) *SubmissionUpdateOne {
-	_u.mutation.AddActiveJudgementGeneration(v)
-	return _u
-}
-
-// ClearActiveJudgementGeneration clears the value of the "active_judgement_generation" field.
-func (_u *SubmissionUpdateOne) ClearActiveJudgementGeneration() *SubmissionUpdateOne {
-	_u.mutation.ClearActiveJudgementGeneration()
-	return _u
-}
-
-// SetActiveVerdict sets the "active_verdict" field.
-func (_u *SubmissionUpdateOne) SetActiveVerdict(v submission.ActiveVerdict) *SubmissionUpdateOne {
-	_u.mutation.SetActiveVerdict(v)
-	return _u
-}
-
-// SetNillableActiveVerdict sets the "active_verdict" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableActiveVerdict(v *submission.ActiveVerdict) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetActiveVerdict(*v)
-	}
-	return _u
-}
-
-// ClearActiveVerdict clears the value of the "active_verdict" field.
-func (_u *SubmissionUpdateOne) ClearActiveVerdict() *SubmissionUpdateOne {
-	_u.mutation.ClearActiveVerdict()
-	return _u
-}
-
-// SetLatestGenerationQueuedAt sets the "latest_generation_queued_at" field.
-func (_u *SubmissionUpdateOne) SetLatestGenerationQueuedAt(v time.Time) *SubmissionUpdateOne {
-	_u.mutation.SetLatestGenerationQueuedAt(v)
-	return _u
-}
-
-// SetNillableLatestGenerationQueuedAt sets the "latest_generation_queued_at" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableLatestGenerationQueuedAt(v *time.Time) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetLatestGenerationQueuedAt(*v)
-	}
-	return _u
-}
-
-// SetLatestGenerationStartedAt sets the "latest_generation_started_at" field.
-func (_u *SubmissionUpdateOne) SetLatestGenerationStartedAt(v time.Time) *SubmissionUpdateOne {
-	_u.mutation.SetLatestGenerationStartedAt(v)
-	return _u
-}
-
-// SetNillableLatestGenerationStartedAt sets the "latest_generation_started_at" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableLatestGenerationStartedAt(v *time.Time) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetLatestGenerationStartedAt(*v)
-	}
-	return _u
-}
-
-// ClearLatestGenerationStartedAt clears the value of the "latest_generation_started_at" field.
-func (_u *SubmissionUpdateOne) ClearLatestGenerationStartedAt() *SubmissionUpdateOne {
-	_u.mutation.ClearLatestGenerationStartedAt()
-	return _u
-}
-
-// SetLatestGenerationCompletedAt sets the "latest_generation_completed_at" field.
-func (_u *SubmissionUpdateOne) SetLatestGenerationCompletedAt(v time.Time) *SubmissionUpdateOne {
-	_u.mutation.SetLatestGenerationCompletedAt(v)
-	return _u
-}
-
-// SetNillableLatestGenerationCompletedAt sets the "latest_generation_completed_at" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableLatestGenerationCompletedAt(v *time.Time) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetLatestGenerationCompletedAt(*v)
-	}
-	return _u
-}
-
-// ClearLatestGenerationCompletedAt clears the value of the "latest_generation_completed_at" field.
-func (_u *SubmissionUpdateOne) ClearLatestGenerationCompletedAt() *SubmissionUpdateOne {
-	_u.mutation.ClearLatestGenerationCompletedAt()
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *SubmissionUpdateOne) SetStatus(v submission.Status) *SubmissionUpdateOne {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableStatus(v *submission.Status) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetJudgedAt sets the "judged_at" field.
-func (_u *SubmissionUpdateOne) SetJudgedAt(v time.Time) *SubmissionUpdateOne {
-	_u.mutation.SetJudgedAt(v)
-	return _u
-}
-
-// SetNillableJudgedAt sets the "judged_at" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableJudgedAt(v *time.Time) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetJudgedAt(*v)
-	}
-	return _u
-}
-
-// ClearJudgedAt clears the value of the "judged_at" field.
-func (_u *SubmissionUpdateOne) ClearJudgedAt() *SubmissionUpdateOne {
-	_u.mutation.ClearJudgedAt()
-	return _u
-}
-
-// SetVerdictVersion sets the "verdict_version" field.
-func (_u *SubmissionUpdateOne) SetVerdictVersion(v int64) *SubmissionUpdateOne {
-	_u.mutation.ResetVerdictVersion()
-	_u.mutation.SetVerdictVersion(v)
-	return _u
-}
-
-// SetNillableVerdictVersion sets the "verdict_version" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableVerdictVersion(v *int64) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetVerdictVersion(*v)
-	}
-	return _u
-}
-
-// AddVerdictVersion adds value to the "verdict_version" field.
-func (_u *SubmissionUpdateOne) AddVerdictVersion(v int64) *SubmissionUpdateOne {
-	_u.mutation.AddVerdictVersion(v)
-	return _u
-}
-
-// SetPassedCount sets the "passed_count" field.
-func (_u *SubmissionUpdateOne) SetPassedCount(v int) *SubmissionUpdateOne {
-	_u.mutation.ResetPassedCount()
-	_u.mutation.SetPassedCount(v)
-	return _u
-}
-
-// SetNillablePassedCount sets the "passed_count" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillablePassedCount(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetPassedCount(*v)
-	}
-	return _u
-}
-
-// AddPassedCount adds value to the "passed_count" field.
-func (_u *SubmissionUpdateOne) AddPassedCount(v int) *SubmissionUpdateOne {
-	_u.mutation.AddPassedCount(v)
-	return _u
-}
-
-// SetTotalCount sets the "total_count" field.
-func (_u *SubmissionUpdateOne) SetTotalCount(v int) *SubmissionUpdateOne {
-	_u.mutation.ResetTotalCount()
-	_u.mutation.SetTotalCount(v)
-	return _u
-}
-
-// SetNillableTotalCount sets the "total_count" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableTotalCount(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetTotalCount(*v)
-	}
-	return _u
-}
-
-// AddTotalCount adds value to the "total_count" field.
-func (_u *SubmissionUpdateOne) AddTotalCount(v int) *SubmissionUpdateOne {
-	_u.mutation.AddTotalCount(v)
-	return _u
-}
-
-// SetTimeMs sets the "time_ms" field.
-func (_u *SubmissionUpdateOne) SetTimeMs(v int) *SubmissionUpdateOne {
-	_u.mutation.ResetTimeMs()
-	_u.mutation.SetTimeMs(v)
-	return _u
-}
-
-// SetNillableTimeMs sets the "time_ms" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableTimeMs(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetTimeMs(*v)
-	}
-	return _u
-}
-
-// AddTimeMs adds value to the "time_ms" field.
-func (_u *SubmissionUpdateOne) AddTimeMs(v int) *SubmissionUpdateOne {
-	_u.mutation.AddTimeMs(v)
-	return _u
-}
-
-// ClearTimeMs clears the value of the "time_ms" field.
-func (_u *SubmissionUpdateOne) ClearTimeMs() *SubmissionUpdateOne {
-	_u.mutation.ClearTimeMs()
-	return _u
-}
-
-// SetMemoryKB sets the "memory_kb" field.
-func (_u *SubmissionUpdateOne) SetMemoryKB(v int) *SubmissionUpdateOne {
-	_u.mutation.ResetMemoryKB()
-	_u.mutation.SetMemoryKB(v)
-	return _u
-}
-
-// SetNillableMemoryKB sets the "memory_kb" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableMemoryKB(v *int) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetMemoryKB(*v)
-	}
-	return _u
-}
-
-// AddMemoryKB adds value to the "memory_kb" field.
-func (_u *SubmissionUpdateOne) AddMemoryKB(v int) *SubmissionUpdateOne {
-	_u.mutation.AddMemoryKB(v)
-	return _u
-}
-
-// ClearMemoryKB clears the value of the "memory_kb" field.
-func (_u *SubmissionUpdateOne) ClearMemoryKB() *SubmissionUpdateOne {
-	_u.mutation.ClearMemoryKB()
-	return _u
-}
-
-// SetErrorMessage sets the "error_message" field.
-func (_u *SubmissionUpdateOne) SetErrorMessage(v string) *SubmissionUpdateOne {
-	_u.mutation.SetErrorMessage(v)
-	return _u
-}
-
-// SetNillableErrorMessage sets the "error_message" field if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableErrorMessage(v *string) *SubmissionUpdateOne {
-	if v != nil {
-		_u.SetErrorMessage(*v)
-	}
-	return _u
-}
-
-// ClearErrorMessage clears the value of the "error_message" field.
-func (_u *SubmissionUpdateOne) ClearErrorMessage() *SubmissionUpdateOne {
-	_u.mutation.ClearErrorMessage()
-	return _u
-}
-
-// SetContestScoringAttemptID sets the "contest_scoring_attempt" edge to the ContestScoringAttempt entity by ID.
-func (_u *SubmissionUpdateOne) SetContestScoringAttemptID(id uuid.UUID) *SubmissionUpdateOne {
-	_u.mutation.SetContestScoringAttemptID(id)
-	return _u
-}
-
-// SetNillableContestScoringAttemptID sets the "contest_scoring_attempt" edge to the ContestScoringAttempt entity by ID if the given value is not nil.
-func (_u *SubmissionUpdateOne) SetNillableContestScoringAttemptID(id *uuid.UUID) *SubmissionUpdateOne {
-	if id != nil {
-		_u = _u.SetContestScoringAttemptID(*id)
-	}
-	return _u
-}
-
-// SetContestScoringAttempt sets the "contest_scoring_attempt" edge to the ContestScoringAttempt entity.
-func (_u *SubmissionUpdateOne) SetContestScoringAttempt(v *ContestScoringAttempt) *SubmissionUpdateOne {
-	return _u.SetContestScoringAttemptID(v.ID)
-}
-
-// AddLastContestProblemResultIDs adds the "last_contest_problem_results" edge to the ContestProblemResult entity by IDs.
-func (_u *SubmissionUpdateOne) AddLastContestProblemResultIDs(ids ...uuid.UUID) *SubmissionUpdateOne {
-	_u.mutation.AddLastContestProblemResultIDs(ids...)
-	return _u
-}
-
-// AddLastContestProblemResults adds the "last_contest_problem_results" edges to the ContestProblemResult entity.
-func (_u *SubmissionUpdateOne) AddLastContestProblemResults(v ...*ContestProblemResult) *SubmissionUpdateOne {
+// AddRuns adds the "runs" edges to the SubmissionRun entity.
+func (_u *SubmissionUpdateOne) AddRuns(v ...*SubmissionRun) *SubmissionUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddLastContestProblemResultIDs(ids...)
+	return _u.AddRunIDs(ids...)
 }
 
 // Mutation returns the SubmissionMutation object of the builder.
@@ -1307,31 +402,25 @@ func (_u *SubmissionUpdateOne) Mutation() *SubmissionMutation {
 	return _u.mutation
 }
 
-// ClearContestScoringAttempt clears the "contest_scoring_attempt" edge to the ContestScoringAttempt entity.
-func (_u *SubmissionUpdateOne) ClearContestScoringAttempt() *SubmissionUpdateOne {
-	_u.mutation.ClearContestScoringAttempt()
+// ClearRuns clears all "runs" edges to the SubmissionRun entity.
+func (_u *SubmissionUpdateOne) ClearRuns() *SubmissionUpdateOne {
+	_u.mutation.ClearRuns()
 	return _u
 }
 
-// ClearLastContestProblemResults clears all "last_contest_problem_results" edges to the ContestProblemResult entity.
-func (_u *SubmissionUpdateOne) ClearLastContestProblemResults() *SubmissionUpdateOne {
-	_u.mutation.ClearLastContestProblemResults()
+// RemoveRunIDs removes the "runs" edge to SubmissionRun entities by IDs.
+func (_u *SubmissionUpdateOne) RemoveRunIDs(ids ...uuid.UUID) *SubmissionUpdateOne {
+	_u.mutation.RemoveRunIDs(ids...)
 	return _u
 }
 
-// RemoveLastContestProblemResultIDs removes the "last_contest_problem_results" edge to ContestProblemResult entities by IDs.
-func (_u *SubmissionUpdateOne) RemoveLastContestProblemResultIDs(ids ...uuid.UUID) *SubmissionUpdateOne {
-	_u.mutation.RemoveLastContestProblemResultIDs(ids...)
-	return _u
-}
-
-// RemoveLastContestProblemResults removes "last_contest_problem_results" edges to ContestProblemResult entities.
-func (_u *SubmissionUpdateOne) RemoveLastContestProblemResults(v ...*ContestProblemResult) *SubmissionUpdateOne {
+// RemoveRuns removes "runs" edges to SubmissionRun entities.
+func (_u *SubmissionUpdateOne) RemoveRuns(v ...*SubmissionRun) *SubmissionUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveLastContestProblemResultIDs(ids...)
+	return _u.RemoveRunIDs(ids...)
 }
 
 // Where appends a list predicates to the SubmissionUpdate builder.
@@ -1396,41 +485,6 @@ func (_u *SubmissionUpdateOne) check() error {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Submission.version": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.LatestGeneration(); ok {
-		if err := submission.LatestGenerationValidator(v); err != nil {
-			return &ValidationError{Name: "latest_generation", err: fmt.Errorf(`generate: validator failed for field "Submission.latest_generation": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.LatestGenerationPhase(); ok {
-		if err := submission.LatestGenerationPhaseValidator(v); err != nil {
-			return &ValidationError{Name: "latest_generation_phase", err: fmt.Errorf(`generate: validator failed for field "Submission.latest_generation_phase": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.LatestGenerationOutcome(); ok {
-		if err := submission.LatestGenerationOutcomeValidator(v); err != nil {
-			return &ValidationError{Name: "latest_generation_outcome", err: fmt.Errorf(`generate: validator failed for field "Submission.latest_generation_outcome": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ActiveJudgementGeneration(); ok {
-		if err := submission.ActiveJudgementGenerationValidator(v); err != nil {
-			return &ValidationError{Name: "active_judgement_generation", err: fmt.Errorf(`generate: validator failed for field "Submission.active_judgement_generation": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ActiveVerdict(); ok {
-		if err := submission.ActiveVerdictValidator(v); err != nil {
-			return &ValidationError{Name: "active_verdict", err: fmt.Errorf(`generate: validator failed for field "Submission.active_verdict": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Status(); ok {
-		if err := submission.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Submission.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.VerdictVersion(); ok {
-		if err := submission.VerdictVersionValidator(v); err != nil {
-			return &ValidationError{Name: "verdict_version", err: fmt.Errorf(`generate: validator failed for field "Submission.verdict_version": %w`, err)}
-		}
-	}
 	if _u.mutation.ProblemCleared() && len(_u.mutation.ProblemIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Submission.problem"`)
 	}
@@ -1478,6 +532,12 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(submission.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(submission.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(submission.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(submission.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -1502,165 +562,28 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 	if _u.mutation.ContestSubmissionSequenceCleared() {
 		_spec.ClearField(submission.FieldContestSubmissionSequence, field.TypeInt64)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(submission.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(submission.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.LatestGeneration(); ok {
-		_spec.SetField(submission.FieldLatestGeneration, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedLatestGeneration(); ok {
-		_spec.AddField(submission.FieldLatestGeneration, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.LatestGenerationPhase(); ok {
-		_spec.SetField(submission.FieldLatestGenerationPhase, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.LatestGenerationOutcome(); ok {
-		_spec.SetField(submission.FieldLatestGenerationOutcome, field.TypeEnum, value)
-	}
-	if _u.mutation.LatestGenerationOutcomeCleared() {
-		_spec.ClearField(submission.FieldLatestGenerationOutcome, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.ActiveJudgementID(); ok {
-		_spec.SetField(submission.FieldActiveJudgementID, field.TypeUUID, value)
-	}
-	if _u.mutation.ActiveJudgementIDCleared() {
-		_spec.ClearField(submission.FieldActiveJudgementID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.ActiveJudgementGeneration(); ok {
-		_spec.SetField(submission.FieldActiveJudgementGeneration, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedActiveJudgementGeneration(); ok {
-		_spec.AddField(submission.FieldActiveJudgementGeneration, field.TypeInt64, value)
-	}
-	if _u.mutation.ActiveJudgementGenerationCleared() {
-		_spec.ClearField(submission.FieldActiveJudgementGeneration, field.TypeInt64)
-	}
-	if value, ok := _u.mutation.ActiveVerdict(); ok {
-		_spec.SetField(submission.FieldActiveVerdict, field.TypeEnum, value)
-	}
-	if _u.mutation.ActiveVerdictCleared() {
-		_spec.ClearField(submission.FieldActiveVerdict, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.LatestGenerationQueuedAt(); ok {
-		_spec.SetField(submission.FieldLatestGenerationQueuedAt, field.TypeTime, value)
-	}
-	if value, ok := _u.mutation.LatestGenerationStartedAt(); ok {
-		_spec.SetField(submission.FieldLatestGenerationStartedAt, field.TypeTime, value)
-	}
-	if _u.mutation.LatestGenerationStartedAtCleared() {
-		_spec.ClearField(submission.FieldLatestGenerationStartedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.LatestGenerationCompletedAt(); ok {
-		_spec.SetField(submission.FieldLatestGenerationCompletedAt, field.TypeTime, value)
-	}
-	if _u.mutation.LatestGenerationCompletedAtCleared() {
-		_spec.ClearField(submission.FieldLatestGenerationCompletedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(submission.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.JudgedAt(); ok {
-		_spec.SetField(submission.FieldJudgedAt, field.TypeTime, value)
-	}
-	if _u.mutation.JudgedAtCleared() {
-		_spec.ClearField(submission.FieldJudgedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.VerdictVersion(); ok {
-		_spec.SetField(submission.FieldVerdictVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVerdictVersion(); ok {
-		_spec.AddField(submission.FieldVerdictVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.PassedCount(); ok {
-		_spec.SetField(submission.FieldPassedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedPassedCount(); ok {
-		_spec.AddField(submission.FieldPassedCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.TotalCount(); ok {
-		_spec.SetField(submission.FieldTotalCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedTotalCount(); ok {
-		_spec.AddField(submission.FieldTotalCount, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.TimeMs(); ok {
-		_spec.SetField(submission.FieldTimeMs, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedTimeMs(); ok {
-		_spec.AddField(submission.FieldTimeMs, field.TypeInt, value)
-	}
-	if _u.mutation.TimeMsCleared() {
-		_spec.ClearField(submission.FieldTimeMs, field.TypeInt)
-	}
-	if value, ok := _u.mutation.MemoryKB(); ok {
-		_spec.SetField(submission.FieldMemoryKB, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.AddedMemoryKB(); ok {
-		_spec.AddField(submission.FieldMemoryKB, field.TypeInt, value)
-	}
-	if _u.mutation.MemoryKBCleared() {
-		_spec.ClearField(submission.FieldMemoryKB, field.TypeInt)
-	}
-	if value, ok := _u.mutation.ErrorMessage(); ok {
-		_spec.SetField(submission.FieldErrorMessage, field.TypeString, value)
-	}
-	if _u.mutation.ErrorMessageCleared() {
-		_spec.ClearField(submission.FieldErrorMessage, field.TypeString)
-	}
-	if _u.mutation.ContestScoringAttemptCleared() {
+	if _u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
+			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   submission.ContestScoringAttemptTable,
-			Columns: []string{submission.ContestScoringAttemptColumn},
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ContestScoringAttemptIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   submission.ContestScoringAttemptTable,
-			Columns: []string{submission.ContestScoringAttemptColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.LastContestProblemResultsCleared() {
+	if nodes := _u.mutation.RemovedRunsIDs(); len(nodes) > 0 && !_u.mutation.RunsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   submission.LastContestProblemResultsTable,
-			Columns: []string{submission.LastContestProblemResultsColumn},
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedLastContestProblemResultsIDs(); len(nodes) > 0 && !_u.mutation.LastContestProblemResultsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   submission.LastContestProblemResultsTable,
-			Columns: []string{submission.LastContestProblemResultsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1668,15 +591,15 @@ func (_u *SubmissionUpdateOne) sqlSave(ctx context.Context) (_node *Submission, 
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.LastContestProblemResultsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.RunsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   submission.LastContestProblemResultsTable,
-			Columns: []string{submission.LastContestProblemResultsColumn},
+			Table:   submission.RunsTable,
+			Columns: []string{submission.RunsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(submissionrun.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

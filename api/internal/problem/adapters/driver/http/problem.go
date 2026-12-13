@@ -11,6 +11,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/authctx"
 	"github.com/huynhanx03/judgify/internal/localization"
 	"github.com/huynhanx03/judgify/internal/ports"
+	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
 	entity "github.com/huynhanx03/judgify/internal/problem/domain"
 )
 
@@ -22,10 +23,11 @@ type ProblemHandler interface {
 	GetAdmin(ctx context.Context, req *problemIDRequest) (*ProblemResponse, error)
 	Create(ctx context.Context, req *CreateProblemRequest) (*ProblemResponse, error)
 	GetAuthoringCatalog(ctx context.Context) (*ProblemAuthoringCatalogResponse, error)
-	GetAuthoring(ctx context.Context, req *problemIDRequest) (*ProblemAuthoringDraftResponse, error)
-	SaveDraft(ctx context.Context, req *SaveProblemDraftRequest) (*ProblemDraftResponse, error)
-	Publish(ctx context.Context, req *PublishProblemRequest) (*ProblemPublicationResponse, error)
+	GetAuthoring(ctx context.Context, req *problemIDRequest) (*ProblemAuthoringStateResponse, error)
+	Save(ctx context.Context, req *SaveProblemRequest) (*ProblemSaveReceipt, error)
 	Archive(ctx context.Context, req *ArchiveProblemRequest) (*ProblemPublicationResponse, error)
+	Restore(ctx context.Context, req *RestoreProblemRequest) (*ProblemPublicationResponse, error)
+	Rollback(ctx context.Context, req *RollbackProblemRequest) (*ProblemPublicationResponse, error)
 }
 
 type problemHandler struct {
@@ -33,7 +35,7 @@ type problemHandler struct {
 	problemService   ports.ProblemService
 	authoring        ports.AuthoringQuery
 	authoringCatalog ports.AuthoringCatalogQuery
-	drafts           ports.DraftService
+	saves            ports.ProblemSaveService
 	publication      ports.PublicationService
 	translator       localization.SeedTranslator
 }
@@ -51,7 +53,7 @@ func NewProblemHandlerWithAuthoring(
 	problemService ports.ProblemService,
 	authoring ports.AuthoringQuery,
 	authoringCatalog ports.AuthoringCatalogQuery,
-	drafts ports.DraftService,
+	saves ports.ProblemSaveService,
 	publication ports.PublicationService,
 	translators ...localization.SeedTranslator,
 ) ProblemHandler {
@@ -63,7 +65,7 @@ func NewProblemHandlerWithAuthoring(
 		problemService:   problemService,
 		authoring:        authoring,
 		authoringCatalog: authoringCatalog,
-		drafts:           drafts,
+		saves:            saves,
 		publication:      publication,
 		translator:       translator,
 	}
@@ -208,7 +210,6 @@ func (h *problemHandler) GetAuthoringCatalog(
 		Checkers:       checkers,
 		Capabilities:   capabilities,
 		Policy: ProblemAuthoringPolicyResponse{
-			SlugMaximumBytes:      catalog.Policy.SlugMaximumBytes,
 			TitleMaximumBytes:     catalog.Policy.TitleMaximumBytes,
 			StatementMaximumBytes: catalog.Policy.StatementMaximumBytes,
 			ReasonMaximumBytes:    catalog.Policy.ReasonMaximumBytes,
@@ -239,7 +240,7 @@ func numericPolicyResponse(
 func (h *problemHandler) GetAuthoring(
 	ctx context.Context,
 	req *problemIDRequest,
-) (*ProblemAuthoringDraftResponse, error) {
+) (*ProblemAuthoringStateResponse, error) {
 	if h == nil || h.authoring == nil || req == nil {
 		return nil, apperr.New(
 			apperr.CodeBadRequest,
@@ -251,15 +252,15 @@ func (h *problemHandler) GetAuthoring(
 	if err != nil {
 		return nil, err
 	}
-	draft, err := h.authoring.GetDraft(ctx, problemID)
+	state, err := h.authoring.GetAuthoringState(ctx, problemID)
 	if err != nil {
 		return nil, authoringHTTPError(err)
 	}
 	groups := make(
 		[]AuthoringTestcaseGroupResponse,
-		len(draft.Groups),
+		len(state.Groups),
 	)
-	for groupIndex, group := range draft.Groups {
+	for groupIndex, group := range state.Groups {
 		groups[groupIndex] = AuthoringTestcaseGroupResponse{
 			StopOnFailure: group.StopOnFailure,
 			Cases: make(
@@ -277,48 +278,55 @@ func (h *problemHandler) GetAuthoring(
 				}
 		}
 	}
-	return &ProblemAuthoringDraftResponse{
-		ProblemID:         draft.ProblemID.String(),
-		Slug:              draft.Slug,
-		Lifecycle:         string(draft.Lifecycle),
-		Version:           draft.Version,
-		RevisionID:        draft.RevisionID.String(),
-		TestsetRevisionID: draft.TestsetRevisionID.String(),
-		Title:             draft.Title,
-		StatementMarkdown: draft.StatementMarkdown,
-		DifficultyID:      draft.DifficultyID.String(),
-		TagIDs:            stringIDs(draft.TagIDs),
-		CPUTimeMs:         draft.Limits.CPUTimeMilliseconds,
-		WallTimeMs:        draft.Limits.WallTimeMilliseconds,
-		MemoryLimitKb:     draft.Limits.MemoryKilobytes,
-		OutputLimitBytes:  draft.Limits.OutputBytes,
-		ProcessLimit:      draft.Limits.ProcessCount,
-		CheckerKey:        draft.CheckerKey,
-		CheckerVersion:    draft.CheckerVersion,
-		CheckerConfig:     append([]byte(nil), draft.CheckerConfig...),
+	versions := make([]ProblemVersionResponse, len(state.Versions))
+	for index, version := range state.Versions {
+		versions[index] = ProblemVersionResponse{
+			ProblemVersionID: version.ID.String(),
+			Version:          version.Version,
+			CreatedAt:        version.CreatedAt,
+			Current:          version.Current,
+		}
+	}
+	return &ProblemAuthoringStateResponse{
+		ProblemID:         state.ProblemID.String(),
+		Status:            state.Status,
+		Version:           state.Version,
+		Title:             state.Title,
+		StatementMarkdown: state.StatementMarkdown,
+		DifficultyID:      state.DifficultyID.String(),
+		TagIDs:            stringIDs(state.TagIDs),
+		CPUTimeLimitMs:    state.Limits.CPUTimeMilliseconds,
+		WallTimeLimitMs:   state.Limits.WallTimeMilliseconds,
+		MemoryLimitKb:     state.Limits.MemoryKilobytes,
+		OutputLimitBytes:  state.Limits.OutputBytes,
+		ProcessLimit:      state.Limits.ProcessCount,
+		CheckerKey:        state.CheckerKey,
+		CheckerVersion:    state.CheckerVersion,
+		CheckerConfig:     append([]byte(nil), state.CheckerConfig...),
 		AllowedRuntimeKeys: append(
 			[]string(nil),
-			draft.AllowedRuntimeKeys...,
+			state.AllowedRuntimeKeys...,
 		),
-		ArtifactStatus: draft.ArtifactStatus,
+		ArtifactStatus: state.ArtifactStatus,
 		ArtifactDiagnostics: append(
 			[]string{},
-			draft.ArtifactDiagnostics...,
+			state.ArtifactDiagnostics...,
 		),
-		SavedAt: draft.SavedAt,
-		Groups:  groups,
+		SavedAt:  state.SavedAt,
+		Versions: versions,
+		Groups:   groups,
 	}, nil
 }
 
-func (h *problemHandler) SaveDraft(ctx context.Context, req *SaveProblemDraftRequest) (*ProblemDraftResponse, error) {
-	if h == nil || h.drafts == nil || req == nil {
-		return nil, apperr.New(apperr.CodeBadRequest, "problem draft request is required", nil)
+func (h *problemHandler) Save(ctx context.Context, req *SaveProblemRequest) (*ProblemSaveReceipt, error) {
+	if h == nil || h.saves == nil || req == nil {
+		return nil, apperr.New(apperr.CodeBadRequest, "problem save request is required", nil)
 	}
-	command, err := toSaveDraftCommand(req)
+	command, err := toSaveProblemCommand(req)
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.drafts.SaveDraft(ctx, command)
+	result, err := h.saves.Save(ctx, command)
 	if err != nil {
 		return nil, authoringHTTPError(err)
 	}
@@ -326,23 +334,15 @@ func (h *problemHandler) SaveDraft(ctx context.Context, req *SaveProblemDraftReq
 	for index, diagnostic := range result.Diagnostics {
 		diagnostics[index] = diagnostic.Code
 	}
-	return &ProblemDraftResponse{ProblemID: result.ProblemID.String(), RevisionID: result.RevisionID.String(), TestsetRevisionID: result.TestsetRevisionID.String(), Version: result.Version, ArtifactStatus: result.ArtifactStatus, ArtifactDiagnostics: diagnostics, SavedAt: result.SavedAt}, nil
-}
-
-func (h *problemHandler) Publish(ctx context.Context, req *PublishProblemRequest) (*ProblemPublicationResponse, error) {
-	if h == nil || h.publication == nil || req == nil {
-		return nil, apperr.New(apperr.CodeBadRequest, "problem publish request is required", nil)
-	}
-	command, err := toPublishCommand(req)
-	if err != nil {
-		return nil, err
-	}
-	result, err := h.publication.Publish(ctx, command)
-	if err != nil {
-		return nil, authoringHTTPError(err)
-	}
-	revisionID, testsetRevisionID := result.PublishedRevisionID.String(), result.TestsetRevisionID.String()
-	return &ProblemPublicationResponse{ProblemID: result.ProblemID.String(), RevisionID: &revisionID, TestsetRevisionID: &testsetRevisionID, Version: result.Version, PublishedAt: &result.PublishedAt, Lifecycle: string(entity.LifecyclePublished)}, nil
+	return &ProblemSaveReceipt{
+		ProblemID:           result.ProblemID.String(),
+		ProblemVersionID:    result.ProblemVersionID.String(),
+		Version:             result.Version,
+		Status:              result.Status,
+		ArtifactStatus:      result.ArtifactStatus,
+		ArtifactDiagnostics: diagnostics,
+		SavedAt:             result.SavedAt,
+	}, nil
 }
 
 func (h *problemHandler) Archive(ctx context.Context, req *ArchiveProblemRequest) (*ProblemPublicationResponse, error) {
@@ -357,12 +357,67 @@ func (h *problemHandler) Archive(ctx context.Context, req *ArchiveProblemRequest
 	if err != nil {
 		return nil, authoringHTTPError(err)
 	}
-	return &ProblemPublicationResponse{ProblemID: result.ID.String(), Version: result.Version, Lifecycle: string(result.Lifecycle)}, nil
+	if result.Current == nil {
+		return nil, apperr.New(apperr.CodeInternalServer, "archived problem version is unavailable", nil)
+	}
+	return &ProblemPublicationResponse{
+		ProblemID:        result.ID.String(),
+		ProblemVersionID: result.Current.ProblemVersionID.String(),
+		Version:          result.Version,
+		Status:           problemcontract.StatusArchived,
+		SavedAt:          result.UpdatedAt,
+	}, nil
+}
+
+func (h *problemHandler) Restore(ctx context.Context, req *RestoreProblemRequest) (*ProblemPublicationResponse, error) {
+	if h == nil || h.publication == nil || req == nil {
+		return nil, apperr.New(apperr.CodeBadRequest, "problem restore request is required", nil)
+	}
+	command, err := toRestoreCommand(req)
+	if err != nil {
+		return nil, err
+	}
+	result, err := h.publication.Restore(ctx, command)
+	if err != nil {
+		return nil, authoringHTTPError(err)
+	}
+	if result.Current == nil {
+		return nil, apperr.New(apperr.CodeInternalServer, "restored problem version is unavailable", nil)
+	}
+	return &ProblemPublicationResponse{
+		ProblemID:        result.ID.String(),
+		ProblemVersionID: result.Current.ProblemVersionID.String(),
+		Version:          result.Version,
+		Status:           problemcontract.StatusPublished,
+		SavedAt:          result.UpdatedAt,
+	}, nil
+}
+
+func (h *problemHandler) Rollback(ctx context.Context, req *RollbackProblemRequest) (*ProblemPublicationResponse, error) {
+	if h == nil || h.publication == nil || req == nil {
+		return nil, apperr.New(apperr.CodeBadRequest, "problem rollback request is required", nil)
+	}
+	command, err := toRollbackCommand(req)
+	if err != nil {
+		return nil, err
+	}
+	result, err := h.publication.Rollback(ctx, command)
+	if err != nil {
+		return nil, authoringHTTPError(err)
+	}
+	return &ProblemPublicationResponse{
+		ProblemID:             result.ProblemID.String(),
+		ProblemVersionID:      result.ProblemVersionID.String(),
+		RestoredFromVersionID: result.RestoredFromVersionID.String(),
+		Version:               result.Version,
+		Status:                result.Status,
+		SavedAt:               result.SavedAt,
+	}, nil
 }
 
 func authoringHTTPError(err error) error {
 	switch {
-	case errors.Is(err, ports.ErrDraftConflict), errors.Is(err, ports.ErrPublicationConflict):
+	case errors.Is(err, ports.ErrProblemSaveConflict), errors.Is(err, ports.ErrPublicationConflict):
 		return apperr.New(apperr.CodeConflict, "problem changed; refresh and try again", err)
 	case errors.Is(err, ports.ErrRuntimeProfileUnavailable),
 		errors.Is(err, ports.ErrCheckerProfileUnavailable),
@@ -374,15 +429,15 @@ func authoringHTTPError(err error) error {
 			"problem authoring catalog changed; refresh and try again",
 			err,
 		).WithDetails(map[string]any{"reason": "authoring_catalog_changed"})
-	case errors.Is(err, ports.ErrDraftNotFound), errors.Is(err, ports.ErrPublicationNotFound):
-		return apperr.New(apperr.CodeNotFound, "problem draft was not found", err)
-	case errors.Is(err, ports.ErrAuthoringDraftNotFound):
-		return apperr.New(apperr.CodeNotFound, "problem authoring draft was not found", err)
-	case errors.Is(err, ports.ErrDraftDenied), errors.Is(err, ports.ErrPublicationDenied):
+	case errors.Is(err, ports.ErrProblemSaveNotFound), errors.Is(err, ports.ErrPublicationNotFound):
+		return apperr.New(apperr.CodeNotFound, "problem authoring state was not found", err)
+	case errors.Is(err, ports.ErrAuthoringStateNotFound):
+		return apperr.New(apperr.CodeNotFound, "problem authoring state was not found", err)
+	case errors.Is(err, ports.ErrProblemSaveDenied), errors.Is(err, ports.ErrPublicationDenied):
 		return apperr.New(apperr.CodeForbidden, "problem operation is not allowed", err)
-	case errors.Is(err, ports.ErrAuthoringDraftDenied):
-		return apperr.New(apperr.CodeForbidden, "problem authoring draft is not allowed", err)
-	case errors.Is(err, ports.ErrInvalidDraft), errors.Is(err, ports.ErrInvalidPublication), errors.Is(err, ports.ErrInvalidAuthoringQuery), errors.Is(err, ports.ErrInvalidCheckerConfiguration), errors.Is(err, entity.ErrProblemArchived):
+	case errors.Is(err, ports.ErrAuthoringStateDenied):
+		return apperr.New(apperr.CodeForbidden, "problem authoring state is not allowed", err)
+	case errors.Is(err, ports.ErrInvalidProblemSave), errors.Is(err, ports.ErrInvalidPublication), errors.Is(err, ports.ErrInvalidAuthoringQuery), errors.Is(err, ports.ErrInvalidCheckerConfiguration), errors.Is(err, entity.ErrProblemArchived):
 		return apperr.New(apperr.CodeBadRequest, "problem authoring request is invalid", err)
 	default:
 		return err

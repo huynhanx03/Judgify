@@ -91,7 +91,7 @@ export function ProblemDescriptionPanel({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto">
             <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <Clock className="h-4 w-4" aria-hidden="true" />
-              {formatDuration(problem.time_limit_ms)}
+              {formatDuration(problem.cpu_time_limit_ms)}
             </span>
             <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
               <HardDrive className="h-4 w-4" aria-hidden="true" />

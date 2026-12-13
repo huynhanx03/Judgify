@@ -16,7 +16,7 @@ func ToRoleResponse(e *entity.Role) *dto.RoleResponse {
 		Key:         e.Key,
 		Name:        e.Name,
 		Description: e.Description,
-		IsSystem:    e.IsSystem,
+		Type:        int8(e.Type),
 		IsProtected: e.Key == constant.ProtectedSuperadminRoleKey,
 		Status:      string(e.Status),
 		Version:     e.Version,
@@ -29,7 +29,7 @@ func ToRoleEntityFromCreate(req *dto.CreateRoleRequest) *entity.Role {
 		Key:         req.Key,
 		Name:        req.Name,
 		Description: req.Description,
-		IsSystem:    false,
+		Type:        entity.RoleTypeSystem,
 		Status:      entity.RoleStatusActive,
 		Version:     1,
 	}

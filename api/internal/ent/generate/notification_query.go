@@ -4,7 +4,6 @@ package generate
 
 import (
 	"context"
-	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -15,8 +14,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notification"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrecipient"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -24,14 +21,12 @@ import (
 // NotificationQuery is the builder for querying Notification entities.
 type NotificationQuery struct {
 	config
-	ctx                  *QueryContext
-	order                []notification.OrderOption
-	inters               []Interceptor
-	predicates           []predicate.Notification
-	withUser             *UserQuery
-	withCampaignRevision *NotificationCampaignRevisionQuery
-	withCampaignDelivery *NotificationCampaignRecipientQuery
-	modifiers            []func(*sql.Selector)
+	ctx        *QueryContext
+	order      []notification.OrderOption
+	inters     []Interceptor
+	predicates []predicate.Notification
+	withUser   *UserQuery
+	modifiers  []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -83,50 +78,6 @@ func (_q *NotificationQuery) QueryUser() *UserQuery {
 			sqlgraph.From(notification.Table, notification.FieldID, selector),
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, notification.UserTable, notification.UserColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryCampaignRevision chains the current query on the "campaign_revision" edge.
-func (_q *NotificationQuery) QueryCampaignRevision() *NotificationCampaignRevisionQuery {
-	query := (&NotificationCampaignRevisionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notification.Table, notification.FieldID, selector),
-			sqlgraph.To(notificationcampaignrevision.Table, notificationcampaignrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, notification.CampaignRevisionTable, notification.CampaignRevisionColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryCampaignDelivery chains the current query on the "campaign_delivery" edge.
-func (_q *NotificationQuery) QueryCampaignDelivery() *NotificationCampaignRecipientQuery {
-	query := (&NotificationCampaignRecipientClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(notification.Table, notification.FieldID, selector),
-			sqlgraph.To(notificationcampaignrecipient.Table, notificationcampaignrecipient.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, notification.CampaignDeliveryTable, notification.CampaignDeliveryColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -321,14 +272,12 @@ func (_q *NotificationQuery) Clone() *NotificationQuery {
 		return nil
 	}
 	return &NotificationQuery{
-		config:               _q.config,
-		ctx:                  _q.ctx.Clone(),
-		order:                append([]notification.OrderOption{}, _q.order...),
-		inters:               append([]Interceptor{}, _q.inters...),
-		predicates:           append([]predicate.Notification{}, _q.predicates...),
-		withUser:             _q.withUser.Clone(),
-		withCampaignRevision: _q.withCampaignRevision.Clone(),
-		withCampaignDelivery: _q.withCampaignDelivery.Clone(),
+		config:     _q.config,
+		ctx:        _q.ctx.Clone(),
+		order:      append([]notification.OrderOption{}, _q.order...),
+		inters:     append([]Interceptor{}, _q.inters...),
+		predicates: append([]predicate.Notification{}, _q.predicates...),
+		withUser:   _q.withUser.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -347,40 +296,18 @@ func (_q *NotificationQuery) WithUser(opts ...func(*UserQuery)) *NotificationQue
 	return _q
 }
 
-// WithCampaignRevision tells the query-builder to eager-load the nodes that are connected to
-// the "campaign_revision" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NotificationQuery) WithCampaignRevision(opts ...func(*NotificationCampaignRevisionQuery)) *NotificationQuery {
-	query := (&NotificationCampaignRevisionClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withCampaignRevision = query
-	return _q
-}
-
-// WithCampaignDelivery tells the query-builder to eager-load the nodes that are connected to
-// the "campaign_delivery" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NotificationQuery) WithCampaignDelivery(opts ...func(*NotificationCampaignRecipientQuery)) *NotificationQuery {
-	query := (&NotificationCampaignRecipientClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withCampaignDelivery = query
-	return _q
-}
-
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		Version int64 `json:"version,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.Notification.Query().
-//		GroupBy(notification.FieldTenantID).
+//		GroupBy(notification.FieldVersion).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *NotificationQuery) GroupBy(field string, fields ...string) *NotificationGroupBy {
@@ -398,11 +325,11 @@ func (_q *NotificationQuery) GroupBy(field string, fields ...string) *Notificati
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		Version int64 `json:"version,omitempty"`
 //	}
 //
 //	client.Notification.Query().
-//		Select(notification.FieldTenantID).
+//		Select(notification.FieldVersion).
 //		Scan(ctx, &v)
 func (_q *NotificationQuery) Select(fields ...string) *NotificationSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -447,10 +374,8 @@ func (_q *NotificationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	var (
 		nodes       = []*Notification{}
 		_spec       = _q.querySpec()
-		loadedTypes = [3]bool{
+		loadedTypes = [1]bool{
 			_q.withUser != nil,
-			_q.withCampaignRevision != nil,
-			_q.withCampaignDelivery != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -477,23 +402,6 @@ func (_q *NotificationQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]
 	if query := _q.withUser; query != nil {
 		if err := _q.loadUser(ctx, query, nodes, nil,
 			func(n *Notification, e *User) { n.Edges.User = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withCampaignRevision; query != nil {
-		if err := _q.loadCampaignRevision(ctx, query, nodes, nil,
-			func(n *Notification, e *NotificationCampaignRevision) { n.Edges.CampaignRevision = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withCampaignDelivery; query != nil {
-		if err := _q.loadCampaignDelivery(ctx, query, nodes, nil,
-			func(n *Notification, e *NotificationCampaignRecipient) {
-				n.Edges.CampaignDelivery = e
-				if !e.Edges.loadedTypes[3] {
-					e.Edges.Notification = n
-				}
-			}); err != nil {
 			return nil, err
 		}
 	}
@@ -529,68 +437,6 @@ func (_q *NotificationQuery) loadUser(ctx context.Context, query *UserQuery, nod
 	}
 	return nil
 }
-func (_q *NotificationQuery) loadCampaignRevision(ctx context.Context, query *NotificationCampaignRevisionQuery, nodes []*Notification, init func(*Notification), assign func(*Notification, *NotificationCampaignRevision)) error {
-	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*Notification)
-	for i := range nodes {
-		if nodes[i].CampaignRevisionID == nil {
-			continue
-		}
-		fk := *nodes[i].CampaignRevisionID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(notificationcampaignrevision.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "campaign_revision_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
-func (_q *NotificationQuery) loadCampaignDelivery(ctx context.Context, query *NotificationCampaignRecipientQuery, nodes []*Notification, init func(*Notification), assign func(*Notification, *NotificationCampaignRecipient)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Notification)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(notificationcampaignrecipient.FieldNotificationID)
-	}
-	query.Where(predicate.NotificationCampaignRecipient(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(notification.CampaignDeliveryColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.NotificationID
-		if fk == nil {
-			return fmt.Errorf(`foreign-key "notification_id" is nil for node %v`, n.ID)
-		}
-		node, ok := nodeids[*fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "notification_id" returned %v for node %v`, *fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
 
 func (_q *NotificationQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -622,9 +468,6 @@ func (_q *NotificationQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withUser != nil {
 			_spec.Node.AddColumnOnce(notification.FieldUserID)
-		}
-		if _q.withCampaignRevision != nil {
-			_spec.Node.AddColumnOnce(notification.FieldCampaignRevisionID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

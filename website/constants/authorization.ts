@@ -29,7 +29,6 @@ export const AUTHORIZATION_RESOURCE = {
   LEVEL: "level",
   JUDGE: "judge",
   MATERIAL: "material",
-  MATERIAL_CATEGORY: "material_category",
   NOTIFICATION: "notification",
   OBSERVABILITY: "observability",
   OPERATION: "operation",

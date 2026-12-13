@@ -14,8 +14,8 @@ func toCreateTraitCommand(request *createTraitRequest) (*contract.CreateTraitCom
 		return nil, fmt.Errorf("parse trait rarity id: %w", err)
 	}
 	return &contract.CreateTraitCommand{
-		Code: request.Code, Type: request.Type, Name: request.Name, RarityID: rarityID,
-		Description: request.Description, DisplayOrder: request.DisplayOrder, Effect: request.Effect, Reason: request.Reason,
+		Code: request.Code, Type: request.Type, Name: request.NameKey, RarityID: rarityID,
+		Description: request.DescriptionKey, DisplayOrder: request.DisplayOrder, Effect: request.Effect, Reason: request.Reason,
 	}, nil
 }
 
@@ -39,14 +39,19 @@ func toUpdateTraitCommand(request *updateTraitRequest) (uuid.UUID, *contract.Upd
 		}
 		rarityID = &parsed
 	}
-	return id, &contract.UpdateTraitCommand{Type: request.Type, Name: request.Name, RarityID: rarityID, Description: request.Description, DisplayOrder: request.DisplayOrder, Active: request.Active, Effect: request.Effect, ExpectedVersion: request.ExpectedVersion, Reason: request.Reason}, nil
+	return id, &contract.UpdateTraitCommand{Type: request.Type, RarityID: rarityID, DisplayOrder: request.DisplayOrder, Active: request.Active, Effect: request.Effect, ExpectedVersion: request.ExpectedVersion, Reason: request.Reason}, nil
 }
 
 func toTraitResponse(result *contract.TraitResponse) *traitResponse {
 	if result == nil {
 		return nil
 	}
-	response := &traitResponse{ID: result.ID.String(), Code: result.Code, Type: result.Type, Name: result.Name, Description: result.Description, DisplayOrder: result.DisplayOrder, Active: result.Active, Version: result.Version}
+	response := &traitResponse{
+		ID: result.ID.String(), Code: result.Code, Type: result.Type,
+		Name: result.Name, NameKey: result.Name,
+		Description: result.Description, DescriptionKey: result.Description,
+		DisplayOrder: result.DisplayOrder, Active: result.Active, Version: result.Version,
+	}
 	if result.Rarity != nil {
 		response.Rarity = &traitRarityResponse{ID: result.Rarity.ID.String(), Name: result.Rarity.Name, Code: result.Rarity.Code, Weight: result.Rarity.Weight}
 	}

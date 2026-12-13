@@ -1,12 +1,9 @@
-import {
-  PROFILE_ATTRIBUTE_KEY_PATTERN,
-  PROFILE_ATTRIBUTE_LIMITS,
-} from "@/constants/profile-attributes"
+import { PROFILE_ATTRIBUTE_LIMITS } from "@/constants/profile-attributes"
 import { entityIDSchema, isoDateTimeSchema } from "@/lib/api/contracts"
 import {
   arraySchema,
+  booleanSchema,
   enumSchema,
-  integerSchema,
   strictObjectSchema,
   stringSchema,
   type Schema,
@@ -28,18 +25,7 @@ export const publicUsernameSchema = stringSchema({
   label: "public username",
 })
 
-export const profileVisibilitySchema = enumSchema([
-  "private",
-  "public",
-] as const)
-
 const rawPublicProfileAttributeSchema = strictObjectSchema({
-  key: stringSchema({
-    minimumLength: PROFILE_ATTRIBUTE_LIMITS.KEY_MIN_LENGTH,
-    maximumLength: PROFILE_ATTRIBUTE_LIMITS.KEY_MAX_LENGTH,
-    pattern: PROFILE_ATTRIBUTE_KEY_PATTERN,
-    label: "public profile attribute key",
-  }),
   data_type: enumSchema(PUBLIC_PROFILE_ATTRIBUTE_DATA_TYPES),
   label: stringSchema({
     minimumLength: PROFILE_ATTRIBUTE_LIMITS.LABEL_MIN_LENGTH,
@@ -75,24 +61,13 @@ export const publicProfileSchema: Schema<PublicProfile> = {
         maximumLength: 256,
       }),
     }).parse(value, path)
-    const keys = new Set<string>()
-    for (const [index, attribute] of profile.attributes.entries()) {
-      if (keys.has(attribute.key)) {
-        throw new TypeError(
-          `${path}.attributes[${index}]: duplicate public attribute`,
-        )
-      }
-      keys.add(attribute.key)
-    }
     return profile
   },
 }
 
 export const profilePrivacySchema: Schema<ProfilePrivacy> =
   strictObjectSchema({
-    visibility: profileVisibilitySchema,
-    version: integerSchema({ minimum: 1, label: "profile privacy version" }),
-    updated_at: isoDateTimeSchema,
+    public: booleanSchema,
   })
 
 export const profilePrivacyMutationReceiptSchema: Schema<ProfilePrivacyMutationReceipt> = {

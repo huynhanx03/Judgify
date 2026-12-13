@@ -2,103 +2,39 @@ package db
 
 import (
 	"context"
-	"crypto/sha256"
 	"database/sql"
-	"encoding/json"
+	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	internalent "github.com/huynhanx03/judgify/internal/ent"
-	contract "github.com/huynhanx03/judgify/internal/notification/contract"
-	entity "github.com/huynhanx03/judgify/internal/notification/domain"
+	"github.com/huynhanx03/judgify/internal/notification/contract"
+	"github.com/huynhanx03/judgify/internal/notification/domain"
 	"github.com/huynhanx03/judgify/internal/ports"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
-const campaignColumns = `
-	campaign.id,
-	CASE
-		WHEN control_operation.status = 'cancelled' THEN 'cancelled'
-		WHEN control_operation.status = 'failed' THEN 'failed'
-		ELSE campaign.status
-	END,
-	campaign.current_draft_revision_id,
-	campaign.scheduled_revision_id,
-	campaign.scheduled_render_source_id,
-	campaign.scheduled_render_source_kind,
-	campaign.scheduled_normalized_source_checksum,
-	campaign.scheduled_render_artifact_id,
-	campaign.operation_id,
-	campaign.version,
-	campaign.scheduled_for,
-	campaign.last_failure_code,
-	campaign.created_by,
-	campaign.scheduled_by,
-	campaign.cancelled_by,
-	campaign.schedule_reason,
-	campaign.cancel_reason,
-	campaign.created_at,
-	campaign.updated_at,
-	campaign.scheduled_at,
-	campaign.started_at,
-	campaign.completed_at,
-	campaign.cancelled_at`
-
-const campaignRevisionColumns = `
-	revision.id,
-	revision.campaign_id,
-	revision.revision_number,
-	revision.title,
-	revision.body_markdown,
-	revision.body_render_source_id,
-	revision.body_render_source_kind,
-	revision.body_render_artifact_id,
-	artifact.sanitized_html,
-	revision.action_path,
-	revision.audience_kind,
-	revision.audience_role_id,
-	revision.normalized_source_checksum,
-	revision.author_id,
-	revision.created_at,
-	COALESCE((
-		SELECT jsonb_agg(explicit_user.user_id ORDER BY explicit_user.user_id)
-		FROM notification_campaign_explicit_users explicit_user
-		WHERE explicit_user.campaign_revision_id = revision.id
-	), '[]'::jsonb)`
-
-const campaignCountsColumns = `
-	COALESCE(recipient_counts.total_count, 0),
-	COALESCE(recipient_counts.pending_count, 0),
-	COALESCE(recipient_counts.created_count, 0),
-	COALESCE(recipient_counts.skipped_count, 0),
-	COALESCE(recipient_counts.failed_count, 0)`
+const campaignViewColumns = `
+	c.id, c.current_version_id, c.status, c.version, c.scheduled_for, c.published_at,
+	c.created_by, c.created_at, c.updated_at,
+	v.id, v.campaign_id, v.number, v.title, v.body_markdown, v.category, v.action_path,
+	v.audience_kind, v.experiment_id, v.cohort, v.cohort_percent,
+	v.render_source_id, v.render_source_kind, v.normalized_source_checksum,
+	v.render_artifact_id, v.author_id, v.created_at, artifact.sanitized_html,
+	COALESCE(stats.viewer_count, 0), COALESCE(stats.clicker_count, 0), stats.updated_at`
 
 const campaignViewJoins = `
-	LEFT JOIN operations control_operation
-		ON control_operation.id = campaign.operation_id
-	JOIN notification_campaign_revisions revision
-		ON revision.id = CASE
-			WHEN campaign.status = 'draft' THEN campaign.current_draft_revision_id
-			ELSE campaign.scheduled_revision_id
-		END
+	JOIN notification_campaign_versions v
+		ON v.id = c.current_version_id AND v.campaign_id = c.id
 	JOIN content_render_artifacts artifact
-		ON artifact.id = revision.body_render_artifact_id
-		AND artifact.render_source_id = revision.body_render_source_id
-		AND artifact.render_source_kind = revision.body_render_source_kind
-		AND artifact.source_checksum = revision.normalized_source_checksum
+		ON artifact.id = v.render_artifact_id
+		AND artifact.render_source_id = v.render_source_id
+		AND artifact.render_source_kind = v.render_source_kind
+		AND artifact.source_checksum = v.normalized_source_checksum
 		AND artifact.status = 'ready'
-	LEFT JOIN LATERAL (
-		SELECT
-			COUNT(*) AS total_count,
-			COUNT(*) FILTER (WHERE status = 'pending') AS pending_count,
-			COUNT(*) FILTER (WHERE status = 'created') AS created_count,
-			COUNT(*) FILTER (WHERE status = 'skipped') AS skipped_count,
-			COUNT(*) FILTER (WHERE status = 'failed') AS failed_count
-		FROM notification_campaign_recipients recipient
-		WHERE recipient.campaign_id = campaign.id
-	) recipient_counts ON TRUE`
+	LEFT JOIN notification_campaign_stats stats ON stats.campaign_id = c.id`
 
 type CampaignRepository struct {
 	client *internalent.EntClient
@@ -116,966 +52,629 @@ var _ ports.CampaignRepository = (*CampaignRepository)(nil)
 
 func (repository *CampaignRepository) Create(
 	ctx context.Context,
-	campaign entity.Campaign,
-	revision entity.CampaignRevision,
-) (entity.CampaignView, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		campaign.Validate() != nil || revision.Validate() != nil ||
-		campaign.Status != contract.CampaignStatusDraft ||
-		campaign.CurrentDraftRevisionID != revision.ID ||
-		campaign.ID != revision.CampaignID {
-		return entity.CampaignView{}, ports.ErrInvalidRequest
+	campaign domain.Campaign,
+	version domain.CampaignVersion,
+) (domain.CampaignView, error) {
+	tenantID, err := campaignTenant(ctx)
+	if err != nil || campaign.ID == uuid.Nil || version.ID == uuid.Nil ||
+		campaign.ID != version.CampaignID || campaign.CreatedBy == uuid.Nil ||
+		campaign.Status != contract.CampaignStateDraft || campaign.Version != 1 {
+		return domain.CampaignView{}, ports.ErrInvalidRequest
 	}
-	executor := repository.client.DB(ctx).Notification
-	if _, err := executor.ExecContext(ctx, `
+	db := repository.client.DB(ctx).Notification
+	if _, err := db.ExecContext(ctx, `
 		INSERT INTO notification_campaigns (
-			id, status, current_draft_revision_id, version, created_by,
-			created_at, updated_at
-		) VALUES ($1,'draft',$2,1,$3,$4,$4)`,
-		campaign.ID, revision.ID, campaign.CreatedBy, campaign.CreatedAt.UTC(),
+			id, tenant_id, current_version_id, status, version, scheduled_for,
+			published_at, created_by, created_at, updated_at
+		) VALUES ($1,$2,NULL,$3,1,NULL,NULL,$4,$5,$5)`,
+		campaign.ID, tenantID, contract.CampaignStateDraft, campaign.CreatedBy, campaign.CreatedAt.UTC(),
 	); err != nil {
-		return entity.CampaignView{}, fmt.Errorf("insert notification campaign: %w", err)
+		return domain.CampaignView{}, fmt.Errorf("insert notification campaign: %w", err)
 	}
-	if err := repository.insertRevision(ctx, revision); err != nil {
-		return entity.CampaignView{}, err
+	if err := insertCampaignVersion(ctx, db, version); err != nil {
+		return domain.CampaignView{}, err
+	}
+	if _, err := db.ExecContext(ctx, `
+		UPDATE notification_campaigns SET current_version_id = $1
+		WHERE id = $2 AND tenant_id = $3`, version.ID, campaign.ID, tenantID); err != nil {
+		return domain.CampaignView{}, fmt.Errorf("set campaign current version: %w", err)
 	}
 	return repository.Get(ctx, campaign.ID)
 }
 
-func (repository *CampaignRepository) Lock(
-	ctx context.Context,
-	campaignID uuid.UUID,
-) (entity.CampaignView, error) {
-	if repository == nil || repository.client == nil || ctx == nil || campaignID == uuid.Nil {
-		return entity.CampaignView{}, ports.ErrInvalidRequest
+func (repository *CampaignRepository) Get(ctx context.Context, id uuid.UUID) (domain.CampaignView, error) {
+	tenantID, err := campaignTenant(ctx)
+	if err != nil || id == uuid.Nil {
+		return domain.CampaignView{}, ports.ErrInvalidRequest
 	}
 	rows, err := repository.client.DB(ctx).Notification.QueryContext(ctx, `
-		SELECT id FROM notification_campaigns WHERE id = $1 FOR UPDATE`,
-		campaignID,
-	)
+		SELECT `+campaignViewColumns+`
+		FROM notification_campaigns c`+campaignViewJoins+`
+		WHERE c.id = $1 AND c.tenant_id = $2`, id, tenantID)
 	if err != nil {
-		return entity.CampaignView{}, fmt.Errorf("lock notification campaign: %w", err)
+		return domain.CampaignView{}, fmt.Errorf("find notification campaign: %w", err)
 	}
-	if !rows.Next() {
-		readErr := rows.Err()
-		_ = rows.Close()
-		if readErr != nil {
-			return entity.CampaignView{}, fmt.Errorf("lock notification campaign: %w", readErr)
-		}
-		return entity.CampaignView{}, ports.ErrCampaignNotFound
-	}
-	var lockedID uuid.UUID
-	if err := rows.Scan(&lockedID); err != nil {
-		_ = rows.Close()
-		return entity.CampaignView{}, fmt.Errorf("scan locked notification campaign: %w", err)
-	}
-	if rows.Next() {
-		_ = rows.Close()
-		return entity.CampaignView{}, fmt.Errorf("lock notification campaign returned multiple rows")
-	}
-	if err := rows.Close(); err != nil {
-		return entity.CampaignView{}, fmt.Errorf("close notification campaign lock: %w", err)
-	}
-	return repository.Get(ctx, lockedID)
-}
-
-func (repository *CampaignRepository) Get(
-	ctx context.Context,
-	campaignID uuid.UUID,
-) (entity.CampaignView, error) {
-	if repository == nil || repository.client == nil || ctx == nil || campaignID == uuid.Nil {
-		return entity.CampaignView{}, ports.ErrInvalidRequest
-	}
-	rows, err := repository.client.DB(ctx).Notification.QueryContext(
-		ctx,
-		`SELECT `+campaignColumns+`,`+campaignRevisionColumns+`,`+campaignCountsColumns+`
-		 FROM notification_campaigns campaign
-		 `+campaignViewJoins+`
-		 WHERE campaign.id = $1`,
-		campaignID,
-	)
-	if err != nil {
-		return entity.CampaignView{}, fmt.Errorf("get notification campaign: %w", err)
-	}
-	return oneCampaignView(rows, "get notification campaign")
+	return oneCampaignView(rows, "find notification campaign")
 }
 
 func (repository *CampaignRepository) Find(
 	ctx context.Context,
 	query ports.CampaignListQuery,
 ) (ports.CampaignPage, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		query.Limit < 1 || query.Limit > contract.MaximumCampaignPageSize ||
-		(query.Status != "" && !contract.ValidCampaignStatus(query.Status)) {
+	tenantID, err := campaignTenant(ctx)
+	if err != nil || query.Limit < 1 || query.Limit > contract.MaximumCampaignPageSize ||
+		(query.Status != nil && !contract.ValidCampaignState(*query.Status)) {
 		return ports.CampaignPage{}, ports.ErrInvalidRequest
 	}
-	statement := `SELECT ` + campaignColumns + `,` + campaignRevisionColumns + `,` + campaignCountsColumns + `
-		FROM notification_campaigns campaign
-		` + campaignViewJoins + `
-		WHERE ($1 = '' OR CASE
-			WHEN control_operation.status = 'cancelled' THEN 'cancelled'
-			WHEN control_operation.status = 'failed' THEN 'failed'
-			ELSE campaign.status
-		END = $1)`
-	arguments := []any{query.Status}
-	if query.Cursor != nil {
-		if query.Cursor.CreatedAt.IsZero() || query.Cursor.ID == uuid.Nil {
-			return ports.CampaignPage{}, ports.ErrInvalidCursor
-		}
-		statement += ` AND (
-			campaign.created_at < $2 OR
-			(campaign.created_at = $2 AND campaign.id < $3)
-		)`
-		arguments = append(arguments, query.Cursor.CreatedAt.UTC(), query.Cursor.ID)
+	arguments := []any{tenantID}
+	where := "c.tenant_id = $1"
+	if query.Status != nil {
+		arguments = append(arguments, *query.Status)
+		where += fmt.Sprintf(" AND c.status = $%d", len(arguments))
 	}
-	statement += fmt.Sprintf(
-		` ORDER BY campaign.created_at DESC, campaign.id DESC LIMIT $%d`,
-		len(arguments)+1,
-	)
+	if query.Cursor != nil {
+		arguments = append(arguments, query.Cursor.CreatedAt.UTC(), query.Cursor.ID)
+		where += fmt.Sprintf(" AND (c.created_at, c.id) < ($%d, $%d)", len(arguments)-1, len(arguments))
+	}
 	arguments = append(arguments, query.Limit+1)
-	rows, err := repository.client.DB(ctx).Notification.QueryContext(ctx, statement, arguments...)
+	rows, err := repository.client.DB(ctx).Notification.QueryContext(ctx, `
+		SELECT `+campaignViewColumns+`
+		FROM notification_campaigns c`+campaignViewJoins+`
+		WHERE `+where+fmt.Sprintf(" ORDER BY c.created_at DESC, c.id DESC LIMIT $%d", len(arguments)), arguments...)
 	if err != nil {
-		return ports.CampaignPage{}, fmt.Errorf("list notification campaigns: %w", err)
+		return ports.CampaignPage{}, fmt.Errorf("find notification campaigns: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
-	items := make([]entity.CampaignView, 0, query.Limit+1)
+	items := make([]domain.CampaignView, 0, query.Limit+1)
 	for rows.Next() {
-		value, scanErr := scanCampaignView(rows)
+		item, scanErr := scanCampaignView(rows)
 		if scanErr != nil {
 			return ports.CampaignPage{}, fmt.Errorf("scan notification campaign: %w", scanErr)
-		}
-		items = append(items, value)
-	}
-	if err := rows.Err(); err != nil {
-		return ports.CampaignPage{}, fmt.Errorf("list notification campaigns: %w", err)
-	}
-	var next *ports.CampaignCursor
-	if len(items) > query.Limit {
-		items = items[:query.Limit]
-		last := items[len(items)-1].Campaign
-		next = &ports.CampaignCursor{CreatedAt: last.CreatedAt, ID: last.ID}
-	}
-	return ports.CampaignPage{Items: items, Next: next}, nil
-}
-
-func (repository *CampaignRepository) AddRevision(
-	ctx context.Context,
-	revision entity.CampaignRevision,
-	expectedVersion int64,
-	updatedAt time.Time,
-) (entity.CampaignView, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		revision.Validate() != nil || expectedVersion < 1 || updatedAt.IsZero() {
-		return entity.CampaignView{}, ports.ErrInvalidRequest
-	}
-	if err := repository.insertRevision(ctx, revision); err != nil {
-		return entity.CampaignView{}, err
-	}
-	result, err := repository.client.DB(ctx).Notification.ExecContext(ctx, `
-		UPDATE notification_campaigns
-		SET current_draft_revision_id = $2,
-			version = version + 1,
-			updated_at = $4
-		WHERE id = $1 AND status = 'draft' AND version = $3`,
-		revision.CampaignID, revision.ID, expectedVersion, updatedAt.UTC(),
-	)
-	if err != nil {
-		return entity.CampaignView{}, fmt.Errorf("advance campaign draft revision: %w", err)
-	}
-	changed, err := result.RowsAffected()
-	if err != nil {
-		return entity.CampaignView{}, fmt.Errorf("count campaign draft revision update: %w", err)
-	}
-	if changed != 1 {
-		return entity.CampaignView{}, ports.ErrCampaignConflict
-	}
-	return repository.Get(ctx, revision.CampaignID)
-}
-
-func (repository *CampaignRepository) StoreConfirmation(
-	ctx context.Context,
-	confirmation entity.CampaignConfirmation,
-) error {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		confirmation.Validate() != nil || confirmation.ConsumedAt != nil {
-		return ports.ErrInvalidRequest
-	}
-	_, err := repository.client.DB(ctx).Notification.ExecContext(ctx, `
-		INSERT INTO notification_campaign_confirmations (
-			id, nonce_hash, actor_id, session_id, campaign_id,
-			campaign_revision_id, render_source_id, render_source_kind,
-			normalized_source_checksum, render_artifact_id,
-			audience_fingerprint, expected_campaign_version, scheduled_for,
-			dry_run_estimated_at, dry_run_recipient_count, issued_at, expires_at
-		) VALUES (
-			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17
-		)`,
-		confirmation.ID, confirmation.NonceHash[:], confirmation.ActorID,
-		confirmation.SessionID, confirmation.CampaignID,
-		confirmation.CampaignRevisionID, confirmation.RenderSourceID,
-		confirmation.RenderSourceKind, confirmation.NormalizedSourceChecksum[:],
-		confirmation.RenderArtifactID, confirmation.AudienceFingerprint[:],
-		confirmation.ExpectedCampaignVersion, confirmation.ScheduledFor,
-		confirmation.DryRunEstimatedAt.UTC(), confirmation.DryRunRecipientCount,
-		confirmation.IssuedAt.UTC(), confirmation.ExpiresAt.UTC(),
-	)
-	if err != nil {
-		return fmt.Errorf("store campaign confirmation: %w", err)
-	}
-	return nil
-}
-
-func (repository *CampaignRepository) LockConfirmation(
-	ctx context.Context,
-	nonceHash [sha256.Size]byte,
-) (entity.CampaignConfirmation, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		nonceHash == ([sha256.Size]byte{}) {
-		return entity.CampaignConfirmation{}, ports.ErrInvalidRequest
-	}
-	rows, err := repository.client.DB(ctx).Notification.QueryContext(ctx, `
-		SELECT
-			id, nonce_hash, actor_id, session_id, campaign_id,
-			campaign_revision_id, render_source_id, render_source_kind,
-			normalized_source_checksum, render_artifact_id,
-			audience_fingerprint, expected_campaign_version, scheduled_for,
-			dry_run_estimated_at, dry_run_recipient_count, issued_at, expires_at,
-			consumed_at, consumed_by_idempotency_key, schedule_request_hash,
-			operation_id
-		FROM notification_campaign_confirmations
-		WHERE nonce_hash = $1
-		FOR UPDATE`, nonceHash[:])
-	if err != nil {
-		return entity.CampaignConfirmation{}, fmt.Errorf("lock campaign confirmation: %w", err)
-	}
-	return oneCampaignConfirmation(rows)
-}
-
-func (repository *CampaignRepository) FreezeSchedule(
-	ctx context.Context,
-	freeze ports.ScheduleFreeze,
-	members []entity.AudienceMember,
-) (entity.CampaignView, error) {
-	if repository == nil || repository.client == nil || repository.newID == nil ||
-		ctx == nil || freeze.CampaignID == uuid.Nil || freeze.OperationID == uuid.Nil ||
-		freeze.ActorID == uuid.Nil || freeze.ExpectedVersion < 1 ||
-		!contract.ValidCampaignReason(freeze.Reason) || freeze.At.IsZero() ||
-		freeze.Revision.Validate() != nil || freeze.Revision.CampaignID != freeze.CampaignID {
-		return entity.CampaignView{}, ports.ErrInvalidRequest
-	}
-	executor := repository.client.DB(ctx).Notification
-	result, err := executor.ExecContext(ctx, `
-		UPDATE notification_campaigns
-		SET status = 'scheduled',
-			scheduled_revision_id = $2,
-			scheduled_render_source_id = $3,
-			scheduled_render_source_kind = $4,
-			scheduled_normalized_source_checksum = $5,
-			scheduled_render_artifact_id = $6,
-			operation_id = $7,
-			scheduled_for = $8,
-			scheduled_by = $9,
-			schedule_reason = $10,
-			scheduled_at = $11,
-			version = version + 1,
-			updated_at = $11
-		WHERE id = $1 AND status = 'draft'
-			AND current_draft_revision_id = $2
-			AND version = $12`,
-		freeze.CampaignID, freeze.Revision.ID,
-		freeze.Revision.BodyRenderSourceID,
-		freeze.Revision.BodyRenderSourceKind,
-		freeze.Revision.NormalizedSourceChecksum[:],
-		freeze.Revision.BodyRenderArtifactID,
-		freeze.OperationID, freeze.ScheduledFor, freeze.ActorID,
-		freeze.Reason, freeze.At.UTC(), freeze.ExpectedVersion,
-	)
-	if err != nil {
-		return entity.CampaignView{}, fmt.Errorf("freeze notification campaign: %w", err)
-	}
-	changed, err := result.RowsAffected()
-	if err != nil {
-		return entity.CampaignView{}, fmt.Errorf("count frozen notification campaign: %w", err)
-	}
-	if changed != 1 {
-		return entity.CampaignView{}, ports.ErrCampaignConflict
-	}
-	if len(members) > 0 {
-		type frozenRecipient struct {
-			ID      uuid.UUID `json:"id"`
-			UserID  uuid.UUID `json:"user_id"`
-			EventID uuid.UUID `json:"event_id"`
-		}
-		frozen := make([]frozenRecipient, len(members))
-		for index, member := range members {
-			if member.Validate() != nil {
-				return entity.CampaignView{}, ports.ErrInvalidRequest
-			}
-			recipientID, idErr := repository.newID()
-			if idErr != nil || recipientID == uuid.Nil {
-				return entity.CampaignView{}, fmt.Errorf("create campaign recipient identity: %w", idErr)
-			}
-			sourceEventID, idErr := repository.newID()
-			if idErr != nil || sourceEventID == uuid.Nil {
-				return entity.CampaignView{}, fmt.Errorf("create campaign delivery identity: %w", idErr)
-			}
-			frozen[index] = frozenRecipient{
-				ID:      recipientID,
-				UserID:  member.UserID,
-				EventID: sourceEventID,
-			}
-		}
-		encoded, encodeErr := json.Marshal(frozen)
-		if encodeErr != nil {
-			return entity.CampaignView{}, fmt.Errorf(
-				"encode campaign recipient snapshot: %w", encodeErr,
-			)
-		}
-		_, err = executor.ExecContext(ctx, `
-			INSERT INTO notification_campaign_recipients (
-				id, campaign_id, user_id, campaign_revision_id,
-				source_event_id, status, attempt_count, created_at
-			)
-			SELECT value.id, $1, value.user_id, $2, value.event_id,
-				'pending', 0, $3
-			FROM jsonb_to_recordset($4::jsonb)
-				AS value(id uuid, user_id uuid, event_id uuid)`,
-			freeze.CampaignID, freeze.Revision.ID, freeze.At.UTC(),
-			encoded,
-		)
-		if err != nil {
-			return entity.CampaignView{}, fmt.Errorf("snapshot campaign recipients: %w", err)
-		}
-	}
-	return repository.Get(ctx, freeze.CampaignID)
-}
-
-func (repository *CampaignRepository) ConsumeConfirmation(
-	ctx context.Context,
-	consumption ports.ConfirmationConsumption,
-) error {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		consumption.NonceHash == ([sha256.Size]byte{}) ||
-		consumption.IdempotencyKey == uuid.Nil ||
-		consumption.RequestHash == ([sha256.Size]byte{}) ||
-		consumption.OperationID == uuid.Nil || consumption.ConsumedAt.IsZero() {
-		return ports.ErrInvalidRequest
-	}
-	result, err := repository.client.DB(ctx).Notification.ExecContext(ctx, `
-		UPDATE notification_campaign_confirmations
-		SET consumed_at = $2,
-			consumed_by_idempotency_key = $3,
-			schedule_request_hash = $4,
-			operation_id = $5
-		WHERE nonce_hash = $1 AND consumed_at IS NULL`,
-		consumption.NonceHash[:], consumption.ConsumedAt.UTC(),
-		consumption.IdempotencyKey, consumption.RequestHash[:],
-		consumption.OperationID,
-	)
-	if err != nil {
-		return fmt.Errorf("consume campaign confirmation: %w", err)
-	}
-	changed, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("count campaign confirmation consumption: %w", err)
-	}
-	if changed != 1 {
-		return ports.ErrCampaignConfirmationInvalid
-	}
-	return nil
-}
-
-func (repository *CampaignRepository) MarkCancelled(
-	ctx context.Context,
-	cancellation ports.CampaignCancellation,
-) (entity.CampaignView, bool, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		cancellation.CampaignID == uuid.Nil ||
-		cancellation.OperationID == uuid.Nil ||
-		cancellation.ExpectedVersion < 1 || cancellation.ActorID == uuid.Nil ||
-		!contract.ValidCampaignReason(cancellation.Reason) ||
-		cancellation.At.IsZero() {
-		return entity.CampaignView{}, false, ports.ErrInvalidRequest
-	}
-	result, err := repository.client.DB(ctx).Notification.ExecContext(ctx, `
-		UPDATE notification_campaigns
-		SET status = 'cancelled',
-			cancelled_by = $4,
-			cancel_reason = $5,
-			cancelled_at = $6,
-			version = version + 1,
-			updated_at = $6
-		WHERE id = $1 AND operation_id = $2 AND version = $3
-			AND status IN ('scheduled', 'sending')`,
-		cancellation.CampaignID,
-		cancellation.OperationID,
-		cancellation.ExpectedVersion,
-		cancellation.ActorID,
-		cancellation.Reason,
-		cancellation.At.UTC(),
-	)
-	if err != nil {
-		return entity.CampaignView{}, false, fmt.Errorf(
-			"cancel notification campaign: %w",
-			err,
-		)
-	}
-	changed, err := result.RowsAffected()
-	if err != nil {
-		return entity.CampaignView{}, false, fmt.Errorf(
-			"count notification campaign cancellation: %w",
-			err,
-		)
-	}
-	view, err := repository.Get(ctx, cancellation.CampaignID)
-	if err != nil {
-		return entity.CampaignView{}, false, err
-	}
-	if changed == 1 {
-		return view, true, nil
-	}
-	if changed != 0 || view.Campaign.Status != contract.CampaignStatusCancelled ||
-		view.Campaign.OperationID == nil ||
-		*view.Campaign.OperationID != cancellation.OperationID ||
-		view.Campaign.Version != cancellation.ExpectedVersion+1 ||
-		view.Campaign.CancelledBy == nil ||
-		*view.Campaign.CancelledBy != cancellation.ActorID ||
-		view.Campaign.CancelReason == nil ||
-		*view.Campaign.CancelReason != cancellation.Reason ||
-		view.Campaign.CancelledAt == nil {
-		return entity.CampaignView{}, false, ports.ErrCampaignConflict
-	}
-	return view, false, nil
-}
-
-func (repository *CampaignRepository) MarkSending(
-	ctx context.Context,
-	campaignID uuid.UUID,
-	operationID uuid.UUID,
-	at time.Time,
-) (entity.CampaignView, bool, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		campaignID == uuid.Nil || operationID == uuid.Nil || at.IsZero() {
-		return entity.CampaignView{}, false, ports.ErrInvalidRequest
-	}
-	result, err := repository.client.DB(ctx).Notification.ExecContext(ctx, `
-		UPDATE notification_campaigns
-		SET status = 'sending',
-			started_at = COALESCE(started_at, $3),
-			version = version + 1,
-			updated_at = $3
-		WHERE id = $1 AND operation_id = $2 AND status = 'scheduled'`,
-		campaignID, operationID, at.UTC(),
-	)
-	if err != nil {
-		return entity.CampaignView{}, false, fmt.Errorf("mark campaign sending: %w", err)
-	}
-	changed, err := result.RowsAffected()
-	if err != nil {
-		return entity.CampaignView{}, false, fmt.Errorf("count campaign sending transition: %w", err)
-	}
-	view, err := repository.Get(ctx, campaignID)
-	if err != nil {
-		return entity.CampaignView{}, false, err
-	}
-	if view.Campaign.OperationID == nil || *view.Campaign.OperationID != operationID {
-		return entity.CampaignView{}, false, ports.ErrCampaignConflict
-	}
-	return view, changed == 1, nil
-}
-
-func (repository *CampaignRepository) LockDeliveryBatch(
-	ctx context.Context,
-	campaignID uuid.UUID,
-	afterUserID uuid.UUID,
-	limit int,
-	now time.Time,
-) (entity.CampaignView, []entity.CampaignRecipient, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		campaignID == uuid.Nil || limit < 1 || limit > 1000 || now.IsZero() {
-		return entity.CampaignView{}, nil, ports.ErrInvalidRequest
-	}
-	view, err := repository.Lock(ctx, campaignID)
-	if err != nil {
-		return entity.CampaignView{}, nil, err
-	}
-	rows, err := repository.client.DB(ctx).Notification.QueryContext(ctx, `
-		SELECT
-			id, campaign_id, user_id, campaign_revision_id, source_event_id,
-			status, notification_id, skip_code, failure_code, attempt_count,
-			next_attempt_at, created_at, last_attempt_at, processed_at
-		FROM notification_campaign_recipients
-		WHERE campaign_id = $1
-			AND status = 'pending'
-			AND user_id > $2
-			AND (next_attempt_at IS NULL OR next_attempt_at <= $3)
-		ORDER BY user_id
-		LIMIT $4
-		FOR UPDATE`, campaignID, afterUserID, now.UTC(), limit)
-	if err != nil {
-		return entity.CampaignView{}, nil, fmt.Errorf("lock campaign delivery batch: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	recipients := make([]entity.CampaignRecipient, 0, limit)
-	for rows.Next() {
-		recipient, scanErr := scanCampaignRecipient(rows)
-		if scanErr != nil {
-			return entity.CampaignView{}, nil, fmt.Errorf("scan campaign recipient: %w", scanErr)
-		}
-		recipients = append(recipients, recipient)
-	}
-	if err := rows.Err(); err != nil {
-		return entity.CampaignView{}, nil, fmt.Errorf("read campaign delivery batch: %w", err)
-	}
-	return view, recipients, nil
-}
-
-func (repository *CampaignRepository) ApplyRecipientResult(
-	ctx context.Context,
-	campaignID uuid.UUID,
-	result ports.RecipientResult,
-) error {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		campaignID == uuid.Nil || result.UserID == uuid.Nil ||
-		!contract.ValidRecipientStatus(result.Status) ||
-		result.Status == contract.RecipientStatusPending || result.AttemptedAt.IsZero() {
-		return ports.ErrInvalidRequest
-	}
-	var notificationID any
-	var skipCode any
-	var failureCode any
-	switch result.Status {
-	case contract.RecipientStatusCreated:
-		if result.NotificationID == nil || *result.NotificationID == uuid.Nil {
-			return ports.ErrInvalidRequest
-		}
-		notificationID = *result.NotificationID
-	case contract.RecipientStatusSkipped:
-		if !contract.ValidCampaignCode(result.SkipCode) {
-			return ports.ErrInvalidRequest
-		}
-		skipCode = result.SkipCode
-	case contract.RecipientStatusFailed:
-		if !contract.ValidCampaignCode(result.FailureCode) {
-			return ports.ErrInvalidRequest
-		}
-		failureCode = result.FailureCode
-	default:
-		return ports.ErrInvalidRequest
-	}
-	update, err := repository.client.DB(ctx).Notification.ExecContext(ctx, `
-		UPDATE notification_campaign_recipients
-		SET status = $3,
-			notification_id = $4,
-			skip_code = $5,
-			failure_code = $6,
-			attempt_count = attempt_count + 1,
-			next_attempt_at = NULL,
-			last_attempt_at = $7,
-			processed_at = $7
-		WHERE campaign_id = $1 AND user_id = $2 AND status = 'pending'`,
-		campaignID, result.UserID, result.Status, notificationID, skipCode,
-		failureCode, result.AttemptedAt.UTC(),
-	)
-	if err != nil {
-		return fmt.Errorf("apply campaign recipient result: %w", err)
-	}
-	changed, err := update.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("count campaign recipient result: %w", err)
-	}
-	if changed != 1 {
-		return ports.ErrCampaignConflict
-	}
-	return nil
-}
-
-func (repository *CampaignRepository) MarkTerminal(
-	ctx context.Context,
-	campaignID uuid.UUID,
-	operationID uuid.UUID,
-	status string,
-	failureCode string,
-	at time.Time,
-) (entity.CampaignView, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		campaignID == uuid.Nil || operationID == uuid.Nil || at.IsZero() ||
-		(status != contract.CampaignStatusCompleted &&
-			status != contract.CampaignStatusFailed) ||
-		(status == contract.CampaignStatusFailed &&
-			!contract.ValidCampaignCode(failureCode)) {
-		return entity.CampaignView{}, ports.ErrInvalidRequest
-	}
-	var code any
-	if status == contract.CampaignStatusFailed {
-		code = failureCode
-	}
-	result, err := repository.client.DB(ctx).Notification.ExecContext(ctx, `
-		UPDATE notification_campaigns
-		SET status = $3,
-			last_failure_code = $4,
-			completed_at = $5,
-			version = version + 1,
-			updated_at = $5
-		WHERE id = $1 AND operation_id = $2
-			AND status IN ('scheduled', 'sending')`,
-		campaignID, operationID, status, code, at.UTC(),
-	)
-	if err != nil {
-		return entity.CampaignView{}, fmt.Errorf("mark campaign terminal: %w", err)
-	}
-	changed, err := result.RowsAffected()
-	if err != nil {
-		return entity.CampaignView{}, fmt.Errorf("count campaign terminal transition: %w", err)
-	}
-	if changed != 1 {
-		return entity.CampaignView{}, ports.ErrCampaignConflict
-	}
-	return repository.Get(ctx, campaignID)
-}
-
-func (repository *CampaignRepository) FindRecipients(
-	ctx context.Context,
-	query ports.RecipientListQuery,
-) (ports.RecipientPage, error) {
-	if repository == nil || repository.client == nil || ctx == nil ||
-		query.CampaignID == uuid.Nil || query.Limit < 1 ||
-		query.Limit > contract.MaximumCampaignPageSize ||
-		(query.Status != "" && !contract.ValidRecipientStatus(query.Status)) {
-		return ports.RecipientPage{}, ports.ErrInvalidRequest
-	}
-	after := uuid.Nil
-	if query.Cursor != nil {
-		if query.Cursor.UserID == uuid.Nil {
-			return ports.RecipientPage{}, ports.ErrInvalidCursor
-		}
-		after = query.Cursor.UserID
-	}
-	rows, err := repository.client.DB(ctx).Notification.QueryContext(ctx, `
-		SELECT
-			id, campaign_id, user_id, campaign_revision_id, source_event_id,
-			status, notification_id, skip_code, failure_code, attempt_count,
-			next_attempt_at, created_at, last_attempt_at, processed_at
-		FROM notification_campaign_recipients
-		WHERE campaign_id = $1
-			AND ($2 = '' OR status = $2)
-			AND user_id > $3
-		ORDER BY user_id
-		LIMIT $4`,
-		query.CampaignID, query.Status, after, query.Limit+1,
-	)
-	if err != nil {
-		return ports.RecipientPage{}, fmt.Errorf("list campaign recipients: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-	items := make([]entity.CampaignRecipient, 0, query.Limit+1)
-	for rows.Next() {
-		item, scanErr := scanCampaignRecipient(rows)
-		if scanErr != nil {
-			return ports.RecipientPage{}, fmt.Errorf("scan campaign recipient: %w", scanErr)
 		}
 		items = append(items, item)
 	}
 	if err := rows.Err(); err != nil {
-		return ports.RecipientPage{}, fmt.Errorf("read campaign recipients: %w", err)
+		return ports.CampaignPage{}, fmt.Errorf("iterate notification campaigns: %w", err)
 	}
-	var next *ports.RecipientCursor
+	page := ports.CampaignPage{Items: items}
 	if len(items) > query.Limit {
-		items = items[:query.Limit]
-		next = &ports.RecipientCursor{UserID: items[len(items)-1].UserID}
+		page.Items = items[:query.Limit]
+		last := page.Items[len(page.Items)-1].Campaign
+		page.Next = &ports.CampaignCursor{CreatedAt: last.CreatedAt, ID: last.ID}
 	}
-	return ports.RecipientPage{Items: items, Next: next}, nil
+	return page, nil
 }
 
-func (repository *CampaignRepository) insertRevision(
+func (repository *CampaignRepository) Update(
 	ctx context.Context,
-	revision entity.CampaignRevision,
-) error {
-	executor := repository.client.DB(ctx).Notification
-	_, err := executor.ExecContext(ctx, `
-		INSERT INTO notification_campaign_revisions (
-			id, campaign_id, revision_number, title, body_markdown,
-			body_render_source_id, body_render_source_kind,
-			body_render_artifact_id, action_path, audience_kind,
-			audience_role_id, normalized_source_checksum, author_id, created_at
-		) VALUES (
-			$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14
-		)`,
-		revision.ID, revision.CampaignID, revision.RevisionNumber,
-		revision.Title, revision.BodyMarkdown, revision.BodyRenderSourceID,
-		revision.BodyRenderSourceKind, revision.BodyRenderArtifactID,
-		revision.ActionPath, revision.Audience.Kind, revision.Audience.RoleID,
-		revision.NormalizedSourceChecksum[:], revision.AuthorID,
-		revision.CreatedAt.UTC(),
-	)
+	id uuid.UUID,
+	expectedVersion int64,
+	version domain.CampaignVersion,
+	now time.Time,
+) (domain.CampaignView, error) {
+	tenantID, err := campaignTenant(ctx)
+	if err != nil || id == uuid.Nil || expectedVersion < 1 || version.ID == uuid.Nil || now.IsZero() {
+		return domain.CampaignView{}, ports.ErrInvalidRequest
+	}
+	db := repository.client.DB(ctx).Notification
+	var status int8
+	var currentVersion int64
+	var scheduledFor sql.NullTime
+	err = scanOne(ctx, db, `
+		SELECT c.status, c.version, v.number, c.scheduled_for
+		FROM notification_campaigns c
+		JOIN notification_campaign_versions v ON v.id = c.current_version_id AND v.campaign_id = c.id
+		WHERE c.id = $1 AND c.tenant_id = $2 FOR UPDATE OF c`,
+		[]any{id, tenantID}, &status, &currentVersion, &version.Number, &scheduledFor)
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.CampaignView{}, ports.ErrCampaignNotFound
+	}
 	if err != nil {
-		return fmt.Errorf("insert campaign revision: %w", err)
+		return domain.CampaignView{}, fmt.Errorf("lock notification campaign: %w", err)
 	}
-	if revision.Audience.Kind != contract.AudienceExplicitUsers {
-		return nil
+	if currentVersion != expectedVersion {
+		return domain.CampaignView{}, ports.ErrCampaignConflict
 	}
-	type explicitRecipient struct {
-		ID     uuid.UUID `json:"id"`
-		UserID uuid.UUID `json:"user_id"`
+	if status == contract.CampaignStatePublished || status == contract.CampaignStateCancelled {
+		return domain.CampaignView{}, ports.ErrCampaignState
 	}
-	explicit := make([]explicitRecipient, len(revision.Audience.UserIDs))
-	for index, userID := range revision.Audience.UserIDs {
-		id, idErr := repository.newID()
-		if idErr != nil || id == uuid.Nil {
-			return fmt.Errorf("create explicit audience identity: %w", idErr)
+	version.CampaignID = id
+	version.Number++
+	if err := insertCampaignVersion(ctx, db, version); err != nil {
+		return domain.CampaignView{}, err
+	}
+	result, err := db.ExecContext(ctx, `
+		UPDATE notification_campaigns
+		SET current_version_id = $1, version = version + 1, updated_at = $2
+		WHERE id = $3 AND tenant_id = $4 AND version = $5`, version.ID, now.UTC(), id, tenantID, expectedVersion)
+	if err != nil {
+		return domain.CampaignView{}, fmt.Errorf("update notification campaign: %w", err)
+	}
+	if err := requireOneRow(result, ports.ErrCampaignConflict); err != nil {
+		return domain.CampaignView{}, err
+	}
+	return repository.Get(ctx, id)
+}
+
+func (repository *CampaignRepository) Schedule(
+	ctx context.Context,
+	id uuid.UUID,
+	expectedVersion int64,
+	scheduledFor *time.Time,
+	now time.Time,
+) (domain.CampaignView, bool, error) {
+	return repository.changeSchedule(ctx, id, expectedVersion, scheduledFor, false, now)
+}
+
+func (repository *CampaignRepository) Cancel(
+	ctx context.Context,
+	id uuid.UUID,
+	expectedVersion int64,
+	now time.Time,
+) (domain.CampaignView, bool, error) {
+	return repository.changeSchedule(ctx, id, expectedVersion, nil, true, now)
+}
+
+func (repository *CampaignRepository) changeSchedule(
+	ctx context.Context,
+	id uuid.UUID,
+	expectedVersion int64,
+	scheduledFor *time.Time,
+	cancel bool,
+	now time.Time,
+) (domain.CampaignView, bool, error) {
+	tenantID, err := campaignTenant(ctx)
+	if err != nil || id == uuid.Nil || expectedVersion < 1 || now.IsZero() {
+		return domain.CampaignView{}, false, ports.ErrInvalidRequest
+	}
+	var status int8
+	var version int64
+	var storedTime sql.NullTime
+	err = scanOne(ctx, repository.client.DB(ctx).Notification, `
+		SELECT status, version, scheduled_for FROM notification_campaigns
+		WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
+		[]any{id, tenantID}, &status, &version, &storedTime)
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.CampaignView{}, false, ports.ErrCampaignNotFound
+	}
+	if err != nil {
+		return domain.CampaignView{}, false, fmt.Errorf("lock notification campaign schedule: %w", err)
+	}
+	if version == expectedVersion+1 && ((cancel && status == contract.CampaignStateCancelled) ||
+		(!cancel && status == contract.CampaignStateScheduled && sameCampaignTime(storedTime, scheduledFor))) {
+		view, getErr := repository.Get(ctx, id)
+		return view, false, getErr
+	}
+	if version != expectedVersion {
+		return domain.CampaignView{}, false, ports.ErrCampaignConflict
+	}
+	if cancel {
+		if status != contract.CampaignStateScheduled {
+			return domain.CampaignView{}, false, ports.ErrCampaignState
 		}
-		explicit[index] = explicitRecipient{ID: id, UserID: userID}
+		_, err = repository.client.DB(ctx).Notification.ExecContext(ctx, `
+			UPDATE notification_campaigns SET status = $1, scheduled_for = NULL,
+				version = version + 1, updated_at = $2
+			WHERE id = $3 AND tenant_id = $4 AND version = $5`,
+			contract.CampaignStateCancelled, now.UTC(), id, tenantID, expectedVersion)
+	} else {
+		if (status != contract.CampaignStateDraft && status != contract.CampaignStateScheduled) ||
+			!campaignVersionExists(ctx, repository.client, id, tenantID) {
+			return domain.CampaignView{}, false, ports.ErrCampaignState
+		}
+		_, err = repository.client.DB(ctx).Notification.ExecContext(ctx, `
+			UPDATE notification_campaigns SET status = $1, scheduled_for = $2,
+				version = version + 1, updated_at = $3
+			WHERE id = $4 AND tenant_id = $5 AND version = $6`,
+			contract.CampaignStateScheduled, scheduledFor, now.UTC(), id, tenantID, expectedVersion)
 	}
-	encoded, encodeErr := json.Marshal(explicit)
-	if encodeErr != nil {
-		return fmt.Errorf("encode explicit campaign audience: %w", encodeErr)
-	}
-	_, err = executor.ExecContext(ctx, `
-		INSERT INTO notification_campaign_explicit_users (
-			id, campaign_revision_id, user_id, created_at
-		)
-		SELECT value.id, $1, value.user_id, $2
-		FROM jsonb_to_recordset($3::jsonb)
-			AS value(id uuid, user_id uuid)`,
-		revision.ID, revision.CreatedAt.UTC(), encoded,
-	)
 	if err != nil {
-		return fmt.Errorf("insert explicit campaign audience: %w", err)
+		return domain.CampaignView{}, false, fmt.Errorf("change notification campaign schedule: %w", err)
+	}
+	view, err := repository.Get(ctx, id)
+	return view, err == nil, err
+}
+
+func (repository *CampaignRepository) Publish(
+	ctx context.Context,
+	id uuid.UUID,
+	expectedVersion int64,
+	now time.Time,
+) (domain.CampaignView, bool, error) {
+	tenantID, err := campaignTenant(ctx)
+	if err != nil || id == uuid.Nil || expectedVersion < 1 || now.IsZero() {
+		return domain.CampaignView{}, false, ports.ErrInvalidRequest
+	}
+	result, err := repository.client.DB(ctx).Notification.ExecContext(ctx, `
+		UPDATE notification_campaigns
+		SET status = $1, published_at = $2, version = version + 1, updated_at = $2
+		WHERE id = $3 AND tenant_id = $4 AND status = $5 AND version = $6
+			AND (scheduled_for IS NULL OR scheduled_for <= $2)`,
+		contract.CampaignStatePublished, now.UTC(), id, tenantID,
+		contract.CampaignStateScheduled, expectedVersion)
+	if err != nil {
+		return domain.CampaignView{}, false, fmt.Errorf("publish notification campaign: %w", err)
+	}
+	changed, err := result.RowsAffected()
+	if err != nil {
+		return domain.CampaignView{}, false, fmt.Errorf("read campaign publish result: %w", err)
+	}
+	view, err := repository.Get(ctx, id)
+	return view, changed == 1, err
+}
+
+func (repository *CampaignRepository) RecordInteraction(
+	ctx context.Context,
+	interaction domain.CampaignInteraction,
+) (bool, error) {
+	tenantID, err := campaignTenant(ctx)
+	if err != nil || interaction.CampaignID == uuid.Nil || interaction.UserID == uuid.Nil ||
+		!contract.ValidCampaignInteraction(interaction.Type) || interaction.OccurredAt.IsZero() {
+		return false, ports.ErrInvalidRequest
+	}
+	db := repository.client.DB(ctx).Notification
+	var eligible bool
+	err = scanOne(ctx, db, `
+		SELECT EXISTS (
+			SELECT 1 FROM notification_campaigns campaign
+			JOIN notification_campaign_versions version
+				ON version.id = campaign.current_version_id AND version.campaign_id = campaign.id
+			WHERE campaign.id = $1 AND campaign.tenant_id = $2
+				AND campaign.status = $3 AND campaign.published_at IS NOT NULL
+				AND campaign.published_at <= $4
+				AND EXISTS (
+					SELECT 1 FROM organization_memberships membership
+					JOIN organizations organization ON organization.id = membership.organization_id
+					WHERE membership.organization_id = campaign.tenant_id
+						AND membership.user_id = $5 AND membership.status = 'active'
+						AND membership.joined_at <= campaign.published_at AND organization.status = 'active'
+				)
+				AND (version.audience_kind = $6 OR (
+					version.audience_kind = $7 AND
+					CASE WHEN (('x' || substr(md5(version.experiment_id::text || $5::text), 1, 8))::bit(32)::bigint % 100) < version.cohort_percent
+					THEN $8 ELSE $9 END = version.cohort
+				))
+		)`,
+		[]any{
+			interaction.CampaignID, tenantID, contract.CampaignStatePublished,
+			interaction.OccurredAt.UTC(), interaction.UserID,
+			contract.CampaignAudienceAll, contract.CampaignAudienceExperiment,
+			contract.CampaignCohortA, contract.CampaignCohortB,
+		}, &eligible)
+	if err != nil {
+		return false, fmt.Errorf("check campaign interaction audience: %w", err)
+	}
+	if !eligible {
+		return false, ports.ErrCampaignNotFound
+	}
+	if interaction.Type == contract.CampaignInteractionClick {
+		if _, err := repository.insertEligibleInteraction(ctx, db, tenantID, interaction, contract.CampaignInteractionView); err != nil {
+			return false, err
+		}
+	}
+	return repository.insertEligibleInteraction(ctx, db, tenantID, interaction, interaction.Type)
+}
+
+func (repository *CampaignRepository) insertEligibleInteraction(
+	ctx context.Context,
+	db interface {
+		QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+	},
+	tenantID uuid.UUID,
+	interaction domain.CampaignInteraction,
+	typeID int8,
+) (bool, error) {
+	id, err := repository.newID()
+	if err != nil || id == uuid.Nil {
+		return false, fmt.Errorf("create campaign interaction identity: %w", err)
+	}
+	rows, err := db.QueryContext(ctx, `
+		INSERT INTO notification_campaign_interactions (id, campaign_id, user_id, type, occurred_at)
+		SELECT $1, campaign.id, $2, $5, $4
+		FROM notification_campaigns campaign
+		JOIN notification_campaign_versions version
+			ON version.id = campaign.current_version_id AND version.campaign_id = campaign.id
+		WHERE campaign.id = $3 AND campaign.tenant_id = $6
+			AND campaign.status = $7 AND campaign.published_at IS NOT NULL AND campaign.published_at <= $4
+			AND EXISTS (
+				SELECT 1 FROM organization_memberships membership
+				JOIN organizations organization ON organization.id = membership.organization_id
+				WHERE membership.organization_id = campaign.tenant_id
+					AND membership.user_id = $2 AND membership.status = 'active'
+					AND membership.joined_at <= campaign.published_at AND organization.status = 'active'
+			)
+			AND (
+				version.audience_kind = $8 OR (
+					version.audience_kind = $9 AND
+					CASE WHEN (('x' || substr(md5(version.experiment_id::text || $2::text), 1, 8))::bit(32)::bigint % 100) < version.cohort_percent
+						THEN $10 ELSE $11 END = version.cohort
+				)
+			)
+		ON CONFLICT (campaign_id, user_id, type) DO NOTHING
+		RETURNING id`, id, interaction.UserID, interaction.CampaignID, interaction.OccurredAt.UTC(),
+		typeID, tenantID, contract.CampaignStatePublished,
+		contract.CampaignAudienceAll, contract.CampaignAudienceExperiment,
+		contract.CampaignCohortA, contract.CampaignCohortB)
+	if err != nil {
+		return false, fmt.Errorf("record campaign interaction: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return false, fmt.Errorf("record campaign interaction: %w", err)
+		}
+		return false, nil
+	}
+	var inserted uuid.UUID
+	if err := rows.Scan(&inserted); err != nil {
+		return false, fmt.Errorf("scan campaign interaction: %w", err)
+	}
+	return true, rows.Err()
+}
+
+func (repository *CampaignRepository) FindInteractions(
+	ctx context.Context,
+	query ports.CampaignInteractionListQuery,
+) (ports.CampaignInteractionPage, error) {
+	tenantID, err := campaignTenant(ctx)
+	if err != nil || query.CampaignID == uuid.Nil || query.Limit < 1 || query.Limit > contract.MaximumCampaignPageSize {
+		return ports.CampaignInteractionPage{}, ports.ErrInvalidRequest
+	}
+	arguments := []any{query.CampaignID, tenantID}
+	where := "interaction.campaign_id = $1 AND campaign.tenant_id = $2"
+	if query.Type != nil {
+		arguments = append(arguments, *query.Type)
+		where += fmt.Sprintf(" AND interaction.type = $%d", len(arguments))
+	}
+	if query.Cursor != nil {
+		arguments = append(arguments, query.Cursor.OccurredAt.UTC(), query.Cursor.UserID, query.Cursor.Type)
+		where += fmt.Sprintf(" AND (interaction.occurred_at, interaction.user_id, interaction.type) < ($%d, $%d, $%d)", len(arguments)-2, len(arguments)-1, len(arguments))
+	}
+	arguments = append(arguments, query.Limit+1)
+	rows, err := repository.client.DB(ctx).Notification.QueryContext(ctx, `
+		SELECT interaction.campaign_id, interaction.user_id, interaction.type, interaction.occurred_at
+		FROM notification_campaign_interactions interaction
+		JOIN notification_campaigns campaign ON campaign.id = interaction.campaign_id
+		WHERE `+where+fmt.Sprintf(" ORDER BY interaction.occurred_at DESC, interaction.user_id DESC, interaction.type DESC LIMIT $%d", len(arguments)), arguments...)
+	if err != nil {
+		return ports.CampaignInteractionPage{}, fmt.Errorf("find campaign interactions: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	items := make([]domain.CampaignInteraction, 0, query.Limit+1)
+	for rows.Next() {
+		var item domain.CampaignInteraction
+		if err := rows.Scan(&item.CampaignID, &item.UserID, &item.Type, &item.OccurredAt); err != nil {
+			return ports.CampaignInteractionPage{}, fmt.Errorf("scan campaign interaction: %w", err)
+		}
+		items = append(items, item)
+	}
+	if err := rows.Err(); err != nil {
+		return ports.CampaignInteractionPage{}, fmt.Errorf("iterate campaign interactions: %w", err)
+	}
+	page := ports.CampaignInteractionPage{Items: items}
+	if len(items) > query.Limit {
+		page.Items = items[:query.Limit]
+		last := page.Items[len(page.Items)-1]
+		page.Next = &ports.CampaignInteractionCursor{OccurredAt: last.OccurredAt, UserID: last.UserID, Type: last.Type}
+	}
+	return page, nil
+}
+
+func (repository *CampaignRepository) RefreshStats(
+	ctx context.Context,
+	campaignID uuid.UUID,
+	now time.Time,
+) (domain.CampaignStats, error) {
+	tenantID, err := campaignTenant(ctx)
+	if err != nil || campaignID == uuid.Nil || now.IsZero() {
+		return domain.CampaignStats{}, ports.ErrInvalidRequest
+	}
+	db := repository.client.DB(ctx).Notification
+	var lock uuid.UUID
+	if err := scanOne(ctx, db, `SELECT id FROM notification_campaigns WHERE id=$1 AND tenant_id=$2 FOR UPDATE`, []any{campaignID, tenantID}, &lock); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.CampaignStats{}, ports.ErrCampaignNotFound
+		}
+		return domain.CampaignStats{}, fmt.Errorf("lock campaign stats projection: %w", err)
+	}
+	var value domain.CampaignStats
+	err = scanOne(ctx, db, `
+		INSERT INTO notification_campaign_stats (campaign_id, viewer_count, clicker_count, updated_at)
+		SELECT $1,
+			COUNT(*) FILTER (WHERE type = $2),
+			COUNT(*) FILTER (WHERE type = $3),
+			$4
+		FROM notification_campaign_interactions WHERE campaign_id = $1
+		ON CONFLICT (campaign_id) DO UPDATE SET
+			viewer_count = EXCLUDED.viewer_count,
+			clicker_count = EXCLUDED.clicker_count,
+			updated_at = EXCLUDED.updated_at
+		RETURNING campaign_id, viewer_count, clicker_count, updated_at`,
+		[]any{campaignID, contract.CampaignInteractionView, contract.CampaignInteractionClick, now.UTC()},
+		&value.CampaignID, &value.ViewerCount, &value.ClickerCount, &value.UpdatedAt)
+	if err != nil {
+		return domain.CampaignStats{}, fmt.Errorf("refresh campaign stats: %w", err)
+	}
+	return value, nil
+}
+
+func insertCampaignVersion(
+	ctx context.Context,
+	db interface {
+		ExecContext(context.Context, string, ...any) (sql.Result, error)
+	},
+	version domain.CampaignVersion,
+) error {
+	if version.ID == uuid.Nil || version.CampaignID == uuid.Nil || version.AuthorID == uuid.Nil ||
+		version.Number < 1 || version.RenderSourceID == uuid.Nil || version.RenderArtifactID == uuid.Nil ||
+		len(version.NormalizedSourceChecksum) != 32 {
+		return ports.ErrInvalidRequest
+	}
+	_, err := db.ExecContext(ctx, `
+		INSERT INTO notification_campaign_versions (
+			id, campaign_id, number, title, body_markdown, category, action_path,
+			audience_kind, experiment_id, cohort, cohort_percent,
+			render_source_id, render_source_kind, normalized_source_checksum,
+			render_artifact_id, author_id, created_at
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+		version.ID, version.CampaignID, version.Number, version.Title, version.BodyMarkdown,
+		version.Category, version.ActionPath, version.AudienceKind, version.ExperimentID,
+		version.Cohort, version.CohortPercent, version.RenderSourceID, version.RenderSourceKind,
+		version.NormalizedSourceChecksum, version.RenderArtifactID, version.AuthorID, version.CreatedAt.UTC())
+	if err != nil {
+		return fmt.Errorf("insert notification campaign version: %w", err)
 	}
 	return nil
 }
 
-func scanCampaignView(scanner interface{ Scan(...any) error }) (entity.CampaignView, error) {
-	var (
-		view                 entity.CampaignView
-		scheduledRevisionID  uuid.NullUUID
-		scheduledSourceID    uuid.NullUUID
-		scheduledSourceKind  sql.NullString
-		scheduledChecksum    []byte
-		scheduledArtifactID  uuid.NullUUID
-		operationID          uuid.NullUUID
-		scheduledFor         sql.NullTime
-		lastFailureCode      sql.NullString
-		scheduledBy          uuid.NullUUID
-		cancelledBy          uuid.NullUUID
-		scheduleReason       sql.NullString
-		cancelReason         sql.NullString
-		scheduledAt          sql.NullTime
-		startedAt            sql.NullTime
-		completedAt          sql.NullTime
-		cancelledAt          sql.NullTime
-		revisionArtifactHTML sql.NullString
-		actionPath           sql.NullString
-		roleID               uuid.NullUUID
-		revisionChecksum     []byte
-		explicitUserIDsJSON  []byte
-	)
-	err := scanner.Scan(
-		&view.Campaign.ID,
-		&view.Campaign.Status,
-		&view.Campaign.CurrentDraftRevisionID,
-		&scheduledRevisionID,
-		&scheduledSourceID,
-		&scheduledSourceKind,
-		&scheduledChecksum,
-		&scheduledArtifactID,
-		&operationID,
-		&view.Campaign.Version,
-		&scheduledFor,
-		&lastFailureCode,
-		&view.Campaign.CreatedBy,
-		&scheduledBy,
-		&cancelledBy,
-		&scheduleReason,
-		&cancelReason,
-		&view.Campaign.CreatedAt,
-		&view.Campaign.UpdatedAt,
-		&scheduledAt,
-		&startedAt,
-		&completedAt,
-		&cancelledAt,
-		&view.Revision.ID,
-		&view.Revision.CampaignID,
-		&view.Revision.RevisionNumber,
-		&view.Revision.Title,
-		&view.Revision.BodyMarkdown,
-		&view.Revision.BodyRenderSourceID,
-		&view.Revision.BodyRenderSourceKind,
-		&view.Revision.BodyRenderArtifactID,
-		&revisionArtifactHTML,
-		&actionPath,
-		&view.Revision.Audience.Kind,
-		&roleID,
-		&revisionChecksum,
-		&view.Revision.AuthorID,
-		&view.Revision.CreatedAt,
-		&explicitUserIDsJSON,
-		&view.Counts.Total,
-		&view.Counts.Pending,
-		&view.Counts.Created,
-		&view.Counts.Skipped,
-		&view.Counts.Failed,
-	)
-	if err != nil {
-		return entity.CampaignView{}, err
-	}
-	view.Campaign.ScheduledRevisionID = nullableCampaignUUID(scheduledRevisionID)
-	view.Campaign.ScheduledRenderSourceID = nullableCampaignUUID(scheduledSourceID)
-	view.Campaign.ScheduledRenderSourceKind = nullableCampaignString(scheduledSourceKind)
-	view.Campaign.ScheduledNormalizedSourceChecksum = append([]byte(nil), scheduledChecksum...)
-	view.Campaign.ScheduledRenderArtifactID = nullableCampaignUUID(scheduledArtifactID)
-	view.Campaign.OperationID = nullableCampaignUUID(operationID)
-	view.Campaign.ScheduledFor = nullableCampaignTime(scheduledFor)
-	view.Campaign.LastFailureCode = nullableCampaignString(lastFailureCode)
-	view.Campaign.ScheduledBy = nullableCampaignUUID(scheduledBy)
-	view.Campaign.CancelledBy = nullableCampaignUUID(cancelledBy)
-	view.Campaign.ScheduleReason = nullableCampaignString(scheduleReason)
-	view.Campaign.CancelReason = nullableCampaignString(cancelReason)
-	view.Campaign.ScheduledAt = nullableCampaignTime(scheduledAt)
-	view.Campaign.StartedAt = nullableCampaignTime(startedAt)
-	view.Campaign.CompletedAt = nullableCampaignTime(completedAt)
-	view.Campaign.CancelledAt = nullableCampaignTime(cancelledAt)
-	view.Revision.SanitizedHTML = revisionArtifactHTML.String
-	view.Revision.ActionPath = nullableCampaignString(actionPath)
-	view.Revision.Audience.RoleID = nullableCampaignUUID(roleID)
-	if len(revisionChecksum) != sha256.Size {
-		return entity.CampaignView{}, contract.ErrInvalidCampaign
-	}
-	copy(view.Revision.NormalizedSourceChecksum[:], revisionChecksum)
-	if view.Revision.Audience.Kind == contract.AudienceExplicitUsers {
-		if err := json.Unmarshal(explicitUserIDsJSON, &view.Revision.Audience.UserIDs); err != nil {
-			return entity.CampaignView{}, contract.ErrInvalidCampaign
-		}
-	}
-	if view.Campaign.Validate() != nil || view.Revision.Validate() != nil ||
-		view.Counts.Validate() != nil {
-		return entity.CampaignView{}, contract.ErrInvalidCampaign
-	}
-	return view, nil
-}
-
-func oneCampaignView(rows *sql.Rows, operation string) (entity.CampaignView, error) {
+func oneCampaignView(rows *sql.Rows, operation string) (domain.CampaignView, error) {
 	defer func() { _ = rows.Close() }()
 	if !rows.Next() {
 		if err := rows.Err(); err != nil {
-			return entity.CampaignView{}, fmt.Errorf("%s: %w", operation, err)
+			return domain.CampaignView{}, fmt.Errorf("%s: %w", operation, err)
 		}
-		return entity.CampaignView{}, ports.ErrCampaignNotFound
+		return domain.CampaignView{}, ports.ErrCampaignNotFound
 	}
 	value, err := scanCampaignView(rows)
 	if err != nil {
-		return entity.CampaignView{}, fmt.Errorf("%s: %w", operation, err)
+		return domain.CampaignView{}, fmt.Errorf("%s: %w", operation, err)
 	}
 	if rows.Next() {
-		return entity.CampaignView{}, fmt.Errorf("%s returned multiple rows", operation)
+		return domain.CampaignView{}, fmt.Errorf("%s returned multiple rows", operation)
 	}
-	if err := rows.Err(); err != nil {
-		return entity.CampaignView{}, fmt.Errorf("%s: %w", operation, err)
+	return value, rows.Err()
+}
+
+func scanCampaignView(row interface{ Scan(...any) error }) (domain.CampaignView, error) {
+	var value domain.CampaignView
+	var currentVersion, experimentID uuid.NullUUID
+	var scheduledFor, publishedAt, statsUpdatedAt sql.NullTime
+	var actionPath sql.NullString
+	var cohort, cohortPercent sql.NullInt16
+	var checksum []byte
+	if err := row.Scan(
+		&value.Campaign.ID, &currentVersion, &value.Campaign.Status, &value.Campaign.Version,
+		&scheduledFor, &publishedAt, &value.Campaign.CreatedBy, &value.Campaign.CreatedAt, &value.Campaign.UpdatedAt,
+		&value.Version.ID, &value.Version.CampaignID, &value.Version.Number, &value.Version.Title,
+		&value.Version.BodyMarkdown, &value.Version.Category, &actionPath, &value.Version.AudienceKind,
+		&experimentID, &cohort, &cohortPercent, &value.Version.RenderSourceID, &value.Version.RenderSourceKind,
+		&checksum, &value.Version.RenderArtifactID, &value.Version.AuthorID, &value.Version.CreatedAt,
+		&value.Version.SanitizedHTML, &value.Stats.ViewerCount, &value.Stats.ClickerCount, &statsUpdatedAt,
+	); err != nil {
+		return domain.CampaignView{}, err
+	}
+	value.Campaign.CurrentVersionID = nullableCampaignUUID(currentVersion)
+	value.Campaign.ScheduledFor = nullableCampaignTime(scheduledFor)
+	value.Campaign.PublishedAt = nullableCampaignTime(publishedAt)
+	value.Version.ActionPath = nullableCampaignString(actionPath)
+	value.Version.ExperimentID = nullableCampaignUUID(experimentID)
+	if cohort.Valid {
+		v := int8(cohort.Int16)
+		value.Version.Cohort = &v
+	}
+	if cohortPercent.Valid {
+		v := int8(cohortPercent.Int16)
+		value.Version.CohortPercent = &v
+	}
+	value.Version.NormalizedSourceChecksum = append([]byte(nil), checksum...)
+	value.Stats.CampaignID = value.Campaign.ID
+	if updatedAt := nullableCampaignTime(statsUpdatedAt); updatedAt != nil {
+		value.Stats.UpdatedAt = *updatedAt
 	}
 	return value, nil
 }
 
-func oneCampaignConfirmation(rows *sql.Rows) (entity.CampaignConfirmation, error) {
+func campaignTenant(ctx context.Context) (uuid.UUID, error) {
+	tenantID, err := tenantctx.RequireTenant(ctx)
+	if err != nil {
+		return uuid.Nil, ports.ErrInvalidRequest
+	}
+	return tenantID, nil
+}
+
+func campaignVersionExists(ctx context.Context, client *internalent.EntClient, campaignID, tenantID uuid.UUID) bool {
+	var exists bool
+	err := scanOne(ctx, client.DB(ctx).Notification, `
+		SELECT EXISTS (
+			SELECT 1 FROM notification_campaigns c
+			JOIN notification_campaign_versions v ON v.id = c.current_version_id AND v.campaign_id = c.id
+			JOIN content_render_artifacts a ON a.id = v.render_artifact_id
+				AND a.render_source_id = v.render_source_id AND a.render_source_kind = v.render_source_kind
+				AND a.source_checksum = v.normalized_source_checksum AND a.status = 'ready'
+			WHERE c.id = $1 AND c.tenant_id = $2
+		)`, []any{campaignID, tenantID}, &exists)
+	return err == nil && exists
+}
+
+type campaignQueryer interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}
+
+func scanOne(
+	ctx context.Context,
+	queryer campaignQueryer,
+	query string,
+	arguments []any,
+	destinations ...any,
+) error {
+	rows, err := queryer.QueryContext(ctx, query, arguments...)
+	if err != nil {
+		return err
+	}
 	defer func() { _ = rows.Close() }()
 	if !rows.Next() {
 		if err := rows.Err(); err != nil {
-			return entity.CampaignConfirmation{}, fmt.Errorf("lock campaign confirmation: %w", err)
+			return err
 		}
-		return entity.CampaignConfirmation{}, ports.ErrCampaignConfirmationInvalid
+		return sql.ErrNoRows
 	}
-	var (
-		value          entity.CampaignConfirmation
-		nonceHash      []byte
-		sourceChecksum []byte
-		fingerprint    []byte
-		scheduledFor   sql.NullTime
-		consumedAt     sql.NullTime
-		idempotencyKey uuid.NullUUID
-		requestHash    []byte
-		operationID    uuid.NullUUID
-	)
-	if err := rows.Scan(
-		&value.ID, &nonceHash, &value.ActorID, &value.SessionID,
-		&value.CampaignID, &value.CampaignRevisionID, &value.RenderSourceID,
-		&value.RenderSourceKind, &sourceChecksum, &value.RenderArtifactID,
-		&fingerprint, &value.ExpectedCampaignVersion, &scheduledFor,
-		&value.DryRunEstimatedAt, &value.DryRunRecipientCount,
-		&value.IssuedAt, &value.ExpiresAt, &consumedAt, &idempotencyKey,
-		&requestHash, &operationID,
-	); err != nil {
-		return entity.CampaignConfirmation{}, fmt.Errorf("scan campaign confirmation: %w", err)
+	if err := rows.Scan(destinations...); err != nil {
+		return err
 	}
 	if rows.Next() {
-		return entity.CampaignConfirmation{}, fmt.Errorf("campaign confirmation query returned multiple rows")
+		return errors.New("campaign query returned multiple rows")
 	}
-	if len(nonceHash) != sha256.Size || len(sourceChecksum) != sha256.Size ||
-		len(fingerprint) != sha256.Size {
-		return entity.CampaignConfirmation{}, contract.ErrInvalidCampaign
-	}
-	copy(value.NonceHash[:], nonceHash)
-	copy(value.NormalizedSourceChecksum[:], sourceChecksum)
-	copy(value.AudienceFingerprint[:], fingerprint)
-	value.ScheduledFor = nullableCampaignTime(scheduledFor)
-	value.ConsumedAt = nullableCampaignTime(consumedAt)
-	value.ConsumedByIdempotencyKey = nullableCampaignUUID(idempotencyKey)
-	value.ScheduleRequestHash = append([]byte(nil), requestHash...)
-	value.OperationID = nullableCampaignUUID(operationID)
-	if value.Validate() != nil {
-		return entity.CampaignConfirmation{}, contract.ErrInvalidCampaign
-	}
-	return value, nil
+	return rows.Err()
 }
 
-func scanCampaignRecipient(scanner interface{ Scan(...any) error }) (entity.CampaignRecipient, error) {
-	var (
-		value          entity.CampaignRecipient
-		notificationID uuid.NullUUID
-		skipCode       sql.NullString
-		failureCode    sql.NullString
-		nextAttemptAt  sql.NullTime
-		lastAttemptAt  sql.NullTime
-		processedAt    sql.NullTime
-	)
-	if err := scanner.Scan(
-		&value.ID, &value.CampaignID, &value.UserID,
-		&value.CampaignRevisionID, &value.SourceEventID, &value.Status,
-		&notificationID, &skipCode, &failureCode, &value.AttemptCount,
-		&nextAttemptAt, &value.CreatedAt, &lastAttemptAt, &processedAt,
-	); err != nil {
-		return entity.CampaignRecipient{}, err
+func requireOneRow(result sql.Result, conflict error) error {
+	count, err := result.RowsAffected()
+	if err != nil {
+		return err
 	}
-	value.NotificationID = nullableCampaignUUID(notificationID)
-	value.SkipCode = nullableCampaignString(skipCode)
-	value.FailureCode = nullableCampaignString(failureCode)
-	value.NextAttemptAt = nullableCampaignTime(nextAttemptAt)
-	value.LastAttemptAt = nullableCampaignTime(lastAttemptAt)
-	value.ProcessedAt = nullableCampaignTime(processedAt)
-	if value.Validate() != nil {
-		return entity.CampaignRecipient{}, contract.ErrInvalidCampaign
+	if count != 1 {
+		return conflict
 	}
-	return value, nil
+	return nil
 }
 
 func nullableCampaignUUID(value uuid.NullUUID) *uuid.UUID {
 	if !value.Valid || value.UUID == uuid.Nil {
 		return nil
 	}
-	result := value.UUID
-	return &result
+	copy := value.UUID
+	return &copy
 }
 
 func nullableCampaignString(value sql.NullString) *string {
 	if !value.Valid {
 		return nil
 	}
-	result := strings.Clone(value.String)
-	return &result
+	copy := value.String
+	return &copy
 }
 
 func nullableCampaignTime(value sql.NullTime) *time.Time {
 	if !value.Valid {
 		return nil
 	}
-	result := value.Time.UTC()
-	return &result
+	copy := value.Time.UTC()
+	return &copy
+}
+
+func sameCampaignTime(stored sql.NullTime, requested *time.Time) bool {
+	if !stored.Valid || requested == nil {
+		return !stored.Valid && requested == nil
+	}
+	return stored.Time.UTC().Equal(requested.UTC())
 }

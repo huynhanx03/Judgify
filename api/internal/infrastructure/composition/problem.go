@@ -17,11 +17,10 @@ import (
 	"github.com/huynhanx03/judgify/internal/platform/audit"
 	"github.com/huynhanx03/judgify/internal/platform/contentrender"
 	"github.com/huynhanx03/judgify/internal/platform/eventing"
-	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
 	"github.com/huynhanx03/judgify/internal/problem/adapters/driven/db"
 	"github.com/huynhanx03/judgify/internal/problem/adapters/driver/http"
-	entity "github.com/huynhanx03/judgify/internal/problem/domain"
+	"github.com/huynhanx03/judgify/internal/problem/testpackage"
 	service "github.com/huynhanx03/judgify/internal/problem/usecase"
 )
 
@@ -38,7 +37,7 @@ type ProblemContainer struct {
 	ProblemService     ports.ProblemService
 	AuthoringQuery     ports.AuthoringQuery
 	AuthoringCatalog   ports.AuthoringCatalogQuery
-	DraftService       ports.DraftService
+	ProblemSaveService ports.ProblemSaveService
 	PublicationService ports.PublicationService
 	ImmutableReader    ports.ImmutableProblemReader
 	PublicSamples      ports.PublicSampleReader
@@ -55,10 +54,13 @@ func NewProblemContainer(
 	localCache *cache.Cache,
 	txMgr tx.Manager,
 	judgeConfig configuration.Judge,
+	testPackages ports.TestPackageStore,
+	testPackageCache *testpackage.Cache,
 	allowDevelopmentAuthoringCatalog bool,
 	translators ...localization.SeedTranslator,
 ) (*ProblemContainer, error) {
 	if ctx == nil || txMgr == nil || client == nil || client.Client() == nil ||
+		testPackages == nil || testPackageCache == nil ||
 		localCache == nil {
 		return nil, fmt.Errorf("initialize problem: invalid dependency")
 	}
@@ -87,13 +89,13 @@ func NewProblemContainer(
 	if err != nil {
 		return nil, fmt.Errorf("initialize problem content repository: %w", err)
 	}
-	revisionRepository, err := db.NewRevisionRepository(
+	versionRepository, err := db.NewProblemVersionRepository(
 		client.Client(),
 		contentRepository,
-		entity.IdentityAssetDecoder{},
+		testPackageCache,
 	)
 	if err != nil {
-		return nil, fmt.Errorf("initialize problem revision repository: %w", err)
+		return nil, fmt.Errorf("initialize problem version repository: %w", err)
 	}
 	taxonomyCatalog, err := db.NewTaxonomyCatalog(client.Client())
 	if err != nil {
@@ -106,7 +108,7 @@ func NewProblemContainer(
 	authorizer := service.AggregateAuthorizer{}
 	authoringQuery, err := service.NewAuthoringQuery(
 		service.AuthoringQueryDependencies{
-			Repository: revisionRepository,
+			Repository: versionRepository,
 			Authorizer: authorizer,
 		},
 	)
@@ -117,12 +119,13 @@ func NewProblemContainer(
 	if err != nil {
 		return nil, fmt.Errorf("initialize problem authoring catalog: %w", err)
 	}
-	transactions := platformtx.NewEntUnitOfWork(client.Client())
+	transactions := client.UnitOfWork()
 	auditAppender := audit.NewRepository()
 	outboxAppender := eventing.NewOutbox()
-	draftService, err := service.NewDraftService(service.DraftDependencies{
+	problemSaveService, err := service.NewProblemSaveService(service.ProblemSaveDependencies{
 		Transactions: transactions,
-		Repository:   revisionRepository,
+		Repository:   versionRepository,
+		TestPackages: testPackages,
 		Authorizer:   authorizer,
 		Catalog:      catalog,
 		Runtimes:     catalog,
@@ -134,19 +137,13 @@ func NewProblemContainer(
 		Outbox:       outboxAppender,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("initialize problem draft service: %w", err)
+		return nil, fmt.Errorf("initialize problem save service: %w", err)
 	}
 	publicationService, err := service.NewPublicationService(
 		service.PublicationDependencies{
 			Transactions: transactions,
-			Repository:   revisionRepository,
+			Repository:   versionRepository,
 			Authorizer:   authorizer,
-			Catalog:      catalog,
-			Runtimes:     catalog,
-			Checkers:     catalog,
-			Taxonomy:     taxonomyCatalog,
-			Assets:       entity.IdentityAssetVerifier{},
-			Samples:      entity.IdentityAssetDecoder{},
 			Audit:        auditAppender,
 			Outbox:       outboxAppender,
 		},
@@ -165,10 +162,7 @@ func NewProblemContainer(
 	tagService := service.NewTagService(tagRepo, caches.ProblemTag)
 	difficultyService := service.NewDifficultyService(difficultyRepo, caches.ProblemDifficulty)
 	problemService := service.NewProblemService(problemRepo, tagRepo, difficultyRepo, txMgr)
-	publicSamples, err := service.NewPublicSampleReader(
-		revisionRepository,
-		entity.IdentityAssetDecoder{},
-	)
+	publicSamples, err := service.NewPackageSampleReader(versionRepository, testPackageCache)
 	if err != nil {
 		return nil, fmt.Errorf("initialize public sample reader: %w", err)
 	}
@@ -179,7 +173,7 @@ func NewProblemContainer(
 			problemService,
 			authoringQuery,
 			authoringCatalog,
-			draftService,
+			problemSaveService,
 			publicationService,
 			translators...,
 		),
@@ -200,9 +194,9 @@ func NewProblemContainer(
 		ProblemService:     problemService,
 		AuthoringQuery:     authoringQuery,
 		AuthoringCatalog:   authoringCatalog,
-		DraftService:       draftService,
+		ProblemSaveService: problemSaveService,
 		PublicationService: publicationService,
-		ImmutableReader:    revisionRepository,
+		ImmutableReader:    versionRepository,
 		PublicSamples:      publicSamples,
 		TagService:         tagService,
 		DifficultyService:  difficultyService,

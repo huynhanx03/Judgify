@@ -205,15 +205,15 @@ func TestContentRenderSchemasKeepIdentityAndArtifactFactsImmutable(t *testing.T)
 
 	source := dbschema.ContentRenderSource{}
 	requireAppendOnlyMixin(t, source.Mixin())
-	requireImmutableFields(t, source.Fields(), "id", "owner_revision_id", "source_kind", "source_checksum", "created_by", "created_at")
+	requireImmutableFields(t, source.Fields(), "id", "owner_content_id", "source_kind", "source_checksum", "created_by", "created_at")
 	requireImmutableEdge(t, source.Edges(), "artifacts")
-	requireUniqueIndex(t, source.Indexes(), "source_kind", "owner_revision_id")
+	requireUniqueIndex(t, source.Indexes(), "source_kind", "owner_content_id")
 	requireUniqueIndex(t, source.Indexes(), "id", "source_kind", "source_checksum")
-	requireUniqueIndex(t, source.Indexes(), "id", "owner_revision_id", "source_kind", "source_checksum")
+	requireUniqueIndex(t, source.Indexes(), "id", "owner_content_id", "source_kind", "source_checksum")
 	require.Equal(t, map[string]string{
 		"content_render_source_checksum_length": "octet_length(source_checksum) = 32",
 		"content_render_source_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid AND " +
-			"owner_revision_id <> '00000000-0000-0000-0000-000000000000'::uuid AND " +
+			"owner_content_id <> '00000000-0000-0000-0000-000000000000'::uuid AND " +
 			"(created_by IS NULL OR created_by <> '00000000-0000-0000-0000-000000000000'::uuid)",
 		"content_render_source_nonzero_checksum": "source_checksum <> decode(repeat('00', 32), 'hex')",
 		"content_render_source_kind_closed": "source_kind IN (" +

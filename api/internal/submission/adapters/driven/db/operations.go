@@ -23,6 +23,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/platform/tracing"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
+	"github.com/huynhanx03/judgify/internal/status"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
 	entity "github.com/huynhanx03/judgify/internal/submission/domain"
 )
@@ -56,7 +57,7 @@ func NewSubmissionOperationsRepository(
 	maxAttempts uint32,
 ) (*SubmissionOperationsRepository, error) {
 	if client == nil || transactions == nil || outbox == nil || auditAppender == nil ||
-		maxAttempts < 1 || maxAttempts > maximumInitialJudgeAttempts {
+		maxAttempts < 1 || maxAttempts > maximumInitialRunAttempts {
 		return nil, ErrInvalidSubmissionOperations
 	}
 	return &SubmissionOperationsRepository{
@@ -86,11 +87,11 @@ func (repository *SubmissionOperationsRepository) Rejudge(
 		if err != nil {
 			return err
 		}
-		jobID := deterministicRejudgeID(command)
-		if err := takeOperationCommandLock(txCtx, client, jobID); err != nil {
+		runID := deterministicRejudgeID(command)
+		if err := takeOperationCommandLock(txCtx, client, runID); err != nil {
 			return err
 		}
-		if replay, found, replayErr := readRejudgeReplay(txCtx, client, jobID, command.SubmissionID); replayErr != nil {
+		if replay, found, replayErr := readRejudgeReplay(txCtx, client, runID, command.SubmissionID); replayErr != nil {
 			return replayErr
 		} else if found {
 			result = replay
@@ -105,52 +106,61 @@ func (repository *SubmissionOperationsRepository) Rejudge(
 			(locked.phase != string(entity.PhaseTerminal) && locked.phase != string(entity.PhaseCancelled)) {
 			return ports.ErrOperationConflict
 		}
-		spec, err := lockGenerationSpec(txCtx, client, command.SubmissionID, locked.generation)
+		spec, err := lockRunNumberSpec(txCtx, client, command.SubmissionID, locked.runNumber)
 		if err != nil {
 			return err
 		}
-		if !spec.matchesChecksum(command.SubmissionID, locked.generation) {
+		if !spec.matchesChecksum(command.SubmissionID, locked.runNumber) {
 			return ErrInvalidSubmissionOperations
 		}
-		nextGeneration := locked.generation + 1
+		if err := spec.pinLatestProblemVersion(txCtx, client); err != nil {
+			return err
+		}
+		nextRunNumber := locked.runNumber + 1
 		nextVersion := locked.version + 1
-		if nextGeneration < 2 || nextVersion < 2 {
+		if nextRunNumber < 2 || nextVersion < 2 {
 			return ErrInvalidSubmissionOperations
 		}
-		nextSpecID := derivedOperationID(jobID, "spec")
-		specChecksum, err := spec.checksum(command.SubmissionID, nextGeneration)
+		nextRunID := runID
+		specChecksum, err := spec.checksum(command.SubmissionID, nextRunNumber)
 		if err != nil {
 			return fmt.Errorf("compute rejudge specification checksum: %w", err)
 		}
-		if err := insertRejudgeSpec(txCtx, client, nextSpecID, command.SubmissionID, nextGeneration, specChecksum, spec, now); err != nil {
+		lane := "maintenance"
+		originCID := correlation.FromContext(txCtx)
+		traceparent := tracing.CaptureTraceparent(txCtx)
+		runtimeProfileID, err := resolveRuntimeProfileID(
+			txCtx, client, spec.runtimeKey, spec.runtimeProfileVersion,
+		)
+		if err != nil {
 			return err
 		}
-		if err := insertRejudgeJob(txCtx, client, jobID, nextSpecID, command.SubmissionID, nextGeneration, "maintenance", repository.maxAttempts, correlation.FromContext(txCtx), now); err != nil {
+		if err := insertSubmissionRun(
+			txCtx, client, nextRunID,
+			command.SubmissionID, nextRunNumber, spec.problemVersionID,
+			runtimeProfileID, spec.activatedCapabilityID, specChecksum, lane,
+			originCID, traceparent, repository.maxAttempts, status.SubmissionQueued, now,
+		); err != nil {
 			return err
 		}
 		updated, err := client.Submission.ExecContext(txCtx, `
 			UPDATE submissions
-			SET latest_generation = $2, latest_generation_phase = 'queued',
-				latest_generation_outcome = NULL, latest_generation_queued_at = $3,
-				latest_generation_started_at = NULL, latest_generation_completed_at = NULL,
-				version = $4, updated_at = $3
-			WHERE id = $1 AND version = $5 AND latest_generation = $6
-				AND latest_generation_phase IN ('terminal','cancelled')`,
-			command.SubmissionID, nextGeneration, now, nextVersion,
-			command.ExpectedVersion, locked.generation,
+			SET version = $2, updated_at = $3
+			WHERE id = $1 AND version = $4`,
+			command.SubmissionID, nextVersion, now, command.ExpectedVersion,
 		)
 		if err != nil {
-			return fmt.Errorf("queue rejudge generation: %w", err)
+			return fmt.Errorf("queue rejudge run_number: %w", err)
 		}
 		if affected, affectErr := updated.RowsAffected(); affectErr != nil || affected != 1 {
 			return ports.ErrOperationConflict
 		}
-		if err := repository.appendRejudgeJournal(txCtx, actor, command, jobID, nextSpecID, "maintenance", nextGeneration, nextVersion, now); err != nil {
+		if err := repository.appendRejudgeJournal(txCtx, actor, command, nextRunID, "maintenance", nextRunNumber, nextVersion, now); err != nil {
 			return err
 		}
 		result = ports.OperationResult{
-			SubmissionID: command.SubmissionID, Generation: nextGeneration,
-			AggregateVersion: nextVersion, Phase: entity.PhaseQueued, JobID: &jobID,
+			SubmissionID: command.SubmissionID, RunNumber: nextRunNumber,
+			AggregateVersion: nextVersion, Phase: entity.PhaseQueued, RunID: &nextRunID,
 		}
 		return nil
 	})
@@ -185,61 +195,61 @@ func (repository *SubmissionOperationsRepository) Cancel(
 		if err != nil {
 			return err
 		}
-		if locked.generation != command.Generation {
+		if locked.runNumber != command.RunNumber {
 			return ports.ErrOperationConflict
 		}
 		if locked.phase == string(entity.PhaseCancelled) {
 			if locked.version < command.ExpectedVersion {
 				return ports.ErrOperationConflict
 			}
-			result = ports.OperationResult{SubmissionID: command.SubmissionID, Generation: command.Generation, AggregateVersion: locked.version, Phase: entity.PhaseCancelled, Outcome: "cancelled", IdempotentReplay: true}
+			result = ports.OperationResult{SubmissionID: command.SubmissionID, RunNumber: command.RunNumber, AggregateVersion: locked.version, Phase: entity.PhaseCancelled, Outcome: "cancelled", IdempotentReplay: true}
 			return nil
 		}
 		if locked.version != command.ExpectedVersion || locked.phase == string(entity.PhaseTerminal) {
 			return ports.ErrOperationConflict
 		}
-		job, err := lockGenerationJob(txCtx, client, command.SubmissionID, command.Generation)
+		job, err := lockRunNumberJob(txCtx, client, command.SubmissionID, command.RunNumber)
 		if err != nil {
 			return err
 		}
-		if job.state != string(entity.JobReady) && job.state != string(entity.JobRetryWait) && job.state != string(entity.JobLeased) {
+		if job.state != string(entity.DispatchReady) && job.state != string(entity.DispatchRetryWait) && job.state != string(entity.DispatchLeased) {
 			return ports.ErrOperationConflict
 		}
 		// A leased job remains fenced until its owner observes the cancelled
-		// generation through Heartbeat. Clearing its lease here would turn a
+		// run_number through Heartbeat. Clearing its lease here would turn a
 		// deliberate cancellation into an indistinguishable lease-loss race.
-		if job.state == string(entity.JobReady) || job.state == string(entity.JobRetryWait) {
-			updated, updateErr := client.Submission.ExecContext(txCtx, `
-				UPDATE judge_jobs
-				SET state = 'cancelled', cancelled_at = $2, updated_at = $2
-				WHERE id = $1 AND state IN ('ready','retry_wait')`, job.id, now)
-			if updateErr != nil {
-				return fmt.Errorf("cancel queued judge job: %w", updateErr)
-			}
-			if affected, affectErr := updated.RowsAffected(); affectErr != nil || affected != 1 {
-				return ports.ErrOperationConflict
-			}
-		}
 		nextVersion := locked.version + 1
 		updated, err := client.Submission.ExecContext(txCtx, `
 			UPDATE submissions
-			SET latest_generation_phase = 'cancelled', latest_generation_outcome = 'cancelled',
-				latest_generation_completed_at = $2, version = $3, updated_at = $2
-			WHERE id = $1 AND version = $4 AND latest_generation = $5
-				AND latest_generation_phase IN ('queued','claimed','compiling','running','finalizing')
-				AND latest_generation_outcome IS NULL`,
-			command.SubmissionID, now, nextVersion, command.ExpectedVersion, command.Generation,
+			SET version = $2, updated_at = $3
+			WHERE id = $1 AND version = $4`,
+			command.SubmissionID, nextVersion, now, command.ExpectedVersion,
 		)
 		if err != nil {
-			return fmt.Errorf("cancel submission generation: %w", err)
+			return fmt.Errorf("cancel submission run_number: %w", err)
 		}
 		if affected, affectErr := updated.RowsAffected(); affectErr != nil || affected != 1 {
+			return ports.ErrOperationConflict
+		}
+		cancelledRun, err := client.SubmissionRun.ExecContext(txCtx, `
+			UPDATE submission_runs
+			SET status_id = $3, completed_at = $4, updated_at = $4
+			WHERE submission_id = $1 AND run_number = $2
+				AND status_id IN ($5, $6)
+				AND lease_epoch >= 0`,
+			command.SubmissionID, command.RunNumber, status.SubmissionCancelled, now,
+			status.SubmissionQueued, status.SubmissionJudging,
+		)
+		if err != nil {
+			return fmt.Errorf("cancel submission run: %w", err)
+		}
+		if affected, affectErr := cancelledRun.RowsAffected(); affectErr != nil || affected != 1 {
 			return ports.ErrOperationConflict
 		}
 		if err := repository.appendCancelJournal(txCtx, actor, command, job.id, nextVersion, now); err != nil {
 			return err
 		}
-		result = ports.OperationResult{SubmissionID: command.SubmissionID, Generation: command.Generation, AggregateVersion: nextVersion, Phase: entity.PhaseCancelled, Outcome: "cancelled", JobID: &job.id}
+		result = ports.OperationResult{SubmissionID: command.SubmissionID, RunNumber: command.RunNumber, AggregateVersion: nextVersion, Phase: entity.PhaseCancelled, Outcome: "cancelled", RunID: &job.id}
 		return nil
 	})
 	if err != nil {
@@ -249,9 +259,10 @@ func (repository *SubmissionOperationsRepository) Cancel(
 }
 
 type lockedOperationSubmission struct {
-	version    int64
-	generation int64
-	phase      string
+	version   int64
+	runNumber int64
+	phase     string
+	outcome   string
 }
 
 type lockedOperationJob struct {
@@ -259,7 +270,8 @@ type lockedOperationJob struct {
 	state string
 }
 
-type rejudgeSpec struct {
+type rerunExecution struct {
+	activatedCapabilityID           uuid.UUID
 	userID                          uuid.UUID
 	problemID                       uuid.UUID
 	language                        string
@@ -292,13 +304,15 @@ type rejudgeSpec struct {
 	compileWallTimeLimitMS          int
 	totalAttemptWallTimeLimitMS     int
 	sourceSHA256                    []byte
-	judgeSpecProtocol               string
+	runExecutionProtocol            string
 	specChecksum                    []byte
-	problemRevisionID               uuid.UUID
+	problemVersionID                uuid.UUID
 	testsetRevisionID               uuid.UUID
+	testPackageSHA256               []byte
+	testCount                       int
 }
 
-func (spec rejudgeSpec) checksum(submissionID uuid.UUID, generation int64) ([32]byte, error) {
+func (spec rerunExecution) checksum(submissionID uuid.UUID, runNumber int64) ([32]byte, error) {
 	rewardChecksum, err := operationDigest(spec.rewardSnapshotChecksum)
 	if err != nil {
 		return [32]byte{}, err
@@ -307,9 +321,14 @@ func (spec rejudgeSpec) checksum(submissionID uuid.UUID, generation int64) ([32]
 	if err != nil {
 		return [32]byte{}, err
 	}
-	return submissioncontract.ComputeJudgeSpecChecksum(submissioncontract.JudgeSpecChecksumInput{
-		SubmissionID: submissionID, UserID: spec.userID, ProblemID: spec.problemID, Generation: generation,
-		ProblemRevisionID: spec.problemRevisionID, TestsetRevisionID: spec.testsetRevisionID,
+	testPackageChecksum, err := operationDigest(spec.testPackageSHA256)
+	if err != nil {
+		return [32]byte{}, err
+	}
+	return submissioncontract.ComputeRunExecutionChecksum(submissioncontract.RunExecutionChecksumInput{
+		SubmissionID: submissionID, UserID: spec.userID, ProblemID: spec.problemID, RunNumber: runNumber,
+		ProblemVersionID: spec.problemVersionID, TestsetRevisionID: spec.testsetRevisionID,
+		TestPackageSHA256: testPackageChecksum, TestCount: spec.testCount,
 		Language: spec.language, RuntimeKey: spec.runtimeKey, RuntimeProfileVersion: spec.runtimeProfileVersion,
 		CompilerVersion: spec.compilerVersion, RuntimeBootstrapVersion: spec.runtimeBootstrapVersion,
 		SandboxImageDigest: spec.sandboxImageDigest, CompileCommandID: spec.compileCommandID, RunCommandID: spec.runCommandID,
@@ -323,19 +342,19 @@ func (spec rejudgeSpec) checksum(submissionID uuid.UUID, generation int64) ([32]
 		RewardSnapshotChecksum: rewardChecksum, CPUTimeMilliseconds: spec.cpuTimeLimitMS, WallTimeMilliseconds: spec.wallTimeLimitMS,
 		MemoryKilobytes: spec.memoryLimitKB, OutputBytes: spec.outputLimitBytes, ProcessCount: spec.processLimit,
 		CompileCPUMilliseconds: spec.compileCPUTimeLimitMS, CompileWallMilliseconds: spec.compileWallTimeLimitMS,
-		TotalWallMilliseconds: spec.totalAttemptWallTimeLimitMS, SourceSHA256: sourceChecksum, JudgeSpecProtocol: spec.judgeSpecProtocol,
+		TotalWallMilliseconds: spec.totalAttemptWallTimeLimitMS, SourceSHA256: sourceChecksum, RunExecutionProtocol: spec.runExecutionProtocol,
 	})
 }
 
-func (spec rejudgeSpec) matchesChecksum(
+func (spec rerunExecution) matchesChecksum(
 	submissionID uuid.UUID,
-	generation int64,
+	runNumber int64,
 ) bool {
 	stored, err := operationDigest(spec.specChecksum)
 	if err != nil {
 		return false
 	}
-	computed, err := spec.checksum(submissionID, generation)
+	computed, err := spec.checksum(submissionID, runNumber)
 	return err == nil && subtle.ConstantTimeCompare(stored[:], computed[:]) == 1
 }
 
@@ -377,12 +396,12 @@ func operationDatabaseNow(ctx context.Context, client *generate.Client) (time.Ti
 // receipt lookup. Without it, two concurrent requests could both observe no
 // deterministic job and one would incorrectly receive a stale-state conflict
 // instead of the committed idempotent result.
-func takeOperationCommandLock(ctx context.Context, client *generate.Client, jobID uuid.UUID) error {
-	if jobID == uuid.Nil {
+func takeOperationCommandLock(ctx context.Context, client *generate.Client, runID uuid.UUID) error {
+	if runID == uuid.Nil {
 		return ErrInvalidSubmissionOperations
 	}
 	rows, err := client.Submission.QueryContext(ctx, `
-		SELECT pg_advisory_xact_lock(hashtextextended($1, 7415110))`, jobID.String())
+		SELECT pg_advisory_xact_lock(hashtextextended($1, 7415110))`, runID.String())
 	if err != nil {
 		return fmt.Errorf("lock rejudge command: %w", err)
 	}
@@ -402,16 +421,19 @@ func takeOperationCommandLock(ctx context.Context, client *generate.Client, jobI
 func readRejudgeReplay(
 	ctx context.Context,
 	client *generate.Client,
-	jobID uuid.UUID,
+	runID uuid.UUID,
 	submissionID uuid.UUID,
 ) (ports.OperationResult, bool, error) {
 	rows, err := client.Submission.QueryContext(ctx, `
-		SELECT job.submission_id, job.generation, submission.version,
-			submission.latest_generation_phase, COALESCE(submission.latest_generation_outcome, '')
-		FROM judge_jobs AS job
-		JOIN submissions AS submission ON submission.id = job.submission_id
-		WHERE job.id = $1
-		FOR SHARE OF job, submission`, jobID)
+		SELECT spec.submission_id, run.run_number, submission.version,
+			run.status_id
+		FROM submission_run_execution AS spec
+		JOIN submissions AS submission ON submission.id = spec.submission_id
+		JOIN submission_runs AS run
+		  ON run.submission_id = submission.id
+		 AND run.run_number = spec.run_number
+		WHERE spec.id = $1
+		FOR SHARE OF submission, run`, runID)
 	if err != nil {
 		return ports.OperationResult{}, false, fmt.Errorf("read rejudge replay: %w", err)
 	}
@@ -421,8 +443,8 @@ func readRejudgeReplay(
 	}
 	var storedSubmissionID uuid.UUID
 	var result ports.OperationResult
-	var phase string
-	if err := rows.Scan(&storedSubmissionID, &result.Generation, &result.AggregateVersion, &phase, &result.Outcome); err != nil {
+	var statusID int
+	if err := rows.Scan(&storedSubmissionID, &result.RunNumber, &result.AggregateVersion, &statusID); err != nil {
 		return ports.OperationResult{}, false, fmt.Errorf("scan rejudge replay: %w", err)
 	}
 	if rows.Next() || rows.Err() != nil {
@@ -432,8 +454,9 @@ func readRejudgeReplay(
 		return ports.OperationResult{}, false, ports.ErrOperationConflict
 	}
 	result.SubmissionID = submissionID
-	result.Phase = entity.Phase(phase)
-	result.JobID = &jobID
+	result.Phase = phaseForStatus(statusID)
+	result.Outcome = outcomeForStatus(statusID)
+	result.RunID = &runID
 	result.IdempotentReplay = true
 	return result, true, nil
 }
@@ -444,9 +467,15 @@ func lockOperationSubmission(
 	submissionID uuid.UUID,
 ) (lockedOperationSubmission, error) {
 	rows, err := client.Submission.QueryContext(ctx, `
-		SELECT submission.version, submission.latest_generation,
-			submission.latest_generation_phase
+		SELECT submission.version, latest.run_number, latest.status_id
 		FROM submissions AS submission
+		JOIN LATERAL (
+			SELECT run_number, status_id
+			FROM submission_runs
+			WHERE submission_id = submission.id
+			ORDER BY run_number DESC
+			LIMIT 1
+		) AS latest ON TRUE
 		WHERE submission.id = $1
 		FOR UPDATE OF submission`, submissionID)
 	if err != nil {
@@ -460,25 +489,42 @@ func lockOperationSubmission(
 		return lockedOperationSubmission{}, ports.ErrOperationConflict
 	}
 	var value lockedOperationSubmission
-	if err := rows.Scan(&value.version, &value.generation, &value.phase); err != nil {
+	var statusID int
+	if err := rows.Scan(&value.version, &value.runNumber, &statusID); err != nil {
 		return lockedOperationSubmission{}, fmt.Errorf("scan locked submission operation: %w", err)
 	}
-	if rows.Next() || rows.Err() != nil || value.version < 1 || value.generation < 1 {
+	value.phase = string(phaseForStatus(statusID))
+	value.outcome = outcomeForStatus(statusID)
+	if rows.Next() || rows.Err() != nil || value.version < 1 || value.runNumber < 1 {
 		return lockedOperationSubmission{}, ErrInvalidSubmissionOperations
 	}
 	return value, nil
 }
 
-func lockGenerationJob(
+func lockRunNumberJob(
 	ctx context.Context,
 	client *generate.Client,
 	submissionID uuid.UUID,
-	generation int64,
+	runNumber int64,
 ) (lockedOperationJob, error) {
 	rows, err := client.Submission.QueryContext(ctx, `
-		SELECT id, state FROM judge_jobs
-		WHERE submission_id = $1 AND generation = $2
-		FOR UPDATE`, submissionID, generation)
+		SELECT spec.id,
+			CASE
+				WHEN run.status_id = $3 THEN 'cancelled'
+				WHEN run.status_id = $4 THEN 'dead'
+				WHEN run.status_id BETWEEN $5 AND $6 THEN 'done'
+				WHEN run.status_id = $7 THEN 'leased'
+				WHEN run.retry_at > clock_timestamp() THEN 'retry_wait'
+				ELSE 'ready'
+			END
+		FROM submission_run_execution AS spec
+		JOIN submission_runs AS run
+		  ON run.submission_id = spec.submission_id AND run.run_number = spec.run_number
+		WHERE spec.submission_id = $1 AND spec.run_number = $2
+		FOR UPDATE OF run`, submissionID, runNumber,
+		status.SubmissionCancelled, status.SubmissionSystemError,
+		status.SubmissionAccepted, status.SubmissionOutputLimitExceeded,
+		status.SubmissionJudging)
 	if err != nil {
 		return lockedOperationJob{}, fmt.Errorf("lock submission judge job: %w", err)
 	}
@@ -499,15 +545,16 @@ func lockGenerationJob(
 	return value, nil
 }
 
-func lockGenerationSpec(
+func lockRunNumberSpec(
 	ctx context.Context,
 	client *generate.Client,
 	submissionID uuid.UUID,
-	generation int64,
-) (rejudgeSpec, error) {
+	runNumber int64,
+) (rerunExecution, error) {
 	rows, err := client.Submission.QueryContext(ctx, `
-		SELECT spec.user_id, spec.problem_id, spec.problem_revision_id,
-			spec.testset_revision_id, spec.language, spec.runtime_key,
+		SELECT activation.id, spec.user_id, spec.problem_id, spec.problem_version_id,
+			spec.testset_revision_id, spec.test_package_sha256, spec.test_count,
+			spec.language, spec.runtime_key,
 			spec.runtime_profile_version, spec.compiler_version,
 			spec.runtime_bootstrap_version, spec.sandbox_image_digest,
 			spec.compile_command_id, spec.run_command_id,
@@ -520,16 +567,17 @@ func lockGenerationSpec(
 			spec.cpu_time_limit_ms, spec.wall_time_limit_ms,
 			spec.memory_limit_kb, spec.output_limit_bytes, spec.process_limit,
 			spec.compile_cpu_time_limit_ms, spec.compile_wall_time_limit_ms,
-			spec.total_attempt_wall_time_limit_ms, spec.source_sha256,
-			spec.judge_spec_protocol, spec.spec_checksum
-		FROM judge_specs AS spec
+			spec.total_attempt_wall_time_limit_ms, submission.source_code,
+			spec.run_execution_protocol, spec.execution_checksum
+		FROM submission_run_execution AS spec
+		JOIN submissions AS submission ON submission.id = spec.submission_id
 		JOIN activated_judge_capabilities AS activation
 		  ON activation.release_id = spec.release_id
 		 AND activation.approved_release_manifest_checksum =
 			spec.approved_release_manifest_checksum
 		 AND activation.state = 'active'
 		 AND activation.retired_at IS NULL
-		 AND activation.judge_spec_protocol = spec.judge_spec_protocol
+		 AND activation.run_execution_protocol = spec.run_execution_protocol
 		 AND activation.runtime_key = spec.runtime_key
 		 AND activation.runtime_profile_version = spec.runtime_profile_version
 		 AND activation.compiler_version = spec.compiler_version
@@ -547,24 +595,25 @@ func lockGenerationSpec(
 		 AND activation.checker_implementation_checksum =
 			spec.checker_implementation_checksum
 		 AND activation.capability_profile_hash = spec.capability_profile_hash
-		WHERE spec.submission_id = $1 AND spec.generation = $2
-		-- judge_specs is append-only; locking it is neither permitted nor needed.
+		WHERE spec.submission_id = $1 AND spec.run_number = $2
 		-- activated_judge_capabilities is mutable (state transitions) and must be
 		-- locked to confirm the activation is still active.
-		FOR SHARE OF activation`, submissionID, generation)
+		FOR SHARE OF activation`, submissionID, runNumber)
 	if err != nil {
-		return rejudgeSpec{}, fmt.Errorf("lock previous judge specification: %w", err)
+		return rerunExecution{}, fmt.Errorf("lock previous judge specification: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 	if !rows.Next() {
 		if err := rows.Err(); err != nil {
-			return rejudgeSpec{}, err
+			return rerunExecution{}, err
 		}
-		return rejudgeSpec{}, ports.ErrOperationConflict
+		return rerunExecution{}, ports.ErrOperationConflict
 	}
-	var value rejudgeSpec
+	var value rerunExecution
+	var sourceCode string
 	if err := rows.Scan(
-		&value.userID, &value.problemID, &value.problemRevisionID, &value.testsetRevisionID, &value.language,
+		&value.activatedCapabilityID, &value.userID, &value.problemID, &value.problemVersionID, &value.testsetRevisionID,
+		&value.testPackageSHA256, &value.testCount, &value.language,
 		&value.runtimeKey, &value.runtimeProfileVersion, &value.compilerVersion,
 		&value.runtimeBootstrapVersion, &value.sandboxImageDigest, &value.compileCommandID,
 		&value.runCommandID, &value.artifactManifestVersion, &value.artifactManifestChecksum,
@@ -576,123 +625,33 @@ func lockGenerationSpec(
 		&value.rewardSnapshotChecksum, &value.cpuTimeLimitMS, &value.wallTimeLimitMS,
 		&value.memoryLimitKB, &value.outputLimitBytes, &value.processLimit,
 		&value.compileCPUTimeLimitMS, &value.compileWallTimeLimitMS,
-		&value.totalAttemptWallTimeLimitMS, &value.sourceSHA256, &value.judgeSpecProtocol,
+		&value.totalAttemptWallTimeLimitMS, &sourceCode, &value.runExecutionProtocol,
 		&value.specChecksum,
 	); err != nil {
-		return rejudgeSpec{}, fmt.Errorf("scan previous judge specification: %w", err)
+		return rerunExecution{}, fmt.Errorf("scan previous judge specification: %w", err)
 	}
+	sourceChecksum := sha256.Sum256([]byte(sourceCode))
+	value.sourceSHA256 = sourceChecksum[:]
 	if rows.Next() || rows.Err() != nil {
-		return rejudgeSpec{}, ErrInvalidSubmissionOperations
+		return rerunExecution{}, ErrInvalidSubmissionOperations
 	}
 	return value, nil
-}
-
-func insertRejudgeSpec(
-	ctx context.Context,
-	client *generate.Client,
-	specID uuid.UUID,
-	submissionID uuid.UUID,
-	generation int64,
-	checksum [32]byte,
-	spec rejudgeSpec,
-	now time.Time,
-) error {
-	if specID == uuid.Nil || submissionID == uuid.Nil || generation < 2 || checksum == ([32]byte{}) {
-		return ErrInvalidSubmissionOperations
-	}
-	result, err := client.Submission.ExecContext(ctx, `
-		INSERT INTO judge_specs (
-			id, created_at, submission_id, user_id, problem_id, generation,
-			problem_revision_id, testset_revision_id, language, runtime_key,
-			runtime_profile_version, compiler_version, runtime_bootstrap_version,
-			sandbox_image_digest, compile_command_id, run_command_id,
-			artifact_manifest_version, artifact_manifest_checksum, artifact_manifest,
-			supervisor_protocol_version, checker_key, checker_version, checker_config,
-			release_id, approved_release_manifest_checksum,
-			checker_implementation_checksum, capability_profile_hash,
-			reward_snapshot, reward_snapshot_checksum,
-			cpu_time_limit_ms, wall_time_limit_ms, memory_limit_kb, output_limit_bytes,
-			process_limit, compile_cpu_time_limit_ms, compile_wall_time_limit_ms,
-			total_attempt_wall_time_limit_ms, source_sha256, judge_spec_protocol,
-			spec_checksum
-		) VALUES (
-			$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-			$15, $16, $17, $18, $19::jsonb, $20, $21, $22, $23::jsonb,
-			$24, $25, $26, $27, $28::jsonb, $29, $30, $31, $32, $33,
-			$34, $35, $36, $37, $38, $39, $40
-		)`,
-		specID, now, submissionID, spec.userID, spec.problemID, generation,
-		spec.problemRevisionID, spec.testsetRevisionID, spec.language, spec.runtimeKey,
-		spec.runtimeProfileVersion, spec.compilerVersion, spec.runtimeBootstrapVersion,
-		spec.sandboxImageDigest, spec.compileCommandID, spec.runCommandID,
-		spec.artifactManifestVersion, spec.artifactManifestChecksum, spec.artifactManifest,
-		spec.supervisorProtocolVersion, spec.checkerKey, spec.checkerVersion, spec.checkerConfig,
-		spec.releaseID, spec.approvedReleaseManifestChecksum,
-		spec.checkerImplementationChecksum, spec.capabilityProfileHash,
-		spec.rewardSnapshot, spec.rewardSnapshotChecksum,
-		spec.cpuTimeLimitMS, spec.wallTimeLimitMS, spec.memoryLimitKB, spec.outputLimitBytes,
-		spec.processLimit, spec.compileCPUTimeLimitMS, spec.compileWallTimeLimitMS,
-		spec.totalAttemptWallTimeLimitMS, spec.sourceSHA256, spec.judgeSpecProtocol, checksum[:],
-	)
-	if err != nil {
-		return fmt.Errorf("insert rejudge specification: %w", err)
-	}
-	if affected, affectErr := result.RowsAffected(); affectErr != nil || affected != 1 {
-		return ErrInvalidSubmissionOperations
-	}
-	return nil
-}
-
-func insertRejudgeJob(
-	ctx context.Context,
-	client *generate.Client,
-	jobID uuid.UUID,
-	specID uuid.UUID,
-	submissionID uuid.UUID,
-	generation int64,
-	lane string,
-	maxAttempts uint32,
-	originCID string,
-	now time.Time,
-) error {
-	if jobID == uuid.Nil || specID == uuid.Nil || submissionID == uuid.Nil ||
-		generation < 2 || maxAttempts < 1 || originCID == "" ||
-		(lane != "contest" && lane != "regular" && lane != "maintenance") {
-		return ErrInvalidSubmissionOperations
-	}
-	result, err := client.Submission.ExecContext(ctx, `
-		INSERT INTO judge_jobs (
-			id, created_at, updated_at, submission_id, generation, judge_spec_id,
-			lane, base_priority, state, available_at, attempts, max_attempts,
-			origin_cid, origin_traceparent
-		) VALUES ($1, $2, $2, $3, $4, $5, $6, 0, 'ready', $2, 0, $7, $8, NULLIF($9, ''))`,
-		jobID, now, submissionID, generation, specID, lane, maxAttempts, originCID,
-		tracing.CaptureTraceparent(ctx),
-	)
-	if err != nil {
-		return fmt.Errorf("insert rejudge job: %w", err)
-	}
-	if affected, affectErr := result.RowsAffected(); affectErr != nil || affected != 1 {
-		return ErrInvalidSubmissionOperations
-	}
-	return nil
 }
 
 func (repository *SubmissionOperationsRepository) appendRejudgeJournal(
 	ctx context.Context,
 	actor ports.OperationActor,
 	command ports.RejudgeCommand,
-	jobID uuid.UUID,
-	specID uuid.UUID,
+	runID uuid.UUID,
 	lane string,
-	generation int64,
+	runNumber int64,
 	version int64,
 	now time.Time,
 ) error {
-	eventID := derivedOperationID(jobID, "event")
+	eventID := derivedOperationID(runID, "event")
 	payload, err := json.Marshal(submissioncontract.SubmissionQueuedV1{
-		SubmissionID: command.SubmissionID, Generation: generation, JudgeSpecID: specID,
-		JobID: jobID, Lane: lane, QueuedAt: now.UTC().Format(time.RFC3339Nano),
+		SubmissionID: command.SubmissionID, RunNumber: runNumber, RunID: runID,
+		Lane: lane, QueuedAt: now.UTC().Format(time.RFC3339Nano),
 		CID: correlation.FromContext(ctx),
 	})
 	if err != nil {
@@ -702,15 +661,21 @@ func (repository *SubmissionOperationsRepository) appendRejudgeJournal(
 		ID: eventID, Type: submissioncontract.EventSubmissionQueuedV1,
 		AggregateType: submissioncontract.AggregateSubmission, AggregateID: command.SubmissionID,
 		AggregateVersion: version, CorrelationID: correlation.FromContext(ctx), Payload: payload, OccurredAt: now,
+	}, eventing.Event{
+		ID:            derivedOperationID(runID, "dispatch-event"),
+		Type:          submissioncontract.EventRunDispatchRequestedV1,
+		AggregateType: submissioncontract.AggregateSubmission, AggregateID: command.SubmissionID,
+		AggregateVersion: version, CorrelationID: correlation.FromContext(ctx),
+		Traceparent: tracing.CaptureTraceparent(ctx), Payload: payload, OccurredAt: now,
 	}); err != nil {
-		return fmt.Errorf("append rejudge outbox event: %w", err)
+		return fmt.Errorf("append rejudge outbox events: %w", err)
 	}
 	if _, err := repository.audit.Append(ctx, audit.Entry{
-		ID: derivedOperationID(jobID, "audit"), ActorUserID: &actor.UserID, ActorSessionID: actor.SessionID,
+		ID: derivedOperationID(runID, "audit"), ActorUserID: &actor.UserID, ActorSessionID: actor.SessionID,
 		Action: rejudgeAuditAction, Resource: submissioncontract.AggregateSubmission,
 		ResourceID: command.SubmissionID.String(), Reason: command.Reason,
-		Before:        map[string]any{"generation": generation - 1, "version": version - 1},
-		After:         map[string]any{"generation": generation, "version": version, "job_id": jobID.String(), "judge_spec_id": specID.String()},
+		Before:        map[string]any{"run_number": runNumber - 1, "version": version - 1},
+		After:         map[string]any{"run_number": runNumber, "version": version, "run_id": runID.String()},
 		CorrelationID: correlation.FromContext(ctx), OccurredAt: now,
 	}); err != nil {
 		return fmt.Errorf("append rejudge audit: %w", err)
@@ -722,20 +687,20 @@ func (repository *SubmissionOperationsRepository) appendCancelJournal(
 	ctx context.Context,
 	actor ports.OperationActor,
 	command ports.CancelCommand,
-	jobID uuid.UUID,
+	runID uuid.UUID,
 	version int64,
 	now time.Time,
 ) error {
-	eventID := derivedOperationID(jobID, "cancel-event")
+	eventID := derivedOperationID(runID, "cancel-event")
 	payload, err := json.Marshal(struct {
 		SubmissionID uuid.UUID `json:"submission_id"`
-		Generation   int64     `json:"generation"`
-		JobID        uuid.UUID `json:"job_id"`
+		RunNumber    int64     `json:"run_number"`
+		RunID        uuid.UUID `json:"run_id"`
 		Phase        string    `json:"phase"`
 		OccurredAt   string    `json:"occurred_at"`
 		CID          string    `json:"cid"`
 	}{
-		SubmissionID: command.SubmissionID, Generation: command.Generation, JobID: jobID,
+		SubmissionID: command.SubmissionID, RunNumber: command.RunNumber, RunID: runID,
 		Phase: string(entity.PhaseCancelled), OccurredAt: now.UTC().Format(time.RFC3339Nano), CID: correlation.FromContext(ctx),
 	})
 	if err != nil {
@@ -749,11 +714,11 @@ func (repository *SubmissionOperationsRepository) appendCancelJournal(
 		return fmt.Errorf("append cancellation outbox event: %w", err)
 	}
 	if _, err := repository.audit.Append(ctx, audit.Entry{
-		ID: derivedOperationID(jobID, "cancel-audit"), ActorUserID: &actor.UserID, ActorSessionID: actor.SessionID,
+		ID: derivedOperationID(runID, "cancel-audit"), ActorUserID: &actor.UserID, ActorSessionID: actor.SessionID,
 		Action: cancelAuditAction, Resource: submissioncontract.AggregateSubmission,
 		ResourceID: command.SubmissionID.String(), Reason: command.Reason,
-		Before:        map[string]any{"generation": command.Generation, "version": version - 1, "phase": "active"},
-		After:         map[string]any{"generation": command.Generation, "version": version, "phase": string(entity.PhaseCancelled), "job_id": jobID.String()},
+		Before:        map[string]any{"run_number": command.RunNumber, "version": version - 1, "phase": "active"},
+		After:         map[string]any{"run_number": command.RunNumber, "version": version, "phase": string(entity.PhaseCancelled), "run_id": runID.String()},
 		CorrelationID: correlation.FromContext(ctx), OccurredAt: now,
 	}); err != nil {
 		return fmt.Errorf("append cancellation audit: %w", err)
@@ -786,7 +751,7 @@ func validRejudgeRecord(command ports.RejudgeCommand) bool {
 }
 
 func validCancelRecord(command ports.CancelCommand) bool {
-	return command.SubmissionID != uuid.Nil && command.Generation > 0 && command.ExpectedVersion > 0 && validOperationReasonRecord(command.Reason)
+	return command.SubmissionID != uuid.Nil && command.RunNumber > 0 && command.ExpectedVersion > 0 && validOperationReasonRecord(command.Reason)
 }
 
 func validOperationReasonRecord(reason string) bool {

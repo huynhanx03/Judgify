@@ -1,8 +1,5 @@
 import {
   arraySchema,
-  booleanSchema,
-  ContractError,
-  enumSchema,
   integerSchema,
   optionalSchema,
   strictObjectSchema,
@@ -16,301 +13,104 @@ import {
 } from "@/lib/api/contracts";
 import {
   CAMPAIGN_AUDIENCES,
-  CAMPAIGN_AUDIENCE,
+  CAMPAIGN_COHORT,
+  CAMPAIGN_INTERACTION,
   CAMPAIGN_LIMITS,
-  CAMPAIGN_RECIPIENT_STATUSES,
-  CAMPAIGN_STATUS,
   CAMPAIGN_STATUSES,
 } from "@/constants/notification-campaign";
-import {
-  OPERATION_KIND_PATTERN,
-  OPERATION_REQUESTED_ACTION,
-  OPERATION_STATUS,
-  OPERATION_STATUSES,
-} from "@/constants/operation";
 import type {
-  CampaignAudience,
-  CampaignAudienceMember,
-  CampaignDryRun,
-  CampaignCancelResult,
-  CampaignOperation,
+  CampaignInteraction,
+  CampaignInteractionPage,
   CampaignPage,
-  CampaignRecipient,
-  CampaignRecipientCounts,
-  CampaignRecipientPage,
-  CampaignRevision,
-  CampaignScheduleResult,
+  CampaignStats,
+  CampaignVersion,
   NotificationCampaign,
 } from "@/types/notification-campaign";
 
-const count = integerSchema({ minimum: 0, label: "campaign count" });
-const version = integerSchema({ minimum: 1, label: "campaign version" });
-const safeCode = stringSchema({
-  minimumLength: 1,
-  maximumLength: 64,
-  pattern: /^[a-z][a-z0-9_]{0,63}$/,
-  label: "safe campaign code",
-});
+const positiveCount = integerSchema({ minimum: 0, label: "campaign count" });
+const versionNumber = integerSchema({ minimum: 1, label: "campaign version" });
+const boundedText = (maximum: number, label: string) =>
+  stringSchema({ minimumLength: 1, maximumLength: maximum, label });
 
-const rawAudienceSchema = strictObjectSchema({
-  kind: enumSchema(CAMPAIGN_AUDIENCES),
-  role_id: optionalSchema(entityIDSchema),
-  explicit_users: optionalSchema(
-    arraySchema(entityIDSchema, {
-      maximumLength: CAMPAIGN_LIMITS.EXPLICIT_USERS,
-      unique: true,
-    }),
-  ),
-});
+function numberEnumSchema<const TValues extends readonly number[]>(values: TValues): Schema<TValues[number]> {
+  const allowed = new Set<number>(values);
+  return {
+    parse(value: unknown, path = "$"): TValues[number] {
+      if (typeof value !== "number" || !Number.isSafeInteger(value) || !allowed.has(value)) {
+        throw new TypeError(`${path}: invalid enum value`);
+      }
+      return value as TValues[number];
+    },
+  };
+}
 
-const campaignAudienceSchema: Schema<CampaignAudience> = {
-  parse(value: unknown, path = "$"): CampaignAudience {
-    const audience = rawAudienceSchema.parse(value, path);
-    const explicit = audience.explicit_users ?? [];
-    if (
-      (audience.kind === CAMPAIGN_AUDIENCE.EXPLICIT_USERS &&
-        (!explicit.length || audience.role_id)) ||
-      (audience.kind === CAMPAIGN_AUDIENCE.ROLE &&
-        (!audience.role_id || explicit.length > 0)) ||
-      (audience.kind === CAMPAIGN_AUDIENCE.ALL_ACTIVE &&
-        (audience.role_id || explicit.length > 0))
-    ) {
-      throw new ContractError("campaign audience shape is inconsistent", path);
-    }
-    return audience;
-  },
-};
+const cohortSchema = numberEnumSchema(Object.values(CAMPAIGN_COHORT));
 
-const campaignRevisionSchema: Schema<CampaignRevision> = strictObjectSchema({
+const campaignVersionSchema: Schema<CampaignVersion> = strictObjectSchema({
   id: entityIDSchema,
-  revision_number: version,
-  title: stringSchema({
-    minimumLength: 1,
-    maximumLength: CAMPAIGN_LIMITS.TITLE_BYTES,
-    label: "campaign title",
-  }),
-  body_markdown: stringSchema({
-    minimumLength: 1,
-    maximumLength: CAMPAIGN_LIMITS.BODY_BYTES,
-    label: "campaign body",
-  }),
-  sanitized_html: stringSchema({
-    minimumLength: 1,
-    maximumLength: 512 * 1024,
-    label: "campaign preview",
-  }),
+  number: versionNumber,
+  title: boundedText(CAMPAIGN_LIMITS.TITLE_BYTES, "campaign title"),
+  body_markdown: boundedText(CAMPAIGN_LIMITS.BODY_BYTES, "campaign body"),
+  sanitized_html: boundedText(512 * 1024, "campaign rendered content"),
+  category: boundedText(64, "notification category"),
   action_path: optionalSchema(
-    stringSchema({
-      minimumLength: 1,
-      maximumLength: CAMPAIGN_LIMITS.ACTION_PATH_BYTES,
-      label: "campaign action path",
-    }),
+    boundedText(CAMPAIGN_LIMITS.ACTION_PATH_BYTES, "campaign action path"),
   ),
-  audience: campaignAudienceSchema,
+  audience_kind: numberEnumSchema(CAMPAIGN_AUDIENCES),
+  experiment_id: optionalSchema(entityIDSchema),
+  cohort: optionalSchema(cohortSchema),
+  cohort_percent: optionalSchema(integerSchema({ minimum: 1, maximum: 99 })),
   author_id: entityIDSchema,
   created_at: isoDateTimeSchema,
 });
 
-const recipientCountsSchema: Schema<CampaignRecipientCounts> = {
-  parse(value: unknown, path = "$"): CampaignRecipientCounts {
-    const result = strictObjectSchema({
-      total: count,
-      pending: count,
-      created: count,
-      skipped: count,
-      failed: count,
-    }).parse(value, path);
-    if (
-      result.total !==
-      result.pending + result.created + result.skipped + result.failed
-    ) {
-      throw new ContractError("campaign recipient totals are inconsistent", path);
-    }
-    return result;
-  },
-};
-
-const campaignOperationSchema: Schema<CampaignOperation> = strictObjectSchema({
-  id: entityIDSchema,
-  status: enumSchema(OPERATION_STATUSES),
-  processed: count,
-  succeeded: count,
-  failed: count,
-  total: count,
-  version,
-  requested_action: enumSchema(Object.values(OPERATION_REQUESTED_ACTION)),
-  last_error_code: optionalSchema(
-    stringSchema({
-      minimumLength: 1,
-      maximumLength: 64,
-      pattern: OPERATION_KIND_PATTERN,
-      label: "operation failure code",
-    }),
-  ),
+const campaignStatsSchema: Schema<CampaignStats> = strictObjectSchema({
+  viewers: positiveCount,
+  clickers: positiveCount,
 });
 
-const rawCampaignSchema = strictObjectSchema({
-  id: entityIDSchema,
-  status: enumSchema(CAMPAIGN_STATUSES),
-  version,
-  revision: campaignRevisionSchema,
-  recipients: recipientCountsSchema,
-  operation: optionalSchema(campaignOperationSchema),
-  scheduled_for: optionalSchema(isoDateTimeSchema),
-  last_failure_code: optionalSchema(safeCode),
-  created_by: entityIDSchema,
-  scheduled_by: optionalSchema(entityIDSchema),
-  cancelled_by: optionalSchema(entityIDSchema),
-  cancel_reason: optionalSchema(
-    stringSchema({
-      minimumLength: 1,
-      maximumLength: CAMPAIGN_LIMITS.REASON_BYTES,
-      label: "campaign cancellation reason",
-    }),
-  ),
-  created_at: isoDateTimeSchema,
-  updated_at: isoDateTimeSchema,
-  scheduled_at: optionalSchema(isoDateTimeSchema),
-  started_at: optionalSchema(isoDateTimeSchema),
-  completed_at: optionalSchema(isoDateTimeSchema),
-  cancelled_at: optionalSchema(isoDateTimeSchema),
-});
+export const campaignSchema: Schema<NotificationCampaign> =
+  strictObjectSchema({
+    id: entityIDSchema,
+    current_version: campaignVersionSchema,
+    status: numberEnumSchema(CAMPAIGN_STATUSES),
+    version: versionNumber,
+    scheduled_for: optionalSchema(isoDateTimeSchema),
+    published_at: optionalSchema(isoDateTimeSchema),
+    stats: campaignStatsSchema,
+    created_by: entityIDSchema,
+    created_at: isoDateTimeSchema,
+    updated_at: isoDateTimeSchema,
+  });
 
-export const campaignSchema: Schema<NotificationCampaign> = {
-  parse(value: unknown, path = "$"): NotificationCampaign {
-    const campaign = rawCampaignSchema.parse(value, path);
-    if (
-      campaign.operation &&
-      (campaign.operation.processed >
-        campaign.operation.total ||
-        campaign.operation.processed !==
-          campaign.operation.succeeded + campaign.operation.failed)
-    ) {
-      throw new ContractError("campaign operation progress is inconsistent", path);
-    }
-    if (
-      campaign.operation &&
-      campaign.operation.requested_action !== OPERATION_REQUESTED_ACTION.NONE &&
-      campaign.operation.status !== OPERATION_STATUS.RUNNING
-    ) {
-      throw new ContractError("campaign operation control is inconsistent", path);
-    }
-    const cancellationFields = [
-      campaign.cancelled_by,
-      campaign.cancel_reason,
-      campaign.cancelled_at,
-    ].filter((value) => value !== undefined).length;
-    if (
-      (cancellationFields !== 0 && cancellationFields !== 3) ||
-      (cancellationFields === 3 &&
-        campaign.status !== CAMPAIGN_STATUS.CANCELLED)
-    ) {
-      throw new ContractError("campaign cancellation evidence is inconsistent", path);
-    }
-    return campaign;
-  },
-};
-
-const rawCampaignPageSchema: Schema<CampaignPage> = strictObjectSchema({
+export const campaignPageSchema: Schema<CampaignPage> = strictObjectSchema({
   items: arraySchema(campaignSchema, {
     maximumLength: CAMPAIGN_LIMITS.MAXIMUM_PAGE_SIZE,
   }),
   next_cursor: optionalSchema(cursorSchema),
 });
 
-export const campaignPageSchema: Schema<CampaignPage> = {
-  parse(value: unknown, path = "$"): CampaignPage {
-    const page = rawCampaignPageSchema.parse(value, path);
-    const ids = new Set(page.items.map(({ id }) => id));
-    if (ids.size !== page.items.length) {
-      throw new ContractError("campaign page contains duplicate IDs", path);
-    }
-    if (page.next_cursor && page.items.length === 0) {
-      throw new ContractError("empty campaign page cannot advance", path);
-    }
-    return page;
-  },
-};
-
-const audienceMemberSchema: Schema<CampaignAudienceMember> =
-  strictObjectSchema({
-    user_id: entityIDSchema,
-    username: stringSchema({
-      minimumLength: 1,
-      maximumLength: 64,
-      label: "campaign audience username",
-    }),
-  });
-
-export const campaignDryRunSchema: Schema<CampaignDryRun> =
-  strictObjectSchema({
-    campaign_id: entityIDSchema,
-    revision_id: entityIDSchema,
-    campaign_version: version,
-    recipient_count: count,
-    sample: arraySchema(audienceMemberSchema, {
-      maximumLength: CAMPAIGN_LIMITS.SAMPLE_SIZE,
-    }),
-    estimated_at: isoDateTimeSchema,
-    confirmation_token: stringSchema({
-      minimumLength: 32,
-      maximumLength: 128,
-      pattern: /^[A-Za-z0-9_-]+$/,
-      label: "campaign confirmation token",
-    }),
-    confirmation_expires_at: isoDateTimeSchema,
-    scheduled_for: optionalSchema(isoDateTimeSchema),
-  });
-
-export const campaignScheduleResultSchema: Schema<CampaignScheduleResult> =
-  strictObjectSchema({
-    campaign: campaignSchema,
-    operation: campaignOperationSchema,
-    replayed: booleanSchema,
-  });
-
-export const campaignCancelResultSchema: Schema<CampaignCancelResult> =
-  strictObjectSchema({
-    campaign: campaignSchema,
-    operation: campaignOperationSchema,
-    replayed: booleanSchema,
-  });
-
-const campaignRecipientSchema: Schema<CampaignRecipient> = strictObjectSchema({
-  user_id: entityIDSchema,
-  status: enumSchema(CAMPAIGN_RECIPIENT_STATUSES),
-  notification_id: optionalSchema(entityIDSchema),
-  skip_code: optionalSchema(safeCode),
-  failure_code: optionalSchema(safeCode),
-  attempt_count: count,
-  last_attempt_at: optionalSchema(isoDateTimeSchema),
-  processed_at: optionalSchema(isoDateTimeSchema),
+export const campaignScheduleResultSchema = strictObjectSchema({
+  campaign: campaignSchema,
+  replayed: { parse(value: unknown) {
+    if (typeof value !== "boolean") throw new TypeError("invalid replay state");
+    return value;
+  } },
 });
 
-const rawCampaignRecipientPageSchema: Schema<CampaignRecipientPage> =
+export const campaignCancelResultSchema = campaignScheduleResultSchema;
+
+const campaignInteractionSchema: Schema<CampaignInteraction> =
   strictObjectSchema({
-    items: arraySchema(campaignRecipientSchema, {
+    user_id: entityIDSchema,
+    type: numberEnumSchema(Object.values(CAMPAIGN_INTERACTION)),
+    occurred_at: isoDateTimeSchema,
+  });
+
+export const campaignInteractionPageSchema: Schema<CampaignInteractionPage> =
+  strictObjectSchema({
+    items: arraySchema(campaignInteractionSchema, {
       maximumLength: CAMPAIGN_LIMITS.MAXIMUM_PAGE_SIZE,
     }),
     next_cursor: optionalSchema(cursorSchema),
   });
-
-export const campaignRecipientPageSchema: Schema<CampaignRecipientPage> = {
-  parse(value: unknown, path = "$"): CampaignRecipientPage {
-    const page = rawCampaignRecipientPageSchema.parse(value, path);
-    const userIDs = new Set(page.items.map(({ user_id }) => user_id));
-    if (userIDs.size !== page.items.length) {
-      throw new ContractError(
-        "campaign recipient page contains duplicate user IDs",
-        path,
-      );
-    }
-    if (page.next_cursor && page.items.length === 0) {
-      throw new ContractError(
-        "empty campaign recipient page cannot advance",
-        path,
-      );
-    }
-    return page;
-  },
-};

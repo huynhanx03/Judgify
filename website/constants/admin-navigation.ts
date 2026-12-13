@@ -16,7 +16,6 @@ import {
   Gem,
   Swords,
   BookOpenText,
-  FolderTree,
   Activity,
   ScrollText,
   ServerCog,
@@ -104,13 +103,6 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         href: APP_ROUTES.ADMIN_MATERIALS,
         icon: BookOpenText,
         requirements: read(AUTHORIZATION_RESOURCE.MATERIAL),
-      },
-      {
-        labelKey: "MATERIAL_CATEGORIES.TITLE",
-        label: adminText("MATERIAL_CATEGORIES.TITLE"),
-        href: APP_ROUTES.ADMIN_MATERIAL_CATEGORIES,
-        icon: FolderTree,
-        requirements: read(AUTHORIZATION_RESOURCE.MATERIAL_CATEGORY),
       },
     ],
   },
@@ -205,16 +197,6 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         href: APP_ROUTES.ADMIN_RANKS,
         icon: Trophy,
         requirements: read(AUTHORIZATION_RESOURCE.RANK),
-      },
-      {
-        labelKey: "USER_TRAITS.TITLE",
-        label: adminText("USER_TRAITS.TITLE"),
-        href: APP_ROUTES.ADMIN_USER_TRAITS,
-        icon: Sparkles,
-        requirements: [
-          { resource: AUTHORIZATION_RESOURCE.CULTIVATION_REWARD_RULE, action: AUTHORIZATION_ACTION.READ },
-          { resource: AUTHORIZATION_RESOURCE.USER, action: AUTHORIZATION_ACTION.READ },
-        ],
       },
       {
 		labelKey: "PROGRESSION.TITLE",

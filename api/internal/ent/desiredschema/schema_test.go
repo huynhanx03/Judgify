@@ -31,7 +31,7 @@ func TestRuntimeCapabilityStorageBoundsAreDatabaseEnforced(t *testing.T) {
 			"worker_key": "character varying(128)",
 		},
 		"judge_worker_capabilities": {
-			"judge_spec_protocol":       "character varying(128)",
+			"run_execution_protocol":    "character varying(128)",
 			"runtime_key":               "character varying(64)",
 			"runtime_profile_version":   "character varying(128)",
 			"compiler_version":          "character varying(128)",
@@ -90,6 +90,73 @@ func TestRuntimeCapabilityStorageBoundsAreDatabaseEnforced(t *testing.T) {
 	)
 }
 
+func TestNotificationCampaignVersionPinsItsOwnRenderIdentity(t *testing.T) {
+	t.Chdir("../../..")
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	state, err := Load(ctx)
+	require.NoError(t, err)
+	versions := requireTable(t, state.tables, "notification_campaign_versions")
+
+	want := map[string]struct {
+		columns    []string
+		refTable   string
+		refColumns []string
+	}{
+		"notification_campaign_versions_render_source_identity_fkey": {
+			columns:    []string{"render_source_id", "id", "render_source_kind", "normalized_source_checksum"},
+			refTable:   "content_render_sources",
+			refColumns: []string{"id", "owner_content_id", "source_kind", "source_checksum"},
+		},
+		"notification_campaign_versions_render_artifact_identity_fkey": {
+			columns:    []string{"render_artifact_id", "render_source_id", "render_source_kind", "normalized_source_checksum"},
+			refTable:   "content_render_artifacts",
+			refColumns: []string{"id", "render_source_id", "render_source_kind", "source_checksum"},
+		},
+	}
+	for _, foreignKey := range versions.ForeignKeys {
+		if foreignKey == nil {
+			t.Fatal("campaign version contains a nil foreign key")
+		}
+		expected, ok := want[foreignKey.Symbol]
+		if !ok {
+			continue
+		}
+		require.Equal(t, expected.columns, columnNames(foreignKey.Columns))
+		require.Equal(t, expected.refTable, foreignKey.RefTable.Name)
+		require.Equal(t, expected.refColumns, columnNames(foreignKey.RefColumns))
+		delete(want, foreignKey.Symbol)
+	}
+	require.Empty(t, want, "each campaign version must point to its exact source and rendered artifact")
+}
+
+func TestNotificationInboxUsesItsUserIDAsAccountForeignKey(t *testing.T) {
+	t.Chdir("../../..")
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	state, err := Load(ctx)
+	require.NoError(t, err)
+	inbox := requireTable(t, state.tables, "notification_inbox_states")
+	users := requireTable(t, state.tables, "users")
+
+	var matches []*entschema.ForeignKey
+	for _, foreignKey := range inbox.ForeignKeys {
+		if foreignKey != nil && foreignKey.RefTable == users {
+			matches = append(matches, foreignKey)
+		}
+	}
+	require.Len(t, matches, 1, "the inbox primary key must also reference its account")
+	require.Equal(t, "notification_inbox_states_user_id_fkey", matches[0].Symbol)
+	require.Equal(t, []string{"user_id"}, columnNames(matches[0].Columns))
+	require.Equal(t, []string{"id"}, columnNames(matches[0].RefColumns))
+
+	ddl, err := state.RelationalDDL(ctx)
+	require.NoError(t, err)
+	require.Contains(t, ddl, `CONSTRAINT "notification_inbox_states_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON UPDATE NO ACTION ON DELETE NO ACTION`)
+}
+
 func TestWorkerCapabilityUsesOnlyExactBootCompositeForeignKey(t *testing.T) {
 	t.Chdir("../../..")
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
@@ -131,7 +198,7 @@ func TestActivationProofUsesOnlyExactEvidenceCompositeForeignKey(t *testing.T) {
 	activation := requireTable(t, state.tables, "activated_judge_capabilities")
 	localNames := []string{
 		"proof_evidence_id", "proof_worker_instance_id", "proof_boot_id",
-		"judge_spec_protocol", "runtime_key", "runtime_profile_version",
+		"run_execution_protocol", "runtime_key", "runtime_profile_version",
 		"compiler_version", "runtime_bootstrap_version", "compile_command_id", "run_command_id",
 		"image_digest", "manifest_version", "manifest_checksum", "supervisor_protocol",
 		"checker_key", "checker_version", "capability_profile_hash",
@@ -169,8 +236,7 @@ func TestContestProblemUsesExactProblemOwnedSnapshots(t *testing.T) {
 	contestProblem := requireTable(t, state.tables, contestProblemsTable)
 
 	want := map[string][]string{
-		"contest_problems_problem_revision_identity_fkey": {"problem_revision_id", "problem_id", "testset_revision_id"},
-		"contest_problems_testset_owner_fkey":             {"testset_revision_id", "problem_id"},
+		"contest_problems_problem_version_owner_fkey": {"problem_version_id", "problem_id"},
 	}
 	for symbol, columns := range want {
 		var matches []*entschema.ForeignKey
@@ -184,27 +250,6 @@ func TestContestProblemUsesExactProblemOwnedSnapshots(t *testing.T) {
 		require.Equal(t, entschema.NoAction, matches[0].OnUpdate)
 		require.Equal(t, entschema.NoAction, matches[0].OnDelete)
 	}
-}
-
-func TestContestRegistrationTransitionUsesExactRegistrationIdentity(t *testing.T) {
-	t.Chdir("../../..")
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-
-	state, err := Load(ctx)
-	require.NoError(t, err)
-	table := requireTable(t, state.tables, contestRegistrationTransitionsTable)
-	var matches []*entschema.ForeignKey
-	for _, foreignKey := range table.ForeignKeys {
-		if foreignKey != nil && foreignKey.Symbol == "contest_registration_transitions_registration_identity_fkey" {
-			matches = append(matches, foreignKey)
-		}
-	}
-	require.Len(t, matches, 1)
-	require.Equal(t, []string{"registration_id", "contest_id", "user_id"}, columnNames(matches[0].Columns))
-	require.Equal(t, []string{"id", "contest_id", "user_id"}, columnNames(matches[0].RefColumns))
-	require.Equal(t, entschema.NoAction, matches[0].OnUpdate)
-	require.Equal(t, entschema.NoAction, matches[0].OnDelete)
 }
 
 func TestExtendJudgeWorkerCapabilityIdentityFailsClosedAndIsIdempotent(t *testing.T) {
@@ -304,7 +349,7 @@ func TestLoadExtendsActualEntSchemaWithRenderSourceIdentity(t *testing.T) {
 	wantConstraint := `CONSTRAINT "content_render_artifacts_render_source_identity_fkey" FOREIGN KEY ("render_source_id", "render_source_kind", "source_checksum") REFERENCES "content_render_sources" ("id", "source_kind", "source_checksum") ON UPDATE NO ACTION ON DELETE NO ACTION`
 	require.Equal(t, 1, strings.Count(ddl, wantConstraint))
 	for _, constraint := range []string{
-		`CONSTRAINT "content_render_source_nonzero_identity" CHECK (id <> '00000000-0000-0000-0000-000000000000'::uuid AND owner_revision_id <> '00000000-0000-0000-0000-000000000000'::uuid AND (created_by IS NULL OR created_by <> '00000000-0000-0000-0000-000000000000'::uuid))`,
+		`CONSTRAINT "content_render_source_nonzero_identity" CHECK (id <> '00000000-0000-0000-0000-000000000000'::uuid AND owner_content_id <> '00000000-0000-0000-0000-000000000000'::uuid AND (created_by IS NULL OR created_by <> '00000000-0000-0000-0000-000000000000'::uuid))`,
 		`CONSTRAINT "content_render_source_nonzero_checksum" CHECK (source_checksum <> decode(repeat('00', 32), 'hex'))`,
 		`CONSTRAINT "content_render_artifact_nonzero_identity" CHECK (id <> '00000000-0000-0000-0000-000000000000'::uuid AND render_source_id <> '00000000-0000-0000-0000-000000000000'::uuid AND (created_by IS NULL OR created_by <> '00000000-0000-0000-0000-000000000000'::uuid))`,
 		`CONSTRAINT "content_render_artifact_nonzero_checksums" CHECK (source_checksum <> decode(repeat('00', 32), 'hex') AND (artifact_checksum IS NULL OR artifact_checksum <> decode(repeat('00', 32), 'hex')))`,
@@ -322,11 +367,65 @@ func TestLoadExtendsActualEntSchemaWithRenderSourceIdentity(t *testing.T) {
 	require.NoError(t, err)
 	require.NotContains(t, relationalDDL, appendOnlyDDL)
 	require.NotContains(t, relationalDDL, "judgify_reject_append_only_mutation")
+	require.NotContains(t, relationalDDL, `CREATE VIEW "submission_run_execution"`, "Atlas OSS relational state must not contain unsupported view DDL")
 	require.Contains(t, relationalDDL, wantConstraint)
+	require.Contains(t, ddl, `CREATE VIEW "submission_run_execution"`, "the full migration state owns the execution view")
+	require.Contains(t, ddl, `GRANT SELECT ON TABLE "submission_run_execution" TO judgify_api`)
+	require.Contains(t, ddl, `CREATE TRIGGER outbox_event_payload_write_guard`)
 
 	again, err := state.DDL(ctx)
 	require.NoError(t, err)
 	require.Equal(t, ddl, again, "DDL emission must be deterministic for one desired state")
+}
+
+func TestRankingSourceIndexesArePartOfDesiredSchema(t *testing.T) {
+	t.Chdir("../../..")
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	state, err := Load(ctx)
+	require.NoError(t, err)
+	ddl, err := state.RelationalDDL(ctx)
+	require.NoError(t, err)
+
+	indexes := []string{
+		`CREATE INDEX "user_stats_total_exp_ranking_idx" ON "user_stats" ("total_exp" DESC, "user_id") WHERE "deleted_at" IS NULL`,
+		`CREATE INDEX "user_stats_rating_ranking_idx" ON "user_stats" ("rating" DESC, "user_id") WHERE "deleted_at" IS NULL`,
+		`CREATE INDEX "user_element_exps_ranking_idx" ON "user_element_exps" ("element_id", "exp" DESC, "user_id") WHERE "deleted_at" IS NULL`,
+	}
+	for _, index := range indexes {
+		require.Equal(t, 1, strings.Count(ddl, index), "desired schema must declare each source index once")
+	}
+}
+
+func TestContestChildrenResolveOrganizationThroughContest(t *testing.T) {
+	t.Chdir("../../..")
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	state, err := Load(ctx)
+	require.NoError(t, err)
+
+	children := []string{
+		"contest_problems",
+		"contest_registrations",
+		"contest_announcements",
+		"contest_clarifications",
+		"contest_content_commands",
+		"contest_content_revisions",
+		"rating_sequence_slots",
+	}
+	for _, name := range children {
+		table := requireTable(t, state.tables, name)
+		_, hasTenant := table.Column("tenant_id")
+		require.Falsef(t, hasTenant, "%s must inherit tenant scope through contests", name)
+		_, hasCopiedContestTenant := table.Column("contest_tenant_id")
+		require.Falsef(t, hasCopiedContestTenant, "%s must not copy the contest tenant", name)
+	}
+	for _, name := range children[:6] {
+		_, hasContest := requireTable(t, state.tables, name).Column("contest_id")
+		require.Truef(t, hasContest, "%s must reference its owning contest", name)
+	}
 }
 
 func TestExtendContentRenderIdentityFailsClosed(t *testing.T) {
@@ -368,7 +467,7 @@ func TestExtendContentRenderIdentityFailsClosed(t *testing.T) {
 			name: "missing exact referenced unique index",
 			mutate: func(tables []*entschema.Table) {
 				source := tables[0]
-				source.Indexes[0].Columns = append(source.Indexes[0].Columns, &entschema.Column{Name: "owner_revision_id"})
+				source.Indexes[0].Columns = append(source.Indexes[0].Columns, &entschema.Column{Name: "owner_content_id"})
 			},
 			wantErr: `expected exactly one unique index on table "content_render_sources" for columns (id, source_kind, source_checksum), found 0`,
 		},
@@ -414,7 +513,7 @@ func TestExtendContentRenderIdentityFailsClosed(t *testing.T) {
 	}
 }
 
-func TestLoadExtendsActualEntSchemaWithEveryProblemIdentity(t *testing.T) {
+func TestLoadExtendsProblemRenderArtifactIdentity(t *testing.T) {
 	t.Chdir("../../..")
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -424,14 +523,19 @@ func TestLoadExtendsActualEntSchemaWithEveryProblemIdentity(t *testing.T) {
 	ddl, err := state.DDL(ctx)
 	require.NoError(t, err)
 
-	foreignKeys := problemIdentityForeignKeysForTest()
-	require.Len(t, foreignKeys, 15, "the reviewed relational identity catalog must remain closed")
+	foreignKeys := []compositeForeignKey{{
+		symbol:     "problems_render_artifact_fkey",
+		table:      problemsTable,
+		columns:    []string{"render_artifact_id"},
+		refTable:   contentRenderArtifactsTable,
+		refColumns: []string{"id"},
+	}}
 	for _, expected := range foreignKeys {
 		expected := expected
 		t.Run(expected.symbol, func(t *testing.T) {
 			table := requireTable(t, state.tables, expected.table)
 			refTable := requireTable(t, state.tables, expected.refTable)
-			requireExactUniqueIndex(t, refTable, expected.refColumns)
+			require.Equal(t, expected.refColumns, columnNames(refTable.PrimaryKey))
 
 			var matches []*entschema.ForeignKey
 			for _, foreignKey := range table.ForeignKeys {
@@ -466,7 +570,7 @@ func TestLoadExtendsActualEntSchemaWithEveryMaterialIdentity(t *testing.T) {
 	require.NoError(t, err)
 
 	foreignKeys := materialIdentityForeignKeys()
-	require.Len(t, foreignKeys, 7, "the reviewed material identity catalog must remain closed")
+	require.Len(t, foreignKeys, 3, "the reviewed material identity catalog must remain closed")
 	for _, expected := range foreignKeys {
 		table := requireTable(t, state.tables, expected.table)
 		refTable := requireTable(t, state.tables, expected.refTable)
@@ -493,91 +597,6 @@ func TestLoadExtendsActualEntSchemaWithEveryMaterialIdentity(t *testing.T) {
 	}
 }
 
-func TestProblemIdentityForeignKeysFailClosedForEveryTarget(t *testing.T) {
-	for _, foreignKey := range problemIdentityForeignKeysForTest() {
-		foreignKey := foreignKey
-		t.Run(foreignKey.symbol, func(t *testing.T) {
-			localColumn := foreignKey.columns[0]
-			targetColumn := foreignKey.refColumns[0]
-
-			tests := []struct {
-				name    string
-				mutate  func([]*entschema.Table)
-				wantErr string
-			}{
-				{
-					name: "missing local column",
-					mutate: func(tables []*entschema.Table) {
-						table := requireTable(t, tables, foreignKey.table)
-						table.Columns = removeColumn(table.Columns, localColumn)
-					},
-					wantErr: `expected exactly one column "` + localColumn +
-						`" on table "` + foreignKey.table + `", found 0`,
-				},
-				{
-					name: "ambiguous local column",
-					mutate: func(tables []*entschema.Table) {
-						table := requireTable(t, tables, foreignKey.table)
-						table.Columns = append(table.Columns, &entschema.Column{Name: localColumn})
-					},
-					wantErr: `expected exactly one column "` + localColumn +
-						`" on table "` + foreignKey.table + `", found 2`,
-				},
-				{
-					name: "missing target column",
-					mutate: func(tables []*entschema.Table) {
-						table := requireTable(t, tables, foreignKey.refTable)
-						table.Columns = removeColumn(table.Columns, targetColumn)
-					},
-					wantErr: `expected exactly one column "` + targetColumn +
-						`" on table "` + foreignKey.refTable + `", found 0`,
-				},
-				{
-					name: "ambiguous target column",
-					mutate: func(tables []*entschema.Table) {
-						table := requireTable(t, tables, foreignKey.refTable)
-						table.Columns = append(table.Columns, &entschema.Column{Name: targetColumn})
-					},
-					wantErr: `expected exactly one column "` + targetColumn +
-						`" on table "` + foreignKey.refTable + `", found 2`,
-				},
-				{
-					name: "missing exact target unique index",
-					mutate: func(tables []*entschema.Table) {
-						table := requireTable(t, tables, foreignKey.refTable)
-						table.Indexes = nil
-					},
-					wantErr: `expected exactly one unique index on table "` +
-						foreignKey.refTable + `" for columns (` +
-						strings.Join(foreignKey.refColumns, ", ") + `), found 0`,
-				},
-				{
-					name: "ambiguous exact target unique index",
-					mutate: func(tables []*entschema.Table) {
-						table := requireTable(t, tables, foreignKey.refTable)
-						duplicate := *table.Indexes[0]
-						table.Indexes = append(table.Indexes, &duplicate)
-					},
-					wantErr: `expected exactly one unique index on table "` +
-						foreignKey.refTable + `" for columns (` +
-						strings.Join(foreignKey.refColumns, ", ") + `), found 2`,
-				},
-			}
-
-			for _, test := range tests {
-				test := test
-				t.Run(test.name, func(t *testing.T) {
-					tables := validCompositeForeignKeyTables(t, foreignKey)
-					test.mutate(tables)
-
-					err := addCompositeForeignKeys(tables, []compositeForeignKey{foreignKey})
-					require.ErrorContains(t, err, test.wantErr)
-				})
-			}
-		})
-	}
-}
-
 func TestLoadHonorsAlreadyCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -589,7 +608,7 @@ func TestLoadHonorsAlreadyCanceledContext(t *testing.T) {
 func validContentRenderTables(t *testing.T) []*entschema.Table {
 	t.Helper()
 	source := entschema.NewTable(contentRenderSourcesTable)
-	for _, name := range []string{"id", "source_kind", "source_checksum", "owner_revision_id"} {
+	for _, name := range []string{"id", "source_kind", "source_checksum", "owner_content_id"} {
 		source.AddColumn(&entschema.Column{Name: name})
 	}
 	source.AddIndex("source_identity", true, []string{"id", "source_kind", "source_checksum"})
@@ -606,138 +625,6 @@ func validContentRenderTables(t *testing.T) []*entschema.Table {
 		OnDelete:   entschema.NoAction,
 	})
 	return []*entschema.Table{source, artifact}
-}
-
-func validCompositeForeignKeyTables(
-	t *testing.T,
-	foreignKey compositeForeignKey,
-) []*entschema.Table {
-	t.Helper()
-
-	table := entschema.NewTable(foreignKey.table)
-	for _, name := range foreignKey.columns {
-		table.AddColumn(&entschema.Column{Name: name})
-	}
-	refTable := entschema.NewTable(foreignKey.refTable)
-	for _, name := range foreignKey.refColumns {
-		refTable.AddColumn(&entschema.Column{Name: name})
-	}
-	refTable.AddIndex("target_identity", true, foreignKey.refColumns)
-	return []*entschema.Table{table, refTable}
-}
-
-func problemIdentityForeignKeysForTest() []compositeForeignKey {
-	sourceOwnerIdentity := []string{"id", "owner_revision_id", "source_kind", "source_checksum"}
-	revisionSourceIdentity := []string{"id", "render_source_id", "render_source_kind", "render_source_checksum"}
-	revisionOwnerIdentity := []string{"id", "problem_id"}
-	testsetOwnerIdentity := []string{"id", "problem_id"}
-	groupIdentity := []string{"id", "testset_revision_id", "group_index", "stop_on_failure"}
-
-	return []compositeForeignKey{
-		{
-			symbol: "problem_revisions_render_source_identity_fkey",
-			table:  problemRevisionsTable,
-			columns: []string{
-				"render_source_id", "id", "render_source_kind", "render_source_checksum",
-			},
-			refTable: contentRenderSourcesTable, refColumns: sourceOwnerIdentity,
-		},
-		{
-			symbol: "problem_revisions_testset_owner_fkey",
-			table:  problemRevisionsTable, columns: []string{"testset_revision_id", "problem_id"},
-			refTable: testsetRevisionsTable, refColumns: testsetOwnerIdentity,
-		},
-		{
-			symbol:   "tag_revision_elements_element_revision_fkey",
-			table:    tagRevisionElementsTable,
-			columns:  []string{"element_id", "element_revision"},
-			refTable: elementRevisionsTable, refColumns: []string{"element_id", "revision"},
-		},
-		{
-			symbol:   "problem_revisions_difficulty_revision_fkey",
-			table:    problemRevisionsTable,
-			columns:  []string{"difficulty_id", "difficulty_revision"},
-			refTable: difficultyRevisionsTable, refColumns: []string{"difficulty_id", "revision"},
-		},
-		{
-			symbol:   "problem_revisions_tag_mapping_owner_fkey",
-			table:    problemRevisionsTable,
-			columns:  []string{"problem_id", "tag_mapping_id"},
-			refTable: problemsTable, refColumns: []string{"id", "tag_mapping_id"},
-		},
-		{
-			symbol:   "problem_revisions_element_mapping_owner_fkey",
-			table:    problemRevisionsTable,
-			columns:  []string{"problem_id", "element_mapping_id"},
-			refTable: problemsTable, refColumns: []string{"id", "element_mapping_id"},
-		},
-		{
-			symbol: "problems_draft_revision_source_fkey",
-			table:  problemsTable,
-			columns: []string{
-				"draft_revision_id", "draft_render_source_id",
-				"draft_render_source_kind", "draft_render_source_checksum",
-			},
-			refTable: problemRevisionsTable, refColumns: revisionSourceIdentity,
-		},
-		{
-			symbol: "problems_draft_artifact_source_fkey",
-			table:  problemsTable,
-			columns: []string{
-				"draft_render_artifact_id", "draft_render_source_id",
-				"draft_render_source_kind", "draft_render_source_checksum",
-			},
-			refTable:   contentRenderArtifactsTable,
-			refColumns: []string{"id", "render_source_id", "render_source_kind", "source_checksum"},
-		},
-		{
-			symbol: "problems_draft_revision_owner_fkey",
-			table:  problemsTable, columns: []string{"draft_revision_id", "id"},
-			refTable: problemRevisionsTable, refColumns: revisionOwnerIdentity,
-		},
-		{
-			symbol: "problems_published_revision_source_fkey",
-			table:  problemsTable,
-			columns: []string{
-				"published_revision_id", "published_render_source_id",
-				"published_render_source_kind", "published_render_source_checksum",
-			},
-			refTable: problemRevisionsTable, refColumns: revisionSourceIdentity,
-		},
-		{
-			symbol: "problems_published_artifact_source_fkey",
-			table:  problemsTable,
-			columns: []string{
-				"published_render_artifact_id", "published_render_source_id",
-				"published_render_source_kind", "published_render_source_checksum",
-			},
-			refTable:   contentRenderArtifactsTable,
-			refColumns: []string{"id", "render_source_id", "render_source_kind", "source_checksum"},
-		},
-		{
-			symbol: "problems_published_revision_owner_fkey",
-			table:  problemsTable, columns: []string{"published_revision_id", "id"},
-			refTable: problemRevisionsTable, refColumns: revisionOwnerIdentity,
-		},
-		{
-			symbol: "testcase_revisions_test_case_owner_fkey",
-			table:  testcaseRevisionsTable, columns: []string{"test_case_id", "problem_id"},
-			refTable: testCasesTable, refColumns: []string{"id", "problem_id"},
-		},
-		{
-			symbol: "testcase_revisions_testset_owner_fkey",
-			table:  testcaseRevisionsTable, columns: []string{"testset_revision_id", "problem_id"},
-			refTable: testsetRevisionsTable, refColumns: testsetOwnerIdentity,
-		},
-		{
-			symbol: "testcase_revisions_group_identity_fkey",
-			table:  testcaseRevisionsTable,
-			columns: []string{
-				"group_id", "testset_revision_id", "group_index", "stop_on_failure",
-			},
-			refTable: testcaseGroupsTable, refColumns: groupIdentity,
-		},
-	}
 }
 
 func requireTable(t *testing.T, tables []*entschema.Table, name string) *entschema.Table {

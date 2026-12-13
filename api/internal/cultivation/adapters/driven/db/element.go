@@ -87,17 +87,6 @@ func (r *ElementRepository) Create(ctx context.Context, e *entity.Element) error
 		if err != nil {
 			return commonEnt.MapEntError(err, elementRepoName)
 		}
-		checksum := elementRevisionChecksum(record.ID, 1, record.Name, record.Code, record.Description)
-		if err := client.ElementRevision.Create().
-			SetElementID(record.ID).
-			SetRevision(1).
-			SetName(record.Name).
-			SetCode(record.Code).
-			SetDescription(record.Description).
-			SetChecksum(checksum[:]).
-			Exec(txCtx); err != nil {
-			return commonEnt.MapEntError(err, elementRepoName)
-		}
 		created = ToElementEntity(record)
 		return nil
 	})
@@ -125,24 +114,11 @@ func (r *ElementRepository) Update(ctx context.Context, e *entity.Element) error
 		if stored.Version != e.Version {
 			return ports.ErrElementVersionConflict
 		}
-		if stored.Version >= problemcontract.MaximumRewardMappingRevision {
+		if stored.Version >= problemcontract.MaximumTaxonomyVersion {
 			return fmt.Errorf("%s: maximum revision reached", elementRepoName)
 		}
-		nextVersion := stored.Version + 1
-		checksum := elementRevisionChecksum(stored.ID, nextVersion, e.Name, e.Code, e.Description)
-		if err := client.ElementRevision.Create().
-			SetElementID(stored.ID).
-			SetRevision(nextVersion).
-			SetName(e.Name).
-			SetCode(e.Code).
-			SetDescription(e.Description).
-			SetChecksum(checksum[:]).
-			Exec(txCtx); err != nil {
-			return commonEnt.MapEntError(err, elementRepoName)
-		}
-		record, err := BuildUpdateElement(client, e, nextVersion).
-			Where(element.Version(e.Version)).
-			Save(txCtx)
+		record, err := BuildUpdateElement(client, e).
+			Save(commonEnt.WithExpectedVersion(txCtx, stored.Version))
 		if err != nil {
 			if generate.IsNotFound(err) {
 				return ports.ErrElementVersionConflict

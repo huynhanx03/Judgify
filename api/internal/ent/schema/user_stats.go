@@ -24,8 +24,7 @@ func (UserStats) Mixin() []ent.Mixin {
 		e.UUIDMixin{},
 		e.TimeMixin{},
 		mixin.SoftDeleteMixin{},
-
-		mixin.TenantOwnedMixin{}}
+	}
 }
 
 // Fields of the UserStats.
@@ -69,6 +68,6 @@ func (UserStats) Edges() []ent.Edge {
 // Indexes of the UserStats.
 func (UserStats) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("tenant_id", "user_id").Unique(),
+		index.Fields("user_id").Unique(),
 	}
 }

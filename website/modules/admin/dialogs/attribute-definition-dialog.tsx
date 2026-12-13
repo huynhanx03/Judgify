@@ -14,10 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  PROFILE_ATTRIBUTE_KEY_PATTERN,
-  PROFILE_ATTRIBUTE_LIMITS,
-} from "@/constants/profile-attributes";
+import { PROFILE_ATTRIBUTE_LIMITS } from "@/constants/profile-attributes";
 import { TEXT } from "@/constants/text";
 import { ADMIN_TEXT } from "@/constants/admin-text";
 import { attributeDataTypeLabel } from "@/lib/admin/auxiliary-form";
@@ -51,25 +48,20 @@ export function AttributeDefinitionDialog({
   onClose,
   isSaving,
 }: AttributeDefinitionDialogProps) {
-  const [key, setKey] = useState(editing?.key ?? "");
   const [dataType, setDataType] = useState<AttributeDataType>(
-    editing?.draft_revision.data_type ?? "string",
+    editing?.data_type ?? "string",
   );
   const [displayOrder, setDisplayOrder] = useState(
-    String(editing?.draft_revision?.display_order ?? 0),
+    String(editing?.display_order ?? 0),
   );
-  const [label, setLabel] = useState(editing?.draft_revision?.label ?? editing?.key ?? "");
-  const [description, setDescription] = useState(
-    editing?.draft_revision.description ?? "",
-  );
-  const [visibility, setVisibility] = useState<AttributeVisibility>(editing?.draft_revision?.visibility ?? "private");
-  const [userEditable, setUserEditable] = useState(editing?.draft_revision?.user_editable ?? false);
-  const [requiredOnOnboarding, setRequiredOnOnboarding] = useState(editing?.required_on_onboarding ?? false);
-  const [validation, setValidation] = useState(() => JSON.stringify(editing?.draft_revision?.validation ?? {}, null, 2));
+  const [label, setLabel] = useState(editing?.label ?? "");
+  const [description, setDescription] = useState(editing?.description ?? "");
+  const [visibility, setVisibility] = useState<AttributeVisibility>(editing?.visibility ?? "private");
+  const [userEditable, setUserEditable] = useState(editing?.user_editable ?? false);
+  const [required, setRequired] = useState(editing?.required ?? false);
+  const [validation, setValidation] = useState(() => JSON.stringify(editing?.validation ?? {}, null, 2));
   const [reason, setReason] = useState("");
-  const normalizedKey = key.trim();
   const normalizedDescription = description.trim();
-  const keyInvalid = !PROFILE_ATTRIBUTE_KEY_PATTERN.test(normalizedKey);
   const descriptionInvalid =
     normalizedDescription.length >
     PROFILE_ATTRIBUTE_LIMITS.DESCRIPTION_MAX_LENGTH;
@@ -95,7 +87,7 @@ export function AttributeDefinitionDialog({
   } catch {
     parsedValidation = null;
   }
-  const revisionInvalid =
+  const formInvalid =
     normalizedLabel.length < 2 ||
     normalizedLabel.length > 128 ||
     normalizedReason.length < 3 ||
@@ -105,7 +97,7 @@ export function AttributeDefinitionDialog({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (descriptionInvalid || revisionInvalid || (!editing && keyInvalid) || !parsedValidation) return;
+    if (descriptionInvalid || formInvalid || !parsedValidation) return;
     if (editing) {
       void onUpdate({
         expected_version: editing.version,
@@ -115,21 +107,20 @@ export function AttributeDefinitionDialog({
         description: normalizedDescription,
         visibility,
         user_editable: userEditable,
-        required_on_onboarding: requiredOnOnboarding,
+        required: required,
         validation: parsedValidation,
         reason: normalizedReason,
       });
       return;
     }
     void onCreate({
-      key: normalizedKey,
       display_order: parsedDisplayOrder,
       data_type: dataType,
       label: normalizedLabel,
       description: normalizedDescription,
       visibility,
       user_editable: userEditable,
-      required_on_onboarding: requiredOnOnboarding,
+      required: required,
       validation: parsedValidation,
       reason: normalizedReason,
     });
@@ -143,38 +134,6 @@ export function AttributeDefinitionDialog({
           <DialogDescription className="break-words">{editing ? ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.DIALOG_EDIT_DESC : ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.DIALOG_CREATE_DESC}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4 py-2" onSubmit={handleSubmit} aria-busy={isSaving}>
-          <div className="space-y-2">
-            <Label htmlFor="attribute-definition-key">{ADMIN_TEXT.FIELDS.KEY}</Label>
-            <Input
-              id="attribute-definition-key"
-              value={key}
-              onChange={(event) => setKey(event.target.value)}
-              placeholder={ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.KEY_PLACEHOLDER}
-              minLength={PROFILE_ATTRIBUTE_LIMITS.KEY_MIN_LENGTH}
-              maxLength={PROFILE_ATTRIBUTE_LIMITS.KEY_MAX_LENGTH}
-              pattern={PROFILE_ATTRIBUTE_KEY_PATTERN.source}
-              readOnly={Boolean(editing)}
-              aria-readonly={Boolean(editing)}
-              disabled={isSaving}
-              aria-invalid={!editing && keyInvalid}
-              aria-describedby={
-                editing
-                  ? "attribute-definition-key-immutable"
-                  : keyInvalid
-                    ? "attribute-definition-key-error"
-                    : undefined
-              }
-            />
-            {editing ? (
-              <p
-                id="attribute-definition-key-immutable"
-                className="text-sm text-muted-foreground"
-              >
-                {ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.KEY_IMMUTABLE}
-              </p>
-            ) : null}
-            {!editing && keyInvalid ? <p id="attribute-definition-key-error" className="text-sm text-destructive">{ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.KEY_INVALID}</p> : null}
-          </div>
           <div className="space-y-2">
             <Label htmlFor="attribute-definition-label">{ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.LABEL}</Label>
             <Input
@@ -240,7 +199,7 @@ export function AttributeDefinitionDialog({
               >
                 <option value="public">{ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.VISIBILITY_PUBLIC}</option>
                 <option value="private">{ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.VISIBILITY_PRIVATE}</option>
-                <option value="admin" disabled={requiredOnOnboarding}>
+                <option value="admin" disabled={required}>
                   {ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.VISIBILITY_ADMIN}
                 </option>
               </select>
@@ -251,17 +210,17 @@ export function AttributeDefinitionDialog({
                   type="checkbox"
                   checked={userEditable}
                   onChange={(event) => setUserEditable(event.target.checked)}
-                  disabled={isSaving || requiredOnOnboarding}
+                  disabled={isSaving || required}
                 />
                 {ADMIN_TEXT.ATTRIBUTE_DEFINITIONS.USER_EDITABLE}
               </label>
               <label className="flex min-h-10 items-center gap-3 text-sm">
                   <input
                     type="checkbox"
-                    checked={requiredOnOnboarding}
+                    checked={required}
                     onChange={(event) => {
                       const required = event.target.checked;
-                      setRequiredOnOnboarding(required);
+                      setRequired(required);
                       if (required) {
                         setUserEditable(true);
                         setVisibility((current) =>
@@ -319,7 +278,7 @@ export function AttributeDefinitionDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isSaving} className="min-h-11">{TEXT.COMMON.CANCEL}</Button>
-            <Button type="submit" disabled={(!editing && keyInvalid) || descriptionInvalid || revisionInvalid || isSaving} className="min-h-11">
+            <Button type="submit" disabled={descriptionInvalid || formInvalid || isSaving} className="min-h-11">
               {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
               {editing ? TEXT.COMMON.SAVE : TEXT.COMMON.CREATE}
             </Button>

@@ -2,8 +2,8 @@
 # test/e2e/stack.sh — disposable, idempotent E2E stack for Judgify Playwright tests.
 #
 # Subcommands:
-#   up      start postgres, build binaries, migrate, bootstrap, seed, start API
-#   down    stop API, remove postgres container
+#   up      start PostgreSQL, NATS, Temporal, and MinIO; migrate, seed, start API
+#   down    stop API and remove infrastructure containers
 #   env     print the path to the sourced env file
 #   status  print whether the stack components are running
 #
@@ -39,6 +39,9 @@ proxy_pid_file="$state_root/proxy.pid"
 
 # Container name is stable so `down` can remove it without consulting a file.
 container_name="judgify-e2e-stack-$(id -u)"
+nats_container_name="judgify-e2e-nats-$(id -u)"
+temporal_container_name="judgify-e2e-temporal-$(id -u)"
+minio_container_name="judgify-e2e-minio-$(id -u)"
 
 # Log files.
 api_log="$state_root/api.log"
@@ -299,6 +302,17 @@ cmd_up() {
   require_cmd curl
   require_cmd awk
 
+  local postgres_image="${JUDGIFY_VERIFY_POSTGRES_IMAGE:-postgres:18-alpine}"
+  if [[ "$postgres_image" != "postgres:18-alpine" ]] &&
+    [[ ! "$postgres_image" =~ ^[^[:space:]@]+@sha256:[0-9a-f]{64}$ ]]; then
+    fail "JUDGIFY_VERIFY_POSTGRES_IMAGE must be postgres:18-alpine or a digest-pinned image"
+  fi
+  local minio_image="${JUDGIFY_VERIFY_MINIO_IMAGE:-dappros/minio:RELEASE.2025-09-07T16-13-09Z}"
+  if [[ "$minio_image" != "dappros/minio:RELEASE.2025-09-07T16-13-09Z" ]] &&
+    [[ ! "$minio_image" =~ ^[^[:space:]@]+@sha256:[0-9a-f]{64}$ ]]; then
+    fail "JUDGIFY_VERIFY_MINIO_IMAGE must be the pinned default or a digest-pinned image"
+  fi
+
   umask 077
   mkdir -p "$state_root"
   chmod 700 "$state_root"
@@ -315,6 +329,10 @@ cmd_up() {
   local db_admin_password api_password worker_password migrator_password
   local jwt_secret e2e_admin_password e2e_user_password
   local api_port probe_port website_port proxy_port
+  local object_storage_access_key="judgify-e2e"
+  local object_storage_secret_key="judgify-e2e-secret"
+  local object_storage_bucket="judgify-e2e-test-packages"
+  local object_storage_region="us-east-1"
 
   # Guard: refuse a second `up` if the server binary is already running from
   # this state_root.  A stale pid file from a killed run is handled gracefully.
@@ -356,6 +374,8 @@ cmd_up() {
   write_env "STACK_API_BASE_URL" "http://127.0.0.1:${api_port}"
   write_env "STACK_PROBE_URL" "http://127.0.0.1:${probe_port}"
   write_env "STACK_CONTAINER" "$container_name"
+  write_env "STACK_NATS_CONTAINER" "$nats_container_name"
+  write_env "STACK_MINIO_CONTAINER" "$minio_container_name"
   write_env "STACK_WEBSITE_PORT" "$website_port"
   write_env "STACK_PROXY_PORT" "$proxy_port"
 
@@ -368,14 +388,14 @@ cmd_up() {
   docker rm -f "$container_name" >/dev/null 2>&1 || true
 
   docker run \
-    --pull never \
+    --pull missing \
     --detach \
     --name "$container_name" \
     --env "POSTGRES_USER=postgres" \
     --env "POSTGRES_PASSWORD=$db_admin_password" \
     --env "POSTGRES_DB=judgify" \
     --publish "127.0.0.1::5432" \
-    postgres:18-alpine >/dev/null
+    "$postgres_image" >/dev/null
 
   log "waiting for PostgreSQL to be ready"
   local ready=false
@@ -404,6 +424,101 @@ cmd_up() {
   # Write api_password so seed_fixtures can use the contest publish SQL fallback.
   write_env "STACK_API_PASSWORD" "$api_password"
   log "PostgreSQL listening on 127.0.0.1:$host_port"
+
+  # ------------------------------------------------------------------
+  # 2b. Start NATS JetStream and provision its streams and consumers.
+  # ------------------------------------------------------------------
+  log "starting throwaway NATS JetStream container: $nats_container_name"
+  docker rm -f "$nats_container_name" >/dev/null 2>&1 || true
+  docker run \
+    --pull missing \
+    --detach \
+    --name "$nats_container_name" \
+    --publish "127.0.0.1::4222" \
+    nats:2.15.3-alpine -js -sd /data -m 8222 >/dev/null
+
+  local nats_ready=false
+  i=1
+  while [ "$i" -le 30 ]; do
+    if docker logs "$nats_container_name" 2>&1 | grep -Fq 'Server is ready'; then
+      nats_ready=true
+      break
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  [ "$nats_ready" = "true" ] || fail "throwaway NATS did not become ready within 30 seconds"
+
+  local nats_port
+  nats_port="$(docker port "$nats_container_name" 4222/tcp | awk -F: 'NR==1{print $NF}')"
+  printf '%s' "$nats_port" | grep -qE '^[0-9]+$' || fail "could not resolve NATS published port"
+  docker run --rm \
+    --network "container:$nats_container_name" \
+    --env NATS_URL=nats://127.0.0.1:4222 \
+    --volume "$root_dir/docker/infrastructure/nats/init.sh:/scripts/init.sh:ro" \
+    natsio/nats-box:0.20.2 /bin/sh /scripts/init.sh >/dev/null
+  write_env "STACK_NATS_PORT" "$nats_port"
+  log "NATS JetStream listening on 127.0.0.1:$nats_port"
+
+  # ------------------------------------------------------------------
+  # 2c. Start an ephemeral Temporal dev server for API composition.
+  # ------------------------------------------------------------------
+  log "starting throwaway Temporal container: $temporal_container_name"
+  docker rm -f "$temporal_container_name" >/dev/null 2>&1 || true
+  docker run \
+    --pull missing \
+    --detach \
+    --name "$temporal_container_name" \
+    --publish "127.0.0.1::7233" \
+    temporalio/temporal:1.10.1 \
+    server start-dev --ip 0.0.0.0 --db-filename /tmp/temporal.db >/dev/null
+
+  local temporal_port temporal_ready=false
+  temporal_port="$(docker port "$temporal_container_name" 7233/tcp | awk -F: 'NR==1{print $NF}')"
+  printf '%s' "$temporal_port" | grep -qE '^[0-9]+$' || fail "could not resolve Temporal published port"
+  i=1
+  while [ "$i" -le 60 ]; do
+    if (echo >/dev/tcp/127.0.0.1/"$temporal_port") 2>/dev/null; then
+      temporal_ready=true
+      break
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  [ "$temporal_ready" = "true" ] || fail "throwaway Temporal did not become ready within 60 seconds"
+  write_env "STACK_TEMPORAL_PORT" "$temporal_port"
+  log "Temporal listening on 127.0.0.1:$temporal_port"
+
+  log "starting throwaway MinIO container: $minio_container_name"
+  docker rm -f "$minio_container_name" >/dev/null 2>&1 || true
+  docker run \
+    --pull missing \
+    --detach \
+    --name "$minio_container_name" \
+    --env "MINIO_ROOT_USER=$object_storage_access_key" \
+    --env "MINIO_ROOT_PASSWORD=$object_storage_secret_key" \
+    --publish "127.0.0.1::9000" \
+    "$minio_image" server /data --console-address ":9001" >/dev/null
+
+  local minio_port minio_ready=false
+  minio_port="$(docker port "$minio_container_name" 9000/tcp | awk -F: 'NR==1{print $NF}')"
+  printf '%s' "$minio_port" | grep -qE '^[0-9]+$' || fail "could not resolve MinIO published port"
+  i=1
+  while [ "$i" -le 60 ]; do
+    if curl --silent --fail "http://127.0.0.1:${minio_port}/minio/health/ready" >/dev/null; then
+      minio_ready=true
+      break
+    fi
+    sleep 1
+    i=$((i + 1))
+  done
+  [ "$minio_ready" = "true" ] || fail "throwaway MinIO did not become ready within 60 seconds"
+  curl --silent --show-error --fail \
+    --aws-sigv4 "aws:amz:${object_storage_region}:s3" \
+    --user "$object_storage_access_key:$object_storage_secret_key" \
+    --request PUT "http://127.0.0.1:${minio_port}/${object_storage_bucket}" >/dev/null
+  write_env "STACK_MINIO_PORT" "$minio_port"
+  log "MinIO listening on 127.0.0.1:$minio_port"
 
   # ------------------------------------------------------------------
   # 3. Bootstrap database roles.
@@ -453,6 +568,7 @@ cmd_up() {
       DATABASE_USERNAME=judgify_migrator \
       DATABASE_PASSWORD="$migrator_password" \
       DATABASE_DATABASE=judgify \
+      JUDGIFY_LOG_OUTPUT=stdout \
       LOGGER_FILE_LOG_NAME="$migrate_log" \
       "$migrate_bin"
   )
@@ -468,7 +584,7 @@ cmd_up() {
   #      ./certs/private_key.pem       <- jwt.private_key_path
   #      ./certs/public_key.pem        <- jwt.public_key_path
   #      ./storages/logs/app.log       <- logger.file_log_name
-  #      storages/forge                <- forge.data_dir
+  #      NATS_URLS                    <- ephemeral JetStream container
   #
   #    We build that tree here and launch the server with cwd=apiroot.
   #    No file under api/ is ever created or modified.
@@ -476,7 +592,7 @@ cmd_up() {
   log "building private API root and generating JWT keypair"
 
   local apiroot="$state_root/apiroot"
-  mkdir -p "$apiroot/config" "$apiroot/certs" "$apiroot/storages/logs" "$apiroot/storages/forge"
+  mkdir -p "$apiroot/config" "$apiroot/certs" "$apiroot/storages/logs"
   chmod 700 "$apiroot" "$apiroot/certs"
 
   # --- JWT keypair (stays in state_root, never written to api/certs/) ---
@@ -572,6 +688,7 @@ cmd_up() {
       DATABASE_USERNAME=judgify_api \
       DATABASE_PASSWORD="$api_password" \
       DATABASE_DATABASE=judgify \
+      JUDGIFY_LOG_OUTPUT=stdout \
       JUDGIFY_BOOTSTRAP_ADMIN_USERNAME="$e2e_admin_username" \
       JUDGIFY_BOOTSTRAP_ADMIN_PASSWORD="$e2e_admin_password" \
       "$judgify_bin" bootstrap-admin
@@ -603,6 +720,9 @@ cmd_up() {
       DATABASE_USERNAME=judgify_api \
       DATABASE_PASSWORD="$api_password" \
       DATABASE_DATABASE=judgify \
+      JUDGIFY_LOG_OUTPUT=stdout \
+      NATS_URLS="nats://127.0.0.1:${nats_port}" \
+      TEMPORAL_ADDRESS="127.0.0.1:${temporal_port}" \
       JWT_SECRET="$jwt_secret" \
       JUDGIFY_VERSION=e2e-stack \
       OBSERVABILITY_API_PROBE_ADDRESS=127.0.0.1:${probe_port} \
@@ -616,6 +736,14 @@ cmd_up() {
       RESEND_RESET_URL=http://localhost:3000/reset-password \
       RESEND_VERIFICATION_URL=http://localhost:3000/verify-recovery-contact \
       RESEND_INVITATION_URL=http://localhost:3000/accept-invitation \
+      OBJECT_STORAGE_ENDPOINT="127.0.0.1:${minio_port}" \
+      OBJECT_STORAGE_BUCKET="$object_storage_bucket" \
+      OBJECT_STORAGE_REGION="$object_storage_region" \
+      OBJECT_STORAGE_ACCESS_KEY="$object_storage_access_key" \
+      OBJECT_STORAGE_SECRET_KEY="$object_storage_secret_key" \
+      OBJECT_STORAGE_SECURE=false \
+      OBJECT_STORAGE_CACHE_DIRECTORY="$apiroot/storages/test-packages" \
+      OBJECT_STORAGE_CACHE_MAXIMUM_BYTES=5368709120 \
       "$server_bin" >>"$api_log" 2>&1 &
     echo $!
   ) >"$pid_file"
@@ -746,6 +874,7 @@ cmd_up() {
 // Runs until SIGTERM or SIGINT.
 const http = require('http');
 const net  = require('net');
+const crypto = require('crypto');
 
 const PROXY_PORT   = parseInt(process.env.E2E_PROXY_PORT,   10);
 const API_PORT     = parseInt(process.env.E2E_API_PORT,     10);
@@ -754,14 +883,16 @@ const API_HOST     = '127.0.0.1';
 const WEBSITE_HOST = '127.0.0.1';
 
 function forwardHttp(req, res, targetHost, targetPort, targetPath) {
+  const headers = Object.assign({}, req.headers, {
+    host: targetHost + ':' + targetPort,
+  });
+  if (targetPort === API_PORT) headers['x-request-id'] = crypto.randomUUID();
   const opts = {
     hostname: targetHost,
     port:     targetPort,
     path:     targetPath,
     method:   req.method,
-    headers:  Object.assign({}, req.headers, {
-      host: targetHost + ':' + targetPort,
-    }),
+    headers,
   };
   const proxy = http.request(opts, function(pRes) {
     res.writeHead(pRes.statusCode, pRes.headers);
@@ -802,14 +933,18 @@ server.on('upgrade', function(req, clientSocket, head) {
     // Forward the HTTP upgrade request.
     const reqLine = req.method + ' ' + url + ' HTTP/1.1\r\n';
     let hdrs = reqLine;
+    const requestID = targetPort === API_PORT ? crypto.randomUUID() : null;
     const raw = req.rawHeaders;
     for (let i = 0; i < raw.length; i += 2) {
       if (raw[i].toLowerCase() === 'host') {
         hdrs += 'Host: ' + targetHost + ':' + targetPort + '\r\n';
+      } else if (requestID && raw[i].toLowerCase() === 'x-request-id') {
+        continue;
       } else {
         hdrs += raw[i] + ': ' + raw[i+1] + '\r\n';
       }
     }
+    if (requestID) hdrs += 'X-Request-ID: ' + requestID + '\r\n';
     hdrs += '\r\n';
     conn.write(hdrs);
     if (head && head.length) conn.write(head);
@@ -899,12 +1034,12 @@ PROXYEOF
   # ------------------------------------------------------------------
   log "writing Playwright environment file"
 
-  local public_problem_id public_contest_id public_material_slug
+  local public_problem_id public_contest_id public_material_id
   local admin_problem_id admin_contest_id policy_role_key
 
   public_problem_id="$(read_env_value "$env_file" "STACK_SEED_PUBLIC_PROBLEM_ID")" || fail "seeding did not produce STACK_SEED_PUBLIC_PROBLEM_ID"
   public_contest_id="$(read_env_value "$env_file" "STACK_SEED_PUBLIC_CONTEST_ID")" || fail "seeding did not produce STACK_SEED_PUBLIC_CONTEST_ID"
-  public_material_slug="$(read_env_value "$env_file" "STACK_SEED_PUBLIC_MATERIAL_SLUG")" || fail "seeding did not produce STACK_SEED_PUBLIC_MATERIAL_SLUG"
+  public_material_id="$(read_env_value "$env_file" "STACK_SEED_PUBLIC_MATERIAL_ID")" || fail "seeding did not produce STACK_SEED_PUBLIC_MATERIAL_ID"
   admin_problem_id="$(read_env_value "$env_file" "STACK_SEED_ADMIN_PROBLEM_ID")" || fail "seeding did not produce STACK_SEED_ADMIN_PROBLEM_ID"
   admin_contest_id="$(read_env_value "$env_file" "STACK_SEED_ADMIN_CONTEST_ID")" || fail "seeding did not produce STACK_SEED_ADMIN_CONTEST_ID"
   policy_role_key="$(read_env_value "$env_file" "STACK_SEED_POLICY_ROLE_KEY")" || fail "seeding did not produce STACK_SEED_POLICY_ROLE_KEY"
@@ -916,7 +1051,7 @@ PROXYEOF
   write_env "JUDGIFY_E2E_USER_PASSWORD" "$e2e_user_password"
   write_env "JUDGIFY_E2E_PUBLIC_PROBLEM_ID" "$public_problem_id"
   write_env "JUDGIFY_E2E_PUBLIC_CONTEST_ID" "$public_contest_id"
-  write_env "JUDGIFY_E2E_PUBLIC_MATERIAL_SLUG" "$public_material_slug"
+  write_env "JUDGIFY_E2E_PUBLIC_MATERIAL_ID" "$public_material_id"
   write_env "JUDGIFY_E2E_PUBLIC_USERNAME" "$e2e_user_username"
   write_env "JUDGIFY_E2E_ADMIN_PROBLEM_ID" "$admin_problem_id"
   write_env "JUDGIFY_E2E_ADMIN_CONTEST_ID" "$admin_contest_id"
@@ -955,6 +1090,7 @@ seed_fixtures() {
   local req="$state_root/req.json"
   local rsp="$state_root/rsp.json"
   local hdr="$state_root/hdr.txt"
+  local tenant_id="" active_tenant_id=""
 
   # Helper: read CSRF cookie value from the cookie jar.
   get_csrf() {
@@ -966,7 +1102,10 @@ seed_fixtures() {
     local csrf="$1"
     local ikey="$2"
     local if_match="${3:-}"
+    local request_id
+    request_id="$(gen_uuid)"
     : >"$hdr"
+    printf 'X-Request-ID: %s\n' "$request_id" >>"$hdr"
     if [ -n "$csrf" ]; then
       printf 'X-CSRF-Token: %s\n' "$csrf" >>"$hdr"
     fi
@@ -975,6 +1114,9 @@ seed_fixtures() {
     fi
     if [ -n "$if_match" ]; then
       printf 'If-Match: %s\n' "$if_match" >>"$hdr"
+    fi
+    if [ -n "$active_tenant_id" ]; then
+      printf 'X-Tenant-ID: %s\n' "$active_tenant_id" >>"$hdr"
     fi
   }
 
@@ -1018,53 +1160,43 @@ print(json.dumps({'username': sys.argv[1], 'password': sys.argv[2]}))
   log "seeding: admin session established"
 
   # ==========================================================================
-  # STEP 2: Create a difficulty
+  # STEP 1b: Select the Community tenant used by public and admin fixtures.
   # ==========================================================================
-  log "seeding: creating difficulty"
-  ikey="$(gen_uuid)"
-  write_hdrs "$csrf" "$ikey"
-  printf '{"name":"Easy","level":1,"color":"#22c55e"}' >"$req"
-  sc="$(http_call POST /difficulties "$hdr" "$req" "$rsp")"
-  if ! is_created "$sc" && [ "$sc" != "409" ]; then
-    fail "create difficulty failed (HTTP $sc): $(cat "$rsp")"
-  fi
+  log "seeding: selecting Community tenant"
+  write_hdrs "$csrf" ""
+  sc="$(http_call GET /tenants "$hdr" "" "$rsp")"
+  [ "$sc" = "200" ] || fail "list tenants failed (HTTP $sc): $(cat "$rsp")"
+  tenant_id="$(python3 -c '
+import json
+import sys
+with open(sys.argv[1], encoding="utf-8") as response:
+    tenants = json.load(response).get("data", {}).get("tenants", [])
+print(next((tenant["id"] for tenant in tenants if tenant.get("slug") == "judgify-community"), ""))
+' "$rsp")"
+  [ -n "$tenant_id" ] || fail "could not find Community tenant in membership response: $(cat "$rsp")"
+  active_tenant_id="$tenant_id"
+  write_env "STACK_TENANT_ID" "$tenant_id"
+  log "seeding: Community tenant selected"
 
+  # ==========================================================================
+  # STEP 2: Select a seeded difficulty
+  # ==========================================================================
+  log "seeding: selecting seeded difficulty"
   local difficulty_id
-  if is_created "$sc"; then
-    difficulty_id="$(json_field "$rsp" "id")"
-  else
-    # Already exists — fetch it.
-    sc="$(http_call GET /difficulties "" "" "$rsp")"
-    [ "$sc" = "200" ] || fail "list difficulties failed (HTTP $sc)"
-    difficulty_id="$(json_field "$rsp" "id")"
-  fi
+  sc="$(http_call GET /difficulties "" "" "$rsp")"
+  [ "$sc" = "200" ] || fail "list difficulties failed (HTTP $sc)"
+  difficulty_id="$(json_field "$rsp" "id")"
   [ -n "$difficulty_id" ] || fail "could not obtain difficulty_id"
   log "seeding: difficulty_id obtained"
 
   # ==========================================================================
-  # STEP 2b: Create a seeding tag (needed to avoid nil-vs-empty-slice mismatch
-  # in VerifyRewardSnapshot: cloneReward turns non-nil empty Items into nil via
-  # append, so tag_snapshot stores "items":null; BuildRewardSnapshot produces
-  # non-nil empty; reflect.DeepEqual fails.  One real tag keeps Items non-nil.)
+  # STEP 2b: Select a seeded tag
   # ==========================================================================
-  log "seeding: creating tag"
-  ikey="$(gen_uuid)"
-  write_hdrs "$csrf" "$ikey"
-  printf '{"name":"E2E Tag","element_ids":[]}' >"$req"
-  sc="$(http_call POST /tags "$hdr" "$req" "$rsp")"
-  if ! is_created "$sc" && [ "$sc" != "409" ]; then
-    fail "create tag failed (HTTP $sc): $(cat "$rsp")"
-  fi
-  local tag_id=""
-  if is_created "$sc"; then
-    tag_id="$(json_field "$rsp" "id")"
-  else
-    # Already exists — find it by listing.
-    write_hdrs "$csrf" ""
-    sc="$(http_call GET /tags "" "" "$rsp")"
-    [ "$sc" = "200" ] || fail "list tags failed (HTTP $sc)"
-    tag_id="$(json_field "$rsp" "id")"
-  fi
+  log "seeding: selecting seeded tag"
+  local tag_id
+  sc="$(http_call GET /tags "" "" "$rsp")"
+  [ "$sc" = "200" ] || fail "list tags failed (HTTP $sc)"
+  tag_id="$(json_field "$rsp" "id")"
   [ -n "$tag_id" ] || fail "could not obtain tag_id"
   log "seeding: tag_id obtained"
 
@@ -1155,19 +1287,18 @@ print(json.dumps({'username': sys.argv[1], 'password': sys.argv[2]}))
   awk -v ev="$problem_version" -v cv="$catalog_version" -v diff="$difficulty_id" \
       -v tag="$tag_id" \
       -v ck="$checker_key" -v cver="$checker_version" -v rk="$runtime_key" 'BEGIN{
-    printf "{\"expected_version\":%d,\"catalog_version\":\"%s\",\"title\":\"E2E Test Problem\",\"statement_markdown\":\"# Problem\\n\\nGiven an integer N, print N.\",\"difficulty_id\":\"%s\",\"tag_ids\":[\"%s\"],\"cpu_time_ms\":2000,\"wall_time_ms\":4000,\"memory_limit_kb\":262144,\"output_limit_bytes\":65536,\"process_limit\":1,\"checker_key\":\"%s\",\"checker_version\":\"%s\",\"checker_config\":{},\"allowed_runtime_keys\":[\"%s\"],\"groups\":[{\"stop_on_failure\":false,\"cases\":[{\"kind\":\"sample\",\"input\":\"1\\n\",\"expected_output\":\"1\\n\"},{\"kind\":\"hidden\",\"input\":\"2\\n\",\"expected_output\":\"2\\n\"}]}],\"reason\":\"initial E2E draft\"}", ev, cv, diff, tag, ck, cver, rk
+    printf "{\"expected_version\":%d,\"catalog_version\":\"%s\",\"title\":\"E2E Test Problem\",\"statement_markdown\":\"# Problem\\n\\nGiven an integer N, print N.\",\"difficulty_id\":\"%s\",\"tag_ids\":[\"%s\"],\"cpu_time_limit_ms\":2000,\"wall_time_limit_ms\":4000,\"memory_limit_kb\":262144,\"output_limit_bytes\":65536,\"process_limit\":1,\"checker_key\":\"%s\",\"checker_version\":\"%s\",\"checker_config\":{},\"allowed_runtime_keys\":[\"%s\"],\"groups\":[{\"stop_on_failure\":false,\"cases\":[{\"kind\":\"sample\",\"input\":\"1\\n\",\"expected_output\":\"1\\n\"},{\"kind\":\"hidden\",\"input\":\"2\\n\",\"expected_output\":\"2\\n\"}]}],\"reason\":\"initial E2E draft\"}", ev, cv, diff, tag, ck, cver, rk
   }' >"$req"
 
-  sc="$(http_call POST "/problems/$problem_id/drafts" "$hdr" "$req" "$rsp")"
+  sc="$(http_call PUT "/problems/$problem_id" "$hdr" "$req" "$rsp")"
   [ "$sc" = "200" ] || fail "save problem draft failed (HTTP $sc): $(cat "$rsp")"
 
-  local draft_revision_id testset_revision_id draft_version
-  draft_revision_id="$(json_field "$rsp" "revision_id")"
-  testset_revision_id="$(json_field "$rsp" "testset_revision_id")"
-  draft_version="$(json_field "$rsp" "version")"
-  [ -n "$draft_revision_id" ] || fail "could not extract draft revision_id"
-  [ -n "$testset_revision_id" ] || fail "could not extract testset_revision_id"
-  log "seeding: problem draft saved (revision=$draft_revision_id)"
+  local problem_version_id saved_version public_problem_id
+  problem_version_id="$(json_field "$rsp" "problem_version_id")"
+  saved_version="$(json_field "$rsp" "version")"
+  [ -n "$problem_version_id" ] || fail "could not extract problem_version_id from save receipt: $(cat "$rsp")"
+  [ -n "$saved_version" ] || fail "could not extract saved version from save receipt: $(cat "$rsp")"
+  log "seeding: problem saved and published (version=$saved_version)"
 
   # Poll until artifact_status is ready (the judge worker processes in-process
   # in code_owned_development mode; it should be immediate).
@@ -1187,26 +1318,16 @@ print(json.dumps({'username': sys.argv[1], 'password': sys.argv[2]}))
   [ "$artifact_status" = "ready" ] || {
     log "artifact_status after polling: $artifact_status"
     log "Problem artifact may not need a worker in code_owned_development mode; continuing."
-    # Re-read revision IDs from the authoring endpoint in case they changed.
-    sc="$(http_call GET "/admin/problems/$problem_id/authoring" "$hdr" "" "$rsp")"
-    if [ "$sc" = "200" ]; then
-      draft_revision_id="$(json_field "$rsp" "revision_id")"
-      testset_revision_id="$(json_field "$rsp" "testset_revision_id")"
-      draft_version="$(json_field "$rsp" "version")"
-    fi
   }
 
   # ==========================================================================
-  # STEP 6: Publish the problem.
+  # STEP 6: Confirm the first complete save is publicly visible.
   # ==========================================================================
-  log "seeding: publishing problem"
-  write_hdrs "$csrf" ""
-  awk -v drv="$draft_revision_id" -v trv="$testset_revision_id" -v ev="$draft_version" -v cv="$catalog_version" 'BEGIN{
-    printf "{\"draft_revision_id\":\"%s\",\"testset_revision_id\":\"%s\",\"expected_version\":%d,\"catalog_version\":\"%s\",\"reason\":\"publish for E2E\"}", drv, trv, ev, cv
-  }' >"$req"
-  sc="$(http_call POST "/problems/$problem_id/publish" "$hdr" "$req" "$rsp")"
-  [ "$sc" = "200" ] || fail "publish problem failed (HTTP $sc): $(cat "$rsp")"
-  log "seeding: problem published"
+  sc="$(http_call GET "/problems/$problem_id" "" "" "$rsp")"
+  [ "$sc" = "200" ] || fail "saved problem is not publicly visible (HTTP $sc): $(cat "$rsp")"
+  public_problem_id="$(json_field "$rsp" "id")"
+  [ "$public_problem_id" = "$problem_id" ] || fail "public problem response did not match the saved problem"
+  log "seeding: saved problem is publicly visible"
 
   write_env "STACK_SEED_PUBLIC_PROBLEM_ID" "$problem_id"
   write_env "STACK_SEED_ADMIN_PROBLEM_ID" "$problem_id"
@@ -1256,227 +1377,71 @@ print(json.dumps({'username': sys.argv[1], 'password': sys.argv[2]}))
   write_env "STACK_SEED_PUBLIC_CONTEST_ID" "$contest_id"
 
   # ==========================================================================
-  # STEP 8: Create a material category.
+  # STEP 8: Create and verify a public material through the current API.
+  # Creation publishes the first complete version, so this flow has no draft,
+  # review, category, or separate publish endpoint.
   # ==========================================================================
-  log "seeding: creating material category"
-  write_hdrs "$csrf" ""
-  printf '{"name":"General","description":"General learning materials"}' >"$req"
-  sc="$(http_call POST /material-categories "$hdr" "$req" "$rsp")"
-  if ! is_created "$sc" && [ "$sc" != "409" ]; then
-    fail "create material category failed (HTTP $sc): $(cat "$rsp")"
-  fi
-
-  local category_id
-  if is_created "$sc"; then
-    category_id="$(json_field "$rsp" "id")"
-  else
-    sc="$(http_call GET /material-categories "" "" "$rsp")"
-    [ "$sc" = "200" ] || fail "list material categories failed (HTTP $sc)"
-    category_id="$(json_field "$rsp" "id")"
-  fi
-  [ -n "$category_id" ] || fail "could not obtain category_id"
-
-  # ==========================================================================
-  # STEP 9: Create and publish a material.
-  # We must do a fresh admin login immediately before the lifecycle apply calls
-  # because RequireRecentAuthentication checks elapsed time since last login.
-  # ==========================================================================
-  log "seeding: re-logging in as admin before material lifecycle ops"
-  # Re-login to reset the recent-auth clock.
-  : >"$state_root/cookies.jar"
-  chmod 600 "$state_root/cookies.jar"
-
-  ikey="$(gen_uuid)"
-  write_hdrs "" "$ikey"
-  printf '{}' >"$req"
-  sc="$(http_call POST /auth/pre-session "$hdr" "$req" "$rsp")"
-  [ "$sc" = "204" ] || fail "pre-session (re-login) failed (HTTP $sc)"
-
-  csrf="$(get_csrf)"
-  [ -n "$csrf" ] || fail "no CSRF after pre-session (re-login)"
-
-  ikey="$(gen_uuid)"
-  write_hdrs "$csrf" "$ikey"
-  python3 -c "
-import json, sys
-print(json.dumps({'username': sys.argv[1], 'password': sys.argv[2]}))
-" "$admin_user" "$admin_pass" >"$req" 2>/dev/null || \
-  awk -v u="$admin_user" -v p="$admin_pass" 'BEGIN{
-    printf "{\"username\":\"%s\",\"password\":\"%s\"}", u, p
-  }' >"$req"
-
-  sc="$(http_call POST /auth/login "$hdr" "$req" "$rsp")"
-  [ "$sc" = "200" ] || fail "admin re-login failed (HTTP $sc)"
-  csrf="$(get_csrf)"
-  [ -n "$csrf" ] || fail "no CSRF after admin re-login"
-
-  log "seeding: creating material draft"
-  local material_slug="e2e-test-material"
+  log "seeding: creating public material"
   local material_cmd_id
   material_cmd_id="$(gen_uuid)"
   write_hdrs "$csrf" "$material_cmd_id"
-  awk -v cid="$material_cmd_id" -v slug="$material_slug" -v diff="$difficulty_id" -v cat="$category_id" 'BEGIN{
-    printf "{\"command_id\":\"%s\",\"slug\":\"%s\",\"title\":\"E2E Test Material\",\"description\":\"A material article for E2E testing.\",\"content\":\"# Introduction\\n\\nThis material exists to satisfy the E2E test harness.\",\"difficulty_id\":\"%s\",\"category_id\":\"%s\",\"tag_ids\":[],\"change_summary\":\"initial E2E draft\",\"visibility\":\"public\"}", cid, slug, diff, cat
+  awk -v diff="$difficulty_id" 'BEGIN{
+    printf "{\"title\":\"E2E Test Material\",\"description\":\"A material article for browser acceptance.\",\"content\":\"# Introduction\\n\\nThis material exercises the public reading flow.\",\"difficulty_id\":\"%s\",\"tag_ids\":[],\"visibility\":\"public\"}", diff
   }' >"$req"
-  sc="$(http_call POST /admin/materials/drafts "$hdr" "$req" "$rsp")"
-  [ "$sc" = "200" ] || fail "create material draft failed (HTTP $sc): $(cat "$rsp")"
+  sc="$(http_call POST /admin/materials "$hdr" "$req" "$rsp")"
+  [ "$sc" = "200" ] || fail "create public material failed (HTTP $sc): $(cat "$rsp")"
 
-  local material_id material_version
-  material_id="$(json_field "$rsp" "material_id")"
-  material_version="$(json_field "$rsp" "version")"
-  [ -n "$material_id" ] || fail "could not extract material_id"
-  log "seeding: material draft created (id=$material_id)"
+  local material_id
+  material_id="$(json_field "$rsp" "id")"
+  [ -n "$material_id" ] || fail "could not extract public material id"
+  log "seeding: public material created (id=$material_id)"
 
-  # Submit for review — preview then apply.
-  log "seeding: submitting material for review (preview)"
-  local review_cmd_id
-  review_cmd_id="$(gen_uuid)"
-  write_hdrs "$csrf" "$review_cmd_id"
-  awk -v cid="$review_cmd_id" -v ev="$material_version" 'BEGIN{
-    printf "{\"command_id\":\"%s\",\"expected_version\":%d,\"reason\":\"submit for E2E review\"}", cid, ev
-  }' >"$req"
-  sc="$(http_call POST "/admin/materials/$material_id/submit-review/preview" "$hdr" "$req" "$rsp")"
-  [ "$sc" = "200" ] || fail "submit-review preview failed (HTTP $sc): $(cat "$rsp")"
-
-  local review_token
-  review_token="$(json_field "$rsp" "confirmation_token")"
-  [ -n "$review_token" ] || fail "no confirmation_token in submit-review preview"
-
-  log "seeding: applying submit-review"
-  write_hdrs "$csrf" "$review_cmd_id"
-  awk -v cid="$review_cmd_id" -v ev="$material_version" -v tok="$review_token" 'BEGIN{
-    printf "{\"command_id\":\"%s\",\"expected_version\":%d,\"reason\":\"submit for E2E review\",\"confirmation_token\":\"%s\"}", cid, ev, tok
-  }' >"$req"
-  sc="$(http_call POST "/admin/materials/$material_id/submit-review" "$hdr" "$req" "$rsp")"
-  [ "$sc" = "200" ] || fail "submit-review apply failed (HTTP $sc): $(cat "$rsp")"
-
-  local review_version
-  review_version="$(json_field "$rsp" "version")"
-  log "seeding: material in_review (version=$review_version)"
-
-  # Fetch current draft revision ID before publish.
-  sc="$(http_call GET "/admin/materials/$material_id" "$hdr" "" "$rsp")"
-  [ "$sc" = "200" ] || fail "get material (pre-publish) failed (HTTP $sc)"
-  local draft_rev_id
-  draft_rev_id="$(json_field "$rsp" "revision_id")"
-  # revision_id may be null string; handle gracefully.
-  if [ -z "$draft_rev_id" ] || [ "$draft_rev_id" = "null" ]; then
-    # Fallback: try published_revision_id or just use material_id.
-    draft_rev_id="$(awk '/"revision_id"/{gsub(/.*"revision_id"[[:space:]]*:[[:space:]]*/,""); gsub(/[",}].*/,""); if($0!="null"&&$0!=""){print; exit}}' "$rsp")"
-  fi
-  log "seeding: draft_revision_id for publish: $draft_rev_id"
-
-  # Publish — preview then apply.
-  log "seeding: publishing material (preview)"
-  local publish_cmd_id
-  publish_cmd_id="$(gen_uuid)"
-  write_hdrs "$csrf" "$publish_cmd_id"
-  awk -v cid="$publish_cmd_id" -v drv="$draft_rev_id" -v ev="$review_version" 'BEGIN{
-    printf "{\"command_id\":\"%s\",\"draft_revision_id\":\"%s\",\"expected_version\":%d,\"reason\":\"publish for E2E\"}", cid, drv, ev
-  }' >"$req"
-  sc="$(http_call POST "/admin/materials/$material_id/publish/preview" "$hdr" "$req" "$rsp")"
-  [ "$sc" = "200" ] || fail "publish material preview failed (HTTP $sc): $(cat "$rsp")"
-
-  local publish_token
-  publish_token="$(json_field "$rsp" "confirmation_token")"
-  [ -n "$publish_token" ] || fail "no confirmation_token in publish preview"
-
-  log "seeding: applying material publish"
-  write_hdrs "$csrf" "$publish_cmd_id"
-  awk -v cid="$publish_cmd_id" -v drv="$draft_rev_id" -v ev="$review_version" -v tok="$publish_token" 'BEGIN{
-    printf "{\"command_id\":\"%s\",\"draft_revision_id\":\"%s\",\"expected_version\":%d,\"reason\":\"publish for E2E\",\"confirmation_token\":\"%s\"}", cid, drv, ev, tok
-  }' >"$req"
-  sc="$(http_call POST "/admin/materials/$material_id/publish" "$hdr" "$req" "$rsp")"
-  [ "$sc" = "200" ] || fail "publish material apply failed (HTTP $sc): $(cat "$rsp")"
-  log "seeding: material published (slug=$material_slug)"
-
-  write_env "STACK_SEED_PUBLIC_MATERIAL_SLUG" "$material_slug"
+  sc="$(http_call GET "/materials/$material_id" "" "" "$rsp")"
+  [ "$sc" = "200" ] || fail "created material is not publicly readable (HTTP $sc): $(cat "$rsp")"
+  write_env "STACK_SEED_PUBLIC_MATERIAL_ID" "$material_id"
 
   # ==========================================================================
-  # STEP 9b: Seed the cultivation catalog (rarity + traits) so that the
-  # onboarding trait-offer endpoint can build a valid CatalogRevision.
-  # Valid() requires: len(RootPool) >= 1, len(TalentPool) >= 6.
-  # Each trait's Weight comes from its rarity.weight (must be >= 1).
-  # Each trait must be active=true (default on creation) and have an
-  # effect_revision whose revision matches the trait version (= 1 on creation).
-  # Effect spec uses scope=all to avoid requiring elements.
+  # STEP 9b: Verify optional taxonomy descriptions through the admin API.
+  # The migration already provides the complete starter trait catalog used
+  # by onboarding, so the fixture only adds one independent trait.
   # ==========================================================================
-  # Create a cultivation element (needed for element-scoped trait effects; the
-  # trait_effect_revisions CHECK constraint requires target_element_ids to be a
-  # JSON array — scope=all produces a nil Go slice that marshals to null, which
-  # fails the constraint — so we must use scope=element with a real element).
   log "seeding: creating cultivation element"
   ikey="$(gen_uuid)"
   write_hdrs "$csrf" "$ikey"
-  printf '{"name":"E2E Fire","code":"e2e_fire","description":"E2E seeding element"}' >"$req"
+  printf '{"name_key":"element.e2e_fire.name","code":"e2e_fire"}' >"$req"
   sc="$(http_call POST /elements "$hdr" "$req" "$rsp")"
-  if ! is_created "$sc" && [ "$sc" != "409" ]; then
-    fail "create element failed (HTTP $sc): $(cat "$rsp")"
-  fi
-  local element_code="e2e_fire"
-  log "seeding: element created (code=$element_code)"
+  is_created "$sc" || fail "create element failed (HTTP $sc): $(cat "$rsp")"
+  log "seeding: element created"
 
   log "seeding: creating cultivation rarity"
   ikey="$(gen_uuid)"
   write_hdrs "$csrf" "$ikey"
-  printf '{"name":"Common","code":"common","weight":10,"description":"Common rarity tier"}' >"$req"
+  printf '{"name_key":"rarity.e2e_common.name","code":"e2e_common","weight":10}' >"$req"
   sc="$(http_call POST /rarities "$hdr" "$req" "$rsp")"
-  if ! is_created "$sc" && [ "$sc" != "409" ]; then
-    fail "create rarity failed (HTTP $sc): $(cat "$rsp")"
-  fi
+  is_created "$sc" || fail "create rarity failed (HTTP $sc): $(cat "$rsp")"
 
   local rarity_id
-  if is_created "$sc"; then
-    rarity_id="$(json_field "$rsp" "id")"
-  else
-    sc="$(http_call GET /rarities "" "" "$rsp")"
-    [ "$sc" = "200" ] || fail "list rarities failed (HTTP $sc): $(cat "$rsp")"
-    rarity_id="$(json_field "$rsp" "id")"
-  fi
+  rarity_id="$(json_field "$rsp" "id")"
   [ -n "$rarity_id" ] || fail "could not obtain rarity_id"
   log "seeding: rarity created (id=$rarity_id)"
 
-  # Create 1 root_bone trait + 6 talent traits.
-  # The DB CHECK constraint requires target_element_ids to be a JSON array, so
-  # we must use scope=element (scope=all marshals a nil slice to JSON null).
-  # effect spec: {"v":1,"kind":"exp_multiplier","scope":"element","element_codes":["e2e_fire"],...}
-  # This call used to return HTTP 500 for every trait mutation: traitDocument()
-  # handed boundedjson a *entity.TraitEffectRevision, which the walker has no
-  # case for, so the audit entry failed and rolled the insert back. Fixed in
-  # api/internal/cultivation/core/service/mutation.go.
-  log "seeding: creating root_bone trait"
+  # The migration supplies the complete starter pool. Add one catalog trait
+  # through the public admin API to verify optional description handling.
+  log "seeding: creating optional-description catalog trait"
   ikey="$(gen_uuid)"
   write_hdrs "$csrf" "$ikey"
-  awk -v rid="$rarity_id" -v ec="$element_code" 'BEGIN{
-    printf "{\"code\":\"e2e_root_bone\",\"type\":\"root_bone\",\"name\":\"E2E Root Bone\",\"rarity_id\":\"%s\",\"display_order\":0,\"effect\":{\"v\":1,\"kind\":\"exp_multiplier\",\"scope\":\"element\",\"element_codes\":[\"%s\"],\"multiplier_delta_bps\":100},\"reason\":\"E2E seeding root bone trait\"}", rid, ec
+  awk -v rid="$rarity_id" 'BEGIN{
+    printf "{\"code\":\"e2e_root_bone\",\"type\":\"root_bone\",\"name_key\":\"trait.e2e_root_bone.name\",\"rarity_id\":\"%s\",\"display_order\":0,\"effect\":{\"v\":1,\"kind\":\"exp_multiplier\",\"scope\":\"all\",\"multiplier_delta_bps\":100},\"reason\":\"E2E optional description coverage\"}", rid
   }' >"$req"
   sc="$(http_call POST /traits "$hdr" "$req" "$rsp")"
-  if ! is_created "$sc" && [ "$sc" != "409" ]; then
-    fail "create root_bone trait failed (HTTP $sc): $(cat "$rsp")"
-  fi
-  log "seeding: root_bone trait created"
-
-  log "seeding: creating 6 talent traits"
-  local ti=1
-  while [ "$ti" -le 6 ]; do
-    ikey="$(gen_uuid)"
-    write_hdrs "$csrf" "$ikey"
-    awk -v rid="$rarity_id" -v n="$ti" -v ec="$element_code" 'BEGIN{
-      printf "{\"code\":\"e2e_talent_%d\",\"type\":\"talent\",\"name\":\"E2E Talent %d\",\"rarity_id\":\"%s\",\"display_order\":%d,\"effect\":{\"v\":1,\"kind\":\"exp_multiplier\",\"scope\":\"element\",\"element_codes\":[\"%s\"],\"multiplier_delta_bps\":50},\"reason\":\"E2E seeding talent trait\"}", n, n, rid, n, ec
-    }' >"$req"
-    sc="$(http_call POST /traits "$hdr" "$req" "$rsp")"
-    if ! is_created "$sc" && [ "$sc" != "409" ]; then
-      fail "create talent trait $ti failed (HTTP $sc): $(cat "$rsp")"
-    fi
-    log "seeding: talent trait $ti created"
-    ti=$((ti + 1))
-  done
-  log "seeding: cultivation catalog seeded (1 root_bone + 6 talent traits)"
+  is_created "$sc" || fail "create optional-description trait failed (HTTP $sc): $(cat "$rsp")"
+  log "seeding: optional-description trait created"
 
   # ==========================================================================
   # STEP 10: Create the member user via public self-registration.
   # ==========================================================================
   log "seeding: creating member user"
+  active_tenant_id=""
 
   # Use a separate cookie jar section by resetting.
   local member_cookies="$state_root/member.cookies"
@@ -1505,14 +1470,12 @@ print(json.dumps({'username': sys.argv[1], 'password': sys.argv[2]}))
   sc="$(http_call GET /onboarding/profile-schema "" "" "$rsp")"
   [ "$sc" = "200" ] || fail "get profile schema failed (HTTP $sc): $(cat "$rsp")"
 
-  local schema_revision schema_checksum
-  schema_revision="$(json_field "$rsp" "revision")"
+  local schema_checksum
   schema_checksum="$(json_field "$rsp" "checksum")"
-  [ -n "$schema_revision" ] || fail "could not extract schema revision"
   [ -n "$schema_checksum" ] || fail "could not extract schema checksum"
 
   # All fields returned by /onboarding/profile-schema are required_on_onboarding=true.
-  # Extract definition_id, definition_revision_id, and data_type for each field.
+  # Extract definition_id and data_type for each field.
   # Build profile_values JSON array.
   # The API returns compact single-line JSON; use Python3 to parse it correctly
   # so that all N fields are extracted, not just the first (awk match() only finds
@@ -1536,7 +1499,6 @@ for f in fields:
         val = "placeholder"
     result.append({
         "definition_id": f["definition_id"],
-        "definition_revision_id": f["definition_revision_id"],
         "value": val,
     })
 print(json.dumps(result, separators=(",", ":")))
@@ -1573,10 +1535,9 @@ PYEOF
       cp "$member_cookies" "$orig_cookies"
       sc="$(http_call GET /onboarding/profile-schema "" "" "$rsp")"
       [ "$sc" = "200" ] || fail "re-fetch profile schema failed (HTTP $sc): $(cat "$rsp")"
-      schema_revision="$(json_field "$rsp" "revision")"
       schema_checksum="$(json_field "$rsp" "checksum")"
       # All fields returned by the profile schema endpoint are required_on_onboarding=true.
-      # Extract definition_id, definition_revision_id, and data_type for each field.
+      # Extract definition_id and data_type for each field.
       # Use Python3 to parse compact single-line JSON correctly (all fields, not just first).
       profile_values_json="$(python3 - "$rsp" <<'PYEOF'
 import json, sys
@@ -1596,7 +1557,6 @@ for f in fields:
         val = "placeholder"
     result.append({
         "definition_id": f["definition_id"],
-        "definition_revision_id": f["definition_revision_id"],
         "value": val,
     })
 print(json.dumps(result, separators=(",", ":")))
@@ -1612,7 +1572,28 @@ PYEOF
     fi
   fi
 
-  # Get a trait offer.
+  # Register the member.
+  log "seeding: registering member account"
+  member_ikey="$(gen_uuid)"
+  write_hdrs "$member_csrf" "$member_ikey"
+
+  awk -v uname="$member_user" -v pass="$member_pass" \
+      -v schk="$schema_checksum" \
+      -v pvals="$profile_values_json" \
+      'BEGIN{
+    printf "{\"username\":\"%s\",\"password\":\"%s\",\"profile_schema_checksum\":\"%s\",\"profile_values\":%s}",
+    uname, pass, schk, pvals
+  }' >"$req"
+
+  sc="$(http_call POST /auth/register "$hdr" "$req" "$rsp")"
+  [ "$sc" = "200" ] || fail "register member failed (HTTP $sc): $(cat "$rsp")"
+  log "seeding: member registered"
+
+  # Now the member session cookies are in orig_cookies (which we swapped to).
+  # Update member_csrf.
+  member_csrf="$(get_csrf)"
+  [ -n "$member_csrf" ] || fail "no CSRF after member registration"
+
   log "seeding: obtaining trait offer"
   member_ikey="$(gen_uuid)"
   write_hdrs "$member_csrf" "$member_ikey"
@@ -1626,20 +1607,14 @@ PYEOF
   catalog_rev_id="$(json_field "$rsp" "catalog_revision_id")"
   catalog_checksum="$(json_field "$rsp" "catalog_checksum")"
   offer_checksum="$(json_field "$rsp" "offer_checksum")"
-  # root_bone is a nested object — extract its id using Python3 so that the greedy
-  # awk match() bug (which would return the last talent id instead of root_bone.id)
-  # cannot occur.
   root_bone_id="$(python3 -c "
 import json, sys
 with open(sys.argv[1]) as fh:
     body = json.load(fh)
 data = body.get('data', body)
-rb = data.get('root_bone') or {}
-print(rb.get('id', ''))
+print((data.get('root_bone') or {}).get('id', ''))
 " "$rsp")"
-  # talent_ids: the response is one compact JSON line, so awk's match() would
-  # only ever see the first id on it. Take every id that follows the talents
-  # marker instead, then keep the three the contract requires.
+
   local talent_ids_json
   talent_ids_json="$(
     sed 's/.*"talents"//' "$rsp" |
@@ -1648,36 +1623,23 @@ print(rb.get('id', ''))
       head -3 |
       awk 'BEGIN{printf "["} {printf "%s\"%s\"", (NR>1?",":""), $0} END{printf "]"}'
   )"
-
   [ -n "$offer_id" ] || fail "could not extract offer_id"
+  [ -n "$offer_sequence" ] || fail "could not extract offer_sequence"
+  [ -n "$catalog_rev_id" ] || fail "could not extract catalog revision id"
   [ -n "$root_bone_id" ] || fail "could not extract root_bone_id"
-  log "seeding: trait offer obtained"
+  [ "$talent_ids_json" != "[]" ] || fail "could not extract talent ids"
 
-  # Register the member.
-  log "seeding: registering member account"
+  log "seeding: completing member onboarding"
   member_ikey="$(gen_uuid)"
   write_hdrs "$member_csrf" "$member_ikey"
-
-  # Build the registration body using awk (no jq needed, no secret echoed).
-  awk -v uname="$member_user" -v pass="$member_pass" \
-      -v oid="$offer_id" -v oseq="$offer_sequence" \
+  awk -v oid="$offer_id" -v oseq="$offer_sequence" \
       -v crid="$catalog_rev_id" -v cchk="$catalog_checksum" -v ochk="$offer_checksum" \
-      -v rbid="$root_bone_id" -v tids="$talent_ids_json" \
-      -v srev="$schema_revision" -v schk="$schema_checksum" \
-      -v pvals="$profile_values_json" \
-      'BEGIN{
-    printf "{\"username\":\"%s\",\"password\":\"%s\",\"recovery_email\":\"e2emember@localhost.invalid\",\"offer_id\":\"%s\",\"offer_sequence\":%s,\"catalog_revision_id\":\"%s\",\"catalog_checksum\":\"%s\",\"offer_checksum\":\"%s\",\"root_bone_id\":\"%s\",\"talent_ids\":%s,\"profile_schema_revision\":%s,\"profile_schema_checksum\":\"%s\",\"profile_values\":%s}",
-    uname, pass, oid, oseq, crid, cchk, ochk, rbid, tids, srev, schk, pvals
+      -v rbid="$root_bone_id" -v tids="$talent_ids_json" 'BEGIN{
+    printf "{\"offer_id\":\"%s\",\"offer_sequence\":%s,\"catalog_revision_id\":\"%s\",\"catalog_checksum\":\"%s\",\"offer_checksum\":\"%s\",\"root_bone_id\":\"%s\",\"talent_ids\":%s}",
+    oid, oseq, crid, cchk, ochk, rbid, tids
   }' >"$req"
-
-  sc="$(http_call POST /auth/register "$hdr" "$req" "$rsp")"
-  [ "$sc" = "200" ] || fail "register member failed (HTTP $sc): $(cat "$rsp")"
-  log "seeding: member registered"
-
-  # Now the member session cookies are in orig_cookies (which we swapped to).
-  # Update member_csrf.
-  member_csrf="$(get_csrf)"
-  [ -n "$member_csrf" ] || fail "no CSRF after member registration"
+  sc="$(http_call POST /onboarding/complete "$hdr" "$req" "$rsp")"
+  [ "$sc" = "200" ] || fail "complete member onboarding failed (HTTP $sc): $(cat "$rsp")"
 
   # Set member profile to public.
   log "seeding: setting member profile to public"
@@ -1706,6 +1668,7 @@ print(rb.get('id', ''))
   # Restore admin cookies.
   cp "$orig_cookies" "$member_cookies"
   cp "$state_root/cookies.jar.admin.bak" "$orig_cookies"
+  active_tenant_id="$tenant_id"
 
   # ==========================================================================
   # STEP 11: Obtain the policy role key from the roles API.
@@ -1807,6 +1770,27 @@ cmd_down() {
     log "container $container_name not found (already gone)"
   fi
 
+  if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "$nats_container_name"; then
+    docker rm -f "$nats_container_name" >/dev/null 2>&1 || true
+    log "container $nats_container_name removed"
+  else
+    log "container $nats_container_name not found (already gone)"
+  fi
+
+  if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "$temporal_container_name"; then
+    docker rm -f "$temporal_container_name" >/dev/null 2>&1 || true
+    log "container $temporal_container_name removed"
+  else
+    log "container $temporal_container_name not found (already gone)"
+  fi
+
+  if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "$minio_container_name"; then
+    docker rm -f "$minio_container_name" >/dev/null 2>&1 || true
+    log "container $minio_container_name removed"
+  else
+    log "container $minio_container_name not found (already gone)"
+  fi
+
   log "stack down"
 }
 
@@ -1821,7 +1805,7 @@ cmd_env() {
 # SUBCOMMAND: status
 # ===========================================================================
 cmd_status() {
-  local api_pid="" api_running="no" container_running="no"
+  local api_pid="" api_running="no" container_running="no" nats_running="no" temporal_running="no" minio_running="no"
   local next_pid="" next_running="no"
   local proxy_pid_val="" proxy_running="no"
 
@@ -1849,8 +1833,20 @@ cmd_status() {
   if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$container_name"; then
     container_running="yes"
   fi
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$nats_container_name"; then
+    nats_running="yes"
+  fi
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$temporal_container_name"; then
+    temporal_running="yes"
+  fi
+  if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$minio_container_name"; then
+    minio_running="yes"
+  fi
 
   printf 'container %s: %s\n' "$container_name" "$container_running"
+  printf 'NATS %s:      %s\n' "$nats_container_name" "$nats_running"
+  printf 'Temporal %s:  %s\n' "$temporal_container_name" "$temporal_running"
+  printf 'MinIO %s:     %s\n' "$minio_container_name" "$minio_running"
   printf 'api server:    %s\n' "$api_running"
   printf 'next.js:       %s\n' "$next_running"
   printf 'proxy:         %s\n' "$proxy_running"
@@ -1929,7 +1925,6 @@ cmd_judge() {
   local worker_log="$state_root/worker.log"
   local worker_pid_file="$state_root/worker.pid"
 
-  local judge_forge_dir="$judge_dir/forge"
   local judge_staging_dir="$judge_dir/staging"
   local judge_worker_probe_port
 
@@ -2113,7 +2108,7 @@ PYEOF
   # STEP 12: Construct the worker YAML config in the judge working dir.
   # ------------------------------------------------------------------
   local worker_apiroot="$judge_dir/workerroot"
-  mkdir -p "$worker_apiroot/config" "$worker_apiroot/storages/logs" "$judge_staging_dir" "$judge_forge_dir"
+  mkdir -p "$worker_apiroot/config" "$worker_apiroot/storages/logs" "$judge_staging_dir"
   chmod 700 "$worker_apiroot"
 
   local src_config="$api_dir/config/local.yaml"
@@ -2147,13 +2142,14 @@ PYEOF
 
   local db_port
   db_port="$(read_env_value "$env_file" "STACK_DB_PORT")" || fail "judge: could not read STACK_DB_PORT"
+  local nats_port
+  nats_port="$(read_env_value "$env_file" "STACK_NATS_PORT")" || fail "judge: could not read STACK_NATS_PORT"
   local worker_password
   worker_password="$(read_env_value "$env_file" "STACK_API_PASSWORD")" || fail "judge: could not read STACK_API_PASSWORD"
 
   # ------------------------------------------------------------------
   # STEP 13: Boot the judge-worker.
   # ------------------------------------------------------------------
-  mkdir -p "$judge_forge_dir"
   log "judge: starting judge-worker (probe: http://127.0.0.1:${judge_worker_probe_port}/healthz)"
   (
     cd "$worker_apiroot"
@@ -2164,7 +2160,7 @@ PYEOF
       DATABASE_USERNAME=judgify_api \
       DATABASE_PASSWORD="$worker_password" \
       DATABASE_DATABASE=judgify \
-      FORGE_DATA_DIR="$judge_forge_dir" \
+      NATS_URLS="nats://127.0.0.1:${nats_port}" \
       JUDGIFY_VERSION=e2e-judge \
       "$worker_bin" >>"$worker_log" 2>&1 &
     echo $!

@@ -2,7 +2,6 @@ package schema
 
 import (
 	"github.com/google/uuid"
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
@@ -20,8 +19,7 @@ import (
 type ContestAnnouncement struct{ ent.Schema }
 
 func (ContestAnnouncement) Mixin() []ent.Mixin {
-	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{},
-		mixin.TenantOwnedMixin{}}
+	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{}, commonent.VersionMixin{}}
 }
 
 func (ContestAnnouncement) Fields() []ent.Field {
@@ -43,7 +41,6 @@ func (ContestAnnouncement) Fields() []ent.Field {
 		field.Enum("published_render_source_kind").Values(rendercontract.SourceKindContestAnnouncement).Optional().Nillable(),
 		field.Bytes("published_normalized_source_checksum").Optional().Nillable(),
 		field.UUID("published_render_artifact_id", uuid.UUID{}).Optional().Nillable(),
-		field.Int64("version").Min(1).Default(1),
 		field.Time("scheduled_for").Optional().Nillable(),
 		field.Time("published_at").Optional().Nillable(),
 		field.Time("withdrawn_at").Optional().Nillable(),

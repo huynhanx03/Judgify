@@ -13,7 +13,7 @@ import {
   Layers3,
   Loader2,
   Plus,
-  Rocket,
+  RotateCcw,
   Save,
   ShieldAlert,
   Trash2,
@@ -80,12 +80,14 @@ import type { DifficultyResponse } from "@/types/difficulty";
 import type {
   Problem,
   ProblemAuthoringCatalog,
-  ProblemAuthoringDraft,
+  ProblemAuthoringState,
+  ProblemAuthoringVersion,
   ProblemAuthoringTestcaseGroup,
-  ProblemDraftReceipt,
-  ProblemLifecycle,
-  SaveProblemDraftInput,
+  ProblemSaveReceipt,
+  ProblemStatus,
+  SaveProblemInput,
 } from "@/types/problem";
+import { PROBLEM_STATUS } from "@/types/problem";
 import type { Tag } from "@/types/tag";
 import type { EntityID } from "@/types/api";
 import "katex/dist/katex.min.css";
@@ -105,8 +107,8 @@ const markdownPreviewOptions = {
   remarkPlugins: [remarkMath],
 };
 
-type BusyAction = "save" | "publish" | "archive" | "reload" | null;
-type ConfirmAction = "leave" | "archive" | null;
+type BusyAction = "save" | "archive" | "restore" | "reload" | "rollback" | null;
+type ConfirmAction = "leave" | "archive" | "restore" | "rollback" | null;
 type NumericInputValue = number | "";
 
 interface EditorTestcase {
@@ -124,7 +126,6 @@ interface EditorGroup {
 }
 
 interface EditorState {
-  slug: string;
   title: string;
   statementMarkdown: string;
   difficultyID: string;
@@ -143,13 +144,11 @@ interface EditorState {
 }
 
 interface ProblemFormProps {
-  draft?: ProblemAuthoringDraft | null;
+  authoring?: ProblemAuthoringState | null;
   initialProblem?: Problem | null;
 }
 
 interface SavedSelection {
-  revisionID: EntityID;
-  testsetRevisionID: EntityID;
   version: number;
   artifactStatus: "ready" | "rejected";
   artifactDiagnostics: string[];
@@ -206,29 +205,28 @@ function toleranceValue(
 }
 
 function createInitialState(
-  draft?: ProblemAuthoringDraft | null,
+  authoring?: ProblemAuthoringState | null,
   problem?: Problem | null,
 ): EditorState {
   return {
-    slug: draft?.slug ?? problem?.slug ?? "",
-    title: draft?.title ?? problem?.title ?? "",
+    title: authoring?.title ?? problem?.title ?? "",
     statementMarkdown:
-      draft?.statement_markdown ?? problem?.description ?? "",
-    difficultyID: draft?.difficulty_id ?? problem?.difficulty_id ?? "",
+      authoring?.statement_markdown ?? problem?.description ?? "",
+    difficultyID: authoring?.difficulty_id ?? problem?.difficulty_id ?? "",
     tagIDs:
-      draft?.tag_ids.slice() ?? problem?.tags?.map((tag) => tag.id) ?? [],
-    cpuTimeMs: draft?.cpu_time_ms ?? problem?.time_limit_ms ?? "",
-    wallTimeMs: draft?.wall_time_ms ?? "",
-    memoryLimitKb: draft?.memory_limit_kb ?? problem?.memory_limit_kb ?? "",
-    outputLimitBytes: draft?.output_limit_bytes ?? "",
-    processLimit: draft?.process_limit ?? "",
-    checkerIdentity: draft
-      ? checkerIdentity(draft.checker_key, draft.checker_version)
+      authoring?.tag_ids.slice() ?? problem?.tags?.map((tag) => tag.id) ?? [],
+    cpuTimeMs: authoring?.cpu_time_limit_ms ?? problem?.cpu_time_limit_ms ?? "",
+    wallTimeMs: authoring?.wall_time_limit_ms ?? problem?.wall_time_limit_ms ?? "",
+    memoryLimitKb: authoring?.memory_limit_kb ?? problem?.memory_limit_kb ?? "",
+    outputLimitBytes: authoring?.output_limit_bytes ?? "",
+    processLimit: authoring?.process_limit ?? "",
+    checkerIdentity: authoring
+      ? checkerIdentity(authoring.checker_key, authoring.checker_version)
       : "",
-    absoluteTolerance: toleranceValue(draft?.checker_config, "abs_tol"),
-    relativeTolerance: toleranceValue(draft?.checker_config, "rel_tol"),
-    allowedRuntimeKeys: draft?.allowed_runtime_keys.slice() ?? [],
-    groups: initialGroups(draft?.groups),
+    absoluteTolerance: toleranceValue(authoring?.checker_config, "abs_tol"),
+    relativeTolerance: toleranceValue(authoring?.checker_config, "rel_tol"),
+    allowedRuntimeKeys: authoring?.allowed_runtime_keys.slice() ?? [],
+    groups: initialGroups(authoring?.groups),
     reason: "",
   };
 }
@@ -279,25 +277,6 @@ function mergeReferences<T extends { id: string }>(
   return [...merged.values()];
 }
 
-function lifecycleLabel(value: ProblemLifecycle): string {
-  switch (value) {
-    case "published":
-      return ADMIN_TEXT.PROBLEM_FORM.PUBLISHED;
-    case "archived":
-      return ADMIN_TEXT.PROBLEM_FORM.ARCHIVED;
-    default:
-      return ADMIN_TEXT.PROBLEM_FORM.DRAFT;
-  }
-}
-
-function lifecycleVariant(
-  value: ProblemLifecycle,
-): "default" | "secondary" | "outline" {
-  if (value === "published") return "default";
-  if (value === "archived") return "outline";
-  return "secondary";
-}
-
 function editorValidationErrors(
   value: EditorState,
   catalog: ProblemAuthoringCatalog | null,
@@ -306,7 +285,6 @@ function editorValidationErrors(
 
   const errors: string[] = [];
   const policy = catalog.policy;
-  const normalizedSlug = value.slug.trim();
   const normalizedTitle = value.title.trim();
   const normalizedStatement = value.statementMarkdown.trim();
   const normalizedReason = value.reason.trim();
@@ -318,14 +296,6 @@ function editorValidationErrors(
       checkerIdentity(option.key, option.version) === value.checkerIdentity,
   );
 
-  if (
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug) ||
-    byteLength(normalizedSlug) > policy.slug_maximum_bytes
-  ) {
-    errors.push(
-      ADMIN_TEXT.PROBLEM_FORM.SLUG_INVALID(policy.slug_maximum_bytes),
-    );
-  }
   if (
     normalizedTitle.length === 0 ||
     byteLength(normalizedTitle) > policy.title_maximum_bytes
@@ -353,13 +323,13 @@ function editorValidationErrors(
   if (
     !isBoundedInteger(
       value.cpuTimeMs,
-      policy.cpu_time_ms.minimum,
-      policy.cpu_time_ms.maximum,
+      policy.cpu_time_limit_ms.minimum,
+      policy.cpu_time_limit_ms.maximum,
     ) ||
     !isBoundedInteger(
       value.wallTimeMs,
-      policy.wall_time_ms.minimum,
-      policy.wall_time_ms.maximum,
+      policy.wall_time_limit_ms.minimum,
+      policy.wall_time_limit_ms.maximum,
     ) ||
     !isBoundedInteger(
       value.memoryLimitKb,
@@ -477,11 +447,11 @@ function editorValidationErrors(
   return [...new Set(errors)];
 }
 
-function draftInput(
+function saveInput(
   value: EditorState,
   expectedVersion: number,
   catalog: ProblemAuthoringCatalog,
-): SaveProblemDraftInput {
+): SaveProblemInput {
   const [checkerKey, checkerVersion] = splitCheckerIdentity(
     value.checkerIdentity,
   );
@@ -504,8 +474,8 @@ function draftInput(
     statement_markdown: value.statementMarkdown,
     difficulty_id: entityIDSchema.parse(value.difficultyID),
     tag_ids: value.tagIDs.map((id) => entityIDSchema.parse(id)).sort(),
-    cpu_time_ms: value.cpuTimeMs as number,
-    wall_time_ms: value.wallTimeMs as number,
+    cpu_time_limit_ms: value.cpuTimeMs as number,
+    wall_time_limit_ms: value.wallTimeMs as number,
     memory_limit_kb: value.memoryLimitKb as number,
     output_limit_bytes: value.outputLimitBytes as number,
     process_limit: value.processLimit as number,
@@ -529,7 +499,7 @@ function draftInput(
 }
 
 export function ProblemForm({
-  draft,
+  authoring,
   initialProblem,
 }: ProblemFormProps) {
   const router = useRouter();
@@ -538,29 +508,33 @@ export function ProblemForm({
   const keySequence = useRef(0);
   const validationSummaryRef = useRef<HTMLElement | null>(null);
   const initialState = useMemo(
-    () => createInitialState(draft, initialProblem),
-    [draft, initialProblem],
+    () => createInitialState(authoring, initialProblem),
+    [authoring, initialProblem],
   );
   const baseline = useRef(authoredSignature(initialState));
 
   const [editor, setEditor] = useState<EditorState>(initialState);
   const [problemID, setProblemID] = useState<EntityID | null>(
-    draft?.problem_id ?? initialProblem?.id ?? null,
+    authoring?.problem_id ?? initialProblem?.id ?? null,
   );
   const [version, setVersion] = useState(
-    draft?.version ?? initialProblem?.version ?? 0,
+    authoring?.version ?? initialProblem?.version ?? 0,
   );
-  const [lifecycle, setLifecycle] = useState<ProblemLifecycle>(
-    draft?.lifecycle ?? initialProblem?.lifecycle ?? "draft",
+  const [status, setStatus] = useState<ProblemStatus>(
+    authoring?.status ?? initialProblem?.status ?? PROBLEM_STATUS.ARCHIVED,
   );
+  const [versionHistory, setVersionHistory] = useState(
+    authoring?.versions ?? [],
+  );
+  const [rollbackVersionID, setRollbackVersionID] = useState("");
+  const [rollbackReason, setRollbackReason] = useState("");
+  const [restoreReason, setRestoreReason] = useState("");
   const [selection, setSelection] = useState<SavedSelection | null>(
-    draft
+    authoring
       ? {
-        revisionID: draft.revision_id,
-        testsetRevisionID: draft.testset_revision_id,
-        version: draft.version,
-        artifactStatus: draft.artifact_status,
-        artifactDiagnostics: draft.artifact_diagnostics.slice(),
+        version: authoring.version,
+        artifactStatus: authoring.artifact_status,
+        artifactDiagnostics: authoring.artifact_diagnostics.slice(),
       }
       : null,
   );
@@ -600,7 +574,7 @@ export function ProblemForm({
     [initialProblem],
   );
   const catalogResource = useRetryableResource<ProblemAuthoringCatalog | null>({
-    resetKey: `${draft?.problem_id ?? initialProblem?.id ?? "create"}:catalog`,
+    resetKey: `${authoring?.problem_id ?? initialProblem?.id ?? "create"}:catalog`,
     enabled: canCreateProblem || canUpdateProblem,
     initialData: null,
     load: problemService.getAuthoringCatalog,
@@ -618,15 +592,15 @@ export function ProblemForm({
           ...current,
           cpuTimeMs:
             current.cpuTimeMs === ""
-              ? catalog.policy.cpu_time_ms.default
+              ? catalog.policy.cpu_time_limit_ms.default
               : current.cpuTimeMs,
           wallTimeMs:
             current.wallTimeMs === ""
               ? Math.max(
-                catalog.policy.wall_time_ms.default,
+                catalog.policy.wall_time_limit_ms.default,
                 typeof current.cpuTimeMs === "number"
                   ? current.cpuTimeMs
-                  : catalog.policy.cpu_time_ms.default,
+                  : catalog.policy.cpu_time_limit_ms.default,
               )
               : current.wallTimeMs,
           memoryLimitKb:
@@ -652,7 +626,7 @@ export function ProblemForm({
     },
   });
   const difficultyResource = useRetryableResource<DifficultyResponse[]>({
-    resetKey: `${draft?.problem_id ?? initialProblem?.id ?? "create"}:difficulty`,
+    resetKey: `${authoring?.problem_id ?? initialProblem?.id ?? "create"}:difficulty`,
     // Difficulty and tag catalogs are public reference data. Authoring
     // authorization is enforced by the problem aggregate, not by a second
     // capability gate that would make a valid editor unusable.
@@ -668,7 +642,7 @@ export function ProblemForm({
     },
   });
   const tagResource = useRetryableResource<Tag[]>({
-    resetKey: `${draft?.problem_id ?? initialProblem?.id ?? "create"}:tag`,
+    resetKey: `${authoring?.problem_id ?? initialProblem?.id ?? "create"}:tag`,
     enabled: true,
     initialData: fallbackTags,
     load: tagService.getAll,
@@ -739,7 +713,8 @@ export function ProblemForm({
     busy !== null ||
     conflicted ||
     !canSave ||
-    lifecycle === "archived" ||
+    (status === PROBLEM_STATUS.ARCHIVED &&
+      (version > 1 || selection !== null)) ||
     catalogResource.status !== "ready" ||
     catalog === null;
   const testCount = editor.groups.reduce(
@@ -955,7 +930,25 @@ export function ProblemForm({
     notify.error(getErrorMessage(error, fallback));
   }
 
-  async function persistDraft(
+  function rememberCurrentVersion(
+    problemVersionID: ProblemAuthoringVersion["problem_version_id"],
+    nextVersion: number,
+    createdAt: ProblemAuthoringVersion["created_at"],
+  ) {
+    setVersionHistory((current) => [
+      {
+        problem_version_id: problemVersionID,
+        version: nextVersion,
+        created_at: createdAt,
+        current: true,
+      },
+      ...current
+        .filter((item) => item.problem_version_id !== problemVersionID)
+        .map((item) => ({ ...item, current: false })),
+    ]);
+  }
+
+  async function persistProblem(
     activeCatalog: ProblemAuthoringCatalog,
   ): Promise<{
     problemID: EntityID;
@@ -968,10 +961,15 @@ export function ProblemForm({
 
     if (!activeProblemID) {
       const problem = await problemService.create({
-        slug: editor.slug.trim(),
         title: editor.title.trim(),
         description: editor.statementMarkdown,
         difficulty_id: editor.difficultyID,
+        cpu_time_limit_ms: typeof editor.cpuTimeMs === "number"
+          ? editor.cpuTimeMs
+          : undefined,
+        memory_limit_kb: typeof editor.memoryLimitKb === "number"
+          ? editor.memoryLimitKb
+          : undefined,
         tag_ids: [...editor.tagIDs].sort(),
       });
       activeProblemID = problem.id;
@@ -979,49 +977,26 @@ export function ProblemForm({
       created = true;
       setProblemID(problem.id);
       setVersion(problem.version);
-      setLifecycle(problem.lifecycle);
+      setStatus(problem.status);
     }
 
-    let receipt: ProblemDraftReceipt;
-    try {
-      receipt = await problemService.saveDraft(
-        activeProblemID,
-        draftInput(editor, expectedVersion, activeCatalog),
-      );
-    } catch (error) {
-      if (created) {
-        let archived = false;
-        try {
-          await problemService.archive(activeProblemID, {
-            expected_version: expectedVersion,
-            reason: ADMIN_TEXT.PROBLEM_FORM.INITIAL_DRAFT_ROLLBACK_REASON,
-          });
-          archived = true;
-        } catch {
-          // Leave the shell selected when compensation fails so the author
-          // can retry saving the same draft. Do not hide the original save
-          // error behind a best-effort cleanup failure.
-        }
-        if (archived) {
-          // Keep a failed first-save shell out of the active authoring set.
-          // Retrying starts a fresh aggregate instead of targeting an
-          // archived shell with no immutable draft selection.
-          setProblemID(null);
-          setVersion(0);
-          setLifecycle("draft");
-        }
-      }
-      throw error;
-    }
+    const receipt: ProblemSaveReceipt = await problemService.save(
+      activeProblemID,
+      saveInput(editor, expectedVersion, activeCatalog),
+    );
     const savedSelection: SavedSelection = {
-      revisionID: receipt.revision_id,
-      testsetRevisionID: receipt.testset_revision_id,
       version: receipt.version,
       artifactStatus: receipt.artifact_status,
       artifactDiagnostics: receipt.artifact_diagnostics.slice(),
     };
     setSelection(savedSelection);
     setVersion(receipt.version);
+    setStatus(receipt.status);
+    rememberCurrentVersion(
+      receipt.problem_version_id,
+      receipt.version,
+      receipt.saved_at,
+    );
     baseline.current = authoredSignature(editor);
     return {
       problemID: activeProblemID,
@@ -1030,7 +1005,7 @@ export function ProblemForm({
     };
   }
 
-  async function saveDraft(event?: FormEvent<HTMLFormElement>) {
+  async function saveProblem(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     const validatedCatalog = validate();
     if (!validatedCatalog || disabled) return;
@@ -1040,73 +1015,16 @@ export function ProblemForm({
     try {
       activeCatalog = await verifyLatestCatalog(validatedCatalog);
       if (!activeCatalog) return;
-      const saved = await persistDraft(activeCatalog);
+      const saved = await persistProblem(activeCatalog);
       setEditor((current) => ({ ...current, reason: "" }));
-      notify.success(ADMIN_TEXT.PROBLEM_FORM.DRAFT_SAVED);
+      notify.success(ADMIN_TEXT.PROBLEM_FORM.SAVE_SUCCESS);
       if (saved.created) {
         router.push(APP_ROUTES.ADMIN_PROBLEM_EDIT(saved.problemID));
       }
     } catch (error) {
       await handleOperationError(
         error,
-        ADMIN_TEXT.PROBLEM_FORM.SAVE_DRAFT_ERROR,
-        activeCatalog ?? validatedCatalog,
-      );
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function publish() {
-    const validatedCatalog = validate();
-    if (!validatedCatalog || disabled) return;
-
-    setBusy("publish");
-    let activeCatalog: ProblemAuthoringCatalog | null = null;
-    try {
-      activeCatalog = await verifyLatestCatalog(validatedCatalog);
-      if (!activeCatalog) return;
-      let activeProblemID = problemID;
-      let activeSelection = selection;
-      let created = false;
-      if (dirty || !activeProblemID || !activeSelection) {
-        const saved = await persistDraft(activeCatalog);
-        activeProblemID = saved.problemID;
-        activeSelection = saved.selection;
-        created = saved.created;
-      }
-      if (activeSelection.artifactStatus !== "ready") {
-        setValidationErrors([
-          ...activeSelection.artifactDiagnostics.map((diagnostic) =>
-            ADMIN_TEXT.PROBLEM_FORM.RENDER_DIAGNOSTIC(diagnostic)
-          ),
-          ADMIN_TEXT.PROBLEM_FORM.RENDER_REJECTED,
-        ]);
-        notify.error(ADMIN_TEXT.PROBLEM_FORM.RENDER_REJECTED);
-        return;
-      }
-      const receipt = await problemService.publish(activeProblemID, {
-        draft_revision_id: activeSelection.revisionID,
-        testset_revision_id: activeSelection.testsetRevisionID,
-        expected_version: activeSelection.version,
-        catalog_version: activeCatalog.catalog_version,
-        reason: editor.reason.trim(),
-      });
-      setLifecycle(receipt.lifecycle);
-      setVersion(receipt.version);
-      setSelection({
-        ...activeSelection,
-        version: receipt.version,
-      });
-      setEditor((current) => ({ ...current, reason: "" }));
-      notify.success(ADMIN_TEXT.PROBLEM_FORM.PUBLISH_SUCCESS);
-      if (created) {
-        router.push(APP_ROUTES.ADMIN_PROBLEM_EDIT(activeProblemID));
-      }
-    } catch (error) {
-      await handleOperationError(
-        error,
-        ADMIN_TEXT.PROBLEM_FORM.PUBLISH_ERROR,
+        ADMIN_TEXT.PROBLEM_FORM.SAVE_ERROR,
         activeCatalog ?? validatedCatalog,
       );
     } finally {
@@ -1135,8 +1053,13 @@ export function ProblemForm({
         expected_version: version,
         reason: editor.reason.trim(),
       });
-      setLifecycle(receipt.lifecycle);
+      setStatus(receipt.status);
       setVersion(receipt.version);
+      rememberCurrentVersion(
+        receipt.problem_version_id,
+        receipt.version,
+        receipt.saved_at,
+      );
       setEditor((current) => ({ ...current, reason: "" }));
       setConfirmAction(null);
       notify.success(ADMIN_TEXT.PROBLEM_FORM.ARCHIVE_SUCCESS);
@@ -1150,24 +1073,126 @@ export function ProblemForm({
     }
   }
 
+  async function restoreProblem() {
+    if (
+      !problemID ||
+      status !== PROBLEM_STATUS.ARCHIVED ||
+      version <= 1 ||
+      dirty ||
+      busy !== null ||
+      !canUpdateProblem
+    ) return;
+
+    const reasonMaximum = catalog?.policy.reason_maximum_bytes ?? 0;
+    const reason = restoreReason.trim();
+    if (!reason || byteLength(reason) > reasonMaximum) {
+      notify.error(ADMIN_TEXT.PROBLEM_FORM.REASON_INVALID(reasonMaximum));
+      return;
+    }
+
+    setBusy("restore");
+    try {
+      const receipt = await problemService.restore(problemID, {
+        expected_version: version,
+        reason,
+      });
+      setStatus(receipt.status);
+      setVersion(receipt.version);
+      rememberCurrentVersion(
+        receipt.problem_version_id,
+        receipt.version,
+        receipt.saved_at,
+      );
+      setRestoreReason("");
+      setConfirmAction(null);
+      notify.success(ADMIN_TEXT.PROBLEM_FORM.RESTORE_SUCCESS);
+    } catch (error) {
+      await handleOperationError(
+        error,
+        ADMIN_TEXT.PROBLEM_FORM.RESTORE_ERROR,
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function rollbackProblem() {
+    const target = versionHistory.find(
+      (item) => item.problem_version_id === rollbackVersionID,
+    );
+    if (!problemID || !target || target.current || dirty || busy !== null) {
+      return;
+    }
+    const reasonMaximum = catalog?.policy.reason_maximum_bytes ?? 0;
+    const reason = rollbackReason.trim();
+    if (!reason || byteLength(reason) > reasonMaximum) {
+      notify.error(ADMIN_TEXT.PROBLEM_FORM.REASON_INVALID(reasonMaximum));
+      return;
+    }
+
+    setBusy("rollback");
+    try {
+      const receipt = await problemService.rollback(problemID, {
+        problem_version_id: target.problem_version_id,
+        expected_version: version,
+        reason,
+      });
+      setVersion(receipt.version);
+      setStatus(receipt.status);
+      rememberCurrentVersion(
+        receipt.problem_version_id,
+        receipt.version,
+        receipt.saved_at,
+      );
+      setRollbackVersionID("");
+      setRollbackReason("");
+      setConfirmAction(null);
+
+      try {
+        const latest = await problemService.getAuthoringState(problemID);
+        const restoredEditor = createInitialState(latest, null);
+        setEditor(restoredEditor);
+        baseline.current = authoredSignature(restoredEditor);
+        setVersion(latest.version);
+        setStatus(latest.status);
+        setVersionHistory(latest.versions);
+        setSelection({
+          version: latest.version,
+          artifactStatus: latest.artifact_status,
+          artifactDiagnostics: latest.artifact_diagnostics.slice(),
+        });
+        setConflicted(false);
+      } catch {
+        setConflicted(true);
+      }
+      notify.success(ADMIN_TEXT.PROBLEM_FORM.ROLLBACK_SUCCESS);
+    } catch (error) {
+      await handleOperationError(
+        error,
+        ADMIN_TEXT.PROBLEM_FORM.ROLLBACK_ERROR,
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function reloadLatest() {
     if (!problemID || busy !== null) return;
 
     setBusy("reload");
     try {
       try {
-        const latestDraft = await problemService.getAuthoringDraft(problemID);
+        const latestState = await problemService.getAuthoringState(problemID);
         baseline.current = authoredSignature(
-          createInitialState(latestDraft, null),
+          createInitialState(latestState, null),
         );
-        setVersion(latestDraft.version);
-        setLifecycle(latestDraft.lifecycle);
+        setVersion(latestState.version);
+        setStatus(latestState.status);
+        setVersionHistory(latestState.versions);
         setSelection({
-          revisionID: latestDraft.revision_id,
-          testsetRevisionID: latestDraft.testset_revision_id,
-          version: latestDraft.version,
-          artifactStatus: latestDraft.artifact_status,
-          artifactDiagnostics: latestDraft.artifact_diagnostics.slice(),
+          version: latestState.version,
+          artifactStatus: latestState.artifact_status,
+          artifactDiagnostics: latestState.artifact_diagnostics.slice(),
         });
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 404) throw error;
@@ -1176,7 +1201,8 @@ export function ProblemForm({
           createInitialState(null, latestProblem),
         );
         setVersion(latestProblem.version);
-        setLifecycle(latestProblem.lifecycle);
+        setStatus(latestProblem.status);
+        setVersionHistory([]);
         setSelection(null);
       }
       setConflicted(false);
@@ -1205,16 +1231,18 @@ export function ProblemForm({
   const operationLabel =
     busy === "reload"
       ? ADMIN_TEXT.PROBLEM_FORM.RELOADING_LATEST
-      : busy === "publish"
-        ? ADMIN_TEXT.PROBLEM_FORM.PUBLISHING
-        : busy === "archive"
-          ? ADMIN_TEXT.PROBLEM_FORM.ARCHIVING
-          : ADMIN_TEXT.PROBLEM_FORM.SAVING;
+      : busy === "archive"
+        ? ADMIN_TEXT.PROBLEM_FORM.ARCHIVING
+        : busy === "restore"
+          ? ADMIN_TEXT.PROBLEM_FORM.RESTORING
+          : busy === "rollback"
+            ? ADMIN_TEXT.PROBLEM_FORM.ROLLBACK
+            : ADMIN_TEXT.PROBLEM_FORM.SAVING;
 
   return (
     <form
       className="mx-auto w-full max-w-[96rem] space-y-6"
-      onSubmit={(event) => void saveDraft(event)}
+      onSubmit={(event) => void saveProblem(event)}
       noValidate
       aria-busy={busy !== null}
     >
@@ -1237,8 +1265,10 @@ export function ProblemForm({
                   ? ADMIN_TEXT.PROBLEM_FORM.EDIT_TITLE
                   : ADMIN_TEXT.PROBLEM_FORM.CREATE_TITLE}
               </h1>
-              <Badge variant={lifecycleVariant(lifecycle)}>
-                {lifecycleLabel(lifecycle)}
+              <Badge variant={status === PROBLEM_STATUS.PUBLISHED ? "default" : "outline"}>
+                {status === PROBLEM_STATUS.PUBLISHED
+                  ? ADMIN_TEXT.PROBLEM_FORM.PUBLISHED
+                  : ADMIN_TEXT.PROBLEM_FORM.ARCHIVED}
               </Badge>
             </div>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
@@ -1267,7 +1297,7 @@ export function ProblemForm({
         </div>
       ) : null}
 
-      {lifecycle === "archived" ? (
+      {status === PROBLEM_STATUS.ARCHIVED && isExisting && version > 1 ? (
         <div
           className="flex items-start gap-3 rounded-xl border border-border-strong/40 bg-muted/60 p-4 text-sm text-muted-foreground"
           role="status"
@@ -1275,6 +1305,59 @@ export function ProblemForm({
           <Archive className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
           <p>{ADMIN_TEXT.PROBLEM_FORM.ARCHIVED_READ_ONLY}</p>
         </div>
+      ) : null}
+
+      {isExisting && versionHistory.length > 1 ? (
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle>{ADMIN_TEXT.PROBLEM_FORM.VERSION_HISTORY}</CardTitle>
+            <CardDescription>
+              {ADMIN_TEXT.PROBLEM_FORM.VERSION_HISTORY_DESCRIPTION}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 pt-4 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1 space-y-2">
+              <Label htmlFor="problem-rollback-version">
+                {ADMIN_TEXT.PROBLEM_FORM.SELECT_VERSION}
+              </Label>
+              <select
+                id="problem-rollback-version"
+                className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={rollbackVersionID}
+                disabled={busy !== null || dirty || !canUpdateProblem}
+                onChange={(event) => setRollbackVersionID(event.target.value)}
+              >
+                <option value="">{ADMIN_TEXT.PROBLEM_FORM.SELECT_VERSION}</option>
+                {versionHistory.map((item) => (
+                  <option
+                    key={item.problem_version_id}
+                    value={item.problem_version_id}
+                    disabled={item.current}
+                  >
+                    {item.current
+                      ? ADMIN_TEXT.PROBLEM_FORM.CURRENT_VERSION(item.version)
+                      : ADMIN_TEXT.PROBLEM_FORM.HISTORICAL_VERSION(item.version)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 shrink-0"
+              disabled={
+                busy !== null ||
+                dirty ||
+                !canUpdateProblem ||
+                !rollbackVersionID
+              }
+              onClick={() => setConfirmAction("rollback")}
+            >
+              <RotateCcw className="size-4" aria-hidden="true" />
+              {ADMIN_TEXT.PROBLEM_FORM.ROLLBACK}
+            </Button>
+          </CardContent>
+        </Card>
       ) : null}
 
       {conflicted ? (
@@ -1414,30 +1497,6 @@ export function ProblemForm({
                       }))
                     }
                   />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="problem-slug">
-                    {ADMIN_TEXT.PROBLEM_FORM.SLUG}
-                  </Label>
-                  <Input
-                    id="problem-slug"
-                    value={editor.slug}
-                    disabled={disabled || isExisting}
-                    placeholder={ADMIN_TEXT.PROBLEM_FORM.SLUG_PLACEHOLDER}
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    onChange={(event) =>
-                      updateEditor((current) => ({
-                        ...current,
-                        slug: event.target.value.toLowerCase(),
-                      }))
-                    }
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {isExisting
-                      ? ADMIN_TEXT.PROBLEM_FORM.SLUG_IMMUTABLE
-                      : ADMIN_TEXT.PROBLEM_FORM.SLUG_HINT}
-                  </p>
                 </div>
               </div>
 
@@ -1790,8 +1849,8 @@ export function ProblemForm({
 
               <div className="grid grid-cols-2 gap-3">
                 {([
-                  ["cpuTimeMs", "cpu_time_ms", ADMIN_TEXT.PROBLEM_FORM.CPU_LIMIT],
-                  ["wallTimeMs", "wall_time_ms", ADMIN_TEXT.PROBLEM_FORM.WALL_LIMIT],
+                  ["cpuTimeMs", "cpu_time_limit_ms", ADMIN_TEXT.PROBLEM_FORM.CPU_LIMIT],
+                  ["wallTimeMs", "wall_time_limit_ms", ADMIN_TEXT.PROBLEM_FORM.WALL_LIMIT],
                   ["memoryLimitKb", "memory_limit_kb", ADMIN_TEXT.PROBLEM_FORM.MEMORY_LIMIT],
                   ["outputLimitBytes", "output_limit_bytes", ADMIN_TEXT.PROBLEM_FORM.OUTPUT_LIMIT],
                   ["processLimit", "process_limit", ADMIN_TEXT.PROBLEM_FORM.PROCESS_LIMIT],
@@ -2140,7 +2199,7 @@ export function ProblemForm({
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          {lifecycle === "published" ? (
+          {status === PROBLEM_STATUS.PUBLISHED ? (
             <Button
               type="button"
               variant="outline"
@@ -2157,6 +2216,23 @@ export function ProblemForm({
               {ADMIN_TEXT.PROBLEM_FORM.ARCHIVE}
             </Button>
           ) : null}
+          {status === PROBLEM_STATUS.ARCHIVED && isExisting && version > 1 ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              disabled={
+                busy !== null ||
+                dirty ||
+                conflicted ||
+                !canUpdateProblem
+              }
+              onClick={() => setConfirmAction("restore")}
+            >
+              <RotateCcw className="size-4" aria-hidden="true" />
+              {ADMIN_TEXT.PROBLEM_FORM.RESTORE}
+            </Button>
+          ) : null}
           <Button
             type="submit"
             variant="outline"
@@ -2170,22 +2246,7 @@ export function ProblemForm({
             )}
             {busy === "save"
               ? ADMIN_TEXT.PROBLEM_FORM.SAVING
-              : ADMIN_TEXT.PROBLEM_FORM.SAVE_DRAFT}
-          </Button>
-          <Button
-            type="button"
-            className="col-span-2 h-11 sm:col-span-1"
-            disabled={disabled}
-            onClick={() => void publish()}
-          >
-            {busy === "publish" ? (
-              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            ) : (
-              <Rocket className="size-4" aria-hidden="true" />
-            )}
-            {busy === "publish"
-              ? ADMIN_TEXT.PROBLEM_FORM.PUBLISHING
-              : ADMIN_TEXT.PROBLEM_FORM.PUBLISH}
+              : ADMIN_TEXT.PROBLEM_FORM.SAVE}
           </Button>
         </div>
         {busy ? (
@@ -2218,6 +2279,58 @@ export function ProblemForm({
         description={ADMIN_TEXT.PROBLEM_FORM.ARCHIVE_DESCRIPTION}
         confirmLabel={ADMIN_TEXT.PROBLEM_FORM.ARCHIVE_CONFIRM}
       />
+      <ConfirmDialog
+        open={confirmAction === "restore"}
+        onOpenChange={(open) => {
+          if (!open && busy !== "restore") setConfirmAction(null);
+        }}
+        onConfirm={() => void restoreProblem()}
+        loading={busy === "restore"}
+        confirmDisabled={!restoreReason.trim()}
+        title={ADMIN_TEXT.PROBLEM_FORM.RESTORE_TITLE}
+        description={ADMIN_TEXT.PROBLEM_FORM.RESTORE_DESCRIPTION}
+        confirmLabel={ADMIN_TEXT.PROBLEM_FORM.RESTORE_CONFIRM}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="problem-restore-reason">
+            {ADMIN_TEXT.PROBLEM_FORM.AUDIT_REASON}
+          </Label>
+          <Textarea
+            id="problem-restore-reason"
+            value={restoreReason}
+            disabled={busy === "restore"}
+            placeholder={ADMIN_TEXT.PROBLEM_FORM.RESTORE_REASON_PLACEHOLDER}
+            className="min-h-24"
+            onChange={(event) => setRestoreReason(event.target.value)}
+          />
+        </div>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirmAction === "rollback"}
+        onOpenChange={(open) => {
+          if (!open && busy !== "rollback") setConfirmAction(null);
+        }}
+        onConfirm={() => void rollbackProblem()}
+        loading={busy === "rollback"}
+        confirmDisabled={!rollbackReason.trim()}
+        title={ADMIN_TEXT.PROBLEM_FORM.ROLLBACK_TITLE}
+        description={ADMIN_TEXT.PROBLEM_FORM.ROLLBACK_DESCRIPTION}
+        confirmLabel={ADMIN_TEXT.PROBLEM_FORM.ROLLBACK_CONFIRM}
+      >
+        <div className="space-y-2">
+          <Label htmlFor="problem-rollback-reason">
+            {ADMIN_TEXT.PROBLEM_FORM.AUDIT_REASON}
+          </Label>
+          <Textarea
+            id="problem-rollback-reason"
+            value={rollbackReason}
+            disabled={busy === "rollback"}
+            placeholder={ADMIN_TEXT.PROBLEM_FORM.ROLLBACK_REASON_PLACEHOLDER}
+            className="min-h-24"
+            onChange={(event) => setRollbackReason(event.target.value)}
+          />
+        </div>
+      </ConfirmDialog>
     </form>
   );
 }

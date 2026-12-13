@@ -4,6 +4,7 @@ package generate
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -15,16 +16,18 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/runtimeprofile"
+	"github.com/huynhanx03/judgify/internal/ent/generate/submissionrun"
 )
 
 // RuntimeProfileQuery is the builder for querying RuntimeProfile entities.
 type RuntimeProfileQuery struct {
 	config
-	ctx        *QueryContext
-	order      []runtimeprofile.OrderOption
-	inters     []Interceptor
-	predicates []predicate.RuntimeProfile
-	modifiers  []func(*sql.Selector)
+	ctx                *QueryContext
+	order              []runtimeprofile.OrderOption
+	inters             []Interceptor
+	predicates         []predicate.RuntimeProfile
+	withSubmissionRuns *SubmissionRunQuery
+	modifiers          []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -59,6 +62,28 @@ func (_q *RuntimeProfileQuery) Unique(unique bool) *RuntimeProfileQuery {
 func (_q *RuntimeProfileQuery) Order(o ...runtimeprofile.OrderOption) *RuntimeProfileQuery {
 	_q.order = append(_q.order, o...)
 	return _q
+}
+
+// QuerySubmissionRuns chains the current query on the "submission_runs" edge.
+func (_q *RuntimeProfileQuery) QuerySubmissionRuns() *SubmissionRunQuery {
+	query := (&SubmissionRunClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(runtimeprofile.Table, runtimeprofile.FieldID, selector),
+			sqlgraph.To(submissionrun.Table, submissionrun.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, runtimeprofile.SubmissionRunsTable, runtimeprofile.SubmissionRunsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // First returns the first RuntimeProfile entity from the query.
@@ -248,16 +273,28 @@ func (_q *RuntimeProfileQuery) Clone() *RuntimeProfileQuery {
 		return nil
 	}
 	return &RuntimeProfileQuery{
-		config:     _q.config,
-		ctx:        _q.ctx.Clone(),
-		order:      append([]runtimeprofile.OrderOption{}, _q.order...),
-		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.RuntimeProfile{}, _q.predicates...),
+		config:             _q.config,
+		ctx:                _q.ctx.Clone(),
+		order:              append([]runtimeprofile.OrderOption{}, _q.order...),
+		inters:             append([]Interceptor{}, _q.inters...),
+		predicates:         append([]predicate.RuntimeProfile{}, _q.predicates...),
+		withSubmissionRuns: _q.withSubmissionRuns.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
+}
+
+// WithSubmissionRuns tells the query-builder to eager-load the nodes that are connected to
+// the "submission_runs" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *RuntimeProfileQuery) WithSubmissionRuns(opts ...func(*SubmissionRunQuery)) *RuntimeProfileQuery {
+	query := (&SubmissionRunClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withSubmissionRuns = query
+	return _q
 }
 
 // GroupBy is used to group vertices by one or more fields/columns.
@@ -336,8 +373,11 @@ func (_q *RuntimeProfileQuery) prepareQuery(ctx context.Context) error {
 
 func (_q *RuntimeProfileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*RuntimeProfile, error) {
 	var (
-		nodes = []*RuntimeProfile{}
-		_spec = _q.querySpec()
+		nodes       = []*RuntimeProfile{}
+		_spec       = _q.querySpec()
+		loadedTypes = [1]bool{
+			_q.withSubmissionRuns != nil,
+		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*RuntimeProfile).scanValues(nil, columns)
@@ -345,6 +385,7 @@ func (_q *RuntimeProfileQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	_spec.Assign = func(columns []string, values []any) error {
 		node := &RuntimeProfile{config: _q.config}
 		nodes = append(nodes, node)
+		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
 	}
 	if len(_q.modifiers) > 0 {
@@ -359,7 +400,50 @@ func (_q *RuntimeProfileQuery) sqlAll(ctx context.Context, hooks ...queryHook) (
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := _q.withSubmissionRuns; query != nil {
+		if err := _q.loadSubmissionRuns(ctx, query, nodes,
+			func(n *RuntimeProfile) { n.Edges.SubmissionRuns = []*SubmissionRun{} },
+			func(n *RuntimeProfile, e *SubmissionRun) {
+				n.Edges.SubmissionRuns = append(n.Edges.SubmissionRuns, e)
+				if !e.Edges.loadedTypes[2] {
+					e.Edges.RuntimeProfile = n
+				}
+			}); err != nil {
+			return nil, err
+		}
+	}
 	return nodes, nil
+}
+
+func (_q *RuntimeProfileQuery) loadSubmissionRuns(ctx context.Context, query *SubmissionRunQuery, nodes []*RuntimeProfile, init func(*RuntimeProfile), assign func(*RuntimeProfile, *SubmissionRun)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[uuid.UUID]*RuntimeProfile)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(submissionrun.FieldRuntimeProfileID)
+	}
+	query.Where(predicate.SubmissionRun(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(runtimeprofile.SubmissionRunsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.RuntimeProfileID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "runtime_profile_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
 }
 
 func (_q *RuntimeProfileQuery) sqlCount(ctx context.Context) (int, error) {

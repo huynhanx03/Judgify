@@ -15,63 +15,39 @@ type rowScanner interface {
 }
 
 func scanNotification(row rowScanner) (entity.Notification, error) {
-	return scanNotificationRecord(row, false)
-}
-
-func scanNotificationWithCampaignTitle(
-	row rowScanner,
-) (entity.Notification, error) {
-	return scanNotificationRecord(row, true)
-}
-
-func scanNotificationRecord(
-	row rowScanner,
-	includeCampaignTitle bool,
-) (entity.Notification, error) {
 	var value entity.Notification
-	var titleKey sql.NullString
-	var bodyKey sql.NullString
+	var titleKey, bodyKey, title, sanitizedHTML, actionPath sql.NullString
 	var params []byte
-	var campaignRevisionID uuid.NullUUID
-	var actionPath sql.NullString
+	var sourceEventID uuid.NullUUID
 	var readAt sql.NullTime
-	var archivedAt sql.NullTime
-	var expiresAt sql.NullTime
-	var campaignTitle sql.NullString
-	destinations := []any{
-		&value.ID,
-		&value.UserID,
-		&value.Type,
-		&value.Category,
-		&value.ContentKind,
-		&titleKey,
-		&bodyKey,
-		&params,
-		&campaignRevisionID,
-		&actionPath,
-		&value.SourceEventID,
-		&value.Version,
-		&value.CreatedAt,
-		&readAt,
-		&archivedAt,
-		&expiresAt,
-	}
-	if includeCampaignTitle {
-		destinations = append(destinations, &campaignTitle)
-	}
-	err := row.Scan(destinations...)
-	if err != nil {
+	if err := row.Scan(
+		&value.ID, &value.UserID, &value.Kind, &value.Type, &value.Category,
+		&titleKey, &bodyKey, &params, &title, &sanitizedHTML, &actionPath,
+		&sourceEventID, &value.Version, &value.CreatedAt, &readAt,
+	); err != nil {
 		return entity.Notification{}, err
 	}
 	value.TitleKey = nullableString(titleKey)
 	value.BodyKey = nullableString(bodyKey)
 	value.Params = append(json.RawMessage(nil), params...)
-	value.CampaignRevisionID = nullableUUID(campaignRevisionID)
-	value.CampaignTitle = nullableString(campaignTitle)
+	value.Title = nullableString(title)
+	value.SanitizedHTML = nullableString(sanitizedHTML)
 	value.ActionPath = nullableString(actionPath)
+	if sourceEventID.Valid {
+		value.SourceEventID = sourceEventID.UUID
+	}
 	value.ReadAt = nullableTime(readAt)
-	value.ArchivedAt = nullableTime(archivedAt)
-	value.ExpiresAt = nullableTime(expiresAt)
+	return value, nil
+}
+
+func scanInboxState(row rowScanner, userID uuid.UUID) (entity.InboxState, error) {
+	var value entity.InboxState
+	var readThrough sql.NullTime
+	value.UserID = userID
+	if err := row.Scan(&value.Version, &value.UnreadCount, &readThrough, &value.UpdatedAt); err != nil {
+		return entity.InboxState{}, err
+	}
+	value.CampaignReadThroughAt = nullableTime(readThrough)
 	return value, nil
 }
 
@@ -80,14 +56,6 @@ func nullableString(value sql.NullString) *string {
 		return nil
 	}
 	copy := value.String
-	return &copy
-}
-
-func nullableUUID(value uuid.NullUUID) *uuid.UUID {
-	if !value.Valid {
-		return nil
-	}
-	copy := value.UUID
 	return &copy
 }
 

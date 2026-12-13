@@ -11,8 +11,10 @@ import (
 func BuildCreateLevel(client *generate.Client, e *entity.Level) *generate.LevelCreate {
 	b := client.Level.Create().
 		SetName(e.Name).
-		SetMinExp(e.MinExp).
-		SetDescription(e.Description)
+		SetMinExp(e.MinExp)
+	if e.Description != "" {
+		b.SetDescription(e.Description)
+	}
 
 	if e.ID != uuid.Nil {
 		b.SetID(e.ID)
@@ -23,7 +25,5 @@ func BuildCreateLevel(client *generate.Client, e *entity.Level) *generate.LevelC
 // BuildUpdateLevel builds the update mutation for Level.
 func BuildUpdateLevel(client *generate.Client, e *entity.Level) *generate.LevelUpdateOne {
 	return client.Level.UpdateOneID(e.ID).
-		SetName(e.Name).
-		SetMinExp(e.MinExp).
-		SetDescription(e.Description)
+		SetMinExp(e.MinExp)
 }

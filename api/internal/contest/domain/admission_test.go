@@ -56,7 +56,7 @@ func TestContestProblemSnapshotRejectsIncompleteIdentity(t *testing.T) {
 
 	problem := ContestProblem{
 		ID: uuid.New(), ContestID: uuid.New(), ProblemID: uuid.New(),
-		ProblemRevisionID: uuid.New(), TestsetRevisionID: uuid.New(),
+		ProblemVersionID: uuid.New(), TestsetRevisionID: uuid.New(),
 		Alias: "A", DisplayOrder: 1, CheckerKey: "exact", CheckerVersion: "v1",
 		AllowedRuntimeKeys: []string{"cpp17"}, SnapshotChecksum: [32]byte{1},
 	}

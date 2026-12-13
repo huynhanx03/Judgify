@@ -5,6 +5,7 @@ package notification
 import (
 	"fmt"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -15,44 +16,30 @@ const (
 	Label = "notification"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldType holds the string denoting the type field in the database.
 	FieldType = "type"
 	// FieldCategory holds the string denoting the category field in the database.
 	FieldCategory = "category"
-	// FieldContentKind holds the string denoting the content_kind field in the database.
-	FieldContentKind = "content_kind"
 	// FieldTitleKey holds the string denoting the title_key field in the database.
 	FieldTitleKey = "title_key"
 	// FieldBodyKey holds the string denoting the body_key field in the database.
 	FieldBodyKey = "body_key"
 	// FieldParams holds the string denoting the params field in the database.
 	FieldParams = "params"
-	// FieldCampaignRevisionID holds the string denoting the campaign_revision_id field in the database.
-	FieldCampaignRevisionID = "campaign_revision_id"
 	// FieldActionPath holds the string denoting the action_path field in the database.
 	FieldActionPath = "action_path"
 	// FieldSourceEventID holds the string denoting the source_event_id field in the database.
 	FieldSourceEventID = "source_event_id"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldReadAt holds the string denoting the read_at field in the database.
 	FieldReadAt = "read_at"
-	// FieldArchivedAt holds the string denoting the archived_at field in the database.
-	FieldArchivedAt = "archived_at"
-	// FieldExpiresAt holds the string denoting the expires_at field in the database.
-	FieldExpiresAt = "expires_at"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
-	// EdgeCampaignRevision holds the string denoting the campaign_revision edge name in mutations.
-	EdgeCampaignRevision = "campaign_revision"
-	// EdgeCampaignDelivery holds the string denoting the campaign_delivery edge name in mutations.
-	EdgeCampaignDelivery = "campaign_delivery"
 	// Table holds the table name of the notification in the database.
 	Table = "notifications"
 	// UserTable is the table that holds the user relation/edge.
@@ -62,41 +49,22 @@ const (
 	UserInverseTable = "users"
 	// UserColumn is the table column denoting the user relation/edge.
 	UserColumn = "user_id"
-	// CampaignRevisionTable is the table that holds the campaign_revision relation/edge.
-	CampaignRevisionTable = "notifications"
-	// CampaignRevisionInverseTable is the table name for the NotificationCampaignRevision entity.
-	// It exists in this package in order to avoid circular dependency with the "notificationcampaignrevision" package.
-	CampaignRevisionInverseTable = "notification_campaign_revisions"
-	// CampaignRevisionColumn is the table column denoting the campaign_revision relation/edge.
-	CampaignRevisionColumn = "campaign_revision_id"
-	// CampaignDeliveryTable is the table that holds the campaign_delivery relation/edge.
-	CampaignDeliveryTable = "notification_campaign_recipients"
-	// CampaignDeliveryInverseTable is the table name for the NotificationCampaignRecipient entity.
-	// It exists in this package in order to avoid circular dependency with the "notificationcampaignrecipient" package.
-	CampaignDeliveryInverseTable = "notification_campaign_recipients"
-	// CampaignDeliveryColumn is the table column denoting the campaign_delivery relation/edge.
-	CampaignDeliveryColumn = "notification_id"
 )
 
 // Columns holds all SQL columns for notification fields.
 var Columns = []string{
 	FieldID,
-	FieldTenantID,
+	FieldVersion,
 	FieldUserID,
 	FieldType,
 	FieldCategory,
-	FieldContentKind,
 	FieldTitleKey,
 	FieldBodyKey,
 	FieldParams,
-	FieldCampaignRevisionID,
 	FieldActionPath,
 	FieldSourceEventID,
-	FieldVersion,
 	FieldCreatedAt,
 	FieldReadAt,
-	FieldArchivedAt,
-	FieldExpiresAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -109,7 +77,17 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
+	Hooks [1]ent.Hook
+	// DefaultVersion holds the default value on creation for the "version" field.
+	DefaultVersion int64
+	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
+	VersionValidator func(int64) error
 	// TypeValidator is a validator for the "type" field. It is called by the builders before save.
 	TypeValidator func(string) error
 	// TitleKeyValidator is a validator for the "title_key" field. It is called by the builders before save.
@@ -118,10 +96,6 @@ var (
 	BodyKeyValidator func(string) error
 	// ActionPathValidator is a validator for the "action_path" field. It is called by the builders before save.
 	ActionPathValidator func(string) error
-	// DefaultVersion holds the default value on creation for the "version" field.
-	DefaultVersion int64
-	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
-	VersionValidator func(int64) error
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -154,29 +128,6 @@ func CategoryValidator(c Category) error {
 	}
 }
 
-// ContentKind defines the type for the "content_kind" enum field.
-type ContentKind string
-
-// ContentKind values.
-const (
-	ContentKindCatalog  ContentKind = "catalog"
-	ContentKindCampaign ContentKind = "campaign"
-)
-
-func (ck ContentKind) String() string {
-	return string(ck)
-}
-
-// ContentKindValidator is a validator for the "content_kind" field enum values. It is called by the builders before save.
-func ContentKindValidator(ck ContentKind) error {
-	switch ck {
-	case ContentKindCatalog, ContentKindCampaign:
-		return nil
-	default:
-		return fmt.Errorf("notification: invalid enum value for content_kind field: %q", ck)
-	}
-}
-
 // OrderOption defines the ordering options for the Notification queries.
 type OrderOption func(*sql.Selector)
 
@@ -185,9 +136,9 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByUserID orders the results by the user_id field.
@@ -205,11 +156,6 @@ func ByCategory(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCategory, opts...).ToFunc()
 }
 
-// ByContentKind orders the results by the content_kind field.
-func ByContentKind(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldContentKind, opts...).ToFunc()
-}
-
 // ByTitleKey orders the results by the title_key field.
 func ByTitleKey(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTitleKey, opts...).ToFunc()
@@ -218,11 +164,6 @@ func ByTitleKey(opts ...sql.OrderTermOption) OrderOption {
 // ByBodyKey orders the results by the body_key field.
 func ByBodyKey(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBodyKey, opts...).ToFunc()
-}
-
-// ByCampaignRevisionID orders the results by the campaign_revision_id field.
-func ByCampaignRevisionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCampaignRevisionID, opts...).ToFunc()
 }
 
 // ByActionPath orders the results by the action_path field.
@@ -235,11 +176,6 @@ func BySourceEventID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSourceEventID, opts...).ToFunc()
 }
 
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
-}
-
 // ByCreatedAt orders the results by the created_at field.
 func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
@@ -250,34 +186,10 @@ func ByReadAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldReadAt, opts...).ToFunc()
 }
 
-// ByArchivedAt orders the results by the archived_at field.
-func ByArchivedAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldArchivedAt, opts...).ToFunc()
-}
-
-// ByExpiresAt orders the results by the expires_at field.
-func ByExpiresAt(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldExpiresAt, opts...).ToFunc()
-}
-
 // ByUserField orders the results by user field.
 func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newUserStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByCampaignRevisionField orders the results by campaign_revision field.
-func ByCampaignRevisionField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newCampaignRevisionStep(), sql.OrderByField(field, opts...))
-	}
-}
-
-// ByCampaignDeliveryField orders the results by campaign_delivery field.
-func ByCampaignDeliveryField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newCampaignDeliveryStep(), sql.OrderByField(field, opts...))
 	}
 }
 func newUserStep() *sqlgraph.Step {
@@ -285,19 +197,5 @@ func newUserStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(UserInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.M2O, true, UserTable, UserColumn),
-	)
-}
-func newCampaignRevisionStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(CampaignRevisionInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.M2O, true, CampaignRevisionTable, CampaignRevisionColumn),
-	)
-}
-func newCampaignDeliveryStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(CampaignDeliveryInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, false, CampaignDeliveryTable, CampaignDeliveryColumn),
 	)
 }

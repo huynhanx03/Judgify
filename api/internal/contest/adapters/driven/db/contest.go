@@ -17,13 +17,12 @@ import (
 	dbEnt "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestdraftproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
 	"github.com/huynhanx03/judgify/internal/ports"
+	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
 )
 
 const contestRepoName = "Contest"
@@ -45,7 +44,6 @@ var contestQueryColumns = []string{
 	contest.FieldTitle,
 	contest.FieldStartTime,
 	contest.FieldEndTime,
-	contest.FieldStatus,
 	contest.FieldAuthorID,
 	contest.FieldMaxParticipants,
 }
@@ -71,7 +69,7 @@ func (r *ContestRepository) FindForPublic(ctx context.Context, opts *d.QueryOpti
 	return r.find(
 		ctx,
 		opts,
-		contest.StatusNEQ(contest.StatusDraft),
+		contest.StatusIDNEQ(contestStateID(entity.ContestDraft)),
 		contest.PublishedAtNotNil(),
 	)
 }
@@ -136,7 +134,7 @@ func (r *ContestRepository) GetPublic(ctx context.Context, id uuid.UUID) (*entit
 	return r.get(
 		ctx,
 		id,
-		contest.StatusNEQ(contest.StatusDraft),
+		contest.StatusIDNEQ(contestStateID(entity.ContestDraft)),
 		contest.PublishedAtNotNil(),
 	)
 }
@@ -197,7 +195,7 @@ func (r *ContestRepository) UpdateDraft(
 			Where(contest.IDEQ(value.ID)).
 			Select(
 				contest.FieldID,
-				contest.FieldStatus,
+				contest.FieldStatusID,
 				contest.FieldVersion,
 			).
 			Modify(func(selector *entsql.Selector) { selector.ForUpdate() }).
@@ -208,15 +206,15 @@ func (r *ContestRepository) UpdateDraft(
 		if err != nil {
 			return commonEnt.MapEntError(err, contestRepoName)
 		}
-		if current.Status != contest.StatusDraft {
+		if current.StatusID != contestStateID(entity.ContestDraft) {
 			return entity.ErrContestNotDraft
 		}
 		if current.Version != expectedVersion {
 			return entity.ErrContestVersionConflict
 		}
 
-		value.Version = expectedVersion + 1
-		record, err := BuildUpdateContest(client, value).Save(txCtx)
+		record, err := BuildUpdateContest(client, value).
+			Save(commonEnt.WithExpectedVersion(txCtx, expectedVersion))
 		if generate.IsNotFound(err) {
 			return entity.ErrContestVersionConflict
 		}
@@ -250,8 +248,11 @@ func replaceContestDraftProblems(
 		len(problems) > maximumContestProblemProjections {
 		return entity.ErrContestDraftProblem
 	}
-	if _, err := client.ContestDraftProblem.Delete().
-		Where(contestdraftproblem.ContestIDEQ(contestID)).
+	if _, err := client.ContestProblem.Delete().
+		Where(
+			contestproblem.ContestIDEQ(contestID),
+			contestproblem.ProblemVersionIDIsNil(),
+		).
 		Exec(ctx); err != nil {
 		return commonEnt.MapEntError(err, contestRepoName)
 	}
@@ -266,11 +267,10 @@ func replaceContestDraftProblems(
 	publishedProblems, err := client.Problem.Query().
 		Where(
 			problem.IDIn(problemIDs...),
-			problem.LifecycleEQ(problem.LifecyclePublished),
+			problem.StatusIDEQ(problemcontract.StatusPublished),
 		).
 		Select(
 			problem.FieldID,
-			problem.FieldSlug,
 			problem.FieldTitle,
 		).
 		All(ctx)
@@ -280,29 +280,19 @@ func replaceContestDraftProblems(
 	if len(publishedProblems) != len(problemIDs) {
 		return entity.ErrContestDraftProblem
 	}
-	metadata := make(
-		map[uuid.UUID]struct{ slug, title string },
-		len(publishedProblems),
-	)
+	metadata := make(map[uuid.UUID]string, len(publishedProblems))
 	for _, publishedProblem := range publishedProblems {
-		metadata[publishedProblem.ID] = struct{ slug, title string }{
-			slug:  publishedProblem.Slug,
-			title: publishedProblem.Title,
-		}
+		metadata[publishedProblem.ID] = publishedProblem.Title
 	}
 
-	creates := make(
-		[]*generate.ContestDraftProblemCreate,
-		len(problems),
-	)
+	creates := make([]*generate.ContestProblemCreate, len(problems))
 	for index, selected := range problems {
-		details, exists := metadata[selected.ProblemID]
-		if !exists || details.slug == "" || details.title == "" {
+		title, exists := metadata[selected.ProblemID]
+		if !exists || title == "" {
 			return entity.ErrContestDraftProblem
 		}
-		problems[index].ProblemSlug = details.slug
-		problems[index].ProblemTitle = details.title
-		creates[index] = client.ContestDraftProblem.Create().
+		problems[index].ProblemTitle = title
+		creates[index] = client.ContestProblem.Create().
 			SetContestID(contestID).
 			SetProblemID(selected.ProblemID).
 			SetDisplayOrder(selected.DisplayOrder).
@@ -310,7 +300,7 @@ func replaceContestDraftProblems(
 			SetNillablePoints(selected.Points).
 			SetVisibleBeforeStart(selected.VisibleBeforeStart)
 	}
-	if _, err := client.ContestDraftProblem.CreateBulk(creates...).
+	if _, err := client.ContestProblem.CreateBulk(creates...).
 		Save(ctx); err != nil {
 		return commonEnt.MapEntError(err, contestRepoName)
 	}
@@ -327,7 +317,7 @@ func (r *ContestRepository) DeleteDraft(
 	deleted, err := r.client.DB(ctx).Contest.Delete().
 		Where(
 			contest.IDEQ(id),
-			contest.StatusEQ(contest.StatusDraft),
+			contest.StatusIDEQ(contestStateID(entity.ContestDraft)),
 		).
 		Exec(ctx)
 	if err != nil {
@@ -374,9 +364,7 @@ func (r *ContestRepository) GetReadModels(
 	if err := r.client.DB(ctx).ContestRegistration.Query().
 		Where(
 			contestregistration.ContestIDIn(uniqueIDs...),
-			contestregistration.StatusEQ(
-				contestregistration.StatusRegistered,
-			),
+			contestregistration.StatusIDEQ(registrationStatusID(entity.RegistrationRegistered)),
 		).
 		GroupBy(contestregistration.FieldContestID).
 		Aggregate(generate.Count()).
@@ -414,19 +402,18 @@ func (r *ContestRepository) GetReadModels(
 		return result, nil
 	}
 
-	records, err := r.client.DB(ctx).ContestDraftProblem.Query().
-		Where(contestdraftproblem.ContestIDIn(uniqueIDs...)).
+	records, err := r.client.DB(ctx).ContestProblem.Query().
+		Where(
+			contestproblem.ContestIDIn(uniqueIDs...),
+			contestproblem.ProblemVersionIDIsNil(),
+		).
 		WithProblem(func(query *generate.ProblemQuery) {
 			query.Select(
 				problem.FieldID,
-				problem.FieldSlug,
 				problem.FieldTitle,
 			)
 		}).
-		Order(
-			contestdraftproblem.ByContestID(),
-			contestdraftproblem.ByDisplayOrder(),
-		).
+		Order(contestproblem.ByContestID(), contestproblem.ByDisplayOrder()).
 		All(ctx)
 	if err != nil {
 		return nil, commonEnt.MapEntError(err, contestRepoName)
@@ -445,7 +432,6 @@ func (r *ContestRepository) GetReadModels(
 			model.DraftProblems,
 			entity.ContestDraftProblem{
 				ProblemID:          record.ProblemID,
-				ProblemSlug:        problemRecord.Slug,
 				ProblemTitle:       problemRecord.Title,
 				DisplayOrder:       record.DisplayOrder,
 				Alias:              record.Alias,
@@ -466,15 +452,14 @@ func (r *ContestRepository) GetContestProblemProjections(
 		return nil, entity.ErrContestProblemSnapshot
 	}
 	rows, err := r.client.DB(ctx).Contest.QueryContext(ctx, `
-SELECT selected.id, selected.problem_id, owner.slug, revision.title,
+SELECT selected.id, selected.problem_id,
+       selected.problem_snapshot->>'title',
        selected.display_order, selected.alias, selected.points,
        selected.visible_before_start
 FROM contest_problems AS selected
 JOIN problems AS owner ON owner.id = selected.problem_id
-JOIN problem_revisions AS revision
-  ON revision.id = selected.problem_revision_id
- AND revision.problem_id = selected.problem_id
 WHERE selected.contest_id = $1
+  AND selected.problem_version_id IS NOT NULL
 ORDER BY selected.display_order ASC, selected.id ASC
 LIMIT $2`,
 		contestID,
@@ -493,7 +478,6 @@ LIMIT $2`,
 		if err := rows.Scan(
 			&value.ContestProblemID,
 			&value.ProblemID,
-			&value.ProblemSlug,
 			&value.ProblemTitle,
 			&value.DisplayOrder,
 			&value.Alias,
@@ -507,7 +491,6 @@ LIMIT $2`,
 		}
 		if value.ContestProblemID == uuid.Nil ||
 			value.ProblemID == uuid.Nil ||
-			value.ProblemSlug == "" ||
 			value.ProblemTitle == "" ||
 			value.DisplayOrder < 1 ||
 			!contestProblemAliasPattern.MatchString(value.Alias) ||
@@ -549,8 +532,8 @@ func (r *ContestRepository) GetContestProblemSnapshotRef(
 	}
 	rows, err := r.client.DB(ctx).Contest.QueryContext(ctx, `
 SELECT contest.id, selected.id, selected.problem_id,
-       selected.problem_revision_id, selected.testset_revision_id,
-       owner.slug, contest.status, contest.start_time, contest.end_time,
+       selected.problem_version_id, selected.testset_revision_id,
+	       contest.status_id, contest.start_time, contest.end_time,
        contest.cancelled_at, clock_timestamp(), selected.display_order,
        selected.alias, selected.points, selected.visible_before_start
 FROM contest_problems AS selected
@@ -559,14 +542,9 @@ JOIN contests AS contest
  AND contest.deleted_at IS NULL
 JOIN problems AS owner
   ON owner.id = selected.problem_id
-JOIN problem_revisions AS revision
-  ON revision.id = selected.problem_revision_id
- AND revision.problem_id = selected.problem_id
-JOIN testset_revisions AS testset
-  ON testset.id = selected.testset_revision_id
- AND testset.problem_id = selected.problem_id
 WHERE contest.id = $1
   AND selected.id = $2
+  AND selected.problem_version_id IS NOT NULL
   AND contest.published_at IS NOT NULL
 LIMIT 2`,
 		contestID,
@@ -592,7 +570,7 @@ LIMIT 2`,
 
 	var (
 		value       ports.ContestProblemSnapshotRef
-		state       string
+		stateID     int
 		cancelledAt stdsql.NullTime
 		points      stdsql.NullInt64
 	)
@@ -600,10 +578,9 @@ LIMIT 2`,
 		&value.ContestID,
 		&value.ContestProblemID,
 		&value.ProblemID,
-		&value.ProblemRevisionID,
+		&value.ProblemVersionID,
 		&value.TestsetRevisionID,
-		&value.ProblemSlug,
-		&state,
+		&stateID,
 		&value.StartTime,
 		&value.EndTime,
 		&cancelledAt,
@@ -628,7 +605,7 @@ LIMIT 2`,
 			err,
 		)
 	}
-	value.State = entity.ContestState(state)
+	value.State = contestStateFromID(stateID)
 	value.StartTime = value.StartTime.UTC()
 	value.EndTime = value.EndTime.UTC()
 	value.DatabaseTime = value.DatabaseTime.UTC()
@@ -647,9 +624,8 @@ LIMIT 2`,
 	if value.ContestID != contestID ||
 		value.ContestProblemID != contestProblemID ||
 		value.ProblemID == uuid.Nil ||
-		value.ProblemRevisionID == uuid.Nil ||
+		value.ProblemVersionID == uuid.Nil ||
 		value.TestsetRevisionID == uuid.Nil ||
-		value.ProblemSlug == "" ||
 		!value.State.Valid() ||
 		value.State == entity.ContestDraft ||
 		value.StartTime.IsZero() ||
@@ -662,27 +638,4 @@ LIMIT 2`,
 			entity.ErrContestProblemSnapshot
 	}
 	return value, nil
-}
-
-func (r *ContestRepository) FindIDsByStatus(ctx context.Context, status string) ([]uuid.UUID, error) {
-	ids, err := r.client.DB(ctx).Contest.Query().
-		Where(contest.StatusEQ(contest.Status(status))).
-		IDs(ctx)
-	if err != nil {
-		return nil, commonEnt.MapEntError(err, contestRepoName)
-	}
-	return ids, nil
-}
-
-// FindActiveTenantIDs is used by the system lifecycle worker to execute its
-// tenant-owned scans under one concrete tenant scope at a time.
-func (r *ContestRepository) FindActiveTenantIDs(ctx context.Context) ([]uuid.UUID, error) {
-	ids, err := r.client.DB(ctx).Tenant.Query().
-		Where(tenant.StatusEQ(tenant.StatusActive)).
-		Order(generate.Asc(tenant.FieldID)).
-		IDs(ctx)
-	if err != nil {
-		return nil, commonEnt.MapEntError(err, contestRepoName)
-	}
-	return ids, nil
 }

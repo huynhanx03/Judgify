@@ -16,7 +16,6 @@ type Components struct {
 	Repository commoni18n.Repository
 	Manager    *commoni18n.Manager
 	Translator SeedTranslator
-	Clients    []*commoni18n.Client
 }
 
 func New(ctx context.Context, driver dialect.Driver, localCache *cache.Cache) (*Components, error) {
@@ -41,20 +40,25 @@ func New(ctx context.Context, driver dialect.Driver, localCache *cache.Cache) (*
 		Domain: ProblemDomain, DefaultLocale: DefaultLocale,
 	}, commoni18n.ClientConfig{Repository: repository, Cache: localCache})
 	if err != nil {
-		_ = cultivationClient.Close()
 		return nil, fmt.Errorf("create problem translation client: %w", err)
+	}
+	statusClient, err := commoni18n.New(ctx, commonsettings.I18n{
+		Domain: StatusDomain, DefaultLocale: DefaultLocale,
+	}, commoni18n.ClientConfig{Repository: repository, Cache: localCache})
+	if err != nil {
+		return nil, fmt.Errorf("create status translation client: %w", err)
 	}
 	return &Components{
 		Repository: repository,
 		Manager:    manager,
-		Translator: seedTranslator{cultivation: cultivationClient, problem: problemClient},
-		Clients:    []*commoni18n.Client{cultivationClient, problemClient},
+		Translator: seedTranslator{cultivation: cultivationClient, problem: problemClient, status: statusClient},
 	}, nil
 }
 
 type seedTranslator struct {
 	cultivation Translator
 	problem     Translator
+	status      Translator
 }
 
 func (t seedTranslator) TranslateSeed(ctx context.Context, entity, key string, options commoni18n.Options) (commoni18n.Result, error) {
@@ -68,6 +72,8 @@ func (t seedTranslator) TranslateSeed(ctx context.Context, entity, key string, o
 		client = t.cultivation
 	case ProblemDomain:
 		client = t.problem
+	case StatusDomain:
+		client = t.status
 	default:
 		return commoni18n.Result{}, commoni18n.ErrInvalidDefinition
 	}

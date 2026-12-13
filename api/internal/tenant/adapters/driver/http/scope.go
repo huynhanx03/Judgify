@@ -11,8 +11,8 @@ import (
 	"github.com/huynhanx03/judgify/internal/authctx"
 	internalent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantmembership"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationmembership"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
@@ -54,16 +54,16 @@ func resolveScope(c *gin.Context, database *internalent.EntClient, required bool
 		}
 		ids := make([]uuid.UUID, 0)
 		err := database.WithPrincipalRead(c.Request.Context(), userID, func(client *generate.Client) error {
-			memberships, err := client.TenantMembership.Query().
-				Where(tenantmembership.UserIDEQ(userID), tenantmembership.StatusEQ(tenantmembership.StatusActive)).
-				WithTenant().All(c.Request.Context())
+			memberships, err := client.OrganizationMembership.Query().
+				Where(organizationmembership.UserIDEQ(userID), organizationmembership.StatusEQ(organizationmembership.StatusActive), organizationmembership.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant))).
+				WithOrganization().All(c.Request.Context())
 			if err != nil {
 				return err
 			}
 			ids = make([]uuid.UUID, 0, len(memberships))
 			for _, membership := range memberships {
-				if membership.Edges.Tenant != nil && membership.Edges.Tenant.Status == tenant.StatusActive {
-					ids = append(ids, membership.TenantID)
+				if membership.Edges.Organization != nil && membership.Edges.Organization.Status == organization.StatusActive {
+					ids = append(ids, membership.OrganizationID)
 				}
 			}
 			return nil
@@ -90,8 +90,8 @@ func resolveScope(c *gin.Context, database *internalent.EntClient, required bool
 	member := false
 	err = database.WithPrincipalRead(c.Request.Context(), userID, func(client *generate.Client) error {
 		var err error
-		member, err = client.TenantMembership.Query().
-			Where(tenantmembership.TenantIDEQ(tenantID), tenantmembership.UserIDEQ(userID), tenantmembership.StatusEQ(tenantmembership.StatusActive)).
+		member, err = client.OrganizationMembership.Query().
+			Where(organizationmembership.OrganizationIDEQ(tenantID), organizationmembership.UserIDEQ(userID), organizationmembership.StatusEQ(organizationmembership.StatusActive), organizationmembership.HasOrganizationWith(organization.TypeEQ(organization.TypeTenant))).
 			Exist(c.Request.Context())
 		return err
 	})
@@ -100,8 +100,8 @@ func resolveScope(c *gin.Context, database *internalent.EntClient, required bool
 		scopeFail(c, apperr.CodeInternalServer, "tenant authorization unavailable")
 		return
 	}
-	active, err := database.DB(c.Request.Context()).Tenant.Query().
-		Where(tenant.IDEQ(tenantID), tenant.StatusEQ(tenant.StatusActive)).
+	active, err := database.DB(c.Request.Context()).Organization.Query().
+		Where(organization.IDEQ(tenantID), organization.TypeEQ(organization.TypeTenant), organization.StatusEQ(organization.StatusActive)).
 		Exist(c.Request.Context())
 	if err != nil {
 		_ = c.Error(err)
@@ -134,7 +134,7 @@ func AllowsAllScope(method, route string) bool {
 			return true
 		}
 		switch route {
-		case "/admin/problems/find", "/tags/find", "/difficulties/find", "/material-categories/find":
+		case "/admin/problems/find", "/tags/find", "/difficulties/find":
 			return true
 		}
 	}

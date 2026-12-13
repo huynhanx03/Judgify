@@ -23,6 +23,7 @@ func (Trait) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		e.UUIDMixin{},
 		e.TimeMixin{},
+		e.VersionMixin{},
 		mixin.SoftDeleteMixin{},
 	}
 }
@@ -39,19 +40,20 @@ func (Trait) Fields() []ent.Field {
 			Comment("ROOT_BONE = one offered slot; TALENT = weighted offer pool"),
 		field.String("name").
 			NotEmpty().
-			MaxLen(100),
+			MaxLen(100).
+			Match(catalogTranslationKey("trait", "name")).
+			Immutable(),
 		field.UUID("rarity_id", uuid.UUID{}),
 		field.String("description").
 			Optional().
-			MaxLen(500),
+			MaxLen(500).
+			Match(catalogTranslationKey("trait", "description")).
+			Immutable(),
 		field.Int("display_order").
 			Default(0).
 			NonNegative(),
 		field.Bool("active").
 			Default(true),
-		field.Int64("version").
-			Default(1).
-			Min(1),
 	}
 }
 
@@ -64,8 +66,6 @@ func (Trait) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.From("rarity", Rarity.Type).Ref("traits").Field("rarity_id").Unique().Required(),
 		edge.To("user_traits", UserTrait.Type),
-		edge.To("onboarding_offer_talents", OnboardingTraitOfferTalent.Type),
 		edge.To("effect_revisions", TraitEffectRevision.Type),
-		edge.To("reward_profile_traits", UserRewardProfileTrait.Type),
 	}
 }

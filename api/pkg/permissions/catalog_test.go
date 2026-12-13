@@ -64,7 +64,6 @@ func TestCatalogContainsEveryAdministrativeReadCapability(t *testing.T) {
 		ResourceKeyContest,
 		ResourceKeyDifficulty,
 		ResourceKeyMaterial,
-		ResourceKeyMaterialCategory,
 		ResourceKeyTag,
 	} {
 		if !Contains(resource, PermissionScopeRead) {

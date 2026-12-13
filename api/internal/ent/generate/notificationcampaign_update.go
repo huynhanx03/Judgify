@@ -13,9 +13,8 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaign"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignconfirmation"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrecipient"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaigninteraction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
 
@@ -36,146 +35,6 @@ func (_u *NotificationCampaignUpdate) Where(ps ...predicate.NotificationCampaign
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *NotificationCampaignUpdate) SetUpdatedAt(v time.Time) *NotificationCampaignUpdate {
 	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
-// SetStatus sets the "status" field.
-func (_u *NotificationCampaignUpdate) SetStatus(v notificationcampaign.Status) *NotificationCampaignUpdate {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableStatus(v *notificationcampaign.Status) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (_u *NotificationCampaignUpdate) SetCurrentDraftRevisionID(v uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.SetCurrentDraftRevisionID(v)
-	return _u
-}
-
-// SetNillableCurrentDraftRevisionID sets the "current_draft_revision_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableCurrentDraftRevisionID(v *uuid.UUID) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetCurrentDraftRevisionID(*v)
-	}
-	return _u
-}
-
-// SetScheduledRevisionID sets the "scheduled_revision_id" field.
-func (_u *NotificationCampaignUpdate) SetScheduledRevisionID(v uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.SetScheduledRevisionID(v)
-	return _u
-}
-
-// SetNillableScheduledRevisionID sets the "scheduled_revision_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableScheduledRevisionID(v *uuid.UUID) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetScheduledRevisionID(*v)
-	}
-	return _u
-}
-
-// ClearScheduledRevisionID clears the value of the "scheduled_revision_id" field.
-func (_u *NotificationCampaignUpdate) ClearScheduledRevisionID() *NotificationCampaignUpdate {
-	_u.mutation.ClearScheduledRevisionID()
-	return _u
-}
-
-// SetScheduledRenderSourceID sets the "scheduled_render_source_id" field.
-func (_u *NotificationCampaignUpdate) SetScheduledRenderSourceID(v uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.SetScheduledRenderSourceID(v)
-	return _u
-}
-
-// SetNillableScheduledRenderSourceID sets the "scheduled_render_source_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableScheduledRenderSourceID(v *uuid.UUID) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetScheduledRenderSourceID(*v)
-	}
-	return _u
-}
-
-// ClearScheduledRenderSourceID clears the value of the "scheduled_render_source_id" field.
-func (_u *NotificationCampaignUpdate) ClearScheduledRenderSourceID() *NotificationCampaignUpdate {
-	_u.mutation.ClearScheduledRenderSourceID()
-	return _u
-}
-
-// SetScheduledRenderSourceKind sets the "scheduled_render_source_kind" field.
-func (_u *NotificationCampaignUpdate) SetScheduledRenderSourceKind(v notificationcampaign.ScheduledRenderSourceKind) *NotificationCampaignUpdate {
-	_u.mutation.SetScheduledRenderSourceKind(v)
-	return _u
-}
-
-// SetNillableScheduledRenderSourceKind sets the "scheduled_render_source_kind" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableScheduledRenderSourceKind(v *notificationcampaign.ScheduledRenderSourceKind) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetScheduledRenderSourceKind(*v)
-	}
-	return _u
-}
-
-// ClearScheduledRenderSourceKind clears the value of the "scheduled_render_source_kind" field.
-func (_u *NotificationCampaignUpdate) ClearScheduledRenderSourceKind() *NotificationCampaignUpdate {
-	_u.mutation.ClearScheduledRenderSourceKind()
-	return _u
-}
-
-// SetScheduledNormalizedSourceChecksum sets the "scheduled_normalized_source_checksum" field.
-func (_u *NotificationCampaignUpdate) SetScheduledNormalizedSourceChecksum(v []byte) *NotificationCampaignUpdate {
-	_u.mutation.SetScheduledNormalizedSourceChecksum(v)
-	return _u
-}
-
-// ClearScheduledNormalizedSourceChecksum clears the value of the "scheduled_normalized_source_checksum" field.
-func (_u *NotificationCampaignUpdate) ClearScheduledNormalizedSourceChecksum() *NotificationCampaignUpdate {
-	_u.mutation.ClearScheduledNormalizedSourceChecksum()
-	return _u
-}
-
-// SetScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field.
-func (_u *NotificationCampaignUpdate) SetScheduledRenderArtifactID(v uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.SetScheduledRenderArtifactID(v)
-	return _u
-}
-
-// SetNillableScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableScheduledRenderArtifactID(v *uuid.UUID) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetScheduledRenderArtifactID(*v)
-	}
-	return _u
-}
-
-// ClearScheduledRenderArtifactID clears the value of the "scheduled_render_artifact_id" field.
-func (_u *NotificationCampaignUpdate) ClearScheduledRenderArtifactID() *NotificationCampaignUpdate {
-	_u.mutation.ClearScheduledRenderArtifactID()
-	return _u
-}
-
-// SetOperationID sets the "operation_id" field.
-func (_u *NotificationCampaignUpdate) SetOperationID(v uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.SetOperationID(v)
-	return _u
-}
-
-// SetNillableOperationID sets the "operation_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableOperationID(v *uuid.UUID) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetOperationID(*v)
-	}
-	return _u
-}
-
-// ClearOperationID clears the value of the "operation_id" field.
-func (_u *NotificationCampaignUpdate) ClearOperationID() *NotificationCampaignUpdate {
-	_u.mutation.ClearOperationID()
 	return _u
 }
 
@@ -200,6 +59,47 @@ func (_u *NotificationCampaignUpdate) AddVersion(v int64) *NotificationCampaignU
 	return _u
 }
 
+// SetCurrentVersionID sets the "current_version_id" field.
+func (_u *NotificationCampaignUpdate) SetCurrentVersionID(v uuid.UUID) *NotificationCampaignUpdate {
+	_u.mutation.SetCurrentVersionID(v)
+	return _u
+}
+
+// SetNillableCurrentVersionID sets the "current_version_id" field if the given value is not nil.
+func (_u *NotificationCampaignUpdate) SetNillableCurrentVersionID(v *uuid.UUID) *NotificationCampaignUpdate {
+	if v != nil {
+		_u.SetCurrentVersionID(*v)
+	}
+	return _u
+}
+
+// ClearCurrentVersionID clears the value of the "current_version_id" field.
+func (_u *NotificationCampaignUpdate) ClearCurrentVersionID() *NotificationCampaignUpdate {
+	_u.mutation.ClearCurrentVersionID()
+	return _u
+}
+
+// SetStatus sets the "status" field.
+func (_u *NotificationCampaignUpdate) SetStatus(v int8) *NotificationCampaignUpdate {
+	_u.mutation.ResetStatus()
+	_u.mutation.SetStatus(v)
+	return _u
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_u *NotificationCampaignUpdate) SetNillableStatus(v *int8) *NotificationCampaignUpdate {
+	if v != nil {
+		_u.SetStatus(*v)
+	}
+	return _u
+}
+
+// AddStatus adds value to the "status" field.
+func (_u *NotificationCampaignUpdate) AddStatus(v int8) *NotificationCampaignUpdate {
+	_u.mutation.AddStatus(v)
+	return _u
+}
+
 // SetScheduledFor sets the "scheduled_for" field.
 func (_u *NotificationCampaignUpdate) SetScheduledFor(v time.Time) *NotificationCampaignUpdate {
 	_u.mutation.SetScheduledFor(v)
@@ -220,229 +120,54 @@ func (_u *NotificationCampaignUpdate) ClearScheduledFor() *NotificationCampaignU
 	return _u
 }
 
-// SetLastFailureCode sets the "last_failure_code" field.
-func (_u *NotificationCampaignUpdate) SetLastFailureCode(v string) *NotificationCampaignUpdate {
-	_u.mutation.SetLastFailureCode(v)
+// SetPublishedAt sets the "published_at" field.
+func (_u *NotificationCampaignUpdate) SetPublishedAt(v time.Time) *NotificationCampaignUpdate {
+	_u.mutation.SetPublishedAt(v)
 	return _u
 }
 
-// SetNillableLastFailureCode sets the "last_failure_code" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableLastFailureCode(v *string) *NotificationCampaignUpdate {
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_u *NotificationCampaignUpdate) SetNillablePublishedAt(v *time.Time) *NotificationCampaignUpdate {
 	if v != nil {
-		_u.SetLastFailureCode(*v)
+		_u.SetPublishedAt(*v)
 	}
 	return _u
 }
 
-// ClearLastFailureCode clears the value of the "last_failure_code" field.
-func (_u *NotificationCampaignUpdate) ClearLastFailureCode() *NotificationCampaignUpdate {
-	_u.mutation.ClearLastFailureCode()
+// ClearPublishedAt clears the value of the "published_at" field.
+func (_u *NotificationCampaignUpdate) ClearPublishedAt() *NotificationCampaignUpdate {
+	_u.mutation.ClearPublishedAt()
 	return _u
 }
 
-// SetScheduledBy sets the "scheduled_by" field.
-func (_u *NotificationCampaignUpdate) SetScheduledBy(v uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.SetScheduledBy(v)
+// AddVersionIDs adds the "versions" edge to the NotificationCampaignVersion entity by IDs.
+func (_u *NotificationCampaignUpdate) AddVersionIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
+	_u.mutation.AddVersionIDs(ids...)
 	return _u
 }
 
-// SetNillableScheduledBy sets the "scheduled_by" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableScheduledBy(v *uuid.UUID) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetScheduledBy(*v)
-	}
-	return _u
-}
-
-// ClearScheduledBy clears the value of the "scheduled_by" field.
-func (_u *NotificationCampaignUpdate) ClearScheduledBy() *NotificationCampaignUpdate {
-	_u.mutation.ClearScheduledBy()
-	return _u
-}
-
-// SetCancelledBy sets the "cancelled_by" field.
-func (_u *NotificationCampaignUpdate) SetCancelledBy(v uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.SetCancelledBy(v)
-	return _u
-}
-
-// SetNillableCancelledBy sets the "cancelled_by" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableCancelledBy(v *uuid.UUID) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetCancelledBy(*v)
-	}
-	return _u
-}
-
-// ClearCancelledBy clears the value of the "cancelled_by" field.
-func (_u *NotificationCampaignUpdate) ClearCancelledBy() *NotificationCampaignUpdate {
-	_u.mutation.ClearCancelledBy()
-	return _u
-}
-
-// SetScheduleReason sets the "schedule_reason" field.
-func (_u *NotificationCampaignUpdate) SetScheduleReason(v string) *NotificationCampaignUpdate {
-	_u.mutation.SetScheduleReason(v)
-	return _u
-}
-
-// SetNillableScheduleReason sets the "schedule_reason" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableScheduleReason(v *string) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetScheduleReason(*v)
-	}
-	return _u
-}
-
-// ClearScheduleReason clears the value of the "schedule_reason" field.
-func (_u *NotificationCampaignUpdate) ClearScheduleReason() *NotificationCampaignUpdate {
-	_u.mutation.ClearScheduleReason()
-	return _u
-}
-
-// SetCancelReason sets the "cancel_reason" field.
-func (_u *NotificationCampaignUpdate) SetCancelReason(v string) *NotificationCampaignUpdate {
-	_u.mutation.SetCancelReason(v)
-	return _u
-}
-
-// SetNillableCancelReason sets the "cancel_reason" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableCancelReason(v *string) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetCancelReason(*v)
-	}
-	return _u
-}
-
-// ClearCancelReason clears the value of the "cancel_reason" field.
-func (_u *NotificationCampaignUpdate) ClearCancelReason() *NotificationCampaignUpdate {
-	_u.mutation.ClearCancelReason()
-	return _u
-}
-
-// SetScheduledAt sets the "scheduled_at" field.
-func (_u *NotificationCampaignUpdate) SetScheduledAt(v time.Time) *NotificationCampaignUpdate {
-	_u.mutation.SetScheduledAt(v)
-	return _u
-}
-
-// SetNillableScheduledAt sets the "scheduled_at" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableScheduledAt(v *time.Time) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetScheduledAt(*v)
-	}
-	return _u
-}
-
-// ClearScheduledAt clears the value of the "scheduled_at" field.
-func (_u *NotificationCampaignUpdate) ClearScheduledAt() *NotificationCampaignUpdate {
-	_u.mutation.ClearScheduledAt()
-	return _u
-}
-
-// SetStartedAt sets the "started_at" field.
-func (_u *NotificationCampaignUpdate) SetStartedAt(v time.Time) *NotificationCampaignUpdate {
-	_u.mutation.SetStartedAt(v)
-	return _u
-}
-
-// SetNillableStartedAt sets the "started_at" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableStartedAt(v *time.Time) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetStartedAt(*v)
-	}
-	return _u
-}
-
-// ClearStartedAt clears the value of the "started_at" field.
-func (_u *NotificationCampaignUpdate) ClearStartedAt() *NotificationCampaignUpdate {
-	_u.mutation.ClearStartedAt()
-	return _u
-}
-
-// SetCompletedAt sets the "completed_at" field.
-func (_u *NotificationCampaignUpdate) SetCompletedAt(v time.Time) *NotificationCampaignUpdate {
-	_u.mutation.SetCompletedAt(v)
-	return _u
-}
-
-// SetNillableCompletedAt sets the "completed_at" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableCompletedAt(v *time.Time) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetCompletedAt(*v)
-	}
-	return _u
-}
-
-// ClearCompletedAt clears the value of the "completed_at" field.
-func (_u *NotificationCampaignUpdate) ClearCompletedAt() *NotificationCampaignUpdate {
-	_u.mutation.ClearCompletedAt()
-	return _u
-}
-
-// SetCancelledAt sets the "cancelled_at" field.
-func (_u *NotificationCampaignUpdate) SetCancelledAt(v time.Time) *NotificationCampaignUpdate {
-	_u.mutation.SetCancelledAt(v)
-	return _u
-}
-
-// SetNillableCancelledAt sets the "cancelled_at" field if the given value is not nil.
-func (_u *NotificationCampaignUpdate) SetNillableCancelledAt(v *time.Time) *NotificationCampaignUpdate {
-	if v != nil {
-		_u.SetCancelledAt(*v)
-	}
-	return _u
-}
-
-// ClearCancelledAt clears the value of the "cancelled_at" field.
-func (_u *NotificationCampaignUpdate) ClearCancelledAt() *NotificationCampaignUpdate {
-	_u.mutation.ClearCancelledAt()
-	return _u
-}
-
-// AddRevisionIDs adds the "revisions" edge to the NotificationCampaignRevision entity by IDs.
-func (_u *NotificationCampaignUpdate) AddRevisionIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the NotificationCampaignRevision entity.
-func (_u *NotificationCampaignUpdate) AddRevisions(v ...*NotificationCampaignRevision) *NotificationCampaignUpdate {
+// AddVersions adds the "versions" edges to the NotificationCampaignVersion entity.
+func (_u *NotificationCampaignUpdate) AddVersions(v ...*NotificationCampaignVersion) *NotificationCampaignUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddRevisionIDs(ids...)
+	return _u.AddVersionIDs(ids...)
 }
 
-// AddConfirmationIDs adds the "confirmations" edge to the NotificationCampaignConfirmation entity by IDs.
-func (_u *NotificationCampaignUpdate) AddConfirmationIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.AddConfirmationIDs(ids...)
+// AddInteractionIDs adds the "interactions" edge to the NotificationCampaignInteraction entity by IDs.
+func (_u *NotificationCampaignUpdate) AddInteractionIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
+	_u.mutation.AddInteractionIDs(ids...)
 	return _u
 }
 
-// AddConfirmations adds the "confirmations" edges to the NotificationCampaignConfirmation entity.
-func (_u *NotificationCampaignUpdate) AddConfirmations(v ...*NotificationCampaignConfirmation) *NotificationCampaignUpdate {
+// AddInteractions adds the "interactions" edges to the NotificationCampaignInteraction entity.
+func (_u *NotificationCampaignUpdate) AddInteractions(v ...*NotificationCampaignInteraction) *NotificationCampaignUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddConfirmationIDs(ids...)
-}
-
-// AddRecipientIDs adds the "recipients" edge to the NotificationCampaignRecipient entity by IDs.
-func (_u *NotificationCampaignUpdate) AddRecipientIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.AddRecipientIDs(ids...)
-	return _u
-}
-
-// AddRecipients adds the "recipients" edges to the NotificationCampaignRecipient entity.
-func (_u *NotificationCampaignUpdate) AddRecipients(v ...*NotificationCampaignRecipient) *NotificationCampaignUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRecipientIDs(ids...)
+	return _u.AddInteractionIDs(ids...)
 }
 
 // Mutation returns the NotificationCampaignMutation object of the builder.
@@ -450,72 +175,53 @@ func (_u *NotificationCampaignUpdate) Mutation() *NotificationCampaignMutation {
 	return _u.mutation
 }
 
-// ClearRevisions clears all "revisions" edges to the NotificationCampaignRevision entity.
-func (_u *NotificationCampaignUpdate) ClearRevisions() *NotificationCampaignUpdate {
-	_u.mutation.ClearRevisions()
+// ClearVersions clears all "versions" edges to the NotificationCampaignVersion entity.
+func (_u *NotificationCampaignUpdate) ClearVersions() *NotificationCampaignUpdate {
+	_u.mutation.ClearVersions()
 	return _u
 }
 
-// RemoveRevisionIDs removes the "revisions" edge to NotificationCampaignRevision entities by IDs.
-func (_u *NotificationCampaignUpdate) RemoveRevisionIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.RemoveRevisionIDs(ids...)
+// RemoveVersionIDs removes the "versions" edge to NotificationCampaignVersion entities by IDs.
+func (_u *NotificationCampaignUpdate) RemoveVersionIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
+	_u.mutation.RemoveVersionIDs(ids...)
 	return _u
 }
 
-// RemoveRevisions removes "revisions" edges to NotificationCampaignRevision entities.
-func (_u *NotificationCampaignUpdate) RemoveRevisions(v ...*NotificationCampaignRevision) *NotificationCampaignUpdate {
+// RemoveVersions removes "versions" edges to NotificationCampaignVersion entities.
+func (_u *NotificationCampaignUpdate) RemoveVersions(v ...*NotificationCampaignVersion) *NotificationCampaignUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveRevisionIDs(ids...)
+	return _u.RemoveVersionIDs(ids...)
 }
 
-// ClearConfirmations clears all "confirmations" edges to the NotificationCampaignConfirmation entity.
-func (_u *NotificationCampaignUpdate) ClearConfirmations() *NotificationCampaignUpdate {
-	_u.mutation.ClearConfirmations()
+// ClearInteractions clears all "interactions" edges to the NotificationCampaignInteraction entity.
+func (_u *NotificationCampaignUpdate) ClearInteractions() *NotificationCampaignUpdate {
+	_u.mutation.ClearInteractions()
 	return _u
 }
 
-// RemoveConfirmationIDs removes the "confirmations" edge to NotificationCampaignConfirmation entities by IDs.
-func (_u *NotificationCampaignUpdate) RemoveConfirmationIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.RemoveConfirmationIDs(ids...)
+// RemoveInteractionIDs removes the "interactions" edge to NotificationCampaignInteraction entities by IDs.
+func (_u *NotificationCampaignUpdate) RemoveInteractionIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
+	_u.mutation.RemoveInteractionIDs(ids...)
 	return _u
 }
 
-// RemoveConfirmations removes "confirmations" edges to NotificationCampaignConfirmation entities.
-func (_u *NotificationCampaignUpdate) RemoveConfirmations(v ...*NotificationCampaignConfirmation) *NotificationCampaignUpdate {
+// RemoveInteractions removes "interactions" edges to NotificationCampaignInteraction entities.
+func (_u *NotificationCampaignUpdate) RemoveInteractions(v ...*NotificationCampaignInteraction) *NotificationCampaignUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveConfirmationIDs(ids...)
-}
-
-// ClearRecipients clears all "recipients" edges to the NotificationCampaignRecipient entity.
-func (_u *NotificationCampaignUpdate) ClearRecipients() *NotificationCampaignUpdate {
-	_u.mutation.ClearRecipients()
-	return _u
-}
-
-// RemoveRecipientIDs removes the "recipients" edge to NotificationCampaignRecipient entities by IDs.
-func (_u *NotificationCampaignUpdate) RemoveRecipientIDs(ids ...uuid.UUID) *NotificationCampaignUpdate {
-	_u.mutation.RemoveRecipientIDs(ids...)
-	return _u
-}
-
-// RemoveRecipients removes "recipients" edges to NotificationCampaignRecipient entities.
-func (_u *NotificationCampaignUpdate) RemoveRecipients(v ...*NotificationCampaignRecipient) *NotificationCampaignUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRecipientIDs(ids...)
+	return _u.RemoveInteractionIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *NotificationCampaignUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -542,43 +248,27 @@ func (_u *NotificationCampaignUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *NotificationCampaignUpdate) defaults() {
+func (_u *NotificationCampaignUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if notificationcampaign.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized notificationcampaign.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := notificationcampaign.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *NotificationCampaignUpdate) check() error {
-	if v, ok := _u.mutation.Status(); ok {
-		if err := notificationcampaign.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ScheduledRenderSourceKind(); ok {
-		if err := notificationcampaign.ScheduledRenderSourceKindValidator(v); err != nil {
-			return &ValidationError{Name: "scheduled_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.scheduled_render_source_kind": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := notificationcampaign.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.version": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.LastFailureCode(); ok {
-		if err := notificationcampaign.LastFailureCodeValidator(v); err != nil {
-			return &ValidationError{Name: "last_failure_code", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.last_failure_code": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ScheduleReason(); ok {
-		if err := notificationcampaign.ScheduleReasonValidator(v); err != nil {
-			return &ValidationError{Name: "schedule_reason", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.schedule_reason": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.CancelReason(); ok {
-		if err := notificationcampaign.CancelReasonValidator(v); err != nil {
-			return &ValidationError{Name: "cancel_reason", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.cancel_reason": %w`, err)}
+	if v, ok := _u.mutation.Status(); ok {
+		if err := notificationcampaign.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.status": %w`, err)}
 		}
 	}
 	if _u.mutation.CreatorCleared() && len(_u.mutation.CreatorIDs()) > 0 {
@@ -608,53 +298,23 @@ func (_u *NotificationCampaignUpdate) sqlSave(ctx context.Context) (_node int, e
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(notificationcampaign.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(notificationcampaign.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.CurrentDraftRevisionID(); ok {
-		_spec.SetField(notificationcampaign.FieldCurrentDraftRevisionID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.ScheduledRevisionID(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRevisionID, field.TypeUUID, value)
-	}
-	if _u.mutation.ScheduledRevisionIDCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledRevisionID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.ScheduledRenderSourceID(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRenderSourceID, field.TypeUUID, value)
-	}
-	if _u.mutation.ScheduledRenderSourceIDCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledRenderSourceID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.ScheduledRenderSourceKind(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRenderSourceKind, field.TypeEnum, value)
-	}
-	if _u.mutation.ScheduledRenderSourceKindCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledRenderSourceKind, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.ScheduledNormalizedSourceChecksum(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledNormalizedSourceChecksum, field.TypeBytes, value)
-	}
-	if _u.mutation.ScheduledNormalizedSourceChecksumCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledNormalizedSourceChecksum, field.TypeBytes)
-	}
-	if value, ok := _u.mutation.ScheduledRenderArtifactID(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRenderArtifactID, field.TypeUUID, value)
-	}
-	if _u.mutation.ScheduledRenderArtifactIDCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledRenderArtifactID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.OperationID(); ok {
-		_spec.SetField(notificationcampaign.FieldOperationID, field.TypeUUID, value)
-	}
-	if _u.mutation.OperationIDCleared() {
-		_spec.ClearField(notificationcampaign.FieldOperationID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(notificationcampaign.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedVersion(); ok {
 		_spec.AddField(notificationcampaign.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.CurrentVersionID(); ok {
+		_spec.SetField(notificationcampaign.FieldCurrentVersionID, field.TypeUUID, value)
+	}
+	if _u.mutation.CurrentVersionIDCleared() {
+		_spec.ClearField(notificationcampaign.FieldCurrentVersionID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(notificationcampaign.FieldStatus, field.TypeInt8, value)
+	}
+	if value, ok := _u.mutation.AddedStatus(); ok {
+		_spec.AddField(notificationcampaign.FieldStatus, field.TypeInt8, value)
 	}
 	if value, ok := _u.mutation.ScheduledFor(); ok {
 		_spec.SetField(notificationcampaign.FieldScheduledFor, field.TypeTime, value)
@@ -662,82 +322,34 @@ func (_u *NotificationCampaignUpdate) sqlSave(ctx context.Context) (_node int, e
 	if _u.mutation.ScheduledForCleared() {
 		_spec.ClearField(notificationcampaign.FieldScheduledFor, field.TypeTime)
 	}
-	if value, ok := _u.mutation.LastFailureCode(); ok {
-		_spec.SetField(notificationcampaign.FieldLastFailureCode, field.TypeString, value)
+	if value, ok := _u.mutation.PublishedAt(); ok {
+		_spec.SetField(notificationcampaign.FieldPublishedAt, field.TypeTime, value)
 	}
-	if _u.mutation.LastFailureCodeCleared() {
-		_spec.ClearField(notificationcampaign.FieldLastFailureCode, field.TypeString)
+	if _u.mutation.PublishedAtCleared() {
+		_spec.ClearField(notificationcampaign.FieldPublishedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.ScheduledBy(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledBy, field.TypeUUID, value)
-	}
-	if _u.mutation.ScheduledByCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledBy, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.CancelledBy(); ok {
-		_spec.SetField(notificationcampaign.FieldCancelledBy, field.TypeUUID, value)
-	}
-	if _u.mutation.CancelledByCleared() {
-		_spec.ClearField(notificationcampaign.FieldCancelledBy, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.ScheduleReason(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduleReason, field.TypeString, value)
-	}
-	if _u.mutation.ScheduleReasonCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduleReason, field.TypeString)
-	}
-	if value, ok := _u.mutation.CancelReason(); ok {
-		_spec.SetField(notificationcampaign.FieldCancelReason, field.TypeString, value)
-	}
-	if _u.mutation.CancelReasonCleared() {
-		_spec.ClearField(notificationcampaign.FieldCancelReason, field.TypeString)
-	}
-	if value, ok := _u.mutation.ScheduledAt(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledAt, field.TypeTime, value)
-	}
-	if _u.mutation.ScheduledAtCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.StartedAt(); ok {
-		_spec.SetField(notificationcampaign.FieldStartedAt, field.TypeTime, value)
-	}
-	if _u.mutation.StartedAtCleared() {
-		_spec.ClearField(notificationcampaign.FieldStartedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.CompletedAt(); ok {
-		_spec.SetField(notificationcampaign.FieldCompletedAt, field.TypeTime, value)
-	}
-	if _u.mutation.CompletedAtCleared() {
-		_spec.ClearField(notificationcampaign.FieldCompletedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.CancelledAt(); ok {
-		_spec.SetField(notificationcampaign.FieldCancelledAt, field.TypeTime, value)
-	}
-	if _u.mutation.CancelledAtCleared() {
-		_spec.ClearField(notificationcampaign.FieldCancelledAt, field.TypeTime)
-	}
-	if _u.mutation.RevisionsCleared() {
+	if _u.mutation.VersionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.RevisionsTable,
-			Columns: []string{notificationcampaign.RevisionsColumn},
+			Table:   notificationcampaign.VersionsTable,
+			Columns: []string{notificationcampaign.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignversion.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
+	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.RevisionsTable,
-			Columns: []string{notificationcampaign.RevisionsColumn},
+			Table:   notificationcampaign.VersionsTable,
+			Columns: []string{notificationcampaign.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -745,15 +357,15 @@ func (_u *NotificationCampaignUpdate) sqlSave(ctx context.Context) (_node int, e
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.RevisionsTable,
-			Columns: []string{notificationcampaign.RevisionsColumn},
+			Table:   notificationcampaign.VersionsTable,
+			Columns: []string{notificationcampaign.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -761,28 +373,28 @@ func (_u *NotificationCampaignUpdate) sqlSave(ctx context.Context) (_node int, e
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ConfirmationsCleared() {
+	if _u.mutation.InteractionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.ConfirmationsTable,
-			Columns: []string{notificationcampaign.ConfirmationsColumn},
+			Table:   notificationcampaign.InteractionsTable,
+			Columns: []string{notificationcampaign.InteractionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignconfirmation.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaigninteraction.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedConfirmationsIDs(); len(nodes) > 0 && !_u.mutation.ConfirmationsCleared() {
+	if nodes := _u.mutation.RemovedInteractionsIDs(); len(nodes) > 0 && !_u.mutation.InteractionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.ConfirmationsTable,
-			Columns: []string{notificationcampaign.ConfirmationsColumn},
+			Table:   notificationcampaign.InteractionsTable,
+			Columns: []string{notificationcampaign.InteractionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignconfirmation.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaigninteraction.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -790,60 +402,15 @@ func (_u *NotificationCampaignUpdate) sqlSave(ctx context.Context) (_node int, e
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ConfirmationsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.InteractionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.ConfirmationsTable,
-			Columns: []string{notificationcampaign.ConfirmationsColumn},
+			Table:   notificationcampaign.InteractionsTable,
+			Columns: []string{notificationcampaign.InteractionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignconfirmation.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.RecipientsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   notificationcampaign.RecipientsTable,
-			Columns: []string{notificationcampaign.RecipientsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrecipient.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRecipientsIDs(); len(nodes) > 0 && !_u.mutation.RecipientsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   notificationcampaign.RecipientsTable,
-			Columns: []string{notificationcampaign.RecipientsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrecipient.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RecipientsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   notificationcampaign.RecipientsTable,
-			Columns: []string{notificationcampaign.RecipientsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrecipient.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaigninteraction.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -879,146 +446,6 @@ func (_u *NotificationCampaignUpdateOne) SetUpdatedAt(v time.Time) *Notification
 	return _u
 }
 
-// SetStatus sets the "status" field.
-func (_u *NotificationCampaignUpdateOne) SetStatus(v notificationcampaign.Status) *NotificationCampaignUpdateOne {
-	_u.mutation.SetStatus(v)
-	return _u
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableStatus(v *notificationcampaign.Status) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetStatus(*v)
-	}
-	return _u
-}
-
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (_u *NotificationCampaignUpdateOne) SetCurrentDraftRevisionID(v uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.SetCurrentDraftRevisionID(v)
-	return _u
-}
-
-// SetNillableCurrentDraftRevisionID sets the "current_draft_revision_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableCurrentDraftRevisionID(v *uuid.UUID) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetCurrentDraftRevisionID(*v)
-	}
-	return _u
-}
-
-// SetScheduledRevisionID sets the "scheduled_revision_id" field.
-func (_u *NotificationCampaignUpdateOne) SetScheduledRevisionID(v uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.SetScheduledRevisionID(v)
-	return _u
-}
-
-// SetNillableScheduledRevisionID sets the "scheduled_revision_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableScheduledRevisionID(v *uuid.UUID) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetScheduledRevisionID(*v)
-	}
-	return _u
-}
-
-// ClearScheduledRevisionID clears the value of the "scheduled_revision_id" field.
-func (_u *NotificationCampaignUpdateOne) ClearScheduledRevisionID() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearScheduledRevisionID()
-	return _u
-}
-
-// SetScheduledRenderSourceID sets the "scheduled_render_source_id" field.
-func (_u *NotificationCampaignUpdateOne) SetScheduledRenderSourceID(v uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.SetScheduledRenderSourceID(v)
-	return _u
-}
-
-// SetNillableScheduledRenderSourceID sets the "scheduled_render_source_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableScheduledRenderSourceID(v *uuid.UUID) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetScheduledRenderSourceID(*v)
-	}
-	return _u
-}
-
-// ClearScheduledRenderSourceID clears the value of the "scheduled_render_source_id" field.
-func (_u *NotificationCampaignUpdateOne) ClearScheduledRenderSourceID() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearScheduledRenderSourceID()
-	return _u
-}
-
-// SetScheduledRenderSourceKind sets the "scheduled_render_source_kind" field.
-func (_u *NotificationCampaignUpdateOne) SetScheduledRenderSourceKind(v notificationcampaign.ScheduledRenderSourceKind) *NotificationCampaignUpdateOne {
-	_u.mutation.SetScheduledRenderSourceKind(v)
-	return _u
-}
-
-// SetNillableScheduledRenderSourceKind sets the "scheduled_render_source_kind" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableScheduledRenderSourceKind(v *notificationcampaign.ScheduledRenderSourceKind) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetScheduledRenderSourceKind(*v)
-	}
-	return _u
-}
-
-// ClearScheduledRenderSourceKind clears the value of the "scheduled_render_source_kind" field.
-func (_u *NotificationCampaignUpdateOne) ClearScheduledRenderSourceKind() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearScheduledRenderSourceKind()
-	return _u
-}
-
-// SetScheduledNormalizedSourceChecksum sets the "scheduled_normalized_source_checksum" field.
-func (_u *NotificationCampaignUpdateOne) SetScheduledNormalizedSourceChecksum(v []byte) *NotificationCampaignUpdateOne {
-	_u.mutation.SetScheduledNormalizedSourceChecksum(v)
-	return _u
-}
-
-// ClearScheduledNormalizedSourceChecksum clears the value of the "scheduled_normalized_source_checksum" field.
-func (_u *NotificationCampaignUpdateOne) ClearScheduledNormalizedSourceChecksum() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearScheduledNormalizedSourceChecksum()
-	return _u
-}
-
-// SetScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field.
-func (_u *NotificationCampaignUpdateOne) SetScheduledRenderArtifactID(v uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.SetScheduledRenderArtifactID(v)
-	return _u
-}
-
-// SetNillableScheduledRenderArtifactID sets the "scheduled_render_artifact_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableScheduledRenderArtifactID(v *uuid.UUID) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetScheduledRenderArtifactID(*v)
-	}
-	return _u
-}
-
-// ClearScheduledRenderArtifactID clears the value of the "scheduled_render_artifact_id" field.
-func (_u *NotificationCampaignUpdateOne) ClearScheduledRenderArtifactID() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearScheduledRenderArtifactID()
-	return _u
-}
-
-// SetOperationID sets the "operation_id" field.
-func (_u *NotificationCampaignUpdateOne) SetOperationID(v uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.SetOperationID(v)
-	return _u
-}
-
-// SetNillableOperationID sets the "operation_id" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableOperationID(v *uuid.UUID) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetOperationID(*v)
-	}
-	return _u
-}
-
-// ClearOperationID clears the value of the "operation_id" field.
-func (_u *NotificationCampaignUpdateOne) ClearOperationID() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearOperationID()
-	return _u
-}
-
 // SetVersion sets the "version" field.
 func (_u *NotificationCampaignUpdateOne) SetVersion(v int64) *NotificationCampaignUpdateOne {
 	_u.mutation.ResetVersion()
@@ -1037,6 +464,47 @@ func (_u *NotificationCampaignUpdateOne) SetNillableVersion(v *int64) *Notificat
 // AddVersion adds value to the "version" field.
 func (_u *NotificationCampaignUpdateOne) AddVersion(v int64) *NotificationCampaignUpdateOne {
 	_u.mutation.AddVersion(v)
+	return _u
+}
+
+// SetCurrentVersionID sets the "current_version_id" field.
+func (_u *NotificationCampaignUpdateOne) SetCurrentVersionID(v uuid.UUID) *NotificationCampaignUpdateOne {
+	_u.mutation.SetCurrentVersionID(v)
+	return _u
+}
+
+// SetNillableCurrentVersionID sets the "current_version_id" field if the given value is not nil.
+func (_u *NotificationCampaignUpdateOne) SetNillableCurrentVersionID(v *uuid.UUID) *NotificationCampaignUpdateOne {
+	if v != nil {
+		_u.SetCurrentVersionID(*v)
+	}
+	return _u
+}
+
+// ClearCurrentVersionID clears the value of the "current_version_id" field.
+func (_u *NotificationCampaignUpdateOne) ClearCurrentVersionID() *NotificationCampaignUpdateOne {
+	_u.mutation.ClearCurrentVersionID()
+	return _u
+}
+
+// SetStatus sets the "status" field.
+func (_u *NotificationCampaignUpdateOne) SetStatus(v int8) *NotificationCampaignUpdateOne {
+	_u.mutation.ResetStatus()
+	_u.mutation.SetStatus(v)
+	return _u
+}
+
+// SetNillableStatus sets the "status" field if the given value is not nil.
+func (_u *NotificationCampaignUpdateOne) SetNillableStatus(v *int8) *NotificationCampaignUpdateOne {
+	if v != nil {
+		_u.SetStatus(*v)
+	}
+	return _u
+}
+
+// AddStatus adds value to the "status" field.
+func (_u *NotificationCampaignUpdateOne) AddStatus(v int8) *NotificationCampaignUpdateOne {
+	_u.mutation.AddStatus(v)
 	return _u
 }
 
@@ -1060,229 +528,54 @@ func (_u *NotificationCampaignUpdateOne) ClearScheduledFor() *NotificationCampai
 	return _u
 }
 
-// SetLastFailureCode sets the "last_failure_code" field.
-func (_u *NotificationCampaignUpdateOne) SetLastFailureCode(v string) *NotificationCampaignUpdateOne {
-	_u.mutation.SetLastFailureCode(v)
+// SetPublishedAt sets the "published_at" field.
+func (_u *NotificationCampaignUpdateOne) SetPublishedAt(v time.Time) *NotificationCampaignUpdateOne {
+	_u.mutation.SetPublishedAt(v)
 	return _u
 }
 
-// SetNillableLastFailureCode sets the "last_failure_code" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableLastFailureCode(v *string) *NotificationCampaignUpdateOne {
+// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
+func (_u *NotificationCampaignUpdateOne) SetNillablePublishedAt(v *time.Time) *NotificationCampaignUpdateOne {
 	if v != nil {
-		_u.SetLastFailureCode(*v)
+		_u.SetPublishedAt(*v)
 	}
 	return _u
 }
 
-// ClearLastFailureCode clears the value of the "last_failure_code" field.
-func (_u *NotificationCampaignUpdateOne) ClearLastFailureCode() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearLastFailureCode()
+// ClearPublishedAt clears the value of the "published_at" field.
+func (_u *NotificationCampaignUpdateOne) ClearPublishedAt() *NotificationCampaignUpdateOne {
+	_u.mutation.ClearPublishedAt()
 	return _u
 }
 
-// SetScheduledBy sets the "scheduled_by" field.
-func (_u *NotificationCampaignUpdateOne) SetScheduledBy(v uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.SetScheduledBy(v)
+// AddVersionIDs adds the "versions" edge to the NotificationCampaignVersion entity by IDs.
+func (_u *NotificationCampaignUpdateOne) AddVersionIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
+	_u.mutation.AddVersionIDs(ids...)
 	return _u
 }
 
-// SetNillableScheduledBy sets the "scheduled_by" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableScheduledBy(v *uuid.UUID) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetScheduledBy(*v)
-	}
-	return _u
-}
-
-// ClearScheduledBy clears the value of the "scheduled_by" field.
-func (_u *NotificationCampaignUpdateOne) ClearScheduledBy() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearScheduledBy()
-	return _u
-}
-
-// SetCancelledBy sets the "cancelled_by" field.
-func (_u *NotificationCampaignUpdateOne) SetCancelledBy(v uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.SetCancelledBy(v)
-	return _u
-}
-
-// SetNillableCancelledBy sets the "cancelled_by" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableCancelledBy(v *uuid.UUID) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetCancelledBy(*v)
-	}
-	return _u
-}
-
-// ClearCancelledBy clears the value of the "cancelled_by" field.
-func (_u *NotificationCampaignUpdateOne) ClearCancelledBy() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearCancelledBy()
-	return _u
-}
-
-// SetScheduleReason sets the "schedule_reason" field.
-func (_u *NotificationCampaignUpdateOne) SetScheduleReason(v string) *NotificationCampaignUpdateOne {
-	_u.mutation.SetScheduleReason(v)
-	return _u
-}
-
-// SetNillableScheduleReason sets the "schedule_reason" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableScheduleReason(v *string) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetScheduleReason(*v)
-	}
-	return _u
-}
-
-// ClearScheduleReason clears the value of the "schedule_reason" field.
-func (_u *NotificationCampaignUpdateOne) ClearScheduleReason() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearScheduleReason()
-	return _u
-}
-
-// SetCancelReason sets the "cancel_reason" field.
-func (_u *NotificationCampaignUpdateOne) SetCancelReason(v string) *NotificationCampaignUpdateOne {
-	_u.mutation.SetCancelReason(v)
-	return _u
-}
-
-// SetNillableCancelReason sets the "cancel_reason" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableCancelReason(v *string) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetCancelReason(*v)
-	}
-	return _u
-}
-
-// ClearCancelReason clears the value of the "cancel_reason" field.
-func (_u *NotificationCampaignUpdateOne) ClearCancelReason() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearCancelReason()
-	return _u
-}
-
-// SetScheduledAt sets the "scheduled_at" field.
-func (_u *NotificationCampaignUpdateOne) SetScheduledAt(v time.Time) *NotificationCampaignUpdateOne {
-	_u.mutation.SetScheduledAt(v)
-	return _u
-}
-
-// SetNillableScheduledAt sets the "scheduled_at" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableScheduledAt(v *time.Time) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetScheduledAt(*v)
-	}
-	return _u
-}
-
-// ClearScheduledAt clears the value of the "scheduled_at" field.
-func (_u *NotificationCampaignUpdateOne) ClearScheduledAt() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearScheduledAt()
-	return _u
-}
-
-// SetStartedAt sets the "started_at" field.
-func (_u *NotificationCampaignUpdateOne) SetStartedAt(v time.Time) *NotificationCampaignUpdateOne {
-	_u.mutation.SetStartedAt(v)
-	return _u
-}
-
-// SetNillableStartedAt sets the "started_at" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableStartedAt(v *time.Time) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetStartedAt(*v)
-	}
-	return _u
-}
-
-// ClearStartedAt clears the value of the "started_at" field.
-func (_u *NotificationCampaignUpdateOne) ClearStartedAt() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearStartedAt()
-	return _u
-}
-
-// SetCompletedAt sets the "completed_at" field.
-func (_u *NotificationCampaignUpdateOne) SetCompletedAt(v time.Time) *NotificationCampaignUpdateOne {
-	_u.mutation.SetCompletedAt(v)
-	return _u
-}
-
-// SetNillableCompletedAt sets the "completed_at" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableCompletedAt(v *time.Time) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetCompletedAt(*v)
-	}
-	return _u
-}
-
-// ClearCompletedAt clears the value of the "completed_at" field.
-func (_u *NotificationCampaignUpdateOne) ClearCompletedAt() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearCompletedAt()
-	return _u
-}
-
-// SetCancelledAt sets the "cancelled_at" field.
-func (_u *NotificationCampaignUpdateOne) SetCancelledAt(v time.Time) *NotificationCampaignUpdateOne {
-	_u.mutation.SetCancelledAt(v)
-	return _u
-}
-
-// SetNillableCancelledAt sets the "cancelled_at" field if the given value is not nil.
-func (_u *NotificationCampaignUpdateOne) SetNillableCancelledAt(v *time.Time) *NotificationCampaignUpdateOne {
-	if v != nil {
-		_u.SetCancelledAt(*v)
-	}
-	return _u
-}
-
-// ClearCancelledAt clears the value of the "cancelled_at" field.
-func (_u *NotificationCampaignUpdateOne) ClearCancelledAt() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearCancelledAt()
-	return _u
-}
-
-// AddRevisionIDs adds the "revisions" edge to the NotificationCampaignRevision entity by IDs.
-func (_u *NotificationCampaignUpdateOne) AddRevisionIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the NotificationCampaignRevision entity.
-func (_u *NotificationCampaignUpdateOne) AddRevisions(v ...*NotificationCampaignRevision) *NotificationCampaignUpdateOne {
+// AddVersions adds the "versions" edges to the NotificationCampaignVersion entity.
+func (_u *NotificationCampaignUpdateOne) AddVersions(v ...*NotificationCampaignVersion) *NotificationCampaignUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddRevisionIDs(ids...)
+	return _u.AddVersionIDs(ids...)
 }
 
-// AddConfirmationIDs adds the "confirmations" edge to the NotificationCampaignConfirmation entity by IDs.
-func (_u *NotificationCampaignUpdateOne) AddConfirmationIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.AddConfirmationIDs(ids...)
+// AddInteractionIDs adds the "interactions" edge to the NotificationCampaignInteraction entity by IDs.
+func (_u *NotificationCampaignUpdateOne) AddInteractionIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
+	_u.mutation.AddInteractionIDs(ids...)
 	return _u
 }
 
-// AddConfirmations adds the "confirmations" edges to the NotificationCampaignConfirmation entity.
-func (_u *NotificationCampaignUpdateOne) AddConfirmations(v ...*NotificationCampaignConfirmation) *NotificationCampaignUpdateOne {
+// AddInteractions adds the "interactions" edges to the NotificationCampaignInteraction entity.
+func (_u *NotificationCampaignUpdateOne) AddInteractions(v ...*NotificationCampaignInteraction) *NotificationCampaignUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddConfirmationIDs(ids...)
-}
-
-// AddRecipientIDs adds the "recipients" edge to the NotificationCampaignRecipient entity by IDs.
-func (_u *NotificationCampaignUpdateOne) AddRecipientIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.AddRecipientIDs(ids...)
-	return _u
-}
-
-// AddRecipients adds the "recipients" edges to the NotificationCampaignRecipient entity.
-func (_u *NotificationCampaignUpdateOne) AddRecipients(v ...*NotificationCampaignRecipient) *NotificationCampaignUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRecipientIDs(ids...)
+	return _u.AddInteractionIDs(ids...)
 }
 
 // Mutation returns the NotificationCampaignMutation object of the builder.
@@ -1290,67 +583,46 @@ func (_u *NotificationCampaignUpdateOne) Mutation() *NotificationCampaignMutatio
 	return _u.mutation
 }
 
-// ClearRevisions clears all "revisions" edges to the NotificationCampaignRevision entity.
-func (_u *NotificationCampaignUpdateOne) ClearRevisions() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearRevisions()
+// ClearVersions clears all "versions" edges to the NotificationCampaignVersion entity.
+func (_u *NotificationCampaignUpdateOne) ClearVersions() *NotificationCampaignUpdateOne {
+	_u.mutation.ClearVersions()
 	return _u
 }
 
-// RemoveRevisionIDs removes the "revisions" edge to NotificationCampaignRevision entities by IDs.
-func (_u *NotificationCampaignUpdateOne) RemoveRevisionIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.RemoveRevisionIDs(ids...)
+// RemoveVersionIDs removes the "versions" edge to NotificationCampaignVersion entities by IDs.
+func (_u *NotificationCampaignUpdateOne) RemoveVersionIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
+	_u.mutation.RemoveVersionIDs(ids...)
 	return _u
 }
 
-// RemoveRevisions removes "revisions" edges to NotificationCampaignRevision entities.
-func (_u *NotificationCampaignUpdateOne) RemoveRevisions(v ...*NotificationCampaignRevision) *NotificationCampaignUpdateOne {
+// RemoveVersions removes "versions" edges to NotificationCampaignVersion entities.
+func (_u *NotificationCampaignUpdateOne) RemoveVersions(v ...*NotificationCampaignVersion) *NotificationCampaignUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveRevisionIDs(ids...)
+	return _u.RemoveVersionIDs(ids...)
 }
 
-// ClearConfirmations clears all "confirmations" edges to the NotificationCampaignConfirmation entity.
-func (_u *NotificationCampaignUpdateOne) ClearConfirmations() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearConfirmations()
+// ClearInteractions clears all "interactions" edges to the NotificationCampaignInteraction entity.
+func (_u *NotificationCampaignUpdateOne) ClearInteractions() *NotificationCampaignUpdateOne {
+	_u.mutation.ClearInteractions()
 	return _u
 }
 
-// RemoveConfirmationIDs removes the "confirmations" edge to NotificationCampaignConfirmation entities by IDs.
-func (_u *NotificationCampaignUpdateOne) RemoveConfirmationIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.RemoveConfirmationIDs(ids...)
+// RemoveInteractionIDs removes the "interactions" edge to NotificationCampaignInteraction entities by IDs.
+func (_u *NotificationCampaignUpdateOne) RemoveInteractionIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
+	_u.mutation.RemoveInteractionIDs(ids...)
 	return _u
 }
 
-// RemoveConfirmations removes "confirmations" edges to NotificationCampaignConfirmation entities.
-func (_u *NotificationCampaignUpdateOne) RemoveConfirmations(v ...*NotificationCampaignConfirmation) *NotificationCampaignUpdateOne {
+// RemoveInteractions removes "interactions" edges to NotificationCampaignInteraction entities.
+func (_u *NotificationCampaignUpdateOne) RemoveInteractions(v ...*NotificationCampaignInteraction) *NotificationCampaignUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveConfirmationIDs(ids...)
-}
-
-// ClearRecipients clears all "recipients" edges to the NotificationCampaignRecipient entity.
-func (_u *NotificationCampaignUpdateOne) ClearRecipients() *NotificationCampaignUpdateOne {
-	_u.mutation.ClearRecipients()
-	return _u
-}
-
-// RemoveRecipientIDs removes the "recipients" edge to NotificationCampaignRecipient entities by IDs.
-func (_u *NotificationCampaignUpdateOne) RemoveRecipientIDs(ids ...uuid.UUID) *NotificationCampaignUpdateOne {
-	_u.mutation.RemoveRecipientIDs(ids...)
-	return _u
-}
-
-// RemoveRecipients removes "recipients" edges to NotificationCampaignRecipient entities.
-func (_u *NotificationCampaignUpdateOne) RemoveRecipients(v ...*NotificationCampaignRecipient) *NotificationCampaignUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRecipientIDs(ids...)
+	return _u.RemoveInteractionIDs(ids...)
 }
 
 // Where appends a list predicates to the NotificationCampaignUpdate builder.
@@ -1368,7 +640,9 @@ func (_u *NotificationCampaignUpdateOne) Select(field string, fields ...string) 
 
 // Save executes the query and returns the updated NotificationCampaign entity.
 func (_u *NotificationCampaignUpdateOne) Save(ctx context.Context) (*NotificationCampaign, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -1395,43 +669,27 @@ func (_u *NotificationCampaignUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *NotificationCampaignUpdateOne) defaults() {
+func (_u *NotificationCampaignUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if notificationcampaign.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized notificationcampaign.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := notificationcampaign.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *NotificationCampaignUpdateOne) check() error {
-	if v, ok := _u.mutation.Status(); ok {
-		if err := notificationcampaign.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ScheduledRenderSourceKind(); ok {
-		if err := notificationcampaign.ScheduledRenderSourceKindValidator(v); err != nil {
-			return &ValidationError{Name: "scheduled_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.scheduled_render_source_kind": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := notificationcampaign.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.version": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.LastFailureCode(); ok {
-		if err := notificationcampaign.LastFailureCodeValidator(v); err != nil {
-			return &ValidationError{Name: "last_failure_code", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.last_failure_code": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.ScheduleReason(); ok {
-		if err := notificationcampaign.ScheduleReasonValidator(v); err != nil {
-			return &ValidationError{Name: "schedule_reason", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.schedule_reason": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.CancelReason(); ok {
-		if err := notificationcampaign.CancelReasonValidator(v); err != nil {
-			return &ValidationError{Name: "cancel_reason", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.cancel_reason": %w`, err)}
+	if v, ok := _u.mutation.Status(); ok {
+		if err := notificationcampaign.StatusValidator(v); err != nil {
+			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "NotificationCampaign.status": %w`, err)}
 		}
 	}
 	if _u.mutation.CreatorCleared() && len(_u.mutation.CreatorIDs()) > 0 {
@@ -1478,53 +736,23 @@ func (_u *NotificationCampaignUpdateOne) sqlSave(ctx context.Context) (_node *No
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(notificationcampaign.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(notificationcampaign.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.CurrentDraftRevisionID(); ok {
-		_spec.SetField(notificationcampaign.FieldCurrentDraftRevisionID, field.TypeUUID, value)
-	}
-	if value, ok := _u.mutation.ScheduledRevisionID(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRevisionID, field.TypeUUID, value)
-	}
-	if _u.mutation.ScheduledRevisionIDCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledRevisionID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.ScheduledRenderSourceID(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRenderSourceID, field.TypeUUID, value)
-	}
-	if _u.mutation.ScheduledRenderSourceIDCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledRenderSourceID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.ScheduledRenderSourceKind(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRenderSourceKind, field.TypeEnum, value)
-	}
-	if _u.mutation.ScheduledRenderSourceKindCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledRenderSourceKind, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.ScheduledNormalizedSourceChecksum(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledNormalizedSourceChecksum, field.TypeBytes, value)
-	}
-	if _u.mutation.ScheduledNormalizedSourceChecksumCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledNormalizedSourceChecksum, field.TypeBytes)
-	}
-	if value, ok := _u.mutation.ScheduledRenderArtifactID(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledRenderArtifactID, field.TypeUUID, value)
-	}
-	if _u.mutation.ScheduledRenderArtifactIDCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledRenderArtifactID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.OperationID(); ok {
-		_spec.SetField(notificationcampaign.FieldOperationID, field.TypeUUID, value)
-	}
-	if _u.mutation.OperationIDCleared() {
-		_spec.ClearField(notificationcampaign.FieldOperationID, field.TypeUUID)
-	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(notificationcampaign.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedVersion(); ok {
 		_spec.AddField(notificationcampaign.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.CurrentVersionID(); ok {
+		_spec.SetField(notificationcampaign.FieldCurrentVersionID, field.TypeUUID, value)
+	}
+	if _u.mutation.CurrentVersionIDCleared() {
+		_spec.ClearField(notificationcampaign.FieldCurrentVersionID, field.TypeUUID)
+	}
+	if value, ok := _u.mutation.Status(); ok {
+		_spec.SetField(notificationcampaign.FieldStatus, field.TypeInt8, value)
+	}
+	if value, ok := _u.mutation.AddedStatus(); ok {
+		_spec.AddField(notificationcampaign.FieldStatus, field.TypeInt8, value)
 	}
 	if value, ok := _u.mutation.ScheduledFor(); ok {
 		_spec.SetField(notificationcampaign.FieldScheduledFor, field.TypeTime, value)
@@ -1532,82 +760,34 @@ func (_u *NotificationCampaignUpdateOne) sqlSave(ctx context.Context) (_node *No
 	if _u.mutation.ScheduledForCleared() {
 		_spec.ClearField(notificationcampaign.FieldScheduledFor, field.TypeTime)
 	}
-	if value, ok := _u.mutation.LastFailureCode(); ok {
-		_spec.SetField(notificationcampaign.FieldLastFailureCode, field.TypeString, value)
+	if value, ok := _u.mutation.PublishedAt(); ok {
+		_spec.SetField(notificationcampaign.FieldPublishedAt, field.TypeTime, value)
 	}
-	if _u.mutation.LastFailureCodeCleared() {
-		_spec.ClearField(notificationcampaign.FieldLastFailureCode, field.TypeString)
+	if _u.mutation.PublishedAtCleared() {
+		_spec.ClearField(notificationcampaign.FieldPublishedAt, field.TypeTime)
 	}
-	if value, ok := _u.mutation.ScheduledBy(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledBy, field.TypeUUID, value)
-	}
-	if _u.mutation.ScheduledByCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledBy, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.CancelledBy(); ok {
-		_spec.SetField(notificationcampaign.FieldCancelledBy, field.TypeUUID, value)
-	}
-	if _u.mutation.CancelledByCleared() {
-		_spec.ClearField(notificationcampaign.FieldCancelledBy, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.ScheduleReason(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduleReason, field.TypeString, value)
-	}
-	if _u.mutation.ScheduleReasonCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduleReason, field.TypeString)
-	}
-	if value, ok := _u.mutation.CancelReason(); ok {
-		_spec.SetField(notificationcampaign.FieldCancelReason, field.TypeString, value)
-	}
-	if _u.mutation.CancelReasonCleared() {
-		_spec.ClearField(notificationcampaign.FieldCancelReason, field.TypeString)
-	}
-	if value, ok := _u.mutation.ScheduledAt(); ok {
-		_spec.SetField(notificationcampaign.FieldScheduledAt, field.TypeTime, value)
-	}
-	if _u.mutation.ScheduledAtCleared() {
-		_spec.ClearField(notificationcampaign.FieldScheduledAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.StartedAt(); ok {
-		_spec.SetField(notificationcampaign.FieldStartedAt, field.TypeTime, value)
-	}
-	if _u.mutation.StartedAtCleared() {
-		_spec.ClearField(notificationcampaign.FieldStartedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.CompletedAt(); ok {
-		_spec.SetField(notificationcampaign.FieldCompletedAt, field.TypeTime, value)
-	}
-	if _u.mutation.CompletedAtCleared() {
-		_spec.ClearField(notificationcampaign.FieldCompletedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.CancelledAt(); ok {
-		_spec.SetField(notificationcampaign.FieldCancelledAt, field.TypeTime, value)
-	}
-	if _u.mutation.CancelledAtCleared() {
-		_spec.ClearField(notificationcampaign.FieldCancelledAt, field.TypeTime)
-	}
-	if _u.mutation.RevisionsCleared() {
+	if _u.mutation.VersionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.RevisionsTable,
-			Columns: []string{notificationcampaign.RevisionsColumn},
+			Table:   notificationcampaign.VersionsTable,
+			Columns: []string{notificationcampaign.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignversion.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
+	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.RevisionsTable,
-			Columns: []string{notificationcampaign.RevisionsColumn},
+			Table:   notificationcampaign.VersionsTable,
+			Columns: []string{notificationcampaign.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1615,15 +795,15 @@ func (_u *NotificationCampaignUpdateOne) sqlSave(ctx context.Context) (_node *No
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.RevisionsTable,
-			Columns: []string{notificationcampaign.RevisionsColumn},
+			Table:   notificationcampaign.VersionsTable,
+			Columns: []string{notificationcampaign.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1631,28 +811,28 @@ func (_u *NotificationCampaignUpdateOne) sqlSave(ctx context.Context) (_node *No
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ConfirmationsCleared() {
+	if _u.mutation.InteractionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.ConfirmationsTable,
-			Columns: []string{notificationcampaign.ConfirmationsColumn},
+			Table:   notificationcampaign.InteractionsTable,
+			Columns: []string{notificationcampaign.InteractionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignconfirmation.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaigninteraction.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedConfirmationsIDs(); len(nodes) > 0 && !_u.mutation.ConfirmationsCleared() {
+	if nodes := _u.mutation.RemovedInteractionsIDs(); len(nodes) > 0 && !_u.mutation.InteractionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.ConfirmationsTable,
-			Columns: []string{notificationcampaign.ConfirmationsColumn},
+			Table:   notificationcampaign.InteractionsTable,
+			Columns: []string{notificationcampaign.InteractionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignconfirmation.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaigninteraction.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1660,60 +840,15 @@ func (_u *NotificationCampaignUpdateOne) sqlSave(ctx context.Context) (_node *No
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ConfirmationsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.InteractionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   notificationcampaign.ConfirmationsTable,
-			Columns: []string{notificationcampaign.ConfirmationsColumn},
+			Table:   notificationcampaign.InteractionsTable,
+			Columns: []string{notificationcampaign.InteractionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignconfirmation.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.RecipientsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   notificationcampaign.RecipientsTable,
-			Columns: []string{notificationcampaign.RecipientsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrecipient.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRecipientsIDs(); len(nodes) > 0 && !_u.mutation.RecipientsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   notificationcampaign.RecipientsTable,
-			Columns: []string{notificationcampaign.RecipientsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrecipient.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RecipientsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   notificationcampaign.RecipientsTable,
-			Columns: []string{notificationcampaign.RecipientsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrecipient.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(notificationcampaigninteraction.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

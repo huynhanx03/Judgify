@@ -14,6 +14,7 @@ import (
 
 	"github.com/huynhanx03/judgify/internal/application/workflow/admincommand"
 	dto "github.com/huynhanx03/judgify/internal/identity/contract"
+	identitydomain "github.com/huynhanx03/judgify/internal/identity/domain"
 )
 
 const (
@@ -342,7 +343,8 @@ func validProjectionPair(
 		after.Version == request.ExpectedVersion+1 &&
 		before.Key != "" && before.Key == after.Key &&
 		before.Status == "active" &&
-		!before.IsSystem && !after.IsSystem &&
+		before.Type == int8(identitydomain.RoleTypeSystem) &&
+		after.Type == int8(identitydomain.RoleTypeSystem) &&
 		!before.IsProtected && !after.IsProtected
 }
 
@@ -355,7 +357,7 @@ func validReceipt(
 		receipt.EventID != request.CommandID || receipt.Action != action ||
 		receipt.Role.ID != request.RoleID ||
 		receipt.Role.Version != request.ExpectedVersion+1 ||
-		receipt.Role.Key == "" || receipt.Role.IsSystem || receipt.Role.IsProtected ||
+		receipt.Role.Key == "" || receipt.Role.Type != int8(identitydomain.RoleTypeSystem) || receipt.Role.IsProtected ||
 		receipt.CommittedAt.IsZero() {
 		return false
 	}

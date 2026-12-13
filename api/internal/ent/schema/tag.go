@@ -23,6 +23,7 @@ func (Tag) Mixin() []ent.Mixin {
 	return []ent.Mixin{
 		e.UUIDMixin{},
 		e.TimeMixin{},
+		e.VersionMixin{},
 		mixin.SoftDeleteMixin{},
 	}
 }
@@ -32,10 +33,9 @@ func (Tag) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("name").
 			NotEmpty().
-			MaxLen(50),
-		field.Int64("version").
-			Min(1).
-			Default(1),
+			MaxLen(50).
+			Match(catalogTranslationKey("tag", "name")).
+			Immutable(),
 	}
 }
 
@@ -46,11 +46,9 @@ func (Tag) Indexes() []ent.Index {
 // Edges of the Tag.
 func (Tag) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("revisions", TagRevision.Type),
 		edge.From("problems", Problem.Type).Ref("tags"),
 		edge.To("elements", Element.Type),
 		edge.To("user_tag_stats", UserTagStats.Type),
-		edge.To("material_revision_tags", MaterialRevisionTag.Type),
 		edge.From("materials", Material.Type).Ref("tags"),
 	}
 }

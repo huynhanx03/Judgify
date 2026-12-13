@@ -13,8 +13,6 @@ import (
 	"github.com/huynhanx03/judgify/internal/platform/audit"
 	"github.com/huynhanx03/judgify/internal/platform/eventing"
 	platformmutation "github.com/huynhanx03/judgify/internal/platform/mutation"
-	"github.com/huynhanx03/judgify/internal/platform/operation"
-	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
 
@@ -23,6 +21,7 @@ type CultivationContainer struct {
 	CultivationHandlerGroup *http.CultivationHandlerGroup
 	TraitOfferRepository    ports.TraitOfferRepository
 	TraitOfferService       ports.TraitOfferService
+	UserTraitRepository     ports.UserTraitRepository
 	RewardProfileRepository ports.RewardProfileRepository
 	UserStatsRepo           ports.UserStatsRepository
 	UserElementExpRepo      ports.UserElementExpRepository
@@ -35,16 +34,10 @@ func NewCultivationContainer(
 	client *internalent.EntClient,
 	localCache *cache.Cache,
 	offerOptions ports.TraitOfferServiceOptions,
-	operations *operation.Components,
-	operationRegistry *operation.Registry,
 	translators ...localization.SeedTranslator,
 ) (*CultivationContainer, error) {
 	if client == nil || client.Client() == nil || localCache == nil {
 		return nil, fmt.Errorf("initialize cultivation domain: database and cache are required")
-	}
-	if operations == nil || operations.Repository == nil || operations.Starter == nil ||
-		operations.Transactions == nil || operationRegistry == nil {
-		return nil, fmt.Errorf("initialize cultivation domain: operation control plane is required")
 	}
 	// Repositories
 	elementRepo := db.NewElementRepository(client)
@@ -64,7 +57,7 @@ func NewCultivationContainer(
 	if err != nil {
 		return nil, err
 	}
-	transactions := platformtx.NewEntUnitOfWork(client.Client())
+	transactions := client.UnitOfWork()
 	journal := platformmutation.NewAuditJournal(
 		transactions,
 		audit.NewRepository(),
@@ -86,9 +79,9 @@ func NewCultivationContainer(
 	if err != nil {
 		return nil, fmt.Errorf("initialize cultivation reward profile repository: %w", err)
 	}
-	rankingProjectionRepository, err := db.NewRankingProjectionRepository(client)
+	dailyRankingRepository, err := db.NewDailyRankingRepository(client)
 	if err != nil {
-		return nil, fmt.Errorf("initialize cultivation ranking projection repository: %w", err)
+		return nil, fmt.Errorf("initialize daily ranking repository: %w", err)
 	}
 	traitOfferService, err := service.NewTraitOfferService(
 		traitOfferRepository,
@@ -113,11 +106,9 @@ func NewCultivationContainer(
 	levelService := service.NewLevelService(levelRepo, caches.CultivationLevel, journal)
 	rankService := service.NewRankService(rankRepo, caches.CultivationRank, journal)
 	rarityService := service.NewRarityService(rarityRepo, traitOfferService, caches.CultivationRarity, journal)
-	rankingService, err := service.NewRankingService(
-		rankingProjectionRepository, rankRepo, levelRepo, productionJournal,
-	)
+	dailyRankingService, err := service.NewDailyRankingService(dailyRankingRepository)
 	if err != nil {
-		return nil, fmt.Errorf("initialize cultivation ranking service: %w", err)
+		return nil, fmt.Errorf("initialize daily ranking service: %w", err)
 	}
 	progressionService, err := service.NewProgressionService(
 		progressionRepository, productionJournal, service.ProgressionServiceOptions{},
@@ -129,47 +120,29 @@ func NewCultivationContainer(
 	if err != nil {
 		return nil, fmt.Errorf("initialize cultivation reward rule service: %w", err)
 	}
-	rewardProfileService, err := service.NewRewardProfileService(
-		rewardProfileRepository,
-		productionJournal,
-	)
+	rewardProfileService, err := service.NewRewardProfileService(rewardProfileRepository)
 	if err != nil {
 		return nil, fmt.Errorf("initialize cultivation reward profile service: %w", err)
 	}
-	rankingReconciliation, err := service.NewRankingReconciliationWorkflow(
-		rankingProjectionRepository,
-		operations.Repository,
-		operations.Starter,
-		operations.Transactions,
-		eventing.NewOutbox(),
-		service.RankingReconciliationOptions{},
-	)
-	if err != nil {
-		return nil, fmt.Errorf("initialize cultivation ranking reconciliation: %w", err)
-	}
-	if err := rankingReconciliation.Register(operationRegistry); err != nil {
-		return nil, fmt.Errorf("register cultivation ranking reconciliation: %w", err)
-	}
-
 	// Handlers
 	handlerGroup := &http.CultivationHandlerGroup{
-		ElementHandler:               http.NewElementHandler(elementService, translators...),
-		TraitHandler:                 http.NewTraitHandler(traitService, translators...),
-		UserTraitHandler:             http.NewUserTraitHandler(userTraitService),
-		LevelHandler:                 http.NewLevelHandler(levelService, translators...),
-		RankHandler:                  http.NewRankHandler(rankService, translators...),
-		RarityHandler:                http.NewRarityHandler(rarityService, translators...),
-		RankingHandler:               http.NewRankingHandler(rankingService, translators...),
-		ProgressionHandler:           http.NewProgressionHandler(progressionService),
-		RewardRuleHandler:            http.NewRewardRuleHandler(rewardRuleService),
-		RewardProfileHandler:         http.NewRewardProfileHandler(rewardProfileService, translators...),
-		RankingReconciliationHandler: http.NewRankingReconciliationHandler(rankingReconciliation),
+		ElementHandler:       http.NewElementHandler(elementService, translators...),
+		TraitHandler:         http.NewTraitHandler(traitService, translators...),
+		UserTraitHandler:     http.NewUserTraitHandler(userTraitService),
+		LevelHandler:         http.NewLevelHandler(levelService, translators...),
+		RankHandler:          http.NewRankHandler(rankService, translators...),
+		RarityHandler:        http.NewRarityHandler(rarityService, translators...),
+		DailyRankingHandler:  http.NewDailyRankingHandler(dailyRankingService),
+		ProgressionHandler:   http.NewProgressionHandler(progressionService),
+		RewardRuleHandler:    http.NewRewardRuleHandler(rewardRuleService),
+		RewardProfileHandler: http.NewRewardProfileHandler(rewardProfileService, translators...),
 	}
 
 	return &CultivationContainer{
 		CultivationHandlerGroup: handlerGroup,
 		TraitOfferRepository:    traitOfferRepository,
 		TraitOfferService:       traitOfferService,
+		UserTraitRepository:     userTraitRepo,
 		RewardProfileRepository: rewardProfileRepository,
 		UserStatsRepo:           userStatsRepo,
 		UserElementExpRepo:      userElementExpRepo,

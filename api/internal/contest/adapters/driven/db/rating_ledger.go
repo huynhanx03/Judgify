@@ -34,11 +34,13 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/userstats"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
+	"github.com/huynhanx03/judgify/internal/status"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 const (
 	canonicalRatingStateID          = "global"
-	canonicalRatingAlgorithmVersion = "expected-rank-v1"
+	canonicalRatingAlgorithmVersion = "expected-score-v2"
 	maximumRatingParticipants       = 10000
 )
 
@@ -82,7 +84,7 @@ func (repository *RatingLedgerRepository) Prepare(
 	contestRecord, err := client.Contest.Query().
 		Where(
 			contest.IDEQ(contestID),
-			contest.StatusEQ(contest.StatusEnded),
+			contest.StatusIDEQ(contestStateID(entity.ContestEnded)),
 			contest.RatedEQ(true),
 		).
 		Modify(func(selector *sql.Selector) { selector.ForUpdate() }).
@@ -90,9 +92,7 @@ func (repository *RatingLedgerRepository) Prepare(
 	if err != nil {
 		return nil, fmt.Errorf("lock rated contest: %w", err)
 	}
-	if contestRecord.RatingAlgorithmVersion !=
-		canonicalRatingAlgorithmVersion ||
-		contestRecord.StandingsProjectionVersion < 1 {
+	if contestRecord.StandingsProjectionVersion < 1 {
 		return nil, ErrRatingLedgerInvariant
 	}
 	slot, err := repository.ensureSequenceSlot(
@@ -128,9 +128,15 @@ func (repository *RatingLedgerRepository) Prepare(
 		if findErr != nil {
 			return nil, errors.Join(ErrRatingLedgerInvariant, findErr)
 		}
+		if run.AlgorithmVersion != contestRecord.RatingAlgorithmVersion {
+			return nil, ErrRatingLedgerInvariant
+		}
 		snapshot.IdempotentRun = run
 		snapshot.RunVersion = run.RunVersion
 		return snapshot, nil
+	}
+	if contestRecord.RatingAlgorithmVersion != canonicalRatingAlgorithmVersion {
+		return nil, ErrRatingLedgerInvariant
 	}
 	if slot.RatingSequence != state.AppliedSequence+1 {
 		return nil, ErrRatingSequenceBlocked
@@ -208,7 +214,7 @@ func (repository *RatingLedgerRepository) Apply(
 	contestRecord, err := client.Contest.Query().
 		Where(
 			contest.IDEQ(snapshot.ContestID),
-			contest.StatusEQ(contest.StatusEnded),
+			contest.StatusIDEQ(contestStateID(entity.ContestEnded)),
 			contest.RatedEQ(true),
 			contest.StandingsProjectionVersionEQ(
 				snapshot.StandingsProjectionVersion,
@@ -515,13 +521,13 @@ func (repository *RatingLedgerRepository) initializeState(
 
 func emptyRatingProjectionChecksum() [sha256.Size]byte {
 	return sha256.Sum256(
-		[]byte("judgify/rating-projection/expected-rank-v1/empty\n"),
+		[]byte("judgify/rating-projection/expected-score-v2/empty\n"),
 	)
 }
 
 func emptyRatingRunChainChecksum() [sha256.Size]byte {
 	return sha256.Sum256(
-		[]byte("judgify/rating-run-chain/expected-rank-v1/empty\n"),
+		[]byte("judgify/rating-run-chain/expected-score-v2/empty\n"),
 	)
 }
 
@@ -552,9 +558,18 @@ func (repository *RatingLedgerRepository) ensureSequenceSlot(
 	if !generate.IsNotFound(err) {
 		return nil, fmt.Errorf("read contest rating slot: %w", err)
 	}
+	organizationIDs, err := client.Organization.Query().IDs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load contest organizations for global rating order: %w", err)
+	}
+	allOrganizations, err := tenantctx.All(organizationIDs)
+	if err != nil {
+		return nil, fmt.Errorf("resolve contest organizations for global rating order: %w", err)
+	}
+	allOrganizationsCtx := tenantctx.WithContext(ctx, allOrganizations)
 	earliestID, err := client.Contest.Query().
 		Where(
-			contest.StatusEQ(contest.StatusEnded),
+			contest.StatusIDEQ(contestStateID(entity.ContestEnded)),
 			contest.RatedEQ(true),
 			contest.RatingCompletedAtIsNil(),
 		).
@@ -562,7 +577,7 @@ func (repository *RatingLedgerRepository) ensureSequenceSlot(
 			generate.Asc(contest.FieldEndTime),
 			generate.Asc(contest.FieldID),
 		).
-		FirstID(ctx)
+		FirstID(allOrganizationsCtx)
 	if err != nil {
 		return nil, fmt.Errorf("resolve next rating contest: %w", err)
 	}
@@ -599,23 +614,38 @@ func (repository *RatingLedgerRepository) ensureScoringFinal(
 	client *generate.Client,
 	contestID uuid.UUID,
 ) error {
-	unresolved, err := client.Submission.Query().
-		Where(
-			submission.ContestIDEQ(contestID),
-			submission.DeletedAtIsNil(),
-			submission.Or(
-				submission.LatestGenerationPhaseNotIn(
-					submission.LatestGenerationPhaseTerminal,
-					submission.LatestGenerationPhaseCancelled,
-				),
-				submission.LatestGenerationOutcomeEQ(
-					submission.LatestGenerationOutcomeSystemError,
-				),
-			),
-		).
-		Exist(ctx)
+	rows, err := client.Submission.QueryContext(ctx, `
+		SELECT EXISTS (
+			SELECT 1
+			FROM submissions AS submission
+			JOIN LATERAL (
+				SELECT run.status_id
+				FROM submission_runs AS run
+				WHERE run.submission_id = submission.id
+				ORDER BY run.run_number DESC
+				LIMIT 1
+			) AS latest ON TRUE
+			WHERE submission.contest_id = $1
+				AND submission.deleted_at IS NULL
+				AND latest.status_id IN ($2, $3, $4)
+		)`, contestID, status.SubmissionQueued, status.SubmissionJudging,
+		status.SubmissionSystemError)
 	if err != nil {
 		return fmt.Errorf("check contest rating readiness: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return fmt.Errorf("read contest rating readiness: %w", err)
+		}
+		return ErrInvalidRatingLedger
+	}
+	var unresolved bool
+	if err := rows.Scan(&unresolved); err != nil {
+		return fmt.Errorf("scan contest rating readiness: %w", err)
+	}
+	if rows.Next() || rows.Err() != nil {
+		return ErrInvalidRatingLedger
 	}
 	if unresolved {
 		return ErrRatingSettlementNotReady
@@ -659,9 +689,7 @@ func (repository *RatingLedgerRepository) loadParticipants(
 		Where(
 			contestregistration.ContestIDEQ(contestID),
 			contestregistration.UserIDIn(userIDs...),
-			contestregistration.StatusEQ(
-				contestregistration.StatusBanned,
-			),
+			contestregistration.StatusIDEQ(registrationStatusID(entity.RegistrationBanned)),
 		).
 		All(ctx)
 	if err != nil {
@@ -737,11 +765,12 @@ func (repository *RatingLedgerRepository) loadParticipants(
 			PreviousRating: 1200,
 		}
 		if standing := standings[userID]; standing != nil {
-			if standing.SolvedCount < 0 || standing.Penalty < 0 {
+			if standing.Score < 0 || standing.PenaltySeconds < 0 {
 				return nil, ErrRatingLedgerInvariant
 			}
-			participant.SolvedCount = standing.SolvedCount
-			participant.PenaltySeconds = standing.Penalty
+			participant.Score = standing.Score
+			participant.PenaltySeconds = standing.PenaltySeconds
+			participant.LastAcceptedElapsedMS = standing.LastAcceptedElapsedMs
 		}
 		if rating := ratings[userID]; rating != nil {
 			if rating.Rating < 0 || rating.RatedContestCount < 1 {
@@ -852,6 +881,8 @@ func (repository *RatingLedgerRepository) advanceCurrentRatings(
 				userstats.DeletedAtIsNil(),
 			).
 			SetRating(result.NewRating).
+			SetRatingVersion(int64(result.PreviousRatedContests + 1)).
+			SetRatingUpdatedAt(command.AppliedAt.UTC()).
 			SetUpdatedAt(command.AppliedAt.UTC()).
 			Save(ctx)
 		if err != nil || updated != 1 {

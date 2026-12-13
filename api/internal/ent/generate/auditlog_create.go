@@ -15,7 +15,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/auditlog"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
 )
 
 // AuditLogCreate is the builder for creating a AuditLog entity.
@@ -144,8 +144,8 @@ func (_c *AuditLogCreate) SetNillableID(v *uuid.UUID) *AuditLogCreate {
 	return _c
 }
 
-// SetTenant sets the "tenant" edge to the Tenant entity.
-func (_c *AuditLogCreate) SetTenant(v *Tenant) *AuditLogCreate {
+// SetTenant sets the "tenant" edge to the Organization entity.
+func (_c *AuditLogCreate) SetTenant(v *Organization) *AuditLogCreate {
 	return _c.SetTenantID(v.ID)
 }
 
@@ -345,7 +345,7 @@ func (_c *AuditLogCreate) createSpec() (*AuditLog, *sqlgraph.CreateSpec) {
 			Columns: []string{auditlog.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tenant.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(organization.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

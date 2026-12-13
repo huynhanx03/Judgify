@@ -17,12 +17,12 @@ const (
 	Label = "contest_content_revision"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldOwnerType holds the string denoting the owner_type field in the database.
 	FieldOwnerType = "owner_type"
 	// FieldOwnerID holds the string denoting the owner_id field in the database.
 	FieldOwnerID = "owner_id"
+	// FieldContestID holds the string denoting the contest_id field in the database.
+	FieldContestID = "contest_id"
 	// FieldContentKind holds the string denoting the content_kind field in the database.
 	FieldContentKind = "content_kind"
 	// FieldRevisionNumber holds the string denoting the revision_number field in the database.
@@ -43,10 +43,19 @@ const (
 	FieldRenderArtifactID = "render_artifact_id"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
+	// EdgeContest holds the string denoting the contest edge name in mutations.
+	EdgeContest = "contest"
 	// EdgeAuthor holds the string denoting the author edge name in mutations.
 	EdgeAuthor = "author"
 	// Table holds the table name of the contestcontentrevision in the database.
 	Table = "contest_content_revisions"
+	// ContestTable is the table that holds the contest relation/edge.
+	ContestTable = "contest_content_revisions"
+	// ContestInverseTable is the table name for the Contest entity.
+	// It exists in this package in order to avoid circular dependency with the "contest" package.
+	ContestInverseTable = "contests"
+	// ContestColumn is the table column denoting the contest relation/edge.
+	ContestColumn = "contest_id"
 	// AuthorTable is the table that holds the author relation/edge.
 	AuthorTable = "contest_content_revisions"
 	// AuthorInverseTable is the table name for the User entity.
@@ -59,9 +68,9 @@ const (
 // Columns holds all SQL columns for contestcontentrevision fields.
 var Columns = []string{
 	FieldID,
-	FieldTenantID,
 	FieldOwnerType,
 	FieldOwnerID,
+	FieldContestID,
 	FieldContentKind,
 	FieldRevisionNumber,
 	FieldTitle,
@@ -184,11 +193,6 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
-}
-
 // ByOwnerType orders the results by the owner_type field.
 func ByOwnerType(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOwnerType, opts...).ToFunc()
@@ -197,6 +201,11 @@ func ByOwnerType(opts ...sql.OrderTermOption) OrderOption {
 // ByOwnerID orders the results by the owner_id field.
 func ByOwnerID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOwnerID, opts...).ToFunc()
+}
+
+// ByContestID orders the results by the contest_id field.
+func ByContestID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldContestID, opts...).ToFunc()
 }
 
 // ByContentKind orders the results by the content_kind field.
@@ -244,11 +253,25 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCreatedAt, opts...).ToFunc()
 }
 
+// ByContestField orders the results by contest field.
+func ByContestField(field string, opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newContestStep(), sql.OrderByField(field, opts...))
+	}
+}
+
 // ByAuthorField orders the results by author field.
 func ByAuthorField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newAuthorStep(), sql.OrderByField(field, opts...))
 	}
+}
+func newContestStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(ContestInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.M2O, true, ContestTable, ContestColumn),
+	)
 }
 func newAuthorStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(

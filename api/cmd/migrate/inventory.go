@@ -18,7 +18,7 @@ func inventoryCommand(ctx context.Context, args []string, _ io.Reader, stdout, s
 	format := flags.String("format", "markdown", "output format: markdown or json")
 	migrations := flags.String(
 		"migrations",
-		"internal/ent/migrate/migrations",
+		"migration",
 		"path to the migration directory",
 	)
 	if err := flags.Parse(args); err != nil {

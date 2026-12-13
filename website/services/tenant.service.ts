@@ -1,4 +1,5 @@
 import { api } from "@/lib/api/client";
+import { TENANT_API, TENANT_INVITATION_API } from "@/constants/api/tenant";
 import { entityIDSchema, isoDateTimeSchema } from "@/lib/api/contracts";
 import { recordAt, type Schema } from "@/lib/api/schema";
 import type { Tenant, TenantInvitation, TenantInvitationListResponse, TenantListResponse, TenantMember, TenantMemberListResponse } from "@/types/tenant";
@@ -92,10 +93,10 @@ const memberListSchema: Schema<TenantMemberListResponse> = {
 
 export const tenantService = {
   findForUser(signal?: AbortSignal): Promise<TenantListResponse> {
-    return api("/tenants", { method: "GET", signal, schema: tenantListSchema });
+    return api(TENANT_API.FIND_FOR_USER, { method: "GET", signal, schema: tenantListSchema });
   },
   create(name: string): Promise<Tenant> {
-    return api<Tenant, { name: string }>("/tenants", {
+    return api<Tenant, { name: string }>(TENANT_API.CREATE, {
       method: "POST",
       body: { name },
       expectedStatus: 201,
@@ -104,7 +105,7 @@ export const tenantService = {
   },
   rename(tenantID: string, name: string): Promise<Tenant> {
     const id = entityIDSchema.parse(tenantID);
-    return api<Tenant, { name: string }>(`/tenants/${encodeURIComponent(id)}/name`, {
+    return api<Tenant, { name: string }>(TENANT_API.RENAME(id), {
       method: "PUT",
       body: { name },
       schema: tenantSchema,
@@ -112,34 +113,34 @@ export const tenantService = {
   },
   invite(tenantID: string, username: string): Promise<TenantInvitation> {
     const id = entityIDSchema.parse(tenantID);
-    return api<TenantInvitation, { username: string }>(`/tenants/${encodeURIComponent(id)}/invitations`, {
+    return api<TenantInvitation, { username: string }>(TENANT_API.INVITE(id), {
       method: "POST", body: { username }, expectedStatus: 201, schema: invitationSchema,
     });
   },
   findPendingInvitationsForUser(signal?: AbortSignal): Promise<TenantInvitationListResponse> {
-    return api("/tenant-invitations", { method: "GET", signal, schema: invitationListSchema });
+    return api(TENANT_INVITATION_API.FIND_PENDING_FOR_USER, { method: "GET", signal, schema: invitationListSchema });
   },
   acceptInvitation(invitationID: string): Promise<Tenant> {
     const id = entityIDSchema.parse(invitationID);
-    return api(`/tenant-invitations/${encodeURIComponent(id)}/accept`, { method: "POST", schema: tenantSchema });
+    return api(TENANT_INVITATION_API.ACCEPT(id), { method: "POST", schema: tenantSchema });
   },
   leave(tenantID: string): Promise<{ left: boolean }> {
     const id = entityIDSchema.parse(tenantID);
-    return api<{ left: boolean }>(`/tenants/${encodeURIComponent(id)}/leave`, { method: "POST" });
+    return api<{ left: boolean }>(TENANT_API.LEAVE(id), { method: "POST" });
   },
   findMembersForOwner(tenantID: string, signal?: AbortSignal): Promise<TenantMemberListResponse> {
     const id = entityIDSchema.parse(tenantID);
-    return api(`/tenants/${encodeURIComponent(id)}/members`, { method: "GET", signal, schema: memberListSchema });
+    return api(TENANT_API.FIND_MEMBERS_FOR_OWNER(id), { method: "GET", signal, schema: memberListSchema });
   },
   removeMember(tenantID: string, userID: string): Promise<{ removed: boolean }> {
     const tenant = entityIDSchema.parse(tenantID);
     const user = entityIDSchema.parse(userID);
-    return api<{ removed: boolean }>(`/tenants/${encodeURIComponent(tenant)}/members/${encodeURIComponent(user)}`, { method: "DELETE" });
+    return api<{ removed: boolean }>(TENANT_API.REMOVE_MEMBER(tenant, user), { method: "DELETE" });
   },
   transferOwnership(tenantID: string, nextOwnerUserID: string): Promise<{ transferred: boolean }> {
     const tenant = entityIDSchema.parse(tenantID);
     const user = entityIDSchema.parse(nextOwnerUserID);
-    return api<{ transferred: boolean }, { next_owner_user_id: string }>(`/tenants/${encodeURIComponent(tenant)}/transfer`, {
+    return api<{ transferred: boolean }, { next_owner_user_id: string }>(TENANT_API.TRANSFER_OWNERSHIP(tenant), {
       method: "POST", body: { next_owner_user_id: user },
     });
   },

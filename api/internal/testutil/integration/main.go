@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/huynhanx03/go-common/pkg/testutil/postgres"
+	"github.com/huynhanx03/go-common/pkg/testutil/containers"
 )
 
 const (
@@ -31,29 +31,31 @@ func main() {
 }
 
 func run(ctx context.Context) (result error) {
-	config := postgres.DefaultConfig()
-	config.Database = postgresDatabase
-	config.Username = postgresUsername
-	config.Password = postgresPassword
+	config := containers.PostgresConfig{
+		Database: postgresDatabase,
+		Username: postgresUsername,
+		Password: postgresPassword,
+	}
 	if image := os.Getenv("JUDGIFY_VERIFY_POSTGRES_IMAGE"); image != "" {
 		config.Image = image
 	}
 
 	startupCtx, cancel := context.WithTimeout(ctx, postgresStartupTimeout)
 	defer cancel()
-	postgresContainer, err := postgres.Start(startupCtx, config)
+	postgresServer, err := containers.NewPostgres(startupCtx, config)
 	if err != nil {
 		return fmt.Errorf("start integration database: %w", err)
 	}
 	defer func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), postgresCloseTimeout)
 		defer cleanupCancel()
-		if err := postgresContainer.Close(cleanupCtx); err != nil {
+		if err := postgresServer.Close(cleanupCtx); err != nil {
 			result = errors.Join(result, fmt.Errorf("stop integration database: %w", err))
 		}
 	}()
 
-	connection, err := url.Parse(postgresContainer.ConnectionString())
+	connectionString := postgresServer.ConnectionString()
+	connection, err := url.Parse(connectionString)
 	if err != nil {
 		return fmt.Errorf("parse integration database URL: %w", err)
 	}
@@ -62,6 +64,7 @@ func run(ctx context.Context) (result error) {
 	}
 
 	databaseEnvironment := []string{
+		"JUDGIFY_LOG_OUTPUT=stdout",
 		"DATABASE_HOST=" + connection.Hostname(),
 		"DATABASE_PORT=" + connection.Port(),
 		"DATABASE_USERNAME=" + postgresUsername,
@@ -73,12 +76,15 @@ func run(ctx context.Context) (result error) {
 		return fmt.Errorf("apply integration migrations: %w", err)
 	}
 
-	testEnvironment := append(databaseEnvironment, "JUDGIFY_TEST_DATABASE_URL="+postgresContainer.ConnectionString())
+	testEnvironment := append(databaseEnvironment, "JUDGIFY_TEST_DATABASE_URL="+connectionString)
 	return runCommand(
 		ctx,
 		testEnvironment,
 		"go", "test", "-tags=integration", "-count=1", "-p=1", "-run=Postgres",
 		"./internal/problem/adapters/driven/db",
+		"./internal/identity/adapters/driven/db",
+		"./internal/judge/adapters/driven/db",
+		"./internal/cultivation/adapters/driven/db",
 	)
 }
 

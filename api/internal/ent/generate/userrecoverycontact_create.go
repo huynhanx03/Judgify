@@ -13,9 +13,8 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authchallenge"
 	"github.com/huynhanx03/judgify/internal/ent/generate/federatedidentity"
-	"github.com/huynhanx03/judgify/internal/ent/generate/passwordresettoken"
-	"github.com/huynhanx03/judgify/internal/ent/generate/recoverycontactverificationtoken"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userrecoverycontact"
 )
@@ -52,6 +51,20 @@ func (_c *UserRecoveryContactCreate) SetUpdatedAt(v time.Time) *UserRecoveryCont
 func (_c *UserRecoveryContactCreate) SetNillableUpdatedAt(v *time.Time) *UserRecoveryContactCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
+// SetVersion sets the "version" field.
+func (_c *UserRecoveryContactCreate) SetVersion(v int64) *UserRecoveryContactCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *UserRecoveryContactCreate) SetNillableVersion(v *int64) *UserRecoveryContactCreate {
+	if v != nil {
+		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -108,20 +121,6 @@ func (_c *UserRecoveryContactCreate) SetStatus(v userrecoverycontact.Status) *Us
 func (_c *UserRecoveryContactCreate) SetNillableStatus(v *userrecoverycontact.Status) *UserRecoveryContactCreate {
 	if v != nil {
 		_c.SetStatus(*v)
-	}
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *UserRecoveryContactCreate) SetVersion(v int64) *UserRecoveryContactCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *UserRecoveryContactCreate) SetNillableVersion(v *int64) *UserRecoveryContactCreate {
-	if v != nil {
-		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -201,34 +200,19 @@ func (_c *UserRecoveryContactCreate) SetUser(v *User) *UserRecoveryContactCreate
 	return _c.SetUserID(v.ID)
 }
 
-// AddVerificationTokenIDs adds the "verification_tokens" edge to the RecoveryContactVerificationToken entity by IDs.
-func (_c *UserRecoveryContactCreate) AddVerificationTokenIDs(ids ...uuid.UUID) *UserRecoveryContactCreate {
-	_c.mutation.AddVerificationTokenIDs(ids...)
+// AddAuthChallengeIDs adds the "auth_challenges" edge to the AuthChallenge entity by IDs.
+func (_c *UserRecoveryContactCreate) AddAuthChallengeIDs(ids ...uuid.UUID) *UserRecoveryContactCreate {
+	_c.mutation.AddAuthChallengeIDs(ids...)
 	return _c
 }
 
-// AddVerificationTokens adds the "verification_tokens" edges to the RecoveryContactVerificationToken entity.
-func (_c *UserRecoveryContactCreate) AddVerificationTokens(v ...*RecoveryContactVerificationToken) *UserRecoveryContactCreate {
+// AddAuthChallenges adds the "auth_challenges" edges to the AuthChallenge entity.
+func (_c *UserRecoveryContactCreate) AddAuthChallenges(v ...*AuthChallenge) *UserRecoveryContactCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddVerificationTokenIDs(ids...)
-}
-
-// AddPasswordResetTokenIDs adds the "password_reset_tokens" edge to the PasswordResetToken entity by IDs.
-func (_c *UserRecoveryContactCreate) AddPasswordResetTokenIDs(ids ...uuid.UUID) *UserRecoveryContactCreate {
-	_c.mutation.AddPasswordResetTokenIDs(ids...)
-	return _c
-}
-
-// AddPasswordResetTokens adds the "password_reset_tokens" edges to the PasswordResetToken entity.
-func (_c *UserRecoveryContactCreate) AddPasswordResetTokens(v ...*PasswordResetToken) *UserRecoveryContactCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddPasswordResetTokenIDs(ids...)
+	return _c.AddAuthChallengeIDs(ids...)
 }
 
 // SetSourceFederatedIdentity sets the "source_federated_identity" edge to the FederatedIdentity entity.
@@ -243,7 +227,9 @@ func (_c *UserRecoveryContactCreate) Mutation() *UserRecoveryContactMutation {
 
 // Save creates the UserRecoveryContact in the database.
 func (_c *UserRecoveryContactCreate) Save(ctx context.Context) (*UserRecoveryContact, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -270,27 +256,37 @@ func (_c *UserRecoveryContactCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *UserRecoveryContactCreate) defaults() {
+func (_c *UserRecoveryContactCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if userrecoverycontact.DefaultCreatedAt == nil {
+			return fmt.Errorf("generate: uninitialized userrecoverycontact.DefaultCreatedAt (forgotten import generate/runtime?)")
+		}
 		v := userrecoverycontact.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if userrecoverycontact.DefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized userrecoverycontact.DefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := userrecoverycontact.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		v := userrecoverycontact.DefaultStatus
-		_c.mutation.SetStatus(v)
 	}
 	if _, ok := _c.mutation.Version(); !ok {
 		v := userrecoverycontact.DefaultVersion
 		_c.mutation.SetVersion(v)
 	}
+	if _, ok := _c.mutation.Status(); !ok {
+		v := userrecoverycontact.DefaultStatus
+		_c.mutation.SetStatus(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if userrecoverycontact.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized userrecoverycontact.DefaultID (forgotten import generate/runtime?)")
+		}
 		v := userrecoverycontact.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -300,6 +296,14 @@ func (_c *UserRecoveryContactCreate) check() error {
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "UserRecoveryContact.updated_at"`)}
+	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "UserRecoveryContact.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := userrecoverycontact.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "UserRecoveryContact.user_id"`)}
@@ -360,14 +364,6 @@ func (_c *UserRecoveryContactCreate) check() error {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.status": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "UserRecoveryContact.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := userrecoverycontact.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "UserRecoveryContact.version": %w`, err)}
-		}
-	}
 	if len(_c.mutation.UserIDs()) == 0 {
 		return &ValidationError{Name: "user", err: errors.New(`generate: missing required edge "UserRecoveryContact.user"`)}
 	}
@@ -415,6 +411,10 @@ func (_c *UserRecoveryContactCreate) createSpec() (*UserRecoveryContact, *sqlgra
 		_spec.SetField(userrecoverycontact.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.Kind(); ok {
 		_spec.SetField(userrecoverycontact.FieldKind, field.TypeEnum, value)
 		_node.Kind = value
@@ -442,10 +442,6 @@ func (_c *UserRecoveryContactCreate) createSpec() (*UserRecoveryContact, *sqlgra
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(userrecoverycontact.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(userrecoverycontact.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	if value, ok := _c.mutation.VerifiedAt(); ok {
 		_spec.SetField(userrecoverycontact.FieldVerifiedAt, field.TypeTime, value)
@@ -476,31 +472,15 @@ func (_c *UserRecoveryContactCreate) createSpec() (*UserRecoveryContact, *sqlgra
 		_node.UserID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.VerificationTokensIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.AuthChallengesIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   userrecoverycontact.VerificationTokensTable,
-			Columns: []string{userrecoverycontact.VerificationTokensColumn},
+			Table:   userrecoverycontact.AuthChallengesTable,
+			Columns: []string{userrecoverycontact.AuthChallengesColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(recoverycontactverificationtoken.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.PasswordResetTokensIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   userrecoverycontact.PasswordResetTokensTable,
-			Columns: []string{userrecoverycontact.PasswordResetTokensColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(passwordresettoken.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(authchallenge.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -589,6 +569,24 @@ func (u *UserRecoveryContactUpsert) UpdateUpdatedAt() *UserRecoveryContactUpsert
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *UserRecoveryContactUpsert) SetVersion(v int64) *UserRecoveryContactUpsert {
+	u.Set(userrecoverycontact.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *UserRecoveryContactUpsert) UpdateVersion() *UserRecoveryContactUpsert {
+	u.SetExcluded(userrecoverycontact.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *UserRecoveryContactUpsert) AddVersion(v int64) *UserRecoveryContactUpsert {
+	u.Add(userrecoverycontact.FieldVersion, v)
+	return u
+}
+
 // SetAddressCiphertext sets the "address_ciphertext" field.
 func (u *UserRecoveryContactUpsert) SetAddressCiphertext(v []byte) *UserRecoveryContactUpsert {
 	u.Set(userrecoverycontact.FieldAddressCiphertext, v)
@@ -622,24 +620,6 @@ func (u *UserRecoveryContactUpsert) SetStatus(v userrecoverycontact.Status) *Use
 // UpdateStatus sets the "status" field to the value that was provided on create.
 func (u *UserRecoveryContactUpsert) UpdateStatus() *UserRecoveryContactUpsert {
 	u.SetExcluded(userrecoverycontact.FieldStatus)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *UserRecoveryContactUpsert) SetVersion(v int64) *UserRecoveryContactUpsert {
-	u.Set(userrecoverycontact.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *UserRecoveryContactUpsert) UpdateVersion() *UserRecoveryContactUpsert {
-	u.SetExcluded(userrecoverycontact.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *UserRecoveryContactUpsert) AddVersion(v int64) *UserRecoveryContactUpsert {
-	u.Add(userrecoverycontact.FieldVersion, v)
 	return u
 }
 
@@ -795,6 +775,27 @@ func (u *UserRecoveryContactUpsertOne) UpdateUpdatedAt() *UserRecoveryContactUps
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *UserRecoveryContactUpsertOne) SetVersion(v int64) *UserRecoveryContactUpsertOne {
+	return u.Update(func(s *UserRecoveryContactUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *UserRecoveryContactUpsertOne) AddVersion(v int64) *UserRecoveryContactUpsertOne {
+	return u.Update(func(s *UserRecoveryContactUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *UserRecoveryContactUpsertOne) UpdateVersion() *UserRecoveryContactUpsertOne {
+	return u.Update(func(s *UserRecoveryContactUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetAddressCiphertext sets the "address_ciphertext" field.
 func (u *UserRecoveryContactUpsertOne) SetAddressCiphertext(v []byte) *UserRecoveryContactUpsertOne {
 	return u.Update(func(s *UserRecoveryContactUpsert) {
@@ -834,27 +835,6 @@ func (u *UserRecoveryContactUpsertOne) SetStatus(v userrecoverycontact.Status) *
 func (u *UserRecoveryContactUpsertOne) UpdateStatus() *UserRecoveryContactUpsertOne {
 	return u.Update(func(s *UserRecoveryContactUpsert) {
 		s.UpdateStatus()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *UserRecoveryContactUpsertOne) SetVersion(v int64) *UserRecoveryContactUpsertOne {
-	return u.Update(func(s *UserRecoveryContactUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *UserRecoveryContactUpsertOne) AddVersion(v int64) *UserRecoveryContactUpsertOne {
-	return u.Update(func(s *UserRecoveryContactUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *UserRecoveryContactUpsertOne) UpdateVersion() *UserRecoveryContactUpsertOne {
-	return u.Update(func(s *UserRecoveryContactUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -1189,6 +1169,27 @@ func (u *UserRecoveryContactUpsertBulk) UpdateUpdatedAt() *UserRecoveryContactUp
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *UserRecoveryContactUpsertBulk) SetVersion(v int64) *UserRecoveryContactUpsertBulk {
+	return u.Update(func(s *UserRecoveryContactUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *UserRecoveryContactUpsertBulk) AddVersion(v int64) *UserRecoveryContactUpsertBulk {
+	return u.Update(func(s *UserRecoveryContactUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *UserRecoveryContactUpsertBulk) UpdateVersion() *UserRecoveryContactUpsertBulk {
+	return u.Update(func(s *UserRecoveryContactUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetAddressCiphertext sets the "address_ciphertext" field.
 func (u *UserRecoveryContactUpsertBulk) SetAddressCiphertext(v []byte) *UserRecoveryContactUpsertBulk {
 	return u.Update(func(s *UserRecoveryContactUpsert) {
@@ -1228,27 +1229,6 @@ func (u *UserRecoveryContactUpsertBulk) SetStatus(v userrecoverycontact.Status) 
 func (u *UserRecoveryContactUpsertBulk) UpdateStatus() *UserRecoveryContactUpsertBulk {
 	return u.Update(func(s *UserRecoveryContactUpsert) {
 		s.UpdateStatus()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *UserRecoveryContactUpsertBulk) SetVersion(v int64) *UserRecoveryContactUpsertBulk {
-	return u.Update(func(s *UserRecoveryContactUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *UserRecoveryContactUpsertBulk) AddVersion(v int64) *UserRecoveryContactUpsertBulk {
-	return u.Update(func(s *UserRecoveryContactUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *UserRecoveryContactUpsertBulk) UpdateVersion() *UserRecoveryContactUpsertBulk {
-	return u.Update(func(s *UserRecoveryContactUpsert) {
-		s.UpdateVersion()
 	})
 }
 

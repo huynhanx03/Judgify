@@ -8,8 +8,7 @@ import (
 	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 )
 
-// AuthorizationResource is the persisted projection of the code-owned
-// capability catalog. Admins assign capabilities but cannot invent resources.
+// AuthorizationResource is one persisted, administrable authorization resource.
 type AuthorizationResource struct{ ent.Schema }
 
 func (AuthorizationResource) Mixin() []ent.Mixin {
@@ -23,6 +22,7 @@ func (AuthorizationResource) Fields() []ent.Field {
 		field.String("description").MaxLen(1024).Optional(),
 		field.Int("display_order").Min(0).Default(0),
 		field.Int64("catalog_revision").Min(1).Default(1),
+		field.Bool("active").Default(true),
 	}
 }
 

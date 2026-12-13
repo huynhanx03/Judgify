@@ -61,9 +61,9 @@ func TenantID(v uuid.UUID) predicate.ContentRenderSource {
 	return predicate.ContentRenderSource(sql.FieldEQ(FieldTenantID, v))
 }
 
-// OwnerRevisionID applies equality check predicate on the "owner_revision_id" field. It's identical to OwnerRevisionIDEQ.
-func OwnerRevisionID(v uuid.UUID) predicate.ContentRenderSource {
-	return predicate.ContentRenderSource(sql.FieldEQ(FieldOwnerRevisionID, v))
+// OwnerContentID applies equality check predicate on the "owner_content_id" field. It's identical to OwnerContentIDEQ.
+func OwnerContentID(v uuid.UUID) predicate.ContentRenderSource {
+	return predicate.ContentRenderSource(sql.FieldEQ(FieldOwnerContentID, v))
 }
 
 // SourceChecksum applies equality check predicate on the "source_checksum" field. It's identical to SourceChecksumEQ.
@@ -121,44 +121,44 @@ func TenantIDLTE(v uuid.UUID) predicate.ContentRenderSource {
 	return predicate.ContentRenderSource(sql.FieldLTE(FieldTenantID, v))
 }
 
-// OwnerRevisionIDEQ applies the EQ predicate on the "owner_revision_id" field.
-func OwnerRevisionIDEQ(v uuid.UUID) predicate.ContentRenderSource {
-	return predicate.ContentRenderSource(sql.FieldEQ(FieldOwnerRevisionID, v))
+// OwnerContentIDEQ applies the EQ predicate on the "owner_content_id" field.
+func OwnerContentIDEQ(v uuid.UUID) predicate.ContentRenderSource {
+	return predicate.ContentRenderSource(sql.FieldEQ(FieldOwnerContentID, v))
 }
 
-// OwnerRevisionIDNEQ applies the NEQ predicate on the "owner_revision_id" field.
-func OwnerRevisionIDNEQ(v uuid.UUID) predicate.ContentRenderSource {
-	return predicate.ContentRenderSource(sql.FieldNEQ(FieldOwnerRevisionID, v))
+// OwnerContentIDNEQ applies the NEQ predicate on the "owner_content_id" field.
+func OwnerContentIDNEQ(v uuid.UUID) predicate.ContentRenderSource {
+	return predicate.ContentRenderSource(sql.FieldNEQ(FieldOwnerContentID, v))
 }
 
-// OwnerRevisionIDIn applies the In predicate on the "owner_revision_id" field.
-func OwnerRevisionIDIn(vs ...uuid.UUID) predicate.ContentRenderSource {
-	return predicate.ContentRenderSource(sql.FieldIn(FieldOwnerRevisionID, vs...))
+// OwnerContentIDIn applies the In predicate on the "owner_content_id" field.
+func OwnerContentIDIn(vs ...uuid.UUID) predicate.ContentRenderSource {
+	return predicate.ContentRenderSource(sql.FieldIn(FieldOwnerContentID, vs...))
 }
 
-// OwnerRevisionIDNotIn applies the NotIn predicate on the "owner_revision_id" field.
-func OwnerRevisionIDNotIn(vs ...uuid.UUID) predicate.ContentRenderSource {
-	return predicate.ContentRenderSource(sql.FieldNotIn(FieldOwnerRevisionID, vs...))
+// OwnerContentIDNotIn applies the NotIn predicate on the "owner_content_id" field.
+func OwnerContentIDNotIn(vs ...uuid.UUID) predicate.ContentRenderSource {
+	return predicate.ContentRenderSource(sql.FieldNotIn(FieldOwnerContentID, vs...))
 }
 
-// OwnerRevisionIDGT applies the GT predicate on the "owner_revision_id" field.
-func OwnerRevisionIDGT(v uuid.UUID) predicate.ContentRenderSource {
-	return predicate.ContentRenderSource(sql.FieldGT(FieldOwnerRevisionID, v))
+// OwnerContentIDGT applies the GT predicate on the "owner_content_id" field.
+func OwnerContentIDGT(v uuid.UUID) predicate.ContentRenderSource {
+	return predicate.ContentRenderSource(sql.FieldGT(FieldOwnerContentID, v))
 }
 
-// OwnerRevisionIDGTE applies the GTE predicate on the "owner_revision_id" field.
-func OwnerRevisionIDGTE(v uuid.UUID) predicate.ContentRenderSource {
-	return predicate.ContentRenderSource(sql.FieldGTE(FieldOwnerRevisionID, v))
+// OwnerContentIDGTE applies the GTE predicate on the "owner_content_id" field.
+func OwnerContentIDGTE(v uuid.UUID) predicate.ContentRenderSource {
+	return predicate.ContentRenderSource(sql.FieldGTE(FieldOwnerContentID, v))
 }
 
-// OwnerRevisionIDLT applies the LT predicate on the "owner_revision_id" field.
-func OwnerRevisionIDLT(v uuid.UUID) predicate.ContentRenderSource {
-	return predicate.ContentRenderSource(sql.FieldLT(FieldOwnerRevisionID, v))
+// OwnerContentIDLT applies the LT predicate on the "owner_content_id" field.
+func OwnerContentIDLT(v uuid.UUID) predicate.ContentRenderSource {
+	return predicate.ContentRenderSource(sql.FieldLT(FieldOwnerContentID, v))
 }
 
-// OwnerRevisionIDLTE applies the LTE predicate on the "owner_revision_id" field.
-func OwnerRevisionIDLTE(v uuid.UUID) predicate.ContentRenderSource {
-	return predicate.ContentRenderSource(sql.FieldLTE(FieldOwnerRevisionID, v))
+// OwnerContentIDLTE applies the LTE predicate on the "owner_content_id" field.
+func OwnerContentIDLTE(v uuid.UUID) predicate.ContentRenderSource {
+	return predicate.ContentRenderSource(sql.FieldLTE(FieldOwnerContentID, v))
 }
 
 // SourceKindEQ applies the EQ predicate on the "source_kind" field.

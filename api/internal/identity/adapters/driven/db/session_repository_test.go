@@ -37,7 +37,7 @@ func TestAccountWideRevocationJoinsTransactionAndLocksUserSessionsThenTokens(t *
 	// concurrent transaction has soft-deleted it. The final UserRepository
 	// delete remains the authority that maps that race to a user-facing 404.
 	mock.ExpectQuery(regexp.QuoteMeta(
-		`SELECT "users"."id" FROM "users" WHERE "users"."id" = $1 LIMIT 2 FOR UPDATE`,
+		`SELECT "users"."id" FROM "users" WHERE "users"."id" = $1 AND "users"."deleted_at" IS NULL LIMIT 2 FOR UPDATE`,
 	)).
 		WillReturnRows(sqlmock.NewRows([]string{user.FieldID}).AddRow(userID))
 	mock.ExpectExec(`UPDATE "auth_sessions" SET .*"status".*"revoked_at".*"revoke_reason".* WHERE .*"user_id".*"status".*`).

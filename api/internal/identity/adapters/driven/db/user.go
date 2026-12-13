@@ -128,7 +128,7 @@ func (r *UserRepository) TransitionLifecycleCAS(
 	client := r.client.DB(ctx)
 	record, err := client.User.Query().Where(
 		user.IDEQ(id),
-		user.StatusEQ(user.Status(from)),
+		user.StatusIDEQ(userSecurityStatusID(from)),
 		user.SecurityVersionEQ(expectedVersion),
 		user.DeletedAtIsNil(),
 	).Only(ctx)
@@ -141,18 +141,15 @@ func (r *UserRepository) TransitionLifecycleCAS(
 
 	update := client.User.Update().Where(
 		user.IDEQ(id),
-		user.StatusEQ(user.Status(from)),
+		user.StatusIDEQ(userSecurityStatusID(from)),
 		user.SecurityVersionEQ(expectedVersion),
 		user.DeletedAtIsNil(),
-	).SetStatus(user.Status(to)).SetSecurityVersion(expectedVersion + 1)
+	).SetStatusID(userSecurityStatusID(to)).SetSecurityVersion(expectedVersion + 1)
 	switch to {
 	case entity.UserSecurityStatusSuspended:
-		update.SetSuspendedAt(at.UTC()).SetSuspensionReason(reason)
 	case entity.UserSecurityStatusActive:
-		update.ClearSuspendedAt().ClearSuspensionReason()
 	case entity.UserSecurityStatusDeleted:
-		update.ClearSuspendedAt().ClearSuspensionReason().
-			SetDeletedAt(at.UTC()).SetDeletedBy(actorID.String())
+		update.SetDeletedAt(at.UTC()).SetDeletedBy(actorID.String())
 	default:
 		return nil, ports.ErrInvalidUserLifecycle
 	}
@@ -171,14 +168,6 @@ func (r *UserRepository) TransitionLifecycleCAS(
 	result.SecurityStatus = to
 	result.SecurityVersion = uint64(expectedVersion + 1)
 	result.UpdatedAt = at.UTC()
-	if to == entity.UserSecurityStatusSuspended {
-		suspendedAt := at.UTC()
-		result.SuspendedAt = &suspendedAt
-		result.SuspensionReason = reason
-	} else {
-		result.SuspendedAt = nil
-		result.SuspensionReason = ""
-	}
 	return result, nil
 }
 
@@ -220,8 +209,7 @@ func validUserLifecycleTransition(
 	case entity.UserSecurityStatusActive:
 		return from == entity.UserSecurityStatusSuspended
 	case entity.UserSecurityStatusDeleted:
-		return from == entity.UserSecurityStatusInvited ||
-			from == entity.UserSecurityStatusActive ||
+		return from == entity.UserSecurityStatusActive ||
 			from == entity.UserSecurityStatusSuspended
 	default:
 		return false

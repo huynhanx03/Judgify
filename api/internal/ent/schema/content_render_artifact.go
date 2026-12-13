@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 
 	"entgo.io/ent"
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -66,10 +65,7 @@ func (ContentRenderArtifact) Fields() []ent.Field {
 			Values(rendercontract.Statuses()...).
 			Immutable(),
 		field.JSON("diagnostics", json.RawMessage{}).
-			SchemaType(map[string]string{
-				dialect.Postgres: "jsonb",
-				dialect.SQLite:   "json",
-			}).
+			SchemaType(postgresJSONBType()).
 			Immutable().
 			Sensitive(),
 		field.UUID("created_by", uuid.UUID{}).

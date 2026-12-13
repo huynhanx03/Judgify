@@ -41,7 +41,6 @@ func TestAPIRoleHasNoDocker(t *testing.T) {
 
 func isForbiddenAPIRuntimeImport(importedPath string) bool {
 	return importedPath == modulePath+"/internal/judge/executor" ||
-		importedPath == "github.com/huynhanx03/go-common/pkg/mq/forge" ||
 		strings.HasPrefix(importedPath, "github.com/docker/docker")
 }
 

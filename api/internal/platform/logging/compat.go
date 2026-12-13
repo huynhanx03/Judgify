@@ -4,14 +4,14 @@ package logger
 
 import (
 	"context"
+	"time"
 
 	commonlogger "github.com/huynhanx03/go-common/pkg/logger"
+	"github.com/huynhanx03/go-common/pkg/settings"
 	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 )
 
 type Logger = commonlogger.Logger
-type LoggerConfig = commonlogger.LoggerConfig
 type Field = commonlogger.Field
 
 const RequestIDHeader = commonlogger.RequestIDHeader
@@ -22,7 +22,7 @@ var noOpLogger = commonlogger.Wrap(zap.NewNop())
 
 // NewLogger creates the current go-common logger for process dependency
 // injection.
-func NewLogger(config LoggerConfig) (*Logger, error) {
+func NewLogger(config settings.Logger) (*Logger, error) {
 	return commonlogger.NewLogger(config)
 }
 
@@ -37,9 +37,6 @@ func Zap(base *Logger) *zap.Logger {
 
 // WithLogger binds the injected logger to a context at an application edge.
 func WithLogger(ctx context.Context, base *Logger) context.Context {
-	if ctx == nil {
-		ctx = context.Background()
-	}
 	return context.WithValue(ctx, loggerContextKey{}, base)
 }
 
@@ -58,9 +55,6 @@ type ContextLogger struct {
 // FromContext returns the logger bound at the nearest process or transport
 // boundary. A no-op logger keeps standalone/test contexts safe.
 func FromContext(ctx context.Context) *ContextLogger {
-	if ctx == nil {
-		ctx = context.Background()
-	}
 	base, _ := ctx.Value(loggerContextKey{}).(*Logger)
 	if base == nil {
 		base = noOpLogger
@@ -92,14 +86,6 @@ func (log *ContextLogger) Named(name string) *ContextLogger {
 	return &ContextLogger{base: log.base.Named(name), ctx: log.ctx}
 }
 
-func (log *ContextLogger) Event(level zapcore.Level, message string, durationMS *int64, fields ...zap.Field) {
-	log.base.Event(log.ctx, level, message, durationMS, fields...)
-}
-
-func Event(ctx context.Context, level zapcore.Level, message string, durationMS *int64, fields ...zap.Field) {
-	FromContext(ctx).Event(level, message, durationMS, fields...)
-}
-
 func WithFields(ctx context.Context, fields ...Field) context.Context {
 	return commonlogger.WithFields(ctx, fields...)
 }
@@ -109,6 +95,8 @@ func WithComponent(ctx context.Context, component string) context.Context {
 }
 
 func String(key, value string) Field { return commonlogger.String(key, value) }
+
+func DurationMS(duration time.Duration) zap.Field { return commonlogger.DurationMS(duration) }
 
 func WithRequestID(ctx context.Context, id string) context.Context {
 	return commonlogger.WithRequestID(ctx, id)

@@ -48,7 +48,7 @@ type CheckerRelease struct {
 // judge runtime catalog converts it to capability.CapabilityTuple at the
 // composition boundary, keeping Problem's core free from worker concerns.
 type CapabilityRelease struct {
-	JudgeSpecProtocol             string `json:"judge_spec_protocol"`
+	RunExecutionProtocol          string `json:"run_execution_protocol"`
 	RuntimeKey                    string `json:"runtime_key"`
 	RuntimeProfileVersion         string `json:"runtime_profile_version"`
 	CompilerVersion               string `json:"compiler_version"`
@@ -283,7 +283,7 @@ func validCapabilityReleases(
 
 func validCapabilityRelease(capability CapabilityRelease) bool {
 	for _, value := range []string{
-		capability.JudgeSpecProtocol,
+		capability.RunExecutionProtocol,
 		capability.RuntimeKey,
 		capability.RuntimeProfileVersion,
 		capability.CompilerVersion,
@@ -332,7 +332,7 @@ func compareCapabilityReleases(left, right CapabilityRelease) int {
 
 func capabilityReleaseParts(capability CapabilityRelease) []string {
 	return []string{
-		capability.JudgeSpecProtocol,
+		capability.RunExecutionProtocol,
 		capability.RuntimeKey,
 		capability.RuntimeProfileVersion,
 		capability.CompilerVersion,

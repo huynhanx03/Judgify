@@ -27,7 +27,6 @@ const (
 	ResourceKeyContest             = "contest"
 	ResourceKeyCultivationLedger   = "cultivation_ledger"
 	ResourceKeyCultivationReward   = "cultivation_reward_rule"
-	ResourceKeyMaterialCategory    = "material_category"
 	ResourceKeyMaterial            = "material"
 	ResourceKeyNotification        = "notification"
 	ResourceKeyOperation           = "operation"

@@ -87,7 +87,6 @@ func (query *authoringCatalog) GetCatalog(
 
 func authoringPolicy() ports.AuthoringPolicy {
 	return ports.AuthoringPolicy{
-		SlugMaximumBytes:      problemcontract.MaximumSlugBytes,
 		TitleMaximumBytes:     problemcontract.MaximumTitleBytes,
 		StatementMaximumBytes: problemcontract.MaximumStatementMarkdownBytes,
 		ReasonMaximumBytes:    problemcontract.MaximumPublicationReasonBytes,

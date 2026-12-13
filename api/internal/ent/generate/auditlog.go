@@ -13,7 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/auditlog"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
 )
 
 // AuditLog is the model entity for the AuditLog schema.
@@ -54,7 +54,7 @@ type AuditLog struct {
 // AuditLogEdges holds the relations/edges for other nodes in the graph.
 type AuditLogEdges struct {
 	// Tenant holds the value of the tenant edge.
-	Tenant *Tenant `json:"tenant,omitempty"`
+	Tenant *Organization `json:"tenant,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [1]bool
@@ -62,11 +62,11 @@ type AuditLogEdges struct {
 
 // TenantOrErr returns the Tenant value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e AuditLogEdges) TenantOrErr() (*Tenant, error) {
+func (e AuditLogEdges) TenantOrErr() (*Organization, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: organization.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -200,7 +200,7 @@ func (_m *AuditLog) Value(name string) (ent.Value, error) {
 }
 
 // QueryTenant queries the "tenant" edge of the AuditLog entity.
-func (_m *AuditLog) QueryTenant() *TenantQuery {
+func (_m *AuditLog) QueryTenant() *OrganizationQuery {
 	return NewAuditLogClient(_m.config).QueryTenant(_m)
 }
 

@@ -10,24 +10,10 @@ func BuildCreateStanding(client *generate.Client, e *entity.ContestStanding) *ge
 	b := client.ContestStanding.Create().
 		SetContestID(e.ContestID).
 		SetUserID(e.UserID).
-		SetSolvedCount(e.SolvedCount).
-		SetPenalty(e.Penalty).
+		SetScore(e.Score).
+		SetPenaltySeconds(e.PenaltySeconds).
 		SetNillableLastAcceptedElapsedMs(e.LastAcceptedElapsedMS).
-		SetVersion(standingVersion(e.Version)).
-		SetFrozenSolvedCount(e.FrozenSolvedCount).
-		SetFrozenPenalty(e.FrozenPenalty).
-		SetFrozenPendingAttempts(e.FrozenPendingAttemptCount).
-		SetNillableFrozenLastAcceptedElapsedMs(e.FrozenLastAcceptedMS).
-		SetFrozenVersion(standingVersion(e.FrozenVersion))
-	if e.ProblemResults != nil {
-		b.SetProblemResults(e.ProblemResults)
-	}
-	if e.FrozenProblemResults != nil {
-		b.SetFrozenProblemResults(e.FrozenProblemResults)
-	}
-	if e.FrozenPendingByProblem != nil {
-		b.SetFrozenPendingProblemAttempts(e.FrozenPendingByProblem)
-	}
+		SetVersion(standingVersion(e.Version))
 	return b
 }
 
@@ -41,29 +27,11 @@ func standingVersion(value int64) int64 {
 // BuildUpdateStanding builds the update mutation for ContestStanding.
 func BuildUpdateStanding(client *generate.Client, e *entity.ContestStanding) *generate.ContestStandingUpdateOne {
 	b := client.ContestStanding.UpdateOneID(e.ID).
-		SetSolvedCount(e.SolvedCount).
-		SetPenalty(e.Penalty).
-		SetNillableLastAcceptedElapsedMs(e.LastAcceptedElapsedMS).
-		SetVersion(e.Version).
-		SetFrozenSolvedCount(e.FrozenSolvedCount).
-		SetFrozenPenalty(e.FrozenPenalty).
-		SetFrozenPendingAttempts(e.FrozenPendingAttemptCount).
-		SetNillableFrozenLastAcceptedElapsedMs(e.FrozenLastAcceptedMS).
-		SetFrozenVersion(e.FrozenVersion)
+		SetScore(e.Score).
+		SetPenaltySeconds(e.PenaltySeconds).
+		SetNillableLastAcceptedElapsedMs(e.LastAcceptedElapsedMS)
 	if e.LastAcceptedElapsedMS == nil {
 		b.ClearLastAcceptedElapsedMs()
-	}
-	if e.FrozenLastAcceptedMS == nil {
-		b.ClearFrozenLastAcceptedElapsedMs()
-	}
-	if e.ProblemResults != nil {
-		b.SetProblemResults(e.ProblemResults)
-	}
-	if e.FrozenProblemResults != nil {
-		b.SetFrozenProblemResults(e.FrozenProblemResults)
-	}
-	if e.FrozenPendingByProblem != nil {
-		b.SetFrozenPendingProblemAttempts(e.FrozenPendingByProblem)
 	}
 	return b
 }

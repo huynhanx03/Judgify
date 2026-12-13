@@ -17,23 +17,45 @@ import { Label } from "@/components/ui/label";
 import { TEXT } from "@/constants/text";
 import { ADMIN_TEXT } from "@/constants/admin-text";
 import type { RankResponse } from "@/types/cultivation";
+import {
+  CatalogLocalizationFields,
+  useCatalogLocalization,
+} from "@/modules/admin/dialogs/catalog-localization-fields";
+import type { CatalogTranslations } from "@/services/catalog-i18n.service";
+
+type RankCreateInput = {
+  name_key: string;
+  description_key?: string;
+  translations: CatalogTranslations;
+  min_rating: number;
+};
+
+type RankUpdateInput = { translations: CatalogTranslations; min_rating: number };
 
 interface RankDialogProps {
   open: boolean;
   editing: RankResponse | null;
-  onSave: (input: { name: string; min_rating: number; description?: string }) => Promise<void>;
+  onSave: (input: RankCreateInput | RankUpdateInput) => Promise<void>;
   onClose: () => void;
   isSaving: boolean;
 }
 
 export function RankDialog({ open, editing, onSave, onClose, isSaving }: RankDialogProps) {
-  const [name, setName] = useState(editing?.name ?? "");
   const [minRating, setMinRating] = useState(editing?.min_rating ?? 0);
-  const [description, setDescription] = useState(editing?.description ?? "");
+  const localization = useCatalogLocalization("cultivation", "rank", editing);
 
   function handleSubmit() {
-    if (!name.trim()) return;
-    onSave({ name: name.trim(), min_rating: minRating, description: description.trim() || undefined });
+    if (!localization.valid) return;
+    const translations = localization.draft.translations;
+    if (editing) void onSave({ min_rating: minRating, translations });
+    else void onSave({
+      min_rating: minRating,
+      name_key: localization.draft.nameKey,
+      ...(localization.draft.descriptionKey
+        ? { description_key: localization.draft.descriptionKey }
+        : {}),
+      translations,
+    });
   }
 
   return (
@@ -49,15 +71,7 @@ export function RankDialog({ open, editing, onSave, onClose, isSaving }: RankDia
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="rank-name">{ADMIN_TEXT.FIELDS.NAME}</Label>
-            <Input
-              id="rank-name"
-              placeholder={ADMIN_TEXT.EXAMPLES.RANK}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
+          <CatalogLocalizationFields localization={localization} editing={Boolean(editing)} disabled={isSaving} />
           <div className="space-y-2">
             <Label htmlFor="rank-min-rating">{ADMIN_TEXT.FIELDS.MIN_RATING}</Label>
             <Input
@@ -66,15 +80,6 @@ export function RankDialog({ open, editing, onSave, onClose, isSaving }: RankDia
               min={0}
               value={minRating}
               onChange={(e) => setMinRating(Number(e.target.value))}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="rank-description">{ADMIN_TEXT.FIELDS.DESCRIPTION}</Label>
-            <Input
-              id="rank-description"
-              placeholder={ADMIN_TEXT.FIELDS.DESCRIPTION_PLACEHOLDER}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
             />
           </div>
         </div>
@@ -86,7 +91,7 @@ export function RankDialog({ open, editing, onSave, onClose, isSaving }: RankDia
           <Button
             type="button"
             className="cursor-pointer"
-            disabled={!name.trim() || isSaving}
+            disabled={!localization.valid || isSaving}
             onClick={handleSubmit}
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}

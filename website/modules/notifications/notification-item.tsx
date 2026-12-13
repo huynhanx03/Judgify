@@ -10,7 +10,6 @@ import {
   Code2,
   Megaphone,
   ShieldCheck,
-  Trash2,
   Trophy,
   Wrench,
   type LucideIcon,
@@ -23,6 +22,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { TEXT } from "@/constants/text";
+import { CAMPAIGN_INTERACTION } from "@/constants/notification-campaign";
 import type { NotificationCategory } from "@/constants/notification";
 import {
   formatNotificationAge,
@@ -32,6 +32,7 @@ import {
 import { notify } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/types/notification";
+import { notificationCampaignService } from "@/services/notification-campaign.service";
 import { NotificationCampaignDialog } from "./notification-campaign-dialog";
 
 const CATEGORY_ICON: Readonly<Record<NotificationCategory, LucideIcon>> = {
@@ -80,14 +81,12 @@ interface NotificationItemProps {
   notification: Notification;
   pending: boolean;
   onMarkRead(id: string): Promise<void>;
-  onArchive(id: string): Promise<void>;
 }
 
 export function NotificationItem({
   notification,
   pending,
   onMarkRead,
-  onArchive,
 }: NotificationItemProps) {
   const [campaignOpen, setCampaignOpen] = useState(false);
   const copy = notificationCopy(notification);
@@ -103,17 +102,20 @@ export function NotificationItem({
     }
   };
 
-  const archive = async () => {
-    try {
-      await onArchive(notification.id);
-    } catch {
-      notify.error(TEXT.NOTIFICATION.ACTION_ERROR);
-    }
-  };
-
   const openCampaign = () => {
     setCampaignOpen(true);
+    void notificationCampaignService
+      .recordInteraction(notification.id, CAMPAIGN_INTERACTION.VIEW)
+      .catch(() => undefined);
     void markRead();
+  };
+
+  const recordClick = () => {
+    if (notification.kind === 1) {
+      void notificationCampaignService
+        .recordInteraction(notification.id, CAMPAIGN_INTERACTION.CLICK)
+        .catch(() => undefined);
+    }
   };
 
   return (
@@ -149,7 +151,7 @@ export function NotificationItem({
           </time>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-4">
-          {notification.content_kind === "campaign" ? (
+          {notification.kind === 1 ? (
             <button
               type="button"
               onClick={openCampaign}
@@ -162,7 +164,10 @@ export function NotificationItem({
           {notification.action_path ? (
             <Link
               href={notification.action_path}
-              onClick={() => void markRead()}
+              onClick={() => {
+                recordClick();
+                void markRead();
+              }}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-semibold text-primary outline-none transition-colors hover:text-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {TEXT.NOTIFICATION.OPEN_ACTION}
@@ -191,27 +196,9 @@ export function NotificationItem({
             <TooltipContent>{TEXT.NOTIFICATION.MARK_READ}</TooltipContent>
           </Tooltip>
         ) : null}
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                disabled={pending}
-                onClick={() => void archive()}
-                aria-label={TEXT.NOTIFICATION.ARCHIVE}
-                className="text-muted-foreground hover:text-destructive"
-              />
-            }
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-          </TooltipTrigger>
-          <TooltipContent>{TEXT.NOTIFICATION.ARCHIVE}</TooltipContent>
-        </Tooltip>
       </div>
     </article>
-    {notification.content_kind === "campaign" ? (
+    {notification.kind === 1 ? (
       <NotificationCampaignDialog
         open={campaignOpen}
         notification={notification}

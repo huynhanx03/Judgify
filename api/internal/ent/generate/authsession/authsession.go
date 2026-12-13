@@ -50,20 +50,8 @@ const (
 	EdgeUser = "user"
 	// EdgeRefreshTokens holds the string denoting the refresh_tokens edge name in mutations.
 	EdgeRefreshTokens = "refresh_tokens"
-	// EdgeRefreshReceipts holds the string denoting the refresh_receipts edge name in mutations.
-	EdgeRefreshReceipts = "refresh_receipts"
-	// EdgeIssuanceReceipts holds the string denoting the issuance_receipts edge name in mutations.
-	EdgeIssuanceReceipts = "issuance_receipts"
 	// EdgeOauthFlows holds the string denoting the oauth_flows edge name in mutations.
 	EdgeOauthFlows = "oauth_flows"
-	// EdgeOauthCompletionTickets holds the string denoting the oauth_completion_tickets edge name in mutations.
-	EdgeOauthCompletionTickets = "oauth_completion_tickets"
-	// EdgeRecoveryContactCommands holds the string denoting the recovery_contact_commands edge name in mutations.
-	EdgeRecoveryContactCommands = "recovery_contact_commands"
-	// EdgeActorCommands holds the string denoting the actor_commands edge name in mutations.
-	EdgeActorCommands = "actor_commands"
-	// EdgeTargetedCommands holds the string denoting the targeted_commands edge name in mutations.
-	EdgeTargetedCommands = "targeted_commands"
 	// Table holds the table name of the authsession in the database.
 	Table = "auth_sessions"
 	// UserTable is the table that holds the user relation/edge.
@@ -80,20 +68,6 @@ const (
 	RefreshTokensInverseTable = "auth_refresh_tokens"
 	// RefreshTokensColumn is the table column denoting the refresh_tokens relation/edge.
 	RefreshTokensColumn = "session_id"
-	// RefreshReceiptsTable is the table that holds the refresh_receipts relation/edge.
-	RefreshReceiptsTable = "auth_refresh_receipts"
-	// RefreshReceiptsInverseTable is the table name for the AuthRefreshReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authrefreshreceipt" package.
-	RefreshReceiptsInverseTable = "auth_refresh_receipts"
-	// RefreshReceiptsColumn is the table column denoting the refresh_receipts relation/edge.
-	RefreshReceiptsColumn = "session_id"
-	// IssuanceReceiptsTable is the table that holds the issuance_receipts relation/edge.
-	IssuanceReceiptsTable = "auth_session_issuance_receipts"
-	// IssuanceReceiptsInverseTable is the table name for the AuthSessionIssuanceReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authsessionissuancereceipt" package.
-	IssuanceReceiptsInverseTable = "auth_session_issuance_receipts"
-	// IssuanceReceiptsColumn is the table column denoting the issuance_receipts relation/edge.
-	IssuanceReceiptsColumn = "session_id"
 	// OauthFlowsTable is the table that holds the oauth_flows relation/edge.
 	OauthFlowsTable = "oauth_flows"
 	// OauthFlowsInverseTable is the table name for the OAuthFlow entity.
@@ -101,34 +75,6 @@ const (
 	OauthFlowsInverseTable = "oauth_flows"
 	// OauthFlowsColumn is the table column denoting the oauth_flows relation/edge.
 	OauthFlowsColumn = "session_id"
-	// OauthCompletionTicketsTable is the table that holds the oauth_completion_tickets relation/edge.
-	OauthCompletionTicketsTable = "oauth_completion_tickets"
-	// OauthCompletionTicketsInverseTable is the table name for the OAuthCompletionTicket entity.
-	// It exists in this package in order to avoid circular dependency with the "oauthcompletionticket" package.
-	OauthCompletionTicketsInverseTable = "oauth_completion_tickets"
-	// OauthCompletionTicketsColumn is the table column denoting the oauth_completion_tickets relation/edge.
-	OauthCompletionTicketsColumn = "bound_session_id"
-	// RecoveryContactCommandsTable is the table that holds the recovery_contact_commands relation/edge.
-	RecoveryContactCommandsTable = "recovery_contact_command_receipts"
-	// RecoveryContactCommandsInverseTable is the table name for the RecoveryContactCommandReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "recoverycontactcommandreceipt" package.
-	RecoveryContactCommandsInverseTable = "recovery_contact_command_receipts"
-	// RecoveryContactCommandsColumn is the table column denoting the recovery_contact_commands relation/edge.
-	RecoveryContactCommandsColumn = "session_id"
-	// ActorCommandsTable is the table that holds the actor_commands relation/edge.
-	ActorCommandsTable = "auth_session_command_receipts"
-	// ActorCommandsInverseTable is the table name for the AuthSessionCommandReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authsessioncommandreceipt" package.
-	ActorCommandsInverseTable = "auth_session_command_receipts"
-	// ActorCommandsColumn is the table column denoting the actor_commands relation/edge.
-	ActorCommandsColumn = "actor_session_id"
-	// TargetedCommandsTable is the table that holds the targeted_commands relation/edge.
-	TargetedCommandsTable = "auth_session_command_receipts"
-	// TargetedCommandsInverseTable is the table name for the AuthSessionCommandReceipt entity.
-	// It exists in this package in order to avoid circular dependency with the "authsessioncommandreceipt" package.
-	TargetedCommandsInverseTable = "auth_session_command_receipts"
-	// TargetedCommandsColumn is the table column denoting the targeted_commands relation/edge.
-	TargetedCommandsColumn = "target_session_id"
 )
 
 // Columns holds all SQL columns for authsession fields.
@@ -308,34 +254,6 @@ func ByRefreshTokens(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
-// ByRefreshReceiptsCount orders the results by refresh_receipts count.
-func ByRefreshReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newRefreshReceiptsStep(), opts...)
-	}
-}
-
-// ByRefreshReceipts orders the results by refresh_receipts terms.
-func ByRefreshReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newRefreshReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByIssuanceReceiptsCount orders the results by issuance_receipts count.
-func ByIssuanceReceiptsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newIssuanceReceiptsStep(), opts...)
-	}
-}
-
-// ByIssuanceReceipts orders the results by issuance_receipts terms.
-func ByIssuanceReceipts(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newIssuanceReceiptsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
 // ByOauthFlowsCount orders the results by oauth_flows count.
 func ByOauthFlowsCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -347,62 +265,6 @@ func ByOauthFlowsCount(opts ...sql.OrderTermOption) OrderOption {
 func ByOauthFlows(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newOauthFlowsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByOauthCompletionTicketsCount orders the results by oauth_completion_tickets count.
-func ByOauthCompletionTicketsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newOauthCompletionTicketsStep(), opts...)
-	}
-}
-
-// ByOauthCompletionTickets orders the results by oauth_completion_tickets terms.
-func ByOauthCompletionTickets(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newOauthCompletionTicketsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByRecoveryContactCommandsCount orders the results by recovery_contact_commands count.
-func ByRecoveryContactCommandsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newRecoveryContactCommandsStep(), opts...)
-	}
-}
-
-// ByRecoveryContactCommands orders the results by recovery_contact_commands terms.
-func ByRecoveryContactCommands(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newRecoveryContactCommandsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByActorCommandsCount orders the results by actor_commands count.
-func ByActorCommandsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newActorCommandsStep(), opts...)
-	}
-}
-
-// ByActorCommands orders the results by actor_commands terms.
-func ByActorCommands(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newActorCommandsStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
-
-// ByTargetedCommandsCount orders the results by targeted_commands count.
-func ByTargetedCommandsCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newTargetedCommandsStep(), opts...)
-	}
-}
-
-// ByTargetedCommands orders the results by targeted_commands terms.
-func ByTargetedCommands(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newTargetedCommandsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
 func newUserStep() *sqlgraph.Step {
@@ -419,52 +281,10 @@ func newRefreshTokensStep() *sqlgraph.Step {
 		sqlgraph.Edge(sqlgraph.O2M, false, RefreshTokensTable, RefreshTokensColumn),
 	)
 }
-func newRefreshReceiptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(RefreshReceiptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, RefreshReceiptsTable, RefreshReceiptsColumn),
-	)
-}
-func newIssuanceReceiptsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(IssuanceReceiptsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, IssuanceReceiptsTable, IssuanceReceiptsColumn),
-	)
-}
 func newOauthFlowsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(OauthFlowsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, OauthFlowsTable, OauthFlowsColumn),
-	)
-}
-func newOauthCompletionTicketsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(OauthCompletionTicketsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, OauthCompletionTicketsTable, OauthCompletionTicketsColumn),
-	)
-}
-func newRecoveryContactCommandsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(RecoveryContactCommandsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, RecoveryContactCommandsTable, RecoveryContactCommandsColumn),
-	)
-}
-func newActorCommandsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(ActorCommandsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, ActorCommandsTable, ActorCommandsColumn),
-	)
-}
-func newTargetedCommandsStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(TargetedCommandsInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, TargetedCommandsTable, TargetedCommandsColumn),
 	)
 }

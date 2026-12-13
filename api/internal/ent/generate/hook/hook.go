@@ -33,18 +33,6 @@ func (f AttributeDefinitionFunc) Mutate(ctx context.Context, m generate.Mutation
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.AttributeDefinitionMutation", m)
 }
 
-// The AttributeDefinitionRevisionFunc type is an adapter to allow the use of ordinary
-// function as AttributeDefinitionRevision mutator.
-type AttributeDefinitionRevisionFunc func(context.Context, *generate.AttributeDefinitionRevisionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AttributeDefinitionRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.AttributeDefinitionRevisionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.AttributeDefinitionRevisionMutation", m)
-}
-
 // The AuditLogFunc type is an adapter to allow the use of ordinary
 // function as AuditLog mutator.
 type AuditLogFunc func(context.Context, *generate.AuditLogMutation) (generate.Value, error)
@@ -57,16 +45,16 @@ func (f AuditLogFunc) Mutate(ctx context.Context, m generate.Mutation) (generate
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.AuditLogMutation", m)
 }
 
-// The AuthRefreshReceiptFunc type is an adapter to allow the use of ordinary
-// function as AuthRefreshReceipt mutator.
-type AuthRefreshReceiptFunc func(context.Context, *generate.AuthRefreshReceiptMutation) (generate.Value, error)
+// The AuthChallengeFunc type is an adapter to allow the use of ordinary
+// function as AuthChallenge mutator.
+type AuthChallengeFunc func(context.Context, *generate.AuthChallengeMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f AuthRefreshReceiptFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.AuthRefreshReceiptMutation); ok {
+func (f AuthChallengeFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.AuthChallengeMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.AuthRefreshReceiptMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.AuthChallengeMutation", m)
 }
 
 // The AuthRefreshTokenFunc type is an adapter to allow the use of ordinary
@@ -91,30 +79,6 @@ func (f AuthSessionFunc) Mutate(ctx context.Context, m generate.Mutation) (gener
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.AuthSessionMutation", m)
-}
-
-// The AuthSessionCommandReceiptFunc type is an adapter to allow the use of ordinary
-// function as AuthSessionCommandReceipt mutator.
-type AuthSessionCommandReceiptFunc func(context.Context, *generate.AuthSessionCommandReceiptMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AuthSessionCommandReceiptFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.AuthSessionCommandReceiptMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.AuthSessionCommandReceiptMutation", m)
-}
-
-// The AuthSessionIssuanceReceiptFunc type is an adapter to allow the use of ordinary
-// function as AuthSessionIssuanceReceipt mutator.
-type AuthSessionIssuanceReceiptFunc func(context.Context, *generate.AuthSessionIssuanceReceiptMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f AuthSessionIssuanceReceiptFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.AuthSessionIssuanceReceiptMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.AuthSessionIssuanceReceiptMutation", m)
 }
 
 // The AuthorizationActionFunc type is an adapter to allow the use of ordinary
@@ -175,6 +139,18 @@ func (f CheckerProfileFunc) Mutate(ctx context.Context, m generate.Mutation) (ge
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.CheckerProfileMutation", m)
+}
+
+// The CommandReceiptFunc type is an adapter to allow the use of ordinary
+// function as CommandReceipt mutator.
+type CommandReceiptFunc func(context.Context, *generate.CommandReceiptMutation) (generate.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CommandReceiptFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.CommandReceiptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.CommandReceiptMutation", m)
 }
 
 // The ContentRenderArtifactFunc type is an adapter to allow the use of ordinary
@@ -261,18 +237,6 @@ func (f ContestContentRevisionFunc) Mutate(ctx context.Context, m generate.Mutat
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ContestContentRevisionMutation", m)
 }
 
-// The ContestDraftProblemFunc type is an adapter to allow the use of ordinary
-// function as ContestDraftProblem mutator.
-type ContestDraftProblemFunc func(context.Context, *generate.ContestDraftProblemMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ContestDraftProblemFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.ContestDraftProblemMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ContestDraftProblemMutation", m)
-}
-
 // The ContestProblemFunc type is an adapter to allow the use of ordinary
 // function as ContestProblem mutator.
 type ContestProblemFunc func(context.Context, *generate.ContestProblemMutation) (generate.Value, error)
@@ -333,30 +297,6 @@ func (f ContestRegistrationFunc) Mutate(ctx context.Context, m generate.Mutation
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ContestRegistrationMutation", m)
 }
 
-// The ContestRegistrationTransitionFunc type is an adapter to allow the use of ordinary
-// function as ContestRegistrationTransition mutator.
-type ContestRegistrationTransitionFunc func(context.Context, *generate.ContestRegistrationTransitionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ContestRegistrationTransitionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.ContestRegistrationTransitionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ContestRegistrationTransitionMutation", m)
-}
-
-// The ContestScoringAttemptFunc type is an adapter to allow the use of ordinary
-// function as ContestScoringAttempt mutator.
-type ContestScoringAttemptFunc func(context.Context, *generate.ContestScoringAttemptMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ContestScoringAttemptFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.ContestScoringAttemptMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ContestScoringAttemptMutation", m)
-}
-
 // The ContestStandingFunc type is an adapter to allow the use of ordinary
 // function as ContestStanding mutator.
 type ContestStandingFunc func(context.Context, *generate.ContestStandingMutation) (generate.Value, error)
@@ -367,18 +307,6 @@ func (f ContestStandingFunc) Mutate(ctx context.Context, m generate.Mutation) (g
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ContestStandingMutation", m)
-}
-
-// The ContestTransitionFunc type is an adapter to allow the use of ordinary
-// function as ContestTransition mutator.
-type ContestTransitionFunc func(context.Context, *generate.ContestTransitionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ContestTransitionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.ContestTransitionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ContestTransitionMutation", m)
 }
 
 // The ContestUserRatingFunc type is an adapter to allow the use of ordinary
@@ -417,42 +345,6 @@ func (f CultivationCatalogRevisionFunc) Mutate(ctx context.Context, m generate.M
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.CultivationCatalogRevisionMutation", m)
 }
 
-// The CultivationRankingPrivacyChangeFunc type is an adapter to allow the use of ordinary
-// function as CultivationRankingPrivacyChange mutator.
-type CultivationRankingPrivacyChangeFunc func(context.Context, *generate.CultivationRankingPrivacyChangeMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f CultivationRankingPrivacyChangeFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.CultivationRankingPrivacyChangeMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.CultivationRankingPrivacyChangeMutation", m)
-}
-
-// The CultivationRankingProjectionFunc type is an adapter to allow the use of ordinary
-// function as CultivationRankingProjection mutator.
-type CultivationRankingProjectionFunc func(context.Context, *generate.CultivationRankingProjectionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f CultivationRankingProjectionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.CultivationRankingProjectionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.CultivationRankingProjectionMutation", m)
-}
-
-// The CultivationRankingStateFunc type is an adapter to allow the use of ordinary
-// function as CultivationRankingState mutator.
-type CultivationRankingStateFunc func(context.Context, *generate.CultivationRankingStateMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f CultivationRankingStateFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.CultivationRankingStateMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.CultivationRankingStateMutation", m)
-}
-
 // The DifficultyFunc type is an adapter to allow the use of ordinary
 // function as Difficulty mutator.
 type DifficultyFunc func(context.Context, *generate.DifficultyMutation) (generate.Value, error)
@@ -465,18 +357,6 @@ func (f DifficultyFunc) Mutate(ctx context.Context, m generate.Mutation) (genera
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.DifficultyMutation", m)
 }
 
-// The DifficultyRevisionFunc type is an adapter to allow the use of ordinary
-// function as DifficultyRevision mutator.
-type DifficultyRevisionFunc func(context.Context, *generate.DifficultyRevisionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f DifficultyRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.DifficultyRevisionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.DifficultyRevisionMutation", m)
-}
-
 // The ElementFunc type is an adapter to allow the use of ordinary
 // function as Element mutator.
 type ElementFunc func(context.Context, *generate.ElementMutation) (generate.Value, error)
@@ -487,18 +367,6 @@ func (f ElementFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ElementMutation", m)
-}
-
-// The ElementRevisionFunc type is an adapter to allow the use of ordinary
-// function as ElementRevision mutator.
-type ElementRevisionFunc func(context.Context, *generate.ElementRevisionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f ElementRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.ElementRevisionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ElementRevisionMutation", m)
 }
 
 // The FederatedIdentityFunc type is an adapter to allow the use of ordinary
@@ -525,54 +393,6 @@ func (f I18nTranslationFunc) Mutate(ctx context.Context, m generate.Mutation) (g
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.I18nTranslationMutation", m)
 }
 
-// The JudgeAttemptFunc type is an adapter to allow the use of ordinary
-// function as JudgeAttempt mutator.
-type JudgeAttemptFunc func(context.Context, *generate.JudgeAttemptMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f JudgeAttemptFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.JudgeAttemptMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.JudgeAttemptMutation", m)
-}
-
-// The JudgeJobFunc type is an adapter to allow the use of ordinary
-// function as JudgeJob mutator.
-type JudgeJobFunc func(context.Context, *generate.JudgeJobMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f JudgeJobFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.JudgeJobMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.JudgeJobMutation", m)
-}
-
-// The JudgeSpecFunc type is an adapter to allow the use of ordinary
-// function as JudgeSpec mutator.
-type JudgeSpecFunc func(context.Context, *generate.JudgeSpecMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f JudgeSpecFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.JudgeSpecMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.JudgeSpecMutation", m)
-}
-
-// The JudgeTestResultFunc type is an adapter to allow the use of ordinary
-// function as JudgeTestResult mutator.
-type JudgeTestResultFunc func(context.Context, *generate.JudgeTestResultMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f JudgeTestResultFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.JudgeTestResultMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.JudgeTestResultMutation", m)
-}
-
 // The JudgeWorkerCapabilityFunc type is an adapter to allow the use of ordinary
 // function as JudgeWorkerCapability mutator.
 type JudgeWorkerCapabilityFunc func(context.Context, *generate.JudgeWorkerCapabilityMutation) (generate.Value, error)
@@ -595,18 +415,6 @@ func (f JudgeWorkerInstanceFunc) Mutate(ctx context.Context, m generate.Mutation
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.JudgeWorkerInstanceMutation", m)
-}
-
-// The JudgementFunc type is an adapter to allow the use of ordinary
-// function as Judgement mutator.
-type JudgementFunc func(context.Context, *generate.JudgementMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f JudgementFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.JudgementMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.JudgementMutation", m)
 }
 
 // The LevelFunc type is an adapter to allow the use of ordinary
@@ -633,64 +441,28 @@ func (f MaterialFunc) Mutate(ctx context.Context, m generate.Mutation) (generate
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.MaterialMutation", m)
 }
 
-// The MaterialCategoryFunc type is an adapter to allow the use of ordinary
-// function as MaterialCategory mutator.
-type MaterialCategoryFunc func(context.Context, *generate.MaterialCategoryMutation) (generate.Value, error)
+// The MaterialStatsFunc type is an adapter to allow the use of ordinary
+// function as MaterialStats mutator.
+type MaterialStatsFunc func(context.Context, *generate.MaterialStatsMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f MaterialCategoryFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.MaterialCategoryMutation); ok {
+func (f MaterialStatsFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.MaterialStatsMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.MaterialCategoryMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.MaterialStatsMutation", m)
 }
 
-// The MaterialRevisionFunc type is an adapter to allow the use of ordinary
-// function as MaterialRevision mutator.
-type MaterialRevisionFunc func(context.Context, *generate.MaterialRevisionMutation) (generate.Value, error)
+// The MaterialVersionFunc type is an adapter to allow the use of ordinary
+// function as MaterialVersion mutator.
+type MaterialVersionFunc func(context.Context, *generate.MaterialVersionMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f MaterialRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.MaterialRevisionMutation); ok {
+func (f MaterialVersionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.MaterialVersionMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.MaterialRevisionMutation", m)
-}
-
-// The MaterialRevisionTagFunc type is an adapter to allow the use of ordinary
-// function as MaterialRevisionTag mutator.
-type MaterialRevisionTagFunc func(context.Context, *generate.MaterialRevisionTagMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f MaterialRevisionTagFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.MaterialRevisionTagMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.MaterialRevisionTagMutation", m)
-}
-
-// The MaterialSlugFunc type is an adapter to allow the use of ordinary
-// function as MaterialSlug mutator.
-type MaterialSlugFunc func(context.Context, *generate.MaterialSlugMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f MaterialSlugFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.MaterialSlugMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.MaterialSlugMutation", m)
-}
-
-// The MaterialViewDailyFunc type is an adapter to allow the use of ordinary
-// function as MaterialViewDaily mutator.
-type MaterialViewDailyFunc func(context.Context, *generate.MaterialViewDailyMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f MaterialViewDailyFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.MaterialViewDailyMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.MaterialViewDailyMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.MaterialVersionMutation", m)
 }
 
 // The NotificationFunc type is an adapter to allow the use of ordinary
@@ -717,52 +489,40 @@ func (f NotificationCampaignFunc) Mutate(ctx context.Context, m generate.Mutatio
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.NotificationCampaignMutation", m)
 }
 
-// The NotificationCampaignConfirmationFunc type is an adapter to allow the use of ordinary
-// function as NotificationCampaignConfirmation mutator.
-type NotificationCampaignConfirmationFunc func(context.Context, *generate.NotificationCampaignConfirmationMutation) (generate.Value, error)
+// The NotificationCampaignInteractionFunc type is an adapter to allow the use of ordinary
+// function as NotificationCampaignInteraction mutator.
+type NotificationCampaignInteractionFunc func(context.Context, *generate.NotificationCampaignInteractionMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f NotificationCampaignConfirmationFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.NotificationCampaignConfirmationMutation); ok {
+func (f NotificationCampaignInteractionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.NotificationCampaignInteractionMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.NotificationCampaignConfirmationMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.NotificationCampaignInteractionMutation", m)
 }
 
-// The NotificationCampaignExplicitUserFunc type is an adapter to allow the use of ordinary
-// function as NotificationCampaignExplicitUser mutator.
-type NotificationCampaignExplicitUserFunc func(context.Context, *generate.NotificationCampaignExplicitUserMutation) (generate.Value, error)
+// The NotificationCampaignStatsFunc type is an adapter to allow the use of ordinary
+// function as NotificationCampaignStats mutator.
+type NotificationCampaignStatsFunc func(context.Context, *generate.NotificationCampaignStatsMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f NotificationCampaignExplicitUserFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.NotificationCampaignExplicitUserMutation); ok {
+func (f NotificationCampaignStatsFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.NotificationCampaignStatsMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.NotificationCampaignExplicitUserMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.NotificationCampaignStatsMutation", m)
 }
 
-// The NotificationCampaignRecipientFunc type is an adapter to allow the use of ordinary
-// function as NotificationCampaignRecipient mutator.
-type NotificationCampaignRecipientFunc func(context.Context, *generate.NotificationCampaignRecipientMutation) (generate.Value, error)
+// The NotificationCampaignVersionFunc type is an adapter to allow the use of ordinary
+// function as NotificationCampaignVersion mutator.
+type NotificationCampaignVersionFunc func(context.Context, *generate.NotificationCampaignVersionMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f NotificationCampaignRecipientFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.NotificationCampaignRecipientMutation); ok {
+func (f NotificationCampaignVersionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.NotificationCampaignVersionMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.NotificationCampaignRecipientMutation", m)
-}
-
-// The NotificationCampaignRevisionFunc type is an adapter to allow the use of ordinary
-// function as NotificationCampaignRevision mutator.
-type NotificationCampaignRevisionFunc func(context.Context, *generate.NotificationCampaignRevisionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f NotificationCampaignRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.NotificationCampaignRevisionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.NotificationCampaignRevisionMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.NotificationCampaignVersionMutation", m)
 }
 
 // The NotificationInboxStateFunc type is an adapter to allow the use of ordinary
@@ -789,18 +549,6 @@ func (f NotificationPreferenceFunc) Mutate(ctx context.Context, m generate.Mutat
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.NotificationPreferenceMutation", m)
 }
 
-// The OAuthCompletionTicketFunc type is an adapter to allow the use of ordinary
-// function as OAuthCompletionTicket mutator.
-type OAuthCompletionTicketFunc func(context.Context, *generate.OAuthCompletionTicketMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f OAuthCompletionTicketFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.OAuthCompletionTicketMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.OAuthCompletionTicketMutation", m)
-}
-
 // The OAuthFlowFunc type is an adapter to allow the use of ordinary
 // function as OAuthFlow mutator.
 type OAuthFlowFunc func(context.Context, *generate.OAuthFlowMutation) (generate.Value, error)
@@ -823,18 +571,6 @@ func (f OnboardingTraitOfferFunc) Mutate(ctx context.Context, m generate.Mutatio
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.OnboardingTraitOfferMutation", m)
-}
-
-// The OnboardingTraitOfferTalentFunc type is an adapter to allow the use of ordinary
-// function as OnboardingTraitOfferTalent mutator.
-type OnboardingTraitOfferTalentFunc func(context.Context, *generate.OnboardingTraitOfferTalentMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f OnboardingTraitOfferTalentFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.OnboardingTraitOfferTalentMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.OnboardingTraitOfferTalentMutation", m)
 }
 
 // The OperationFunc type is an adapter to allow the use of ordinary
@@ -861,16 +597,40 @@ func (f OperationBatchFunc) Mutate(ctx context.Context, m generate.Mutation) (ge
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.OperationBatchMutation", m)
 }
 
-// The OperationControlReceiptFunc type is an adapter to allow the use of ordinary
-// function as OperationControlReceipt mutator.
-type OperationControlReceiptFunc func(context.Context, *generate.OperationControlReceiptMutation) (generate.Value, error)
+// The OrganizationFunc type is an adapter to allow the use of ordinary
+// function as Organization mutator.
+type OrganizationFunc func(context.Context, *generate.OrganizationMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f OperationControlReceiptFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.OperationControlReceiptMutation); ok {
+func (f OrganizationFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.OrganizationMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.OperationControlReceiptMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.OrganizationMutation", m)
+}
+
+// The OrganizationInvitationFunc type is an adapter to allow the use of ordinary
+// function as OrganizationInvitation mutator.
+type OrganizationInvitationFunc func(context.Context, *generate.OrganizationInvitationMutation) (generate.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f OrganizationInvitationFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.OrganizationInvitationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.OrganizationInvitationMutation", m)
+}
+
+// The OrganizationMembershipFunc type is an adapter to allow the use of ordinary
+// function as OrganizationMembership mutator.
+type OrganizationMembershipFunc func(context.Context, *generate.OrganizationMembershipMutation) (generate.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f OrganizationMembershipFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.OrganizationMembershipMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.OrganizationMembershipMutation", m)
 }
 
 // The OutboxEventFunc type is an adapter to allow the use of ordinary
@@ -885,18 +645,6 @@ func (f OutboxEventFunc) Mutate(ctx context.Context, m generate.Mutation) (gener
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.OutboxEventMutation", m)
 }
 
-// The PasswordResetTokenFunc type is an adapter to allow the use of ordinary
-// function as PasswordResetToken mutator.
-type PasswordResetTokenFunc func(context.Context, *generate.PasswordResetTokenMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f PasswordResetTokenFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.PasswordResetTokenMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.PasswordResetTokenMutation", m)
-}
-
 // The ProblemFunc type is an adapter to allow the use of ordinary
 // function as Problem mutator.
 type ProblemFunc func(context.Context, *generate.ProblemMutation) (generate.Value, error)
@@ -909,28 +657,28 @@ func (f ProblemFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ProblemMutation", m)
 }
 
-// The ProblemRevisionFunc type is an adapter to allow the use of ordinary
-// function as ProblemRevision mutator.
-type ProblemRevisionFunc func(context.Context, *generate.ProblemRevisionMutation) (generate.Value, error)
+// The ProblemStatsFunc type is an adapter to allow the use of ordinary
+// function as ProblemStats mutator.
+type ProblemStatsFunc func(context.Context, *generate.ProblemStatsMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f ProblemRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.ProblemRevisionMutation); ok {
+func (f ProblemStatsFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.ProblemStatsMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ProblemRevisionMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ProblemStatsMutation", m)
 }
 
-// The ProfileSchemaStateFunc type is an adapter to allow the use of ordinary
-// function as ProfileSchemaState mutator.
-type ProfileSchemaStateFunc func(context.Context, *generate.ProfileSchemaStateMutation) (generate.Value, error)
+// The ProblemVersionFunc type is an adapter to allow the use of ordinary
+// function as ProblemVersion mutator.
+type ProblemVersionFunc func(context.Context, *generate.ProblemVersionMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f ProfileSchemaStateFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.ProfileSchemaStateMutation); ok {
+func (f ProblemVersionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.ProblemVersionMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ProfileSchemaStateMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.ProblemVersionMutation", m)
 }
 
 // The ProgressionLedgerEntryFunc type is an adapter to allow the use of ordinary
@@ -955,6 +703,18 @@ func (f RankFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Val
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.RankMutation", m)
+}
+
+// The RankingEntryFunc type is an adapter to allow the use of ordinary
+// function as RankingEntry mutator.
+type RankingEntryFunc func(context.Context, *generate.RankingEntryMutation) (generate.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f RankingEntryFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.RankingEntryMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.RankingEntryMutation", m)
 }
 
 // The RarityFunc type is an adapter to allow the use of ordinary
@@ -1041,18 +801,6 @@ func (f RatingStateFunc) Mutate(ctx context.Context, m generate.Mutation) (gener
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.RatingStateMutation", m)
 }
 
-// The RealtimeCursorStateFunc type is an adapter to allow the use of ordinary
-// function as RealtimeCursorState mutator.
-type RealtimeCursorStateFunc func(context.Context, *generate.RealtimeCursorStateMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f RealtimeCursorStateFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.RealtimeCursorStateMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.RealtimeCursorStateMutation", m)
-}
-
 // The RealtimeEventFunc type is an adapter to allow the use of ordinary
 // function as RealtimeEvent mutator.
 type RealtimeEventFunc func(context.Context, *generate.RealtimeEventMutation) (generate.Value, error)
@@ -1063,30 +811,6 @@ func (f RealtimeEventFunc) Mutate(ctx context.Context, m generate.Mutation) (gen
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.RealtimeEventMutation", m)
-}
-
-// The RecoveryContactCommandReceiptFunc type is an adapter to allow the use of ordinary
-// function as RecoveryContactCommandReceipt mutator.
-type RecoveryContactCommandReceiptFunc func(context.Context, *generate.RecoveryContactCommandReceiptMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f RecoveryContactCommandReceiptFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.RecoveryContactCommandReceiptMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.RecoveryContactCommandReceiptMutation", m)
-}
-
-// The RecoveryContactVerificationTokenFunc type is an adapter to allow the use of ordinary
-// function as RecoveryContactVerificationToken mutator.
-type RecoveryContactVerificationTokenFunc func(context.Context, *generate.RecoveryContactVerificationTokenMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f RecoveryContactVerificationTokenFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.RecoveryContactVerificationTokenMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.RecoveryContactVerificationTokenMutation", m)
 }
 
 // The RewardRuleRevisionFunc type is an adapter to allow the use of ordinary
@@ -1125,18 +849,6 @@ func (f RuntimeProfileFunc) Mutate(ctx context.Context, m generate.Mutation) (ge
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.RuntimeProfileMutation", m)
 }
 
-// The SecurityEmailDeliveryFunc type is an adapter to allow the use of ordinary
-// function as SecurityEmailDelivery mutator.
-type SecurityEmailDeliveryFunc func(context.Context, *generate.SecurityEmailDeliveryMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f SecurityEmailDeliveryFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.SecurityEmailDeliveryMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.SecurityEmailDeliveryMutation", m)
-}
-
 // The SolveRewardCursorFunc type is an adapter to allow the use of ordinary
 // function as SolveRewardCursor mutator.
 type SolveRewardCursorFunc func(context.Context, *generate.SolveRewardCursorMutation) (generate.Value, error)
@@ -1149,16 +861,28 @@ func (f SolveRewardCursorFunc) Mutate(ctx context.Context, m generate.Mutation) 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.SolveRewardCursorMutation", m)
 }
 
-// The SolveRewardProcessedTransitionFunc type is an adapter to allow the use of ordinary
-// function as SolveRewardProcessedTransition mutator.
-type SolveRewardProcessedTransitionFunc func(context.Context, *generate.SolveRewardProcessedTransitionMutation) (generate.Value, error)
+// The SolveRewardInboxFunc type is an adapter to allow the use of ordinary
+// function as SolveRewardInbox mutator.
+type SolveRewardInboxFunc func(context.Context, *generate.SolveRewardInboxMutation) (generate.Value, error)
 
 // Mutate calls f(ctx, m).
-func (f SolveRewardProcessedTransitionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.SolveRewardProcessedTransitionMutation); ok {
+func (f SolveRewardInboxFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.SolveRewardInboxMutation); ok {
 		return f(ctx, mv)
 	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.SolveRewardProcessedTransitionMutation", m)
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.SolveRewardInboxMutation", m)
+}
+
+// The StatusFunc type is an adapter to allow the use of ordinary
+// function as Status mutator.
+type StatusFunc func(context.Context, *generate.StatusMutation) (generate.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f StatusFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.StatusMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.StatusMutation", m)
 }
 
 // The SubmissionFunc type is an adapter to allow the use of ordinary
@@ -1173,6 +897,30 @@ func (f SubmissionFunc) Mutate(ctx context.Context, m generate.Mutation) (genera
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.SubmissionMutation", m)
 }
 
+// The SubmissionRunFunc type is an adapter to allow the use of ordinary
+// function as SubmissionRun mutator.
+type SubmissionRunFunc func(context.Context, *generate.SubmissionRunMutation) (generate.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SubmissionRunFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.SubmissionRunMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.SubmissionRunMutation", m)
+}
+
+// The SubmissionTestResultFunc type is an adapter to allow the use of ordinary
+// function as SubmissionTestResult mutator.
+type SubmissionTestResultFunc func(context.Context, *generate.SubmissionTestResultMutation) (generate.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SubmissionTestResultFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
+	if mv, ok := m.(*generate.SubmissionTestResultMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.SubmissionTestResultMutation", m)
+}
+
 // The TagFunc type is an adapter to allow the use of ordinary
 // function as Tag mutator.
 type TagFunc func(context.Context, *generate.TagMutation) (generate.Value, error)
@@ -1183,138 +931,6 @@ func (f TagFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Valu
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TagMutation", m)
-}
-
-// The TagRevisionFunc type is an adapter to allow the use of ordinary
-// function as TagRevision mutator.
-type TagRevisionFunc func(context.Context, *generate.TagRevisionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TagRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TagRevisionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TagRevisionMutation", m)
-}
-
-// The TagRevisionElementFunc type is an adapter to allow the use of ordinary
-// function as TagRevisionElement mutator.
-type TagRevisionElementFunc func(context.Context, *generate.TagRevisionElementMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TagRevisionElementFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TagRevisionElementMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TagRevisionElementMutation", m)
-}
-
-// The TenantFunc type is an adapter to allow the use of ordinary
-// function as Tenant mutator.
-type TenantFunc func(context.Context, *generate.TenantMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TenantFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TenantMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TenantMutation", m)
-}
-
-// The TenantInvitationFunc type is an adapter to allow the use of ordinary
-// function as TenantInvitation mutator.
-type TenantInvitationFunc func(context.Context, *generate.TenantInvitationMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TenantInvitationFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TenantInvitationMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TenantInvitationMutation", m)
-}
-
-// The TenantMembershipFunc type is an adapter to allow the use of ordinary
-// function as TenantMembership mutator.
-type TenantMembershipFunc func(context.Context, *generate.TenantMembershipMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TenantMembershipFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TenantMembershipMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TenantMembershipMutation", m)
-}
-
-// The TenantRoleFunc type is an adapter to allow the use of ordinary
-// function as TenantRole mutator.
-type TenantRoleFunc func(context.Context, *generate.TenantRoleMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TenantRoleFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TenantRoleMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TenantRoleMutation", m)
-}
-
-// The TestAssetFunc type is an adapter to allow the use of ordinary
-// function as TestAsset mutator.
-type TestAssetFunc func(context.Context, *generate.TestAssetMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TestAssetFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TestAssetMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TestAssetMutation", m)
-}
-
-// The TestCaseFunc type is an adapter to allow the use of ordinary
-// function as TestCase mutator.
-type TestCaseFunc func(context.Context, *generate.TestCaseMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TestCaseFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TestCaseMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TestCaseMutation", m)
-}
-
-// The TestcaseGroupFunc type is an adapter to allow the use of ordinary
-// function as TestcaseGroup mutator.
-type TestcaseGroupFunc func(context.Context, *generate.TestcaseGroupMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TestcaseGroupFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TestcaseGroupMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TestcaseGroupMutation", m)
-}
-
-// The TestcaseRevisionFunc type is an adapter to allow the use of ordinary
-// function as TestcaseRevision mutator.
-type TestcaseRevisionFunc func(context.Context, *generate.TestcaseRevisionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TestcaseRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TestcaseRevisionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TestcaseRevisionMutation", m)
-}
-
-// The TestsetRevisionFunc type is an adapter to allow the use of ordinary
-// function as TestsetRevision mutator.
-type TestsetRevisionFunc func(context.Context, *generate.TestsetRevisionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f TestsetRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.TestsetRevisionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.TestsetRevisionMutation", m)
 }
 
 // The TraitFunc type is an adapter to allow the use of ordinary
@@ -1401,18 +1017,6 @@ func (f UserProblemSolveFunc) Mutate(ctx context.Context, m generate.Mutation) (
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.UserProblemSolveMutation", m)
 }
 
-// The UserProblemSolveTransitionFunc type is an adapter to allow the use of ordinary
-// function as UserProblemSolveTransition mutator.
-type UserProblemSolveTransitionFunc func(context.Context, *generate.UserProblemSolveTransitionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f UserProblemSolveTransitionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.UserProblemSolveTransitionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.UserProblemSolveTransitionMutation", m)
-}
-
 // The UserRecoveryContactFunc type is an adapter to allow the use of ordinary
 // function as UserRecoveryContact mutator.
 type UserRecoveryContactFunc func(context.Context, *generate.UserRecoveryContactMutation) (generate.Value, error)
@@ -1423,42 +1027,6 @@ func (f UserRecoveryContactFunc) Mutate(ctx context.Context, m generate.Mutation
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.UserRecoveryContactMutation", m)
-}
-
-// The UserRewardProfileRevisionFunc type is an adapter to allow the use of ordinary
-// function as UserRewardProfileRevision mutator.
-type UserRewardProfileRevisionFunc func(context.Context, *generate.UserRewardProfileRevisionMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f UserRewardProfileRevisionFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.UserRewardProfileRevisionMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.UserRewardProfileRevisionMutation", m)
-}
-
-// The UserRewardProfileTraitFunc type is an adapter to allow the use of ordinary
-// function as UserRewardProfileTrait mutator.
-type UserRewardProfileTraitFunc func(context.Context, *generate.UserRewardProfileTraitMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f UserRewardProfileTraitFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.UserRewardProfileTraitMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.UserRewardProfileTraitMutation", m)
-}
-
-// The UserSolvedProblemFunc type is an adapter to allow the use of ordinary
-// function as UserSolvedProblem mutator.
-type UserSolvedProblemFunc func(context.Context, *generate.UserSolvedProblemMutation) (generate.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f UserSolvedProblemFunc) Mutate(ctx context.Context, m generate.Mutation) (generate.Value, error) {
-	if mv, ok := m.(*generate.UserSolvedProblemMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *generate.UserSolvedProblemMutation", m)
 }
 
 // The UserStatsFunc type is an adapter to allow the use of ordinary

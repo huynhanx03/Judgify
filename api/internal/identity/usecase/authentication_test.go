@@ -82,26 +82,30 @@ func (authenticationProfileSchema) ResolveRequiredValues(
 	_ context.Context,
 	userID uuid.UUID,
 	evidence dto.ProfileSchemaEvidence,
-) ([]ports.RevisionedUserAttributeValueMutation, error) {
-	mutations := make([]ports.RevisionedUserAttributeValueMutation, 0, len(evidence.ProfileValues))
+) ([]ports.UserAttributeValueMutation, error) {
+	mutations := make([]ports.UserAttributeValueMutation, 0, len(evidence.ProfileValues))
 	for _, value := range evidence.ProfileValues {
-		mutations = append(mutations, ports.RevisionedUserAttributeValueMutation{
-			UserID:                       userID,
-			DefinitionID:                 value.DefinitionID,
-			ExpectedDefinitionRevisionID: value.DefinitionRevisionID,
-			CanonicalValue:               append(json.RawMessage(nil), value.Value...),
+		mutations = append(mutations, ports.UserAttributeValueMutation{
+			UserID:                    userID,
+			DefinitionID:              value.DefinitionID,
+			ExpectedDefinitionVersion: 1,
+			Value:                     append(json.RawMessage(nil), value.Value...),
 		})
 	}
 	return mutations, nil
 }
 
 type authenticationPasswordResetSpy struct {
-	issueCalls   int
-	obscureCalls int
-	consumeCalls int
-	issueErr     error
-	consumeErr   error
-	lastUserID   uuid.UUID
+	issueCalls       int
+	obscureCalls     int
+	consumeCalls     int
+	issueCodeCalls   int
+	obscureCodeCalls int
+	consumeCodeCalls int
+	issueErr         error
+	consumeErr       error
+	lastUserID       uuid.UUID
+	lastChallengeID  uuid.UUID
 }
 
 func (spy *authenticationPasswordResetSpy) Obscure(context.Context) error {
@@ -125,6 +129,30 @@ func (spy *authenticationPasswordResetSpy) Consume(context.Context, string, stri
 	return spy.consumeErr
 }
 
+func (spy *authenticationPasswordResetSpy) IssueCode(
+	_ context.Context,
+	user *entity.User,
+	challengeID uuid.UUID,
+) error {
+	spy.issueCodeCalls++
+	spy.lastChallengeID = challengeID
+	if user != nil {
+		spy.lastUserID = user.ID
+	}
+	return spy.issueErr
+}
+
+func (spy *authenticationPasswordResetSpy) ObscureCode(_ context.Context, challengeID uuid.UUID) error {
+	spy.obscureCodeCalls++
+	spy.lastChallengeID = challengeID
+	return nil
+}
+
+func (spy *authenticationPasswordResetSpy) ConsumeCode(context.Context, uuid.UUID, string, string) error {
+	spy.consumeCodeCalls++
+	return spy.consumeErr
+}
+
 type authenticationRegistrationLifecycle struct {
 	authorizeErr   error
 	consumeErr     error
@@ -141,7 +169,6 @@ type authenticationRecoveryContactLifecycle struct {
 	preparedEmail  string
 	prepareCalls   atomic.Int64
 	persistCalls   atomic.Int64
-	persistInTx    atomic.Bool
 }
 
 func (lifecycle *authenticationRecoveryContactLifecycle) PrepareRegistration(
@@ -161,12 +188,10 @@ func (lifecycle *authenticationRecoveryContactLifecycle) PrepareRegistration(
 }
 
 func (lifecycle *authenticationRecoveryContactLifecycle) PersistRegistration(
-	ctx context.Context,
+	_ context.Context,
 	_ *ports.PreparedRecoveryContactRegistration,
 ) error {
 	lifecycle.persistCalls.Add(1)
-	marked, _ := ctx.Value(registrationTransactionMarker{}).(bool)
-	lifecycle.persistInTx.Store(marked)
 	return nil
 }
 
@@ -178,7 +203,7 @@ func (*authenticationRecoveryContactLifecycle) Verify(
 }
 
 func (lifecycle *authenticationRegistrationLifecycle) Authorize(
-	preSessionID uuid.UUID,
+	userID uuid.UUID,
 	offerID uuid.UUID,
 	expectedSequence int64,
 	catalogRevisionID uuid.UUID,
@@ -192,7 +217,7 @@ func (lifecycle *authenticationRegistrationLifecycle) Authorize(
 		return rootports.AuthorizedTraitOffer{}, lifecycle.authorizeErr
 	}
 	return rootports.AuthorizedTraitOffer{
-		OfferID: offerID, PreSessionID: preSessionID,
+		OfferID: offerID, UserID: userID,
 		ExpectedSequence:  expectedSequence,
 		CatalogRevisionID: catalogRevisionID,
 		CatalogChecksum:   [32]byte{1}, OfferChecksum: [32]byte{2},
@@ -254,7 +279,7 @@ func newAuthTestEnv(t *testing.T) *authenticationTestEnv {
 
 	// Use a real cache for tests
 	localCache := testutil.NewCache()
-	t.Cleanup(localCache.Close)
+	t.Cleanup(func() { _ = localCache.Shutdown(context.Background()) })
 
 	svc := NewAuthenticationService(
 		userRepo, credRepo, roleRepo, authzSvc,
@@ -520,6 +545,59 @@ func TestForgotPasswordReturnsUniformResponseForMissingAndEligibleAccounts(t *te
 	})
 }
 
+func TestForgotPasswordEmailCodeUsesSameAcceptedShapeForMissingAndEligibleUsers(t *testing.T) {
+	t.Run("missing user receives opaque decoy challenge", func(t *testing.T) {
+		env := newAuthTestEnv(t)
+		spy := &authenticationPasswordResetSpy{}
+		env.service.passwordReset = spy
+		env.users.EXPECT().GetByUsername(gomock.Any(), "unknown-user").Return(
+			nil, apperr.New(apperr.CodeNotFound, "user not found", nil),
+		)
+		response, err := env.service.ForgotPassword(context.Background(), &dto.ForgotPasswordRequest{
+			Username: "unknown-user", DeliveryMethod: "email_code", IPHash: make([]byte, 32),
+		})
+		require.NoError(t, err)
+		require.Equal(t, dto.ForgotPasswordStatusAccepted, response.Status)
+		require.NotEqual(t, uuid.Nil, response.ChallengeID)
+		require.Equal(t, 1, spy.obscureCodeCalls)
+		require.Equal(t, response.ChallengeID, spy.lastChallengeID)
+		require.Zero(t, spy.issueCodeCalls)
+	})
+
+	t.Run("eligible user issues code for the same response contract", func(t *testing.T) {
+		env := newAuthTestEnv(t)
+		spy := &authenticationPasswordResetSpy{}
+		env.service.passwordReset = spy
+		owner := &entity.User{
+			ID: uuid.New(), Username: "eligible-user",
+			SecurityStatus: entity.UserSecurityStatusActive, SecurityVersion: 1,
+		}
+		env.users.EXPECT().GetByUsername(gomock.Any(), owner.Username).Return(owner, nil)
+		response, err := env.service.ForgotPassword(context.Background(), &dto.ForgotPasswordRequest{
+			Username: owner.Username, DeliveryMethod: "email_code", IPHash: make([]byte, 32),
+		})
+		require.NoError(t, err)
+		require.Equal(t, dto.ForgotPasswordStatusAccepted, response.Status)
+		require.NotEqual(t, uuid.Nil, response.ChallengeID)
+		require.Equal(t, 1, spy.issueCodeCalls)
+		require.Equal(t, owner.ID, spy.lastUserID)
+		require.Equal(t, response.ChallengeID, spy.lastChallengeID)
+		require.Zero(t, spy.issueCalls)
+	})
+}
+
+func TestResetPasswordRejectsMoreThanOneProof(t *testing.T) {
+	env := newAuthTestEnv(t)
+	spy := &authenticationPasswordResetSpy{}
+	env.service.passwordReset = spy
+	_, err := env.service.ResetPassword(context.Background(), &dto.ResetPasswordRequest{
+		Token: "legacy-token", ChallengeID: uuid.New(), Code: "12345678", NewPassword: "new-password-123",
+	})
+	require.Error(t, err)
+	require.Zero(t, spy.consumeCalls)
+	require.Zero(t, spy.consumeCodeCalls)
+}
+
 func TestForgotPasswordRateLimitIsAtomicWithinProcess(t *testing.T) {
 	env := newAuthTestEnv(t)
 	svc, userRepo := env.service, env.users
@@ -559,6 +637,40 @@ func TestForgotPasswordRateLimitIsAtomicWithinProcess(t *testing.T) {
 
 // --- Register Tests ---
 
+func TestCompleteOnboardingProvisioningInitializesDefaultRoleAfterOfferConsumption(t *testing.T) {
+	env := newAuthTestEnv(t)
+	userID := uuid.New()
+	selection := dto.TraitOfferSelectionRequest{
+		OfferID: uuid.New(), OfferSequence: 1, CatalogRevisionID: uuid.New(),
+		CatalogChecksum: "catalog-checksum", OfferChecksum: "offer-checksum",
+		RootBoneID: uuid.New(), TalentIDs: []uuid.UUID{uuid.New(), uuid.New(), uuid.New()},
+	}
+	var steps []string
+	env.registration.consume = func(_ context.Context, authorized rootports.AuthorizedTraitOffer) error {
+		require.Equal(t, userID, authorized.UserID)
+		steps = append(steps, "consume offer")
+		return nil
+	}
+	env.registration.provision = func(_ context.Context, targetID uuid.UUID, _ rootports.AuthorizedTraitOffer) error {
+		require.Equal(t, userID, targetID)
+		steps = append(steps, "provision account")
+		return nil
+	}
+	env.authorization.EXPECT().InitializeDefaultUserRole(gomock.Any(), userID).
+		DoAndReturn(func(context.Context, uuid.UUID) error {
+			steps = append(steps, "initialize default role")
+			return nil
+		})
+
+	err := env.service.CompleteOnboarding(context.Background(), userID, &dto.CompleteOnboardingRequest{
+		TraitOfferSelectionRequest: selection,
+	})
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"consume offer", "provision account", "initialize default role"}, steps)
+	require.Equal(t, int64(1), env.registration.authorizeCalls.Load())
+}
+
 func TestRegister_UsernameExists(t *testing.T) {
 	env := newAuthTestEnv(t)
 	svc, userRepo := env.service, env.users
@@ -593,26 +705,6 @@ func TestRegister_RoleNotFound(t *testing.T) {
 
 	assert.Nil(t, resp)
 	assert.Error(t, err)
-}
-
-func TestRegisterRejectsTamperedOfferBeforeDomainMutation(t *testing.T) {
-	env := newAuthTestEnv(t)
-	svc := env.service
-	request := validRegistrationRequest()
-	env.registration.authorizeErr = apperr.New(
-		apperr.CodeBadRequest,
-		"invalid onboarding trait offer",
-		errors.New("tampered offer"),
-	)
-	request.OfferChecksum = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
-
-	response, err := svc.Register(context.Background(), request)
-
-	require.Nil(t, response)
-	requireAppErrorCode(t, err, apperr.CodeBadRequest)
-	require.Equal(t, int64(1), env.registration.authorizeCalls.Load())
-	require.Zero(t, env.registration.consumeCalls.Load())
-	require.Zero(t, env.registration.provisionCalls.Load())
 }
 
 func TestRegisterExactRecoveryDoesNotReauthorizeOrReconsumeOffer(t *testing.T) {
@@ -742,18 +834,9 @@ func TestRecoveredRegistrationInfrastructureAndStoredHashFailuresAreInternal(t *
 	})
 }
 
-type registrationTransactionMarker struct{}
-
-type registrationMarkerTx struct{}
-
-func (registrationMarkerTx) DoInTx(ctx context.Context, callback func(context.Context) error) error {
-	return callback(context.WithValue(ctx, registrationTransactionMarker{}, true))
-}
-
 func TestRegisterRejectsExistingUsernameBeforeConsumingAuthorizedRoll(t *testing.T) {
 	env := newAuthTestEnv(t)
 	svc, userRepo := env.service, env.users
-	svc.txMgr = registrationMarkerTx{}
 	request := validRegistrationRequest()
 	userRepo.EXPECT().ExistsByUsername(gomock.Any(), request.Username).Return(true, nil)
 
@@ -766,40 +849,13 @@ func TestRegisterRejectsExistingUsernameBeforeConsumingAuthorizedRoll(t *testing
 	require.Zero(t, env.recovery.persistCalls.Load())
 }
 
-func TestRegisterRejectsLifecycleValidationBeforeUserMutation(t *testing.T) {
-	env := newAuthTestEnv(t)
-	svc := env.service
-	var validatedInTransaction atomic.Bool
-	env.registration.consume = func(
-		ctx context.Context,
-		_ rootports.AuthorizedTraitOffer,
-	) error {
-		marked, _ := ctx.Value(registrationTransactionMarker{}).(bool)
-		validatedInTransaction.Store(marked)
-		return apperr.New(apperr.CodeBadRequest, "invalid or expired trait roll", errors.New("stale traits"))
-	}
-	svc.txMgr = registrationMarkerTx{}
-	request := validRegistrationRequest()
-	expectRegistrationPreparationReads(t, env, request)
-
-	response, err := svc.Register(context.Background(), request)
-
-	require.Nil(t, response)
-	requireAppErrorCode(t, err, apperr.CodeBadRequest)
-	require.True(t, validatedInTransaction.Load())
-	require.Equal(t, int64(1), env.registration.consumeCalls.Load())
-	require.Zero(t, env.registration.provisionCalls.Load())
-	require.Zero(t, env.recovery.persistCalls.Load())
-}
-
 func TestRegisterDoesNotRequireOrPersistRecoveryEmail(t *testing.T) {
 	env := newAuthTestEnv(t)
-	env.service.txMgr = registrationMarkerTx{}
 	request := validRegistrationRequest()
 
 	env.users.EXPECT().ExistsByUsername(gomock.Any(), request.Username).Return(false, nil)
 	env.roles.EXPECT().GetByKey(gomock.Any(), defaultRoleKey).Return(&entity.Role{
-		ID: uuid.New(), Key: defaultRoleKey, Name: "Student",
+		ID: uuid.New(), Key: defaultRoleKey, Name: "Student", Type: entity.RoleTypeSystem,
 	}, nil)
 	env.users.EXPECT().Create(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(context.Context, *entity.User) error { return nil },
@@ -808,7 +864,7 @@ func TestRegisterDoesNotRequireOrPersistRecoveryEmail(t *testing.T) {
 		func(_ context.Context, credential *entity.Credential) error {
 			hash, ok := credential.CredentialData[credentialKeyHash].(string)
 			require.True(t, ok)
-			testHasher, testHasherErr := passwordsecurity.New(passwordsecurity.DefaultPolicy())
+			testHasher, testHasherErr := passwordsecurity.New(passwordsecurity.DefaultPassword())
 			require.NoError(t, testHasherErr)
 			result, verifyErr := testHasher.Verify(context.Background(), hash, []byte(request.Password))
 			require.NoError(t, verifyErr)
@@ -829,12 +885,13 @@ func TestRegisterDoesNotRequireOrPersistRecoveryEmail(t *testing.T) {
 	require.NotNil(t, response)
 	require.Zero(t, env.recovery.prepareCalls.Load())
 	require.Zero(t, env.recovery.persistCalls.Load())
-	require.Equal(t, int64(1), env.registration.consumeCalls.Load())
-	require.Equal(t, int64(1), env.registration.provisionCalls.Load())
+	// Account registration ends before the user chooses their onboarding offer.
+	require.Zero(t, env.registration.consumeCalls.Load())
+	require.Zero(t, env.registration.provisionCalls.Load())
 	mutations := env.journal.snapshot()
 	require.Len(t, mutations, 1)
 	require.Equal(t, entity.SecurityMutationUserRegistered, mutations[0].Kind)
-	require.Equal(t, env.recovery.preparedUserID, mutations[0].UserID)
+	require.NotEqual(t, uuid.Nil, mutations[0].UserID)
 	require.Zero(t, mutations[0].Version)
 	require.Equal(t, uint64(1), mutations[0].SecurityVersion)
 }
@@ -847,15 +904,14 @@ func expectRegistrationPreparationReads(
 	t.Helper()
 	env.users.EXPECT().ExistsByUsername(gomock.Any(), request.Username).Return(false, nil)
 	env.roles.EXPECT().GetByKey(gomock.Any(), defaultRoleKey).Return(&entity.Role{
-		ID: uuid.New(), Key: defaultRoleKey, Name: "Student",
+		ID: uuid.New(), Key: defaultRoleKey, Name: "Student", Type: entity.RoleTypeSystem,
 	}, nil)
 }
 
-func TestRegistrationFingerprintExcludesPasswordAndCanonicalizesEvidence(t *testing.T) {
+func TestRegistrationFingerprintExcludesPasswordAndCanonicalizesProfileEvidence(t *testing.T) {
 	first := validRegistrationRequest()
 	second := *first
 	second.Password = "different-password"
-	second.CatalogChecksum = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 
 	firstFingerprint, err := registrationFingerprint(first)
 	require.NoError(t, err)
@@ -863,7 +919,9 @@ func TestRegistrationFingerprintExcludesPasswordAndCanonicalizesEvidence(t *test
 	require.NoError(t, err)
 	require.Equal(t, firstFingerprint, secondFingerprint)
 
-	second.TalentIDs = []uuid.UUID{first.TalentIDs[2], first.TalentIDs[0], first.TalentIDs[1]}
+	second.ProfileValues = []dto.ProfileValueInput{
+		first.ProfileValues[3], first.ProfileValues[1], first.ProfileValues[0], first.ProfileValues[2],
+	}
 	reorderedFingerprint, err := registrationFingerprint(&second)
 	require.NoError(t, err)
 	require.Equal(t, firstFingerprint, reorderedFingerprint)
@@ -920,7 +978,7 @@ func TestRegisterRecoversConcurrentWinnerAfterPreparationConflict(t *testing.T) 
 	require.Equal(t, "winner-access", response.AccessToken)
 	require.Equal(t, int64(2), lifecycle.recoverCalls.Load())
 	require.Equal(t, int64(1), lifecycle.verifierCalls.Load())
-	require.Equal(t, int64(1), env.registration.authorizeCalls.Load())
+	require.Zero(t, env.registration.authorizeCalls.Load())
 	require.Zero(t, env.registration.consumeCalls.Load())
 	require.Zero(t, env.registration.provisionCalls.Load())
 	require.Zero(t, env.recovery.prepareCalls.Load())
@@ -953,22 +1011,13 @@ func validRegistrationRequest() *dto.RegisterRequest {
 	return &dto.RegisterRequest{
 		Username: "newuser", Password: "password123",
 		ProfileSchemaEvidence: dto.ProfileSchemaEvidence{
-			ProfileSchemaRevision: 1,
 			ProfileSchemaChecksum: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
 			ProfileValues: []dto.ProfileValueInput{
-				{DefinitionID: testutil.ID(100), DefinitionRevisionID: testutil.ID(200), Value: json.RawMessage(`"Test"`)},
-				{DefinitionID: testutil.ID(101), DefinitionRevisionID: testutil.ID(201), Value: json.RawMessage(`"User"`)},
-				{DefinitionID: testutil.ID(102), DefinitionRevisionID: testutil.ID(202), Value: json.RawMessage(`0`)},
-				{DefinitionID: testutil.ID(103), DefinitionRevisionID: testutil.ID(203), Value: json.RawMessage(`"2000-01-01"`)},
+				{DefinitionID: testutil.ID(100), Value: json.RawMessage(`"Test"`)},
+				{DefinitionID: testutil.ID(101), Value: json.RawMessage(`"User"`)},
+				{DefinitionID: testutil.ID(102), Value: json.RawMessage(`0`)},
+				{DefinitionID: testutil.ID(103), Value: json.RawMessage(`"2000-01-01"`)},
 			},
-		},
-		TraitOfferSelectionRequest: dto.TraitOfferSelectionRequest{
-			OfferID: testutil.ID(11), OfferSequence: 1,
-			CatalogRevisionID: testutil.ID(12),
-			CatalogChecksum:   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-			OfferChecksum:     "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-			RootBoneID:        testutil.ID(1),
-			TalentIDs:         []uuid.UUID{testutil.ID(2), testutil.ID(3), testutil.ID(4)},
 		},
 		PreSessionID: testutil.ID(10), IdempotencyKey: uuid.New(),
 		UserAgent: "authentication-test", IPHash: make([]byte, 32),

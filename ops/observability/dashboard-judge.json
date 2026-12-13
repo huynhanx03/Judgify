@@ -4,19 +4,29 @@
   "refresh": "15s",
   "panels": [
     {
-      "title": "Durable jobs",
+      "title": "Judge dispatches",
       "unit": "jobs",
-      "expr": "max by (state) (judgify_judge_jobs)"
+      "expr": "max by (state) (judgify_judge_dispatches)"
     },
     {
-      "title": "Oldest ready job",
+      "title": "Oldest pending judge dispatch",
       "unit": "seconds",
-      "expr": "max(judgify_judge_oldest_ready_job_seconds)"
+      "expr": "max(judgify_judge_oldest_pending_seconds)"
     },
     {
       "title": "Worker capacity",
       "unit": "slots",
       "expr": "max by (kind) (judgify_judge_worker_capacity)"
+    },
+    {
+      "title": "JetStream pending deliveries",
+      "unit": "messages",
+      "expr": "max by (consumer) (judgify_jetstream_consumer_messages{state=\"pending\"})"
+    },
+    {
+      "title": "JetStream parking stream",
+      "unit": "messages",
+      "expr": "max(judgify_jetstream_stream_stats{stream=\"parking\",kind=\"messages\"})"
     },
     {
       "title": "Lease outcomes",

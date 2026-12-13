@@ -70,11 +70,11 @@ func (service *FinalizationService) FinalizeContestantEvaluation(
 		}
 		return ports.FinalizationResult{}, ports.ErrInvalidFinalization
 	}
-	ctx = finalizationContext(ctx, request.Judgement.ID)
+	ctx = finalizationContext(ctx, request.RunResult.RunID)
 	log := logger.FromContext(ctx)
 	log.Debug(
 		"judge contestant finalization started",
-		zap.String("verdict", string(request.Judgement.Verdict)),
+		zap.String("verdict", string(request.RunResult.Verdict)),
 		zap.Int("test_results", len(request.TestResults)),
 	)
 	result, err := service.finalizer.FinalizeContestantEvaluation(ctx, request)
@@ -83,7 +83,7 @@ func (service *FinalizationService) FinalizeContestantEvaluation(
 		log.Error("judge contestant finalization failed", zap.Error(err))
 		return ports.FinalizationResult{}, err
 	}
-	if validateFinalizationResult(request.Lease, request.Judgement.ID, result) != nil {
+	if validateFinalizationResult(request.Lease, result) != nil {
 		service.recordFinalization(ctx, FinalizationMetricRejected)
 		log.Error(
 			"judge contestant finalization returned invalid canonical state",
@@ -94,17 +94,17 @@ func (service *FinalizationService) FinalizeContestantEvaluation(
 	service.recordFinalization(ctx, FinalizationMetricSuccess)
 	log.Info(
 		"judge contestant finalization committed",
-		zap.String("verdict", string(request.Judgement.Verdict)),
+		zap.String("verdict", string(request.RunResult.Verdict)),
 		zap.Int64("aggregate_version", result.AggregateVersion),
 		zap.Bool("idempotent_replay", result.IdempotentReplay),
-		zap.Bool("solve_transition", result.SolveTransitionID != nil),
+		zap.Bool("solve_changed", result.SolveEventID != nil),
 	)
 	return result, nil
 }
 
 func (service *FinalizationService) FinalizeSystemError(
 	ctx context.Context,
-	request ports.FatalGenerationRequest,
+	request ports.FatalRunNumberRequest,
 ) (ports.FinalizationResult, error) {
 	if service == nil || nilFinalizer(service.finalizer) || ctx == nil ||
 		validateFatalFinalization(ctx, request) != nil {
@@ -113,7 +113,7 @@ func (service *FinalizationService) FinalizeSystemError(
 		}
 		return ports.FinalizationResult{}, ports.ErrInvalidFinalization
 	}
-	ctx = finalizationContext(ctx, request.Judgement.ID)
+	ctx = finalizationContext(ctx, request.RunResult.RunID)
 	log := logger.FromContext(ctx)
 	log.Debug(
 		"judge system-error finalization started",
@@ -126,8 +126,8 @@ func (service *FinalizationService) FinalizeSystemError(
 		log.Error("judge system-error finalization failed", zap.Error(err))
 		return ports.FinalizationResult{}, err
 	}
-	if validateFinalizationResult(request.Lease, request.Judgement.ID, result) != nil ||
-		result.ActiveVerdictChanged || result.SolveTransitionID != nil {
+	if validateFinalizationResult(request.Lease, result) != nil ||
+		result.ActiveVerdictChanged || result.SolveEventID != nil {
 		service.recordFinalization(ctx, FinalizationMetricRejected)
 		log.Error(
 			"judge system-error finalization returned invalid canonical state",
@@ -137,7 +137,7 @@ func (service *FinalizationService) FinalizeSystemError(
 	}
 	service.recordFinalization(ctx, FinalizationMetricDead)
 	log.Warn(
-		"judge system-error generation committed",
+		"judge system-error run_number committed",
 		zap.String("failure_classification", request.Failure.Classification),
 		zap.String("failure_code", request.Failure.Code),
 		zap.Int64("aggregate_version", result.AggregateVersion),
@@ -174,10 +174,10 @@ func validateContestantFinalization(
 	request ports.FinalizationRequest,
 ) error {
 	if validateFinalizationLease(ctx, request.Lease, request.ExpectedSubmissionVersion) != nil ||
-		request.Judgement.Validate() != nil ||
-		!request.Judgement.Verdict.Contestant() ||
-		!judgementMatchesLease(request.Judgement, request.Lease) ||
-		validateTestResults(request.Judgement, request.Lease, request.TestResults) != nil {
+		request.RunResult.Validate() != nil ||
+		!request.RunResult.Verdict.Contestant() ||
+		!runResultMatchesLease(request.RunResult, request.Lease) ||
+		validateTestResults(request.RunResult, request.Lease, request.TestResults) != nil {
 		return ports.ErrInvalidFinalization
 	}
 	return nil
@@ -185,19 +185,19 @@ func validateContestantFinalization(
 
 func validateFatalFinalization(
 	ctx context.Context,
-	request ports.FatalGenerationRequest,
+	request ports.FatalRunNumberRequest,
 ) error {
 	if validateFinalizationLease(ctx, request.Lease, request.ExpectedSubmissionVersion) != nil ||
-		request.Judgement.Validate() != nil ||
-		request.Judgement.Verdict != entity.VerdictSystemError ||
-		!judgementMatchesLease(request.Judgement, request.Lease) ||
+		request.RunResult.Validate() != nil ||
+		request.RunResult.Verdict != entity.VerdictSystemError ||
+		!runResultMatchesLease(request.RunResult, request.Lease) ||
 		!validFinalizationCode(request.Failure.Classification) ||
 		!validFinalizationCode(request.Failure.Code) ||
 		!validFinalizationText(request.Failure.Summary, 16<<10) {
 		return ports.ErrInvalidFinalization
 	}
-	if request.Judgement.WinningAttemptID != nil &&
-		*request.Judgement.WinningAttemptID != request.Lease.Attempt.ID {
+	if request.RunResult.WinningAttemptID != nil &&
+		*request.RunResult.WinningAttemptID != request.Lease.Attempt.ID {
 		return ports.ErrInvalidFinalization
 	}
 	return nil
@@ -205,85 +205,83 @@ func validateFatalFinalization(
 
 func validateFinalizationLease(
 	ctx context.Context,
-	lease ports.JobLease,
+	lease ports.RunLease,
 	expectedVersion int64,
 ) error {
 	cid := correlation.FromContext(ctx)
 	if expectedVersion < 1 ||
-		lease.Job.ID == uuid.Nil ||
-		lease.Job.SubmissionID == uuid.Nil ||
-		lease.Job.Generation < 1 ||
-		lease.Job.JudgeSpecID == uuid.Nil ||
+		lease.Dispatch.RunID == uuid.Nil ||
+		lease.Dispatch.SubmissionID == uuid.Nil ||
+		lease.Dispatch.RunNumber < 1 ||
 		lease.Attempt.ID == uuid.Nil ||
-		lease.Attempt.JobID != lease.Job.ID ||
-		lease.Attempt.SubmissionID != lease.Job.SubmissionID ||
-		lease.Attempt.Generation != lease.Job.Generation ||
-		lease.Attempt.JudgeSpecID != lease.Job.JudgeSpecID ||
+		lease.Attempt.RunID != lease.Dispatch.RunID ||
+		lease.Attempt.SubmissionID != lease.Dispatch.SubmissionID ||
+		lease.Attempt.RunNumber != lease.Dispatch.RunNumber ||
 		lease.Attempt.WorkerID == uuid.Nil ||
 		lease.Attempt.WorkerBootID == uuid.Nil ||
-		lease.JudgeSpec.ID != lease.Job.JudgeSpecID ||
-		lease.JudgeSpec.SubmissionID != lease.Job.SubmissionID ||
-		lease.JudgeSpec.Generation != lease.Job.Generation ||
+		lease.RunExecution.RunID != lease.Dispatch.RunID ||
+		lease.RunExecution.SubmissionID != lease.Dispatch.SubmissionID ||
+		lease.RunExecution.RunNumber != lease.Dispatch.RunNumber ||
 		lease.LeaseOwner == "" ||
 		len(lease.LeaseOwner) > 128 ||
 		len(lease.LeaseToken) != finalizationLeaseTokenBytes ||
 		expectedVersion < lease.SubmissionVersion+2 ||
 		expectedVersion > lease.SubmissionVersion+3 ||
 		correlation.Validate(cid) != nil ||
-		cid != lease.Job.OriginCID {
+		cid != lease.Dispatch.OriginCID {
 		return ports.ErrInvalidFinalization
 	}
 	return nil
 }
 
-func judgementMatchesLease(
-	judgement entity.Judgement,
-	lease ports.JobLease,
+func runResultMatchesLease(
+	runResult entity.RunResult,
+	lease ports.RunLease,
 ) bool {
 	specChecksum, specChecksumOK := checksum32(
-		lease.JudgeSpec.SpecChecksum,
+		lease.RunExecution.SpecChecksum,
 	)
 	rewardChecksum, rewardChecksumOK := checksum32(
-		lease.JudgeSpec.RewardSnapshotChecksum,
+		lease.RunExecution.RewardSnapshotChecksum,
 	)
 	return specChecksumOK && rewardChecksumOK &&
-		judgement.SubmissionID == lease.Job.SubmissionID &&
-		judgement.Generation == lease.Job.Generation &&
-		judgement.JudgeSpecID == lease.Job.JudgeSpecID &&
-		judgement.ProblemRevisionID == lease.JudgeSpec.ProblemRevisionID &&
-		judgement.TestsetRevisionID == lease.JudgeSpec.TestsetRevisionID &&
-		judgement.JudgeSpecChecksum == specChecksum &&
-		judgement.RewardSnapshotChecksum == rewardChecksum &&
-		judgement.RuntimeProfileVersion == lease.JudgeSpec.RuntimeProfileVersion &&
-		judgement.CompilerVersion == lease.JudgeSpec.CompilerVersion &&
-		judgement.RuntimeBootstrapVersion == lease.JudgeSpec.RuntimeBootstrapVersion &&
-		judgement.SupervisorProtocolVersion == lease.JudgeSpec.SupervisorProtocol &&
-		judgement.SandboxImageDigest == lease.JudgeSpec.SandboxImageDigest &&
-		judgement.ArtifactManifestChecksum == lease.JudgeSpec.ArtifactManifestChecksum &&
-		judgement.ReleaseID == lease.JudgeSpec.ReleaseID &&
-		judgement.ApprovedReleaseManifestChecksum == lease.JudgeSpec.ApprovedManifestChecksum &&
-		judgement.CheckerImplementationChecksum == lease.JudgeSpec.CheckerImplementationChecksum &&
-		judgement.OriginCID == lease.Job.OriginCID
+		runResult.SubmissionID == lease.Dispatch.SubmissionID &&
+		runResult.RunNumber == lease.Dispatch.RunNumber &&
+		runResult.RunID == lease.Dispatch.RunID &&
+		runResult.ProblemVersionID == lease.RunExecution.ProblemVersionID &&
+		runResult.TestsetRevisionID == lease.RunExecution.TestsetRevisionID &&
+		runResult.RunExecutionChecksum == specChecksum &&
+		runResult.RewardSnapshotChecksum == rewardChecksum &&
+		runResult.RuntimeProfileVersion == lease.RunExecution.RuntimeProfileVersion &&
+		runResult.CompilerVersion == lease.RunExecution.CompilerVersion &&
+		runResult.RuntimeBootstrapVersion == lease.RunExecution.RuntimeBootstrapVersion &&
+		runResult.SupervisorProtocolVersion == lease.RunExecution.SupervisorProtocol &&
+		runResult.SandboxImageDigest == lease.RunExecution.SandboxImageDigest &&
+		runResult.ArtifactManifestChecksum == lease.RunExecution.ArtifactManifestChecksum &&
+		runResult.ReleaseID == lease.RunExecution.ReleaseID &&
+		runResult.ApprovedReleaseManifestChecksum == lease.RunExecution.ApprovedManifestChecksum &&
+		runResult.CheckerImplementationChecksum == lease.RunExecution.CheckerImplementationChecksum &&
+		runResult.OriginCID == lease.Dispatch.OriginCID
 }
 
 func validateTestResults(
-	judgement entity.Judgement,
-	lease ports.JobLease,
-	results []ports.JudgeTestResult,
+	runResult entity.RunResult,
+	lease ports.RunLease,
+	results []ports.RunTestResult,
 ) error {
 	if len(results) > problemcontract.MaximumTestCases {
 		return ports.ErrInvalidFinalization
 	}
-	if judgement.Verdict == entity.VerdictCompileError {
-		if len(results) != 0 || judgement.PassedCount != 0 {
+	if runResult.Verdict == entity.VerdictCompileError {
+		if len(results) != 0 || runResult.PassedCount != 0 {
 			return ports.ErrInvalidFinalization
 		}
 		return nil
 	}
-	if judgement.TotalCount < 1 || len(results) == 0 {
+	if runResult.TotalCount < 1 || len(results) == 0 {
 		return ports.ErrInvalidFinalization
 	}
-	ordered := append([]ports.JudgeTestResult(nil), results...)
+	ordered := append([]ports.RunTestResult(nil), results...)
 	sort.SliceStable(ordered, func(left, right int) bool {
 		return ordered[left].ExecutionOrder < ordered[right].ExecutionOrder
 	})
@@ -294,8 +292,8 @@ func validateTestResults(
 	hasTerminalVerdict := false
 	previousOrder := -1
 	for _, result := range ordered {
-		if result.JudgeSpecID != lease.Job.JudgeSpecID ||
-			result.TestsetRevisionID != lease.JudgeSpec.TestsetRevisionID ||
+		if result.RunID != lease.Dispatch.RunID ||
+			result.TestsetRevisionID != lease.RunExecution.TestsetRevisionID ||
 			result.TestcaseRevisionID == uuid.Nil ||
 			result.GroupID == uuid.Nil ||
 			result.GroupIndex < 0 ||
@@ -347,16 +345,16 @@ func validateTestResults(
 		switch result.Verdict {
 		case entity.VerdictAccepted:
 			accepted++
-		case judgement.Verdict:
+		case runResult.Verdict:
 			hasTerminalVerdict = true
 		}
 	}
-	if accepted != judgement.PassedCount {
+	if accepted != runResult.PassedCount {
 		return ports.ErrInvalidFinalization
 	}
-	if judgement.Verdict == entity.VerdictAccepted {
-		if len(results) != judgement.TotalCount ||
-			accepted != judgement.TotalCount {
+	if runResult.Verdict == entity.VerdictAccepted {
+		if len(results) != runResult.TotalCount ||
+			accepted != runResult.TotalCount {
 			return ports.ErrInvalidFinalization
 		}
 		return nil
@@ -425,19 +423,18 @@ func validFinalizationText(value string, maximumBytes int) bool {
 }
 
 func validateFinalizationResult(
-	lease ports.JobLease,
-	judgementID uuid.UUID,
+	lease ports.RunLease,
 	result ports.FinalizationResult,
 ) error {
-	if result.SubmissionID != lease.Job.SubmissionID ||
-		result.JudgementID != judgementID ||
+	if result.SubmissionID != lease.Dispatch.SubmissionID ||
+		lease.Dispatch.RunID == uuid.Nil || result.RunID != lease.Dispatch.RunID ||
 		result.AggregateVersion < 1 ||
 		result.FinalizedAt.IsZero() ||
-		result.State.ID != lease.Job.SubmissionID ||
+		result.State.ID != lease.Dispatch.SubmissionID ||
 		result.State.AggregateVersion < result.AggregateVersion ||
 		result.State.Validate() != nil ||
-		(result.SolveTransitionID != nil &&
-			*result.SolveTransitionID == uuid.Nil) {
+		(result.SolveEventID != nil &&
+			*result.SolveEventID == uuid.Nil) {
 		return ports.ErrFinalizationConflict
 	}
 	return nil
@@ -454,11 +451,11 @@ func checksum32(value []byte) ([32]byte, bool) {
 
 func finalizationContext(
 	ctx context.Context,
-	judgementID uuid.UUID,
+	runID uuid.UUID,
 ) context.Context {
 	return logger.WithFields(
 		ctx,
-		logger.String("judgement_id", judgementID.String()),
+		logger.String("run_id", runID.String()),
 	)
 }
 

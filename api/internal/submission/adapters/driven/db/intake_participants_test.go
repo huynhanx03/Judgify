@@ -10,12 +10,12 @@ import (
 	"github.com/google/uuid"
 
 	intake "github.com/huynhanx03/judgify/internal/application/workflow/submissionintake"
-	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 )
 
 func TestIntakeGateRejectsSameKeyForChangedSemanticPayload(t *testing.T) {
 	generated, mock := newIntakeMockClient(t)
-	gate, err := NewIntakeGate(wrapSubmissionClient(generated), 3)
+	client := wrapSubmissionClient(generated)
+	gate, err := NewIntakeGate(client, 3)
 	if err != nil {
 		t.Fatalf("NewIntakeGate() error = %v", err)
 	}
@@ -44,9 +44,10 @@ func TestIntakeGateRejectsSameKeyForChangedSemanticPayload(t *testing.T) {
 		WillReturnRows(
 			sqlmock.NewRows([]string{"pg_advisory_xact_lock"}).AddRow(nil),
 		)
-	mock.ExpectQuery(`SELECT id, request_hash, submitted_at`).
+	mock.ExpectQuery(`SELECT id, request_hash, created_at`).
+		WithArgs(baseline.UserID, baseline.IdempotencyKey).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "request_hash", "submitted_at",
+			"id", "request_hash", "created_at",
 			"contest_submission_sequence", "origin_cid",
 		}).AddRow(
 			uuid.MustParse("00000000-0000-7000-8000-000000000041"),
@@ -57,7 +58,7 @@ func TestIntakeGateRejectsSameKeyForChangedSemanticPayload(t *testing.T) {
 		))
 	mock.ExpectRollback()
 
-	err = platformtx.NewEntUnitOfWork(generated).Within(
+	err = client.UnitOfWork().Within(
 		context.Background(),
 		func(ctx context.Context) error {
 			_, gateErr := gate.LockAndReplay(ctx, intake.CommandIdentity{

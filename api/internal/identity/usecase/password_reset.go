@@ -11,6 +11,7 @@ import (
 
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
 	"github.com/huynhanx03/go-common/pkg/common/tx"
+	commonotp "github.com/huynhanx03/go-common/pkg/security/otp"
 	commonpassword "github.com/huynhanx03/go-common/pkg/security/password"
 
 	"github.com/huynhanx03/judgify/internal/constant"
@@ -20,6 +21,8 @@ import (
 
 const (
 	passwordResetTokenPrefix        = "jpr1."
+	passwordResetOTPPurpose         = "password_reset"
+	passwordResetOTPKeyDomain       = "judgify/identity/password-reset-otp-hmac/v1/"
 	passwordResetEntropyBytes       = 32
 	maximumPasswordResetTTL         = time.Hour
 	defaultPasswordResetBytes       = 256
@@ -39,6 +42,8 @@ type PasswordResetConfig struct {
 	ShortWindow           time.Duration
 	MaximumPerShortWindow int
 	MaximumPerDay         int
+	OTPActiveKeyID        string
+	OTPKeys               map[string][]byte
 	Clock                 func() time.Time
 }
 
@@ -53,6 +58,8 @@ type PasswordResetService struct {
 	journal        ports.SecurityMutationJournal
 	config         PasswordResetConfig
 	passwordHasher *commonpassword.Hasher
+	otpActiveKeyID string
+	otpByKeyID     map[string]*commonotp.Client
 }
 
 type preparedPasswordResetIssue struct {
@@ -62,8 +69,8 @@ type preparedPasswordResetIssue struct {
 	issuedAt               time.Time
 	expiresAt              time.Time
 	providerIdempotencyKey string
-	payloadCiphertext      []byte
-	payloadKeyID           string
+	payload                []byte
+	proofFormat            entity.PasswordResetProofFormat
 }
 
 func NewPasswordResetService(
@@ -104,12 +111,35 @@ func NewPasswordResetService(
 		config.Clock == nil {
 		return nil, ErrInvalidPasswordReset
 	}
+	if !validSecurityEmailKeyID(config.OTPActiveKeyID) || len(config.OTPKeys) == 0 ||
+		len(config.OTPKeys) > maximumSecurityEmailKeyCount {
+		return nil, ErrInvalidPasswordReset
+	}
+	otpByKeyID := make(map[string]*commonotp.Client, len(config.OTPKeys))
+	for keyID, secret := range config.OTPKeys {
+		if !validSecurityEmailKeyID(keyID) || len(secret) < minimumSecretBytes || len(secret) > 4096 {
+			return nil, ErrInvalidPasswordReset
+		}
+		derivedKey, err := deriveIdentityKey(secret, passwordResetOTPKeyDomain+keyID)
+		if err != nil {
+			return nil, errors.Join(ErrInvalidPasswordReset, err)
+		}
+		client, err := commonotp.New(derivedKey)
+		if err != nil {
+			return nil, errors.Join(ErrInvalidPasswordReset, err)
+		}
+		otpByKeyID[keyID] = client
+	}
+	if _, exists := otpByKeyID[config.OTPActiveKeyID]; !exists {
+		return nil, ErrInvalidPasswordReset
+	}
 	defaultHasher, _ := commonpassword.New(commonpassword.DefaultPassword())
 	return &PasswordResetService{
 		repository: repository, credentials: credentials,
 		tokenLifecycle: tokenLifecycle, scheduler: scheduler, payloadCodec: payloadCodec,
 		protector: protector, tx: txManager, journal: journal, config: config,
-		passwordHasher: defaultHasher,
+		passwordHasher: defaultHasher, otpActiveKeyID: config.OTPActiveKeyID,
+		otpByKeyID: otpByKeyID,
 	}, nil
 }
 
@@ -151,11 +181,22 @@ func (service *PasswordResetService) Issue(ctx context.Context, user *entity.Use
 	if err != nil {
 		return passwordResetInternal("prepare password reset intent", err)
 	}
-	err = service.tx.DoInTx(ctx, func(transactionContext context.Context) error {
+	return service.persistIssue(ctx, user, contact, prepared)
+}
+
+func (service *PasswordResetService) persistIssue(
+	ctx context.Context,
+	user *entity.User,
+	contact *entity.RecoveryContact,
+	prepared *preparedPasswordResetIssue,
+) error {
+	err := service.tx.DoInTx(ctx, func(transactionContext context.Context) error {
 		if err := service.repository.Issue(transactionContext, ports.PasswordResetIssue{
 			ID: prepared.intentID, UserID: user.ID, ContactID: contact.ID,
 			ContactVersion: contact.Version, UserSecurityVersion: user.SecurityVersion,
-			Token: prepared.tokenHash, IssuedAt: prepared.issuedAt, ExpiresAt: prepared.expiresAt,
+			ProofFormat: prepared.proofFormat,
+			Token:       prepared.tokenHash, IssuedAt: prepared.issuedAt, ExpiresAt: prepared.expiresAt,
+			ResendCooldown:        ports.MinimumSecurityEmailResendCooldown,
 			ShortWindowStart:      prepared.issuedAt.Add(-service.config.ShortWindow),
 			DailyWindowStart:      prepared.issuedAt.Add(-24 * time.Hour),
 			MaximumPerShortWindow: service.config.MaximumPerShortWindow,
@@ -165,10 +206,10 @@ func (service *PasswordResetService) Issue(ctx context.Context, user *entity.Use
 		}
 		return service.scheduler.Enqueue(transactionContext, ports.SecurityEmailDeliveryIntent{
 			ID: prepared.deliveryID, Kind: ports.SecurityEmailKindPasswordReset,
-			PasswordResetTokenID:   prepared.intentID,
+			ChallengeID:            prepared.intentID,
 			ProviderIdempotencyKey: prepared.providerIdempotencyKey,
-			PayloadCiphertext:      prepared.payloadCiphertext, KeyID: prepared.payloadKeyID,
-			PayloadExpiresAt: prepared.expiresAt, AvailableAt: prepared.issuedAt,
+			Payload:                prepared.payload,
+			PayloadExpiresAt:       prepared.expiresAt, AvailableAt: prepared.issuedAt,
 		})
 	})
 	if err != nil {
@@ -176,11 +217,7 @@ func (service *PasswordResetService) Issue(ctx context.Context, user *entity.Use
 			return err
 		}
 		if errors.Is(err, ports.ErrPasswordResetRateLimited) {
-			return apperr.New(
-				apperr.CodeTooManyRequests,
-				"password reset request limit reached",
-				err,
-			)
+			return apperr.New(apperr.CodeTooManyRequests, "password reset request limit reached", err)
 		}
 		return passwordResetInternal("persist password reset intent", err)
 	}
@@ -196,7 +233,57 @@ func (service *PasswordResetService) Obscure(ctx context.Context) error {
 	}
 	prepared, err := service.prepareIssue(passwordResetDecoyRecipient)
 	if prepared != nil {
-		clear(prepared.payloadCiphertext)
+		clear(prepared.payload)
+	}
+	return err
+}
+
+func (service *PasswordResetService) IssueCode(
+	ctx context.Context,
+	user *entity.User,
+	challengeID uuid.UUID,
+) error {
+	if service == nil || ctx == nil || ctx.Err() != nil || user == nil || user.ID == uuid.Nil ||
+		user.SecurityStatus != entity.UserSecurityStatusActive || user.SecurityVersion == 0 ||
+		challengeID == uuid.Nil {
+		return ErrInvalidPasswordReset
+	}
+	contact, err := service.repository.EligibleContact(ctx, user.ID, user.SecurityVersion)
+	if err != nil {
+		if obscureErr := service.ObscureCode(ctx, challengeID); obscureErr != nil {
+			return passwordResetInternal("obscure code reset eligibility", errors.Join(err, obscureErr))
+		}
+		if errors.Is(err, ports.ErrPasswordResetRejected) {
+			return rejectedPasswordReset(err)
+		}
+		return passwordResetInternal("resolve verified recovery contact", err)
+	}
+	if !validPasswordResetContact(contact, user.ID) {
+		if obscureErr := service.ObscureCode(ctx, challengeID); obscureErr != nil {
+			return passwordResetInternal("obscure invalid reset contact", obscureErr)
+		}
+		return rejectedPasswordReset(ports.ErrPasswordResetRejected)
+	}
+	recipient, err := service.protector.Open(RecoveryContactMetadata{
+		UserID: contact.UserID, ContactID: contact.ID, Kind: contact.Kind, Version: contact.Version,
+	}, contact.KeyID, contact.AddressCiphertext)
+	if err != nil {
+		return passwordResetInternal("open verified recovery contact", err)
+	}
+	prepared, err := service.prepareCodeIssue(recipient, challengeID)
+	if err != nil {
+		return passwordResetInternal("prepare password reset code", err)
+	}
+	return service.persistIssue(ctx, user, contact, prepared)
+}
+
+func (service *PasswordResetService) ObscureCode(ctx context.Context, challengeID uuid.UUID) error {
+	if service == nil || ctx == nil || ctx.Err() != nil || challengeID == uuid.Nil {
+		return ErrInvalidPasswordReset
+	}
+	prepared, err := service.prepareCodeIssue(passwordResetDecoyRecipient, challengeID)
+	if prepared != nil {
+		clear(prepared.payload)
 	}
 	return err
 }
@@ -219,9 +306,9 @@ func (service *PasswordResetService) prepareIssue(
 		return nil, fmt.Errorf("generate delivery intent identifier: %w", err)
 	}
 	providerIdempotencyKey := securityEmailProviderIdempotencyKey(deliveryID)
-	payloadCiphertext, payloadKeyID, err := service.payloadCodec.SealPasswordReset(
+	payload, err := service.payloadCodec.EncodePasswordReset(
 		SecurityEmailPayloadMetadata{
-			DeliveryID: deliveryID, CredentialID: intentID, Kind: ports.SecurityEmailKindPasswordReset,
+			DeliveryID: deliveryID, ChallengeID: intentID, Kind: ports.SecurityEmailKindPasswordReset,
 			ProviderIdempotencyKey: providerIdempotencyKey, ExpiresAt: expiresAt,
 		},
 		ports.PasswordResetDeliveryMessage{
@@ -230,13 +317,53 @@ func (service *PasswordResetService) prepareIssue(
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("protect password reset delivery: %w", err)
+		return nil, fmt.Errorf("encode password reset delivery: %w", err)
 	}
 	return &preparedPasswordResetIssue{
 		intentID: intentID, deliveryID: deliveryID, tokenHash: tokenHash,
 		issuedAt: issuedAt, expiresAt: expiresAt,
 		providerIdempotencyKey: providerIdempotencyKey,
-		payloadCiphertext:      payloadCiphertext, payloadKeyID: payloadKeyID,
+		payload:                payload,
+		proofFormat:            entity.PasswordResetProofFormatLink,
+	}, nil
+}
+
+func (service *PasswordResetService) prepareCodeIssue(
+	recipient string,
+	challengeID uuid.UUID,
+) (*preparedPasswordResetIssue, error) {
+	client := service.otpByKeyID[service.otpActiveKeyID]
+	code, digest, err := client.Issue(challengeID.String(), passwordResetOTPPurpose)
+	if err != nil {
+		return nil, fmt.Errorf("generate reset code: %w", err)
+	}
+	issuedAt := service.config.Clock().UTC()
+	expiresAt := issuedAt.Add(service.config.TTL)
+	deliveryID, err := uuid.NewV7()
+	if err != nil {
+		return nil, fmt.Errorf("generate reset delivery identifier: %w", err)
+	}
+	providerIdempotencyKey := securityEmailProviderIdempotencyKey(deliveryID)
+	payload, err := service.payloadCodec.EncodePasswordReset(
+		SecurityEmailPayloadMetadata{
+			DeliveryID: deliveryID, ChallengeID: challengeID, Kind: ports.SecurityEmailKindPasswordReset,
+			ProviderIdempotencyKey: providerIdempotencyKey, ExpiresAt: expiresAt,
+		},
+		ports.PasswordResetDeliveryMessage{
+			Recipient: recipient, ChallengeID: challengeID, Code: code, ExpiresAt: expiresAt,
+			ProviderIdempotencyKey: providerIdempotencyKey,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("encode password reset code delivery: %w", err)
+	}
+	return &preparedPasswordResetIssue{
+		intentID: challengeID, deliveryID: deliveryID,
+		tokenHash: entity.KeyedTokenHash{KeyID: service.otpActiveKeyID, Hash: append([]byte(nil), digest...)},
+		issuedAt:  issuedAt, expiresAt: expiresAt,
+		providerIdempotencyKey: providerIdempotencyKey,
+		payload:                payload,
+		proofFormat:            entity.PasswordResetProofFormatEmailCode,
 	}, nil
 }
 
@@ -247,10 +374,6 @@ func (service *PasswordResetService) Consume(
 ) error {
 	if service == nil || ctx == nil || ctx.Err() != nil {
 		return ErrInvalidPasswordReset
-	}
-	if len(newPassword) < 8 || len(newPassword) > maximumResetPasswordBytes ||
-		!utf8.ValidString(newPassword) {
-		return apperr.New(apperr.CodeBadRequest, "invalid password", ErrInvalidPasswordReset)
 	}
 	candidates, err := service.protector.PasswordResetTokenCandidates(rawToken, service.config.MaximumBytes)
 	if err != nil {
@@ -263,6 +386,68 @@ func (service *PasswordResetService) Consume(
 		}
 		return passwordResetInternal("validate password reset intent", err)
 	}
+	return service.consumeIssued(ctx, now, newPassword, func(transactionContext context.Context) (*entity.PasswordResetIntent, error) {
+		return service.repository.LockIssued(transactionContext, candidates, now)
+	})
+}
+
+func (service *PasswordResetService) ConsumeCode(
+	ctx context.Context,
+	challengeID uuid.UUID,
+	code string,
+	newPassword string,
+) error {
+	if service == nil || ctx == nil || ctx.Err() != nil || challengeID == uuid.Nil ||
+		!validResetEmailCode(code) {
+		return rejectedPasswordReset(ports.ErrPasswordResetRejected)
+	}
+	repository, ok := service.repository.(ports.PasswordResetOTPRepository)
+	if !ok {
+		return passwordResetInternal("initialize password reset code repository", ErrInvalidPasswordReset)
+	}
+	now := service.config.Clock().UTC()
+	proofRejected := false
+	proofFormat := entity.PasswordResetProofFormatEmailCode
+	if err := repository.ValidateIssuedByID(ctx, challengeID, proofFormat, now); err != nil {
+		if errors.Is(err, ports.ErrPasswordResetRejected) {
+			return rejectedPasswordReset(err)
+		}
+		return passwordResetInternal("validate password reset code", err)
+	}
+	err := service.consumeIssued(ctx, now, newPassword, func(transactionContext context.Context) (*entity.PasswordResetIntent, error) {
+		intent, err := repository.LockIssuedByID(transactionContext, challengeID, proofFormat, now)
+		if err != nil {
+			return nil, err
+		}
+		client := service.otpByKeyID[intent.Token.KeyID]
+		if intent.ProofFormat != proofFormat || client == nil ||
+			!client.Verify(challengeID.String(), passwordResetOTPPurpose, code, intent.Token.Hash) {
+			if _, attemptErr := repository.RecordFailedAttempt(transactionContext, challengeID, proofFormat, now); attemptErr != nil {
+				return nil, attemptErr
+			}
+			proofRejected = true
+			return nil, nil
+		}
+		return intent, nil
+	})
+	if err != nil {
+		return err
+	}
+	if proofRejected {
+		return rejectedPasswordReset(ports.ErrPasswordResetRejected)
+	}
+	return nil
+}
+
+func (service *PasswordResetService) consumeIssued(
+	ctx context.Context,
+	now time.Time,
+	newPassword string,
+	lock func(context.Context) (*entity.PasswordResetIntent, error),
+) error {
+	if len(newPassword) < 8 || len(newPassword) > maximumResetPasswordBytes || !utf8.ValidString(newPassword) {
+		return apperr.New(apperr.CodeBadRequest, "invalid password", ErrInvalidPasswordReset)
+	}
 	newHash, err := service.hashPassword(ctx, newPassword)
 	if err != nil {
 		return passwordResetInternal("hash replacement password", err)
@@ -272,9 +457,12 @@ func (service *PasswordResetService) Consume(
 		return passwordResetInternal("generate password reset journal identifier", err)
 	}
 	err = service.tx.DoInTx(ctx, func(transactionContext context.Context) error {
-		intent, err := service.repository.LockIssued(transactionContext, candidates, now)
+		intent, err := lock(transactionContext)
 		if err != nil {
 			return err
+		}
+		if intent == nil {
+			return nil
 		}
 		credential, err := service.credentials.GetByUserID(
 			transactionContext,
@@ -301,8 +489,7 @@ func (service *PasswordResetService) Consume(
 		if err := service.tokenLifecycle.RevokeAll(transactionContext, intent.UserID, "password_reset"); err != nil {
 			return err
 		}
-		contactID := intent.ContactID
-		intentID := intent.ID
+		contactID, intentID := intent.ContactID, intent.ID
 		return service.journal.Append(transactionContext, entity.SecurityMutation{
 			ID: mutationID, Kind: entity.SecurityMutationPasswordResetConsumed,
 			UserID: intent.UserID, ContactID: &contactID, IntentID: &intentID,
@@ -327,6 +514,18 @@ func validPasswordResetContact(contact *entity.RecoveryContact, userID uuid.UUID
 		contact.Kind == recoveryContactKindEmail &&
 		contact.Status == entity.RecoveryContactStatusVerified && contact.Version > 0 &&
 		contact.KeyID != "" && len(contact.AddressCiphertext) > 0
+}
+
+func validResetEmailCode(code string) bool {
+	if len(code) != 8 {
+		return false
+	}
+	for index := 0; index < len(code); index++ {
+		if code[index] < '0' || code[index] > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func rejectedPasswordReset(cause error) error {

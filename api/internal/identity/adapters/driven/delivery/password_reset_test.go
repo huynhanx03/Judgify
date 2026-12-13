@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -41,7 +42,6 @@ func TestResendPasswordResetDeliveryBuildsOneTimeHTTPSStyleLink(t *testing.T) {
 		APIKey: "re_test_key", FromEmail: "security@example.com", FromName: "Judgify",
 		ResetURL: "http://localhost:3000/reset-password", Endpoint: "http://localhost:8089/emails",
 		VerificationURL: "http://localhost:3000/verify-recovery-contact",
-		InvitationURL:   "http://localhost:3000/accept-invitation",
 		Client:          client, AllowInsecureDevelopment: true,
 	})
 	require.NoError(t, err)
@@ -58,6 +58,48 @@ func TestResendPasswordResetDeliveryBuildsOneTimeHTTPSStyleLink(t *testing.T) {
 	require.NotContains(t, payload.Text, "reset-password?token=")
 }
 
+func TestResendPasswordResetDeliverySendsCodeAndChallengeLink(t *testing.T) {
+	type providerRequest struct {
+		To      []string `json:"to"`
+		Subject string   `json:"subject"`
+		Text    string   `json:"text"`
+	}
+	requestReceived := make(chan providerRequest, 1)
+	client := &http.Client{Timeout: time.Second, Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		body, err := io.ReadAll(request.Body)
+		require.NoError(t, err)
+		var payload providerRequest
+		require.NoError(t, json.Unmarshal(body, &payload))
+		requestReceived <- payload
+		return &http.Response{
+			StatusCode: http.StatusAccepted,
+			Body:       io.NopCloser(strings.NewReader("")),
+			Header:     make(http.Header),
+		}, nil
+	})}
+	delivery, err := NewResendPasswordResetDelivery(ResendPasswordResetConfig{
+		APIKey: "re_test_key", FromEmail: "security@example.com", FromName: "Judgify",
+		ResetURL: "http://localhost:3000/reset-password", Endpoint: "http://localhost:8089/emails",
+		VerificationURL: "http://localhost:3000/verify-recovery-contact",
+		Client:          client, AllowInsecureDevelopment: true,
+	})
+	require.NoError(t, err)
+	challengeID := uuid.New()
+	code := "00001234"
+	require.NoError(t, delivery.Deliver(context.Background(), ports.PasswordResetDeliveryMessage{
+		Recipient: "user@example.com", ChallengeID: challengeID, Code: code,
+		ExpiresAt:              time.Now().Add(time.Minute),
+		ProviderIdempotencyKey: "judgify-security-email/01911a8f-code",
+	}))
+
+	payload := <-requestReceived
+	require.Equal(t, []string{"user@example.com"}, payload.To)
+	require.Equal(t, passwordResetCodeSubject, payload.Subject)
+	require.Contains(t, payload.Text, code)
+	require.Contains(t, payload.Text, "http://localhost:3000/reset-password#challenge_id="+challengeID.String())
+	require.NotContains(t, payload.Text, "#token=")
+}
+
 func TestResendPasswordResetDeliveryNeverReturnsProviderBody(t *testing.T) {
 	client := &http.Client{Timeout: time.Second, Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
 		return &http.Response{
@@ -72,7 +114,6 @@ func TestResendPasswordResetDeliveryNeverReturnsProviderBody(t *testing.T) {
 		APIKey: "re_test_key", FromEmail: "security@example.com",
 		ResetURL: "http://localhost:3000/reset-password", Endpoint: "http://localhost:8089/emails",
 		VerificationURL: "http://localhost:3000/verify-recovery-contact",
-		InvitationURL:   "http://localhost:3000/accept-invitation",
 		Client:          client, AllowInsecureDevelopment: true,
 	})
 	require.NoError(t, err)
@@ -124,7 +165,6 @@ func TestResendPasswordResetDeliveryClassifiesRetryPolicyWithoutProviderBody(t *
 				APIKey: "re_test_key", FromEmail: "security@example.com",
 				ResetURL: "http://localhost:3000/reset-password", Endpoint: "http://localhost:8089/emails",
 				VerificationURL: "http://localhost:3000/verify-recovery-contact",
-				InvitationURL:   "http://localhost:3000/accept-invitation",
 				Client:          client, AllowInsecureDevelopment: true,
 			})
 			require.NoError(t, err)
@@ -153,7 +193,6 @@ func TestResendPasswordResetDeliveryFailsClosedForInsecureOrPlaceholderConfig(t 
 		APIKey: "re_test_key", FromEmail: "security@example.com",
 		ResetURL:        "https://app.example.com/reset-password",
 		VerificationURL: "https://app.example.com/verify-recovery-contact",
-		InvitationURL:   "https://app.example.com/accept-invitation",
 		Client:          &http.Client{Timeout: time.Second},
 	}
 
@@ -213,7 +252,6 @@ func TestResendPasswordResetDeliveryDoesNotReplaySecretsAcrossRedirects(t *testi
 		APIKey: "re_test_key", FromEmail: "security@example.com",
 		ResetURL:        "https://app.example.com/reset-password",
 		VerificationURL: "https://app.example.com/verify-recovery-contact",
-		InvitationURL:   "https://app.example.com/accept-invitation",
 		Endpoint:        "https://api.example.com/emails",
 		Client:          client,
 	})
@@ -250,7 +288,6 @@ func TestResendPasswordResetDeliveryDrainsAndClosesBoundedSuccessBody(t *testing
 		APIKey: "re_test_key", FromEmail: "security@example.com",
 		ResetURL: "http://localhost:3000/reset-password", Endpoint: "http://localhost:8089/emails",
 		VerificationURL: "http://localhost:3000/verify-recovery-contact",
-		InvitationURL:   "http://localhost:3000/accept-invitation",
 		Client:          client, AllowInsecureDevelopment: true,
 	})
 	require.NoError(t, err)
@@ -277,7 +314,6 @@ func TestSecurityEmailDeliveriesRejectMalformedBoundaryValues(t *testing.T) {
 		APIKey: "re_test_key", FromEmail: "security@example.com",
 		ResetURL: "http://localhost:3000/reset-password", Endpoint: "http://localhost:8089/emails",
 		VerificationURL: "http://localhost:3000/verify-recovery-contact",
-		InvitationURL:   "http://localhost:3000/accept-invitation",
 		Client:          client, AllowInsecureDevelopment: true,
 	})
 	require.NoError(t, err)
@@ -301,7 +337,6 @@ func TestResendPasswordResetDeliveryFormatsDisplayNameAsMailbox(t *testing.T) {
 		APIKey: "re_test_key", FromEmail: "security@example.com", FromName: "Judgify, Inc.",
 		ResetURL:        "https://app.example.com/reset-password",
 		VerificationURL: "https://app.example.com/verify-recovery-contact",
-		InvitationURL:   "https://app.example.com/accept-invitation",
 		Client:          &http.Client{Timeout: time.Second},
 	})
 	require.NoError(t, err)

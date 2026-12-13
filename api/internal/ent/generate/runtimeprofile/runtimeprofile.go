@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
 )
 
@@ -46,8 +47,17 @@ const (
 	FieldArtifactManifest = "artifact_manifest"
 	// FieldActive holds the string denoting the active field in the database.
 	FieldActive = "active"
+	// EdgeSubmissionRuns holds the string denoting the submission_runs edge name in mutations.
+	EdgeSubmissionRuns = "submission_runs"
 	// Table holds the table name of the runtimeprofile in the database.
 	Table = "runtime_profiles"
+	// SubmissionRunsTable is the table that holds the submission_runs relation/edge.
+	SubmissionRunsTable = "submission_runs"
+	// SubmissionRunsInverseTable is the table name for the SubmissionRun entity.
+	// It exists in this package in order to avoid circular dependency with the "submissionrun" package.
+	SubmissionRunsInverseTable = "submission_runs"
+	// SubmissionRunsColumn is the table column denoting the submission_runs relation/edge.
+	SubmissionRunsColumn = "runtime_profile_id"
 )
 
 // Columns holds all SQL columns for runtimeprofile fields.
@@ -199,4 +209,25 @@ func ByManifestChecksum(opts ...sql.OrderTermOption) OrderOption {
 // ByActive orders the results by the active field.
 func ByActive(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldActive, opts...).ToFunc()
+}
+
+// BySubmissionRunsCount orders the results by submission_runs count.
+func BySubmissionRunsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newSubmissionRunsStep(), opts...)
+	}
+}
+
+// BySubmissionRuns orders the results by submission_runs terms.
+func BySubmissionRuns(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newSubmissionRunsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+func newSubmissionRunsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(SubmissionRunsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, SubmissionRunsTable, SubmissionRunsColumn),
+	)
 }

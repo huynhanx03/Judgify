@@ -18,19 +18,6 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 )
 
-const adapterTestModel = `
-[request_definition]
-r = sub, obj, act
-[policy_definition]
-p = sub, obj, act
-[role_definition]
-g = _, _
-[policy_effect]
-e = some(where (p.eft == allow))
-[matchers]
-m = g(r.sub, p.sub) && r.obj == p.obj && r.act == p.act
-`
-
 func TestSharedEntAdapterCanStartWithoutRuntimeDDL(t *testing.T) {
 	t.Parallel()
 	database, sqlMock, err := sqlmock.New()
@@ -54,12 +41,12 @@ func TestSharedEntAdapterRejectsPolicySnapshotsOverConfiguredLimit(t *testing.T)
 	loaded, err := commonentadapter.NewAdapter(driver, settings.Casbin{PolicyLimit: 1})
 	require.NoError(t, err)
 
-	parsed, err := casbinmodel.NewModelFromString(adapterTestModel)
+	parsed, err := casbinmodel.NewModelFromString(authcasbin.DefaultModel())
 	require.NoError(t, err)
 	sqlMock.ExpectQuery(`SELECT .* FROM "casbin_rules"`).
 		WillReturnRows(sqlmock.NewRows([]string{"ptype", "v0", "v1", "v2", "v3", "v4", "v5"}).
-			AddRow("p", "role:teacher", "problem", "read", "", "", "").
-			AddRow("p", "role:teacher", "problem", "update", "", "", ""))
+			AddRow("p", "role:teacher", authcasbin.SystemScope().Key(), "problem", "read", "", "").
+			AddRow("p", "role:teacher", authcasbin.SystemScope().Key(), "problem", "update", "", ""))
 
 	require.ErrorIs(t, loaded.LoadPolicyContext(context.Background(), parsed), commonentadapter.ErrPolicyLimit)
 	require.NoError(t, sqlMock.ExpectationsWereMet())
@@ -78,14 +65,14 @@ func TestAuthorizationRepositoryLoadsStartupSnapshotThroughSharedAdapter(t *test
 
 	sqlMock.ExpectQuery(`SELECT .* FROM "casbin_rules"`).
 		WillReturnRows(sqlmock.NewRows([]string{"ptype", "v0", "v1", "v2", "v3", "v4", "v5"}).
-			AddRow("p", "role:teacher", "problem", "read", "", "", "").
-			AddRow("g", "user:018f6abb-8dd5-7581-8449-2b9ad77873e5", "role:teacher", "", "", "", ""))
+			AddRow("p", "role:teacher", authcasbin.SystemScope().Key(), "problem", "read", "", "").
+			AddRow("g", "user:018f6abb-8dd5-7581-8449-2b9ad77873e5", "role:teacher", authcasbin.SystemScope().Key(), "", "", ""))
 
-	rules, err := repository.LoadRules(context.Background(), adapterTestModel)
+	rules, err := repository.LoadRules(context.Background(), authcasbin.DefaultModel())
 	require.NoError(t, err)
 	require.Equal(t, []authcasbin.PolicyRule{
-		{Type: "g", V0: "user:018f6abb-8dd5-7581-8449-2b9ad77873e5", V1: "role:teacher"},
-		{Type: "p", V0: "role:teacher", V1: "problem", V2: "read"},
+		{Type: "g", V0: "user:018f6abb-8dd5-7581-8449-2b9ad77873e5", V1: "role:teacher", V2: authcasbin.SystemScope().Key()},
+		{Type: "p", V0: "role:teacher", V1: authcasbin.SystemScope().Key(), V2: "problem", V3: "read"},
 	}, rules)
 	require.NoError(t, sqlMock.ExpectationsWereMet())
 }

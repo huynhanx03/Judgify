@@ -58,8 +58,8 @@ test("common surfaces resolve copy through the typed catalog boundary", async ()
     const contents = await source(relativePath);
     assert.match(
       contents,
-      /@\/(?:i18n|constants)\/(?:admin-)?text/,
-      `${relativePath} must use centralized copy`,
+      /useLocale|@\/(?:i18n|constants)\/(?:admin-)?text/,
+      `${relativePath} must use centralized localized copy`,
     );
     assert.doesNotMatch(
       contents,

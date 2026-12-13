@@ -17,16 +17,15 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestannouncement"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestclarification"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentcommand"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestdraftproblem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestratingrun"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestregistration"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/conteststanding"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contesttransition"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratinghistory"
 	"github.com/huynhanx03/judgify/internal/ent/generate/ratingsequenceslot"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -63,6 +62,20 @@ func (_c *ContestCreate) SetUpdatedAt(v time.Time) *ContestCreate {
 func (_c *ContestCreate) SetNillableUpdatedAt(v *time.Time) *ContestCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
+// SetVersion sets the "version" field.
+func (_c *ContestCreate) SetVersion(v int64) *ContestCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *ContestCreate) SetNillableVersion(v *int64) *ContestCreate {
+	if v != nil {
+		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -133,30 +146,16 @@ func (_c *ContestCreate) SetEndTime(v time.Time) *ContestCreate {
 	return _c
 }
 
-// SetStatus sets the "status" field.
-func (_c *ContestCreate) SetStatus(v contest.Status) *ContestCreate {
-	_c.mutation.SetStatus(v)
+// SetStatusID sets the "status_id" field.
+func (_c *ContestCreate) SetStatusID(v int) *ContestCreate {
+	_c.mutation.SetStatusID(v)
 	return _c
 }
 
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *ContestCreate) SetNillableStatus(v *contest.Status) *ContestCreate {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_c *ContestCreate) SetNillableStatusID(v *int) *ContestCreate {
 	if v != nil {
-		_c.SetStatus(*v)
-	}
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *ContestCreate) SetVersion(v int64) *ContestCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *ContestCreate) SetNillableVersion(v *int64) *ContestCreate {
-	if v != nil {
-		_c.SetVersion(*v)
+		_c.SetStatusID(*v)
 	}
 	return _c
 }
@@ -279,20 +278,6 @@ func (_c *ContestCreate) SetNillableStandingsProjectionVersion(v *int64) *Contes
 	return _c
 }
 
-// SetFreezeStandingsAt sets the "freeze_standings_at" field.
-func (_c *ContestCreate) SetFreezeStandingsAt(v time.Time) *ContestCreate {
-	_c.mutation.SetFreezeStandingsAt(v)
-	return _c
-}
-
-// SetNillableFreezeStandingsAt sets the "freeze_standings_at" field if the given value is not nil.
-func (_c *ContestCreate) SetNillableFreezeStandingsAt(v *time.Time) *ContestCreate {
-	if v != nil {
-		_c.SetFreezeStandingsAt(*v)
-	}
-	return _c
-}
-
 // SetRated sets the "rated" field.
 func (_c *ContestCreate) SetRated(v bool) *ContestCreate {
 	_c.mutation.SetRated(v)
@@ -405,24 +390,20 @@ func (_c *ContestCreate) SetNillableID(v *uuid.UUID) *ContestCreate {
 	return _c
 }
 
-// SetAuthor sets the "author" edge to the User entity.
-func (_c *ContestCreate) SetAuthor(v *User) *ContestCreate {
-	return _c.SetAuthorID(v.ID)
-}
-
-// AddDraftProblemIDs adds the "draft_problems" edge to the ContestDraftProblem entity by IDs.
-func (_c *ContestCreate) AddDraftProblemIDs(ids ...uuid.UUID) *ContestCreate {
-	_c.mutation.AddDraftProblemIDs(ids...)
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_c *ContestCreate) SetStatusEntryID(id int) *ContestCreate {
+	_c.mutation.SetStatusEntryID(id)
 	return _c
 }
 
-// AddDraftProblems adds the "draft_problems" edges to the ContestDraftProblem entity.
-func (_c *ContestCreate) AddDraftProblems(v ...*ContestDraftProblem) *ContestCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddDraftProblemIDs(ids...)
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_c *ContestCreate) SetStatusEntry(v *Status) *ContestCreate {
+	return _c.SetStatusEntryID(v.ID)
+}
+
+// SetAuthor sets the "author" edge to the User entity.
+func (_c *ContestCreate) SetAuthor(v *User) *ContestCreate {
+	return _c.SetAuthorID(v.ID)
 }
 
 // AddContestProblemIDs adds the "contest_problems" edge to the ContestProblem entity by IDs.
@@ -438,21 +419,6 @@ func (_c *ContestCreate) AddContestProblems(v ...*ContestProblem) *ContestCreate
 		ids[i] = v[i].ID
 	}
 	return _c.AddContestProblemIDs(ids...)
-}
-
-// AddTransitionIDs adds the "transitions" edge to the ContestTransition entity by IDs.
-func (_c *ContestCreate) AddTransitionIDs(ids ...uuid.UUID) *ContestCreate {
-	_c.mutation.AddTransitionIDs(ids...)
-	return _c
-}
-
-// AddTransitions adds the "transitions" edges to the ContestTransition entity.
-func (_c *ContestCreate) AddTransitions(v ...*ContestTransition) *ContestCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddTransitionIDs(ids...)
 }
 
 // AddRegistrationIDs adds the "registrations" edge to the ContestRegistration entity by IDs.
@@ -575,6 +541,21 @@ func (_c *ContestCreate) AddClarifications(v ...*ContestClarification) *ContestC
 	return _c.AddClarificationIDs(ids...)
 }
 
+// AddContentRevisionIDs adds the "content_revisions" edge to the ContestContentRevision entity by IDs.
+func (_c *ContestCreate) AddContentRevisionIDs(ids ...uuid.UUID) *ContestCreate {
+	_c.mutation.AddContentRevisionIDs(ids...)
+	return _c
+}
+
+// AddContentRevisions adds the "content_revisions" edges to the ContestContentRevision entity.
+func (_c *ContestCreate) AddContentRevisions(v ...*ContestContentRevision) *ContestCreate {
+	ids := make([]uuid.UUID, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _c.AddContentRevisionIDs(ids...)
+}
+
 // AddContentCommandIDs adds the "content_commands" edge to the ContestContentCommand entity by IDs.
 func (_c *ContestCreate) AddContentCommandIDs(ids ...uuid.UUID) *ContestCreate {
 	_c.mutation.AddContentCommandIDs(ids...)
@@ -588,21 +569,6 @@ func (_c *ContestCreate) AddContentCommands(v ...*ContestContentCommand) *Contes
 		ids[i] = v[i].ID
 	}
 	return _c.AddContentCommandIDs(ids...)
-}
-
-// AddScoringAttemptIDs adds the "scoring_attempts" edge to the ContestScoringAttempt entity by IDs.
-func (_c *ContestCreate) AddScoringAttemptIDs(ids ...uuid.UUID) *ContestCreate {
-	_c.mutation.AddScoringAttemptIDs(ids...)
-	return _c
-}
-
-// AddScoringAttempts adds the "scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_c *ContestCreate) AddScoringAttempts(v ...*ContestScoringAttempt) *ContestCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddScoringAttemptIDs(ids...)
 }
 
 // AddProblemResultIDs adds the "problem_results" edge to the ContestProblemResult entity by IDs.
@@ -671,13 +637,13 @@ func (_c *ContestCreate) defaults() error {
 		v := contest.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.Status(); !ok {
-		v := contest.DefaultStatus
-		_c.mutation.SetStatus(v)
-	}
 	if _, ok := _c.mutation.Version(); !ok {
 		v := contest.DefaultVersion
 		_c.mutation.SetVersion(v)
+	}
+	if _, ok := _c.mutation.StatusID(); !ok {
+		v := contest.DefaultStatusID
+		_c.mutation.SetStatusID(v)
 	}
 	if _, ok := _c.mutation.RegistrationMode(); !ok {
 		v := contest.DefaultRegistrationMode
@@ -725,6 +691,14 @@ func (_c *ContestCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Contest.updated_at"`)}
 	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Contest.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := contest.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Contest.version": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.TenantID(); !ok {
 		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "Contest.tenant_id"`)}
 	}
@@ -742,20 +716,12 @@ func (_c *ContestCreate) check() error {
 	if _, ok := _c.mutation.EndTime(); !ok {
 		return &ValidationError{Name: "end_time", err: errors.New(`generate: missing required field "Contest.end_time"`)}
 	}
-	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`generate: missing required field "Contest.status"`)}
+	if _, ok := _c.mutation.StatusID(); !ok {
+		return &ValidationError{Name: "status_id", err: errors.New(`generate: missing required field "Contest.status_id"`)}
 	}
-	if v, ok := _c.mutation.Status(); ok {
-		if err := contest.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Contest.status": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Contest.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := contest.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Contest.version": %w`, err)}
+	if v, ok := _c.mutation.StatusID(); ok {
+		if err := contest.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "Contest.status_id": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.AuthorID(); !ok {
@@ -817,6 +783,9 @@ func (_c *ContestCreate) check() error {
 			return &ValidationError{Name: "rating_algorithm_version", err: fmt.Errorf(`generate: validator failed for field "Contest.rating_algorithm_version": %w`, err)}
 		}
 	}
+	if len(_c.mutation.StatusEntryIDs()) == 0 {
+		return &ValidationError{Name: "status_entry", err: errors.New(`generate: missing required edge "Contest.status_entry"`)}
+	}
 	if len(_c.mutation.AuthorIDs()) == 0 {
 		return &ValidationError{Name: "author", err: errors.New(`generate: missing required edge "Contest.author"`)}
 	}
@@ -864,6 +833,10 @@ func (_c *ContestCreate) createSpec() (*Contest, *sqlgraph.CreateSpec) {
 		_spec.SetField(contest.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(contest.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(contest.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -891,14 +864,6 @@ func (_c *ContestCreate) createSpec() (*Contest, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.EndTime(); ok {
 		_spec.SetField(contest.FieldEndTime, field.TypeTime, value)
 		_node.EndTime = value
-	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(contest.FieldStatus, field.TypeEnum, value)
-		_node.Status = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(contest.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	if value, ok := _c.mutation.RegistrationMode(); ok {
 		_spec.SetField(contest.FieldRegistrationMode, field.TypeEnum, value)
@@ -932,10 +897,6 @@ func (_c *ContestCreate) createSpec() (*Contest, *sqlgraph.CreateSpec) {
 		_spec.SetField(contest.FieldStandingsProjectionVersion, field.TypeInt64, value)
 		_node.StandingsProjectionVersion = value
 	}
-	if value, ok := _c.mutation.FreezeStandingsAt(); ok {
-		_spec.SetField(contest.FieldFreezeStandingsAt, field.TypeTime, value)
-		_node.FreezeStandingsAt = &value
-	}
 	if value, ok := _c.mutation.Rated(); ok {
 		_spec.SetField(contest.FieldRated, field.TypeBool, value)
 		_node.Rated = value
@@ -964,6 +925,23 @@ func (_c *ContestCreate) createSpec() (*Contest, *sqlgraph.CreateSpec) {
 		_spec.SetField(contest.FieldRatingCompletedAt, field.TypeTime, value)
 		_node.RatingCompletedAt = &value
 	}
+	if nodes := _c.mutation.StatusEntryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   contest.StatusEntryTable,
+			Columns: []string{contest.StatusEntryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.StatusID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.AuthorIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -981,22 +959,6 @@ func (_c *ContestCreate) createSpec() (*Contest, *sqlgraph.CreateSpec) {
 		_node.AuthorID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.DraftProblemsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.DraftProblemsTable,
-			Columns: []string{contest.DraftProblemsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	if nodes := _c.mutation.ContestProblemsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -1006,22 +968,6 @@ func (_c *ContestCreate) createSpec() (*Contest, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.TransitionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.TransitionsTable,
-			Columns: []string{contest.TransitionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contesttransition.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1157,6 +1103,22 @@ func (_c *ContestCreate) createSpec() (*Contest, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
+	if nodes := _c.mutation.ContentRevisionsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   contest.ContentRevisionsTable,
+			Columns: []string{contest.ContentRevisionsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(contestcontentrevision.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.ContentCommandsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -1166,22 +1128,6 @@ func (_c *ContestCreate) createSpec() (*Contest, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestcontentcommand.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.ScoringAttemptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   contest.ScoringAttemptsTable,
-			Columns: []string{contest.ScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1266,6 +1212,24 @@ func (u *ContestUpsert) SetUpdatedAt(v time.Time) *ContestUpsert {
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *ContestUpsert) UpdateUpdatedAt() *ContestUpsert {
 	u.SetExcluded(contest.FieldUpdatedAt)
+	return u
+}
+
+// SetVersion sets the "version" field.
+func (u *ContestUpsert) SetVersion(v int64) *ContestUpsert {
+	u.Set(contest.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestUpsert) UpdateVersion() *ContestUpsert {
+	u.SetExcluded(contest.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestUpsert) AddVersion(v int64) *ContestUpsert {
+	u.Add(contest.FieldVersion, v)
 	return u
 }
 
@@ -1359,33 +1323,15 @@ func (u *ContestUpsert) UpdateEndTime() *ContestUpsert {
 	return u
 }
 
-// SetStatus sets the "status" field.
-func (u *ContestUpsert) SetStatus(v contest.Status) *ContestUpsert {
-	u.Set(contest.FieldStatus, v)
+// SetStatusID sets the "status_id" field.
+func (u *ContestUpsert) SetStatusID(v int) *ContestUpsert {
+	u.Set(contest.FieldStatusID, v)
 	return u
 }
 
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *ContestUpsert) UpdateStatus() *ContestUpsert {
-	u.SetExcluded(contest.FieldStatus)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestUpsert) SetVersion(v int64) *ContestUpsert {
-	u.Set(contest.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestUpsert) UpdateVersion() *ContestUpsert {
-	u.SetExcluded(contest.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestUpsert) AddVersion(v int64) *ContestUpsert {
-	u.Add(contest.FieldVersion, v)
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *ContestUpsert) UpdateStatusID() *ContestUpsert {
+	u.SetExcluded(contest.FieldStatusID)
 	return u
 }
 
@@ -1536,24 +1482,6 @@ func (u *ContestUpsert) UpdateStandingsProjectionVersion() *ContestUpsert {
 // AddStandingsProjectionVersion adds v to the "standings_projection_version" field.
 func (u *ContestUpsert) AddStandingsProjectionVersion(v int64) *ContestUpsert {
 	u.Add(contest.FieldStandingsProjectionVersion, v)
-	return u
-}
-
-// SetFreezeStandingsAt sets the "freeze_standings_at" field.
-func (u *ContestUpsert) SetFreezeStandingsAt(v time.Time) *ContestUpsert {
-	u.Set(contest.FieldFreezeStandingsAt, v)
-	return u
-}
-
-// UpdateFreezeStandingsAt sets the "freeze_standings_at" field to the value that was provided on create.
-func (u *ContestUpsert) UpdateFreezeStandingsAt() *ContestUpsert {
-	u.SetExcluded(contest.FieldFreezeStandingsAt)
-	return u
-}
-
-// ClearFreezeStandingsAt clears the value of the "freeze_standings_at" field.
-func (u *ContestUpsert) ClearFreezeStandingsAt() *ContestUpsert {
-	u.SetNull(contest.FieldFreezeStandingsAt)
 	return u
 }
 
@@ -1739,6 +1667,27 @@ func (u *ContestUpsertOne) UpdateUpdatedAt() *ContestUpsertOne {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *ContestUpsertOne) SetVersion(v int64) *ContestUpsertOne {
+	return u.Update(func(s *ContestUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestUpsertOne) AddVersion(v int64) *ContestUpsertOne {
+	return u.Update(func(s *ContestUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestUpsertOne) UpdateVersion() *ContestUpsertOne {
+	return u.Update(func(s *ContestUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *ContestUpsertOne) SetDeletedAt(v time.Time) *ContestUpsertOne {
 	return u.Update(func(s *ContestUpsert) {
@@ -1844,38 +1793,17 @@ func (u *ContestUpsertOne) UpdateEndTime() *ContestUpsertOne {
 	})
 }
 
-// SetStatus sets the "status" field.
-func (u *ContestUpsertOne) SetStatus(v contest.Status) *ContestUpsertOne {
+// SetStatusID sets the "status_id" field.
+func (u *ContestUpsertOne) SetStatusID(v int) *ContestUpsertOne {
 	return u.Update(func(s *ContestUpsert) {
-		s.SetStatus(v)
+		s.SetStatusID(v)
 	})
 }
 
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *ContestUpsertOne) UpdateStatus() *ContestUpsertOne {
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *ContestUpsertOne) UpdateStatusID() *ContestUpsertOne {
 	return u.Update(func(s *ContestUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestUpsertOne) SetVersion(v int64) *ContestUpsertOne {
-	return u.Update(func(s *ContestUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestUpsertOne) AddVersion(v int64) *ContestUpsertOne {
-	return u.Update(func(s *ContestUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestUpsertOne) UpdateVersion() *ContestUpsertOne {
-	return u.Update(func(s *ContestUpsert) {
-		s.UpdateVersion()
+		s.UpdateStatusID()
 	})
 }
 
@@ -2051,27 +1979,6 @@ func (u *ContestUpsertOne) AddStandingsProjectionVersion(v int64) *ContestUpsert
 func (u *ContestUpsertOne) UpdateStandingsProjectionVersion() *ContestUpsertOne {
 	return u.Update(func(s *ContestUpsert) {
 		s.UpdateStandingsProjectionVersion()
-	})
-}
-
-// SetFreezeStandingsAt sets the "freeze_standings_at" field.
-func (u *ContestUpsertOne) SetFreezeStandingsAt(v time.Time) *ContestUpsertOne {
-	return u.Update(func(s *ContestUpsert) {
-		s.SetFreezeStandingsAt(v)
-	})
-}
-
-// UpdateFreezeStandingsAt sets the "freeze_standings_at" field to the value that was provided on create.
-func (u *ContestUpsertOne) UpdateFreezeStandingsAt() *ContestUpsertOne {
-	return u.Update(func(s *ContestUpsert) {
-		s.UpdateFreezeStandingsAt()
-	})
-}
-
-// ClearFreezeStandingsAt clears the value of the "freeze_standings_at" field.
-func (u *ContestUpsertOne) ClearFreezeStandingsAt() *ContestUpsertOne {
-	return u.Update(func(s *ContestUpsert) {
-		s.ClearFreezeStandingsAt()
 	})
 }
 
@@ -2443,6 +2350,27 @@ func (u *ContestUpsertBulk) UpdateUpdatedAt() *ContestUpsertBulk {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *ContestUpsertBulk) SetVersion(v int64) *ContestUpsertBulk {
+	return u.Update(func(s *ContestUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestUpsertBulk) AddVersion(v int64) *ContestUpsertBulk {
+	return u.Update(func(s *ContestUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestUpsertBulk) UpdateVersion() *ContestUpsertBulk {
+	return u.Update(func(s *ContestUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *ContestUpsertBulk) SetDeletedAt(v time.Time) *ContestUpsertBulk {
 	return u.Update(func(s *ContestUpsert) {
@@ -2548,38 +2476,17 @@ func (u *ContestUpsertBulk) UpdateEndTime() *ContestUpsertBulk {
 	})
 }
 
-// SetStatus sets the "status" field.
-func (u *ContestUpsertBulk) SetStatus(v contest.Status) *ContestUpsertBulk {
+// SetStatusID sets the "status_id" field.
+func (u *ContestUpsertBulk) SetStatusID(v int) *ContestUpsertBulk {
 	return u.Update(func(s *ContestUpsert) {
-		s.SetStatus(v)
+		s.SetStatusID(v)
 	})
 }
 
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *ContestUpsertBulk) UpdateStatus() *ContestUpsertBulk {
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *ContestUpsertBulk) UpdateStatusID() *ContestUpsertBulk {
 	return u.Update(func(s *ContestUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestUpsertBulk) SetVersion(v int64) *ContestUpsertBulk {
-	return u.Update(func(s *ContestUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestUpsertBulk) AddVersion(v int64) *ContestUpsertBulk {
-	return u.Update(func(s *ContestUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestUpsertBulk) UpdateVersion() *ContestUpsertBulk {
-	return u.Update(func(s *ContestUpsert) {
-		s.UpdateVersion()
+		s.UpdateStatusID()
 	})
 }
 
@@ -2755,27 +2662,6 @@ func (u *ContestUpsertBulk) AddStandingsProjectionVersion(v int64) *ContestUpser
 func (u *ContestUpsertBulk) UpdateStandingsProjectionVersion() *ContestUpsertBulk {
 	return u.Update(func(s *ContestUpsert) {
 		s.UpdateStandingsProjectionVersion()
-	})
-}
-
-// SetFreezeStandingsAt sets the "freeze_standings_at" field.
-func (u *ContestUpsertBulk) SetFreezeStandingsAt(v time.Time) *ContestUpsertBulk {
-	return u.Update(func(s *ContestUpsert) {
-		s.SetFreezeStandingsAt(v)
-	})
-}
-
-// UpdateFreezeStandingsAt sets the "freeze_standings_at" field to the value that was provided on create.
-func (u *ContestUpsertBulk) UpdateFreezeStandingsAt() *ContestUpsertBulk {
-	return u.Update(func(s *ContestUpsert) {
-		s.UpdateFreezeStandingsAt()
-	})
-}
-
-// ClearFreezeStandingsAt clears the value of the "freeze_standings_at" field.
-func (u *ContestUpsertBulk) ClearFreezeStandingsAt() *ContestUpsertBulk {
-	return u.Update(func(s *ContestUpsert) {
-		s.ClearFreezeStandingsAt()
 	})
 }
 

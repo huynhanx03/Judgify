@@ -1,21 +1,20 @@
 package domain
 
 import (
+	"encoding/json"
 	"errors"
 	"time"
 
 	"github.com/google/uuid"
-
-	problemEntity "github.com/huynhanx03/judgify/internal/problem/domain"
+	materialcontract "github.com/huynhanx03/judgify/internal/material/contract"
+	"github.com/huynhanx03/judgify/internal/platform/contentrender"
 )
 
-type MaterialState string
+type MaterialStatus = materialcontract.MaterialStatus
 
 const (
-	MaterialDraft     MaterialState = "draft"
-	MaterialInReview  MaterialState = "in_review"
-	MaterialPublished MaterialState = "published"
-	MaterialArchived  MaterialState = "archived"
+	MaterialPublished = materialcontract.StatusPublished
+	MaterialArchived  = materialcontract.StatusArchived
 )
 
 type MaterialVisibility string
@@ -30,51 +29,103 @@ var (
 	ErrMaterialConflict         = errors.New("material version conflict")
 	ErrMaterialCommandConflict  = errors.New("material command identity conflicts with committed request")
 	ErrMaterialInvalidCommand   = errors.New("invalid material command")
-	ErrMaterialInvalidLifecycle = errors.New("invalid material lifecycle transition")
+	ErrMaterialInvalidLifecycle = errors.New("invalid material status transition")
 	ErrMaterialArtifactRejected = errors.New("material render artifact rejected")
-	ErrMaterialSlugConflict     = errors.New("material slug is unavailable")
 )
 
-// Material represents a learning material article.
+// Material is the current tenant-owned content projection.
 type Material struct {
-	ID                  uuid.UUID
-	Slug                string
-	CurrentSlugID       uuid.UUID
-	CurrentDraftID      uuid.UUID
-	PublishedRevisionID *uuid.UUID
-	PublishedArtifactID *uuid.UUID
-	Title               string
-	Description         string
-	Content             string
-	DifficultyID        uuid.UUID
-	Difficulty          *problemEntity.ProblemDifficulty
-	AuthorID            uuid.UUID
-	CategoryID          uuid.UUID
-	Category            *MaterialCategory
-	Status              string
-	Visibility          string
-	GroupID             *int
-	ViewCount           int64
-	Version             int64
-	PublishedAt         *time.Time
-	ArchivedAt          *time.Time
-	EstimatedReadTime   int
-	Tags                []problemEntity.Tag
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
+	ID                uuid.UUID
+	TenantID          uuid.UUID
+	AuthorID          uuid.UUID
+	Title             string
+	Description       string
+	Content           string
+	DifficultyID      uuid.UUID
+	Status            MaterialStatus
+	Visibility        MaterialVisibility
+	Version           int64
+	EstimatedReadTime int
+	RenderSourceID    uuid.UUID
+	RenderSourceKind  contentrender.SourceKind
+	SourceChecksum    [32]byte
+	RenderArtifactID  uuid.UUID
+	Tags              []MaterialTag
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 }
 
-func (m Material) State() MaterialState { return MaterialState(m.Status) }
-
-func (state MaterialState) Valid() bool {
-	switch state {
-	case MaterialDraft, MaterialInReview, MaterialPublished, MaterialArchived:
-		return true
-	default:
-		return false
-	}
+type MaterialTag struct {
+	ID       uuid.UUID            `json:"id"`
+	Name     string               `json:"name"`
+	Elements []MaterialTagElement `json:"elements"`
 }
 
-func (visibility MaterialVisibility) Valid() bool {
-	return visibility == MaterialPublic || visibility == MaterialAuthenticated
+type MaterialTagElement struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+	Code string    `json:"code"`
+}
+
+type MaterialSnapshot struct {
+	Title             string             `json:"title"`
+	Description       string             `json:"description"`
+	Content           string             `json:"content"`
+	DifficultyID      uuid.UUID          `json:"difficulty_id"`
+	TagIDs            []uuid.UUID        `json:"tag_ids"`
+	Status            MaterialStatus     `json:"status"`
+	Visibility        MaterialVisibility `json:"visibility"`
+	EstimatedReadTime int                `json:"estimated_read_minutes"`
+	RenderArtifactID  uuid.UUID          `json:"render_artifact_id"`
+}
+
+type MaterialVersion struct {
+	ID               uuid.UUID
+	MaterialID       uuid.UUID
+	Version          int64
+	Snapshot         MaterialSnapshot
+	SnapshotChecksum [32]byte
+	CreatedBy        uuid.UUID
+	CreatedAt        time.Time
+	RenderSourceID   uuid.UUID
+	RenderSourceKind contentrender.SourceKind
+	SourceChecksum   [32]byte
+	RenderArtifactID uuid.UUID
+	SanitizedHTML    string
+	RendererVersion  string
+	SanitizerVersion string
+}
+
+type PublicMaterial struct {
+	MaterialID       uuid.UUID
+	Title            string
+	Description      string
+	SanitizedHTML    string
+	DifficultyID     uuid.UUID
+	DifficultyName   string
+	DifficultyLevel  int
+	Tags             []MaterialTag
+	AuthorID         uuid.UUID
+	AuthorName       string
+	EstimatedRead    int
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	ViewCount        int64
+	Version          int64
+	RenderArtifactID uuid.UUID
+	RendererVersion  string
+	SanitizerVersion string
+	Visibility       MaterialVisibility
+	Status           MaterialStatus
+	Content          string
+}
+
+type MaterialCommandReceipt struct {
+	EventID       uuid.UUID
+	EventType     string
+	AggregateType string
+	AggregateID   uuid.UUID
+	Version       int64
+	Payload       json.RawMessage
+	OccurredAt    time.Time
 }

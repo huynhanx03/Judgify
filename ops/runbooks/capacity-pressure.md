@@ -25,7 +25,7 @@ four-hour soak evidence for the same release and host shape.
 
 Roll back regressions or lower code-owned concurrency to the last validated
 setting. Recovery requires thirty minutes of flat memory/goroutine/FD curves,
-database waiters near zero, error and latency budgets restored, queue age
+database waiters near zero, error and latency budgets restored, JetStream dispatch age
 falling, and a product smoke. Escalate if the process approaches OOM or FD
 exhaustion; preserve profiles only through the audited time-bounded debug
 control. Record release, thresholds, samples, containment, and CID examples.

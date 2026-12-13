@@ -62,6 +62,9 @@ func (_u *ContestContentRevisionUpdate) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestContentRevisionUpdate) check() error {
+	if _u.mutation.ContestCleared() && len(_u.mutation.ContestIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "ContestContentRevision.contest"`)
+	}
 	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "ContestContentRevision.author"`)
 	}
@@ -158,6 +161,9 @@ func (_u *ContestContentRevisionUpdateOne) ExecX(ctx context.Context) {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestContentRevisionUpdateOne) check() error {
+	if _u.mutation.ContestCleared() && len(_u.mutation.ContestIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "ContestContentRevision.contest"`)
+	}
 	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "ContestContentRevision.author"`)
 	}

@@ -13,17 +13,16 @@ import (
 
 // CultivationHandlerGroup holds all cultivation HTTP handlers.
 type CultivationHandlerGroup struct {
-	ElementHandler               ElementHandler
-	TraitHandler                 TraitHandler
-	UserTraitHandler             UserTraitHandler
-	LevelHandler                 LevelHandler
-	RankHandler                  RankHandler
-	RarityHandler                RarityHandler
-	RankingHandler               RankingHandler
-	ProgressionHandler           ProgressionHandler
-	RewardRuleHandler            RewardRuleHandler
-	RewardProfileHandler         RewardProfileHandler
-	RankingReconciliationHandler RankingReconciliationHandler
+	ElementHandler       ElementHandler
+	TraitHandler         TraitHandler
+	UserTraitHandler     UserTraitHandler
+	LevelHandler         LevelHandler
+	RankHandler          RankHandler
+	RarityHandler        RarityHandler
+	DailyRankingHandler  DailyRankingHandler
+	ProgressionHandler   ProgressionHandler
+	RewardRuleHandler    RewardRuleHandler
+	RewardProfileHandler RewardProfileHandler
 }
 
 // RegisterPublic registers public cultivation routes (no auth required).
@@ -57,8 +56,7 @@ func (h *CultivationHandlerGroup) RegisterPublic(r *gin.RouterGroup) {
 
 	rankings := r.Group("/rankings")
 	{
-		rankings.GET("/rating", handler.Wrap(h.RankingHandler.GetByRating))
-		rankings.GET("/exp", handler.Wrap(h.RankingHandler.GetByExperience))
+		rankings.POST("/find", handler.Wrap(h.DailyRankingHandler.Find))
 	}
 }
 
@@ -72,12 +70,6 @@ func (h *CultivationHandlerGroup) RegisterProtected(r *gin.RouterGroup, permChec
 	{
 		progression.GET("/ledger", cultivationNoStore, handler.Wrap(h.ProgressionHandler.FindMyLedger))
 	}
-	rankingPrivacy := r.Group("/ranking/privacy")
-	{
-		rankingPrivacy.GET("", cultivationNoStore, handler.WrapNoReq(h.RankingHandler.Privacy))
-		rankingPrivacy.PUT("", cultivationNoStore, captureCultivationCommandID(), handler.Wrap(h.RankingHandler.UpdatePrivacy))
-	}
-
 	adminCultivation := r.Group("/admin/cultivation")
 	adminCultivation.Use(cultivationNoStore)
 	{
@@ -85,11 +77,6 @@ func (h *CultivationHandlerGroup) RegisterProtected(r *gin.RouterGroup, permChec
 			"/progression/ledger",
 			permChecker.RequirePermission(permissions.ResourceKeyCultivationLedger, permissions.PermissionScopeRead),
 			handler.Wrap(h.ProgressionHandler.FindLedger),
-		)
-		adminCultivation.POST(
-			"/ranking/reconciliation/preview",
-			permChecker.RequirePermission(permissions.ResourceKeyCultivationLedger, permissions.PermissionScopeRebuild),
-			h.RankingReconciliationHandler.Preview,
 		)
 		adminCultivation.POST(
 			"/progression/adjustments/preview",
@@ -125,31 +112,6 @@ func (h *CultivationHandlerGroup) RegisterProtected(r *gin.RouterGroup, permChec
 			"/reward-rules",
 			permChecker.RequirePermission(permissions.ResourceKeyCultivationReward, permissions.PermissionScopePublish),
 			captureCultivationCommandID(), handler.Wrap(h.RewardRuleHandler.Publish),
-		)
-		adminCultivation.GET(
-			"/reward-profiles/:user_id",
-			permChecker.RequirePermission(permissions.ResourceKeyCultivationReward, permissions.PermissionScopeRead),
-			handler.Wrap(h.RewardProfileHandler.Current),
-		)
-		adminCultivation.POST(
-			"/reward-profiles/:user_id/preview",
-			permChecker.RequirePermission(permissions.ResourceKeyCultivationReward, permissions.PermissionScopePublish),
-			handler.Wrap(h.RewardProfileHandler.PreviewAssignment),
-		)
-		adminCultivation.POST(
-			"/reward-profiles/:user_id",
-			permChecker.RequirePermission(permissions.ResourceKeyCultivationReward, permissions.PermissionScopePublish),
-			captureCultivationCommandID(), handler.Wrap(h.RewardProfileHandler.Assign),
-		)
-		adminCultivation.GET(
-			"/ranking/reconciliation",
-			permChecker.RequirePermission(permissions.ResourceKeyCultivationLedger, permissions.PermissionScopeRead),
-			handler.WrapNoReq(h.RankingReconciliationHandler.Status),
-		)
-		adminCultivation.POST(
-			"/ranking/reconciliation",
-			permChecker.RequirePermission(permissions.ResourceKeyCultivationLedger, permissions.PermissionScopeRebuild),
-			captureCultivationCommandID(), h.RankingReconciliationHandler.Start,
 		)
 	}
 

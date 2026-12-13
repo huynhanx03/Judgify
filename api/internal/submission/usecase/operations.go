@@ -59,7 +59,7 @@ func (service *judgeOperations) Rejudge(
 		return ports.OperationResult{}, err
 	}
 	log.Info("judge rejudge operation committed",
-		zap.Int64("generation", result.Generation),
+		zap.Int64("run_number", result.RunNumber),
 		zap.Int64("submission_version", result.AggregateVersion),
 		zap.Bool("idempotent_replay", result.IdempotentReplay),
 	)
@@ -80,7 +80,7 @@ func (service *judgeOperations) Cancel(
 		logger.String("submission_id", command.SubmissionID.String()),
 		logger.String("operation", "cancel"),
 		logger.String("actor_user_id", actor.UserID.String()),
-		logger.String("target_generation", strconv.FormatInt(command.Generation, 10)),
+		logger.String("target_run_number", strconv.FormatInt(command.RunNumber, 10)),
 		logger.String("expected_submission_version", strconv.FormatInt(command.ExpectedVersion, 10)),
 	)
 	log := logger.FromContext(ctx)
@@ -108,7 +108,7 @@ func validRejudgeCommand(command ports.RejudgeCommand) bool {
 }
 
 func validCancelCommand(command ports.CancelCommand) bool {
-	return command.SubmissionID != uuid.Nil && command.Generation > 0 &&
+	return command.SubmissionID != uuid.Nil && command.RunNumber > 0 &&
 		command.ExpectedVersion > 0 && validJudgeOperationReason(command.Reason)
 }
 

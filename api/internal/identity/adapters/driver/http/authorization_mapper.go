@@ -122,9 +122,9 @@ func toAuthorizationCatalogResponse(value *dto.AuthorizationCatalogResponse) *au
 	for i, resource := range value.Resources {
 		actions := make([]authorizationCatalogActionResponse, len(resource.Actions))
 		for j, action := range resource.Actions {
-			actions[j] = authorizationCatalogActionResponse{Key: action.Key, Label: action.Label, Description: action.Description}
+			actions[j] = authorizationCatalogActionResponse{Key: action.Key, Label: action.Label, Description: action.Description, DisplayOrder: action.DisplayOrder, Active: action.Active}
 		}
-		result.Resources[i] = authorizationCatalogResourceResponse{Key: resource.Key, Label: resource.Label, Description: resource.Description, Actions: actions}
+		result.Resources[i] = authorizationCatalogResourceResponse{Key: resource.Key, Label: resource.Label, Description: resource.Description, DisplayOrder: resource.DisplayOrder, Active: resource.Active, Actions: actions}
 	}
 	return result
 }

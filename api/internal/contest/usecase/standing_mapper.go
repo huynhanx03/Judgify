@@ -11,13 +11,11 @@ func ToStandingResponse(rank int, e *entity.ContestStanding, username string) *c
 		return nil
 	}
 	return &contract.StandingResponse{
-		Rank:             rank,
-		UserID:           e.UserID,
-		Username:         username,
-		SolvedCount:      e.SolvedCount,
-		Penalty:          e.Penalty,
-		ProblemResults:   e.ProblemResults,
-		PendingAttempts:  e.VisiblePendingAttempts,
-		PendingByProblem: e.VisiblePendingByProblem,
+		Rank:           rank,
+		UserID:         e.UserID,
+		Username:       username,
+		Score:          e.Score,
+		PenaltySeconds: e.PenaltySeconds,
+		ProblemResults: e.ProblemResults,
 	}
 }

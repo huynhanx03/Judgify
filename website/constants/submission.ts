@@ -11,6 +11,7 @@ export const TERMINAL_SUBMISSION_STATUSES = [
   "runtime_error",
   "compile_error",
   "internal_error",
+  "cancelled",
 ] as const satisfies readonly SubmissionStatus[];
 
 export const ACTIVE_SUBMISSION_STATUSES = [

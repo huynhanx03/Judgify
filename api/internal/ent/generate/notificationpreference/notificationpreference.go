@@ -5,6 +5,7 @@ package notificationpreference
 import (
 	"fmt"
 
+	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/google/uuid"
@@ -15,16 +16,14 @@ const (
 	Label = "notification_preference"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
+	// FieldVersion holds the string denoting the version field in the database.
+	FieldVersion = "version"
 	// FieldUserID holds the string denoting the user_id field in the database.
 	FieldUserID = "user_id"
 	// FieldCategory holds the string denoting the category field in the database.
 	FieldCategory = "category"
 	// FieldInApp holds the string denoting the in_app field in the database.
 	FieldInApp = "in_app"
-	// FieldVersion holds the string denoting the version field in the database.
-	FieldVersion = "version"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
 	// EdgeUser holds the string denoting the user edge name in mutations.
@@ -43,11 +42,10 @@ const (
 // Columns holds all SQL columns for notificationpreference fields.
 var Columns = []string{
 	FieldID,
-	FieldTenantID,
+	FieldVersion,
 	FieldUserID,
 	FieldCategory,
 	FieldInApp,
-	FieldVersion,
 	FieldUpdatedAt,
 }
 
@@ -61,13 +59,19 @@ func ValidColumn(column string) bool {
 	return false
 }
 
+// Note that the variables below are initialized by the runtime
+// package on the initialization of the application. Therefore,
+// it should be imported in the main as follows:
+//
+//	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
-	// DefaultInApp holds the default value on creation for the "in_app" field.
-	DefaultInApp bool
+	Hooks [1]ent.Hook
 	// DefaultVersion holds the default value on creation for the "version" field.
 	DefaultVersion int64
 	// VersionValidator is a validator for the "version" field. It is called by the builders before save.
 	VersionValidator func(int64) error
+	// DefaultInApp holds the default value on creation for the "in_app" field.
+	DefaultInApp bool
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() uuid.UUID
 )
@@ -108,9 +112,9 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
+// ByVersion orders the results by the version field.
+func ByVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByUserID orders the results by the user_id field.
@@ -126,11 +130,6 @@ func ByCategory(opts ...sql.OrderTermOption) OrderOption {
 // ByInApp orders the results by the in_app field.
 func ByInApp(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldInApp, opts...).ToFunc()
-}
-
-// ByVersion orders the results by the version field.
-func ByVersion(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldVersion, opts...).ToFunc()
 }
 
 // ByUpdatedAt orders the results by the updated_at field.

@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef } from "react";
 import dynamic from "next/dynamic";
 import { CircleAlert, RefreshCw, ShieldCheck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
 import { cn } from "@/lib/utils";
@@ -132,9 +131,6 @@ export function OnboardingProfileFields({
             {t("ONBOARDING_PROFILE.DESCRIPTION")}
           </p>
         </div>
-        <Badge variant="outline" className="shrink-0 font-mono text-[10px]">
-          {t("ONBOARDING_PROFILE.REVISION", { args: [form.schema.revision] })}
-        </Badge>
       </div>
 
       {form.notice ? (

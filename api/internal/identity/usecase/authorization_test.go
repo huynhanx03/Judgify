@@ -18,6 +18,7 @@ import (
 	"github.com/huynhanx03/go-common/pkg/security/authorization"
 	authcasbin "github.com/huynhanx03/go-common/pkg/security/authorization/casbin"
 	"github.com/huynhanx03/judgify/internal/testutil"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 
 	dto "github.com/huynhanx03/judgify/internal/identity/contract"
@@ -351,7 +352,7 @@ func TestAuthorizationReconcilesCommittedRevisionGap(t *testing.T) {
 	fixture.repository.state.DesiredRevision = 2
 	for index := range fixture.repository.rules {
 		if fixture.repository.rules[index].Type == "p" && fixture.repository.rules[index].V0 == roleSubject("teacher") {
-			fixture.repository.rules[index].V2 = permissions.PermissionScopeUpdate
+			fixture.repository.rules[index].V3 = permissions.PermissionScopeUpdate
 		}
 	}
 	fixture.repository.mu.Unlock()
@@ -445,8 +446,8 @@ func TestAuthorizationAdminMutationNeverDowngradesMissingActorToSystem(t *testin
 
 func TestAuthorizationValidationRejectsUnknownCapabilitiesAndCycles(t *testing.T) {
 	t.Parallel()
-	if _, err := normalizeRolePolicies("teacher", []dto.PolicyRule{{Resource: "invented", Action: "read"}}); !errors.Is(err, ErrInvalidAuthorizationMutation) {
-		t.Fatalf("unknown capability error = %v", err)
+	if hasAuthorizationCapability(activeAuthorizationCapabilities(testAuthorizationCatalog()), "invented", "read") {
+		t.Fatal("unknown capability was accepted by the persisted catalog")
 	}
 	if _, err := normalizeRolePolicies("teacher", []dto.PolicyRule{{Resource: "*", Action: "*"}}); !errors.Is(err, ErrInvalidAuthorizationMutation) {
 		t.Fatalf("unprotected wildcard error = %v", err)
@@ -454,6 +455,18 @@ func TestAuthorizationValidationRejectsUnknownCapabilitiesAndCycles(t *testing.T
 	if !hasRoleCycle(map[string][]string{"teacher": {"student"}, "student": {"teacher"}}) {
 		t.Fatal("role cycle was accepted")
 	}
+}
+
+func testAuthorizationCatalog() []dto.AuthorizationCatalogResource {
+	resources := permissions.DetailedCatalog()
+	catalog := make([]dto.AuthorizationCatalogResource, len(resources))
+	for index, resource := range resources {
+		catalog[index] = dto.AuthorizationCatalogResource{Key: resource.Key, Active: true}
+		for _, action := range resource.Actions {
+			catalog[index].Actions = append(catalog[index].Actions, dto.AuthorizationCatalogAction{Key: action.Key, Active: true})
+		}
+	}
+	return catalog
 }
 
 func TestAuthorizationRoleHierarchyMatchesCasbinDepth(t *testing.T) {
@@ -624,6 +637,41 @@ func TestAuthorizationSystemPathOnlyInitializesDefaultRole(t *testing.T) {
 	}
 }
 
+func TestAuthorizationInitializesDefaultRoleForAuthenticatedOnboarding(t *testing.T) {
+	t.Parallel()
+	fixture := newAuthorizationFixture(t)
+	newUserID := uuid.New()
+	fixture.repository.activeUsers[newUserID] = true
+	newUserContext := authentication.WithPrincipal(
+		context.Background(), authorizationPrincipal(newUserID),
+	)
+
+	require.NoError(t, fixture.service.InitializeDefaultUserRole(newUserContext, newUserID))
+
+	roles, err := fixture.service.GetUserRoles(context.Background(), newUserID)
+	require.NoError(t, err)
+	require.Equal(t, []string{defaultRoleKey}, roles)
+	revision := fixture.repository.state.DesiredRevision
+	auditCount := len(fixture.audit.entries)
+
+	require.NoError(t, fixture.service.InitializeDefaultUserRole(newUserContext, newUserID))
+	require.Equal(t, revision+1, fixture.repository.state.DesiredRevision)
+	require.Len(t, fixture.audit.entries, auditCount+1)
+	roles, err = fixture.service.GetUserRoles(context.Background(), newUserID)
+	require.NoError(t, err)
+	require.Equal(t, []string{defaultRoleKey}, roles)
+
+	managerRoles, err := fixture.service.GetUserRoles(context.Background(), fixture.managerID)
+	require.NoError(t, err)
+	err = fixture.service.InitializeDefaultUserRole(fixture.managerContext, fixture.managerID)
+	var appError *apperr.AppError
+	require.ErrorAs(t, err, &appError)
+	require.Equal(t, apperr.CodeForbidden, appError.Code)
+	roles, err = fixture.service.GetUserRoles(context.Background(), fixture.managerID)
+	require.NoError(t, err)
+	require.Equal(t, managerRoles, roles)
+}
+
 func TestAuthorizationRejectsDelegatedManagerSelfLockout(t *testing.T) {
 	t.Parallel()
 	fixture := newAuthorizationFixture(t)
@@ -696,12 +744,12 @@ func TestAuthorizationViewIsSharedAndSnapshotsCloneOnlyIndexedResults(t *testing
 
 	roleSnapshot := rolePolicySnapshot(first, "teacher")
 	roleSnapshot.Rules[0].Resource = "mutated"
-	userSnapshot := userRoleSnapshot(first, fixture.teacherID)
+	userRoles := []string{"teacher"}
+	userSnapshot := userRoleSnapshot(first.revision, userRoles)
 	userSnapshot.Roles[0] = "mutated"
 
 	roleAgain := rolePolicySnapshot(first, "teacher")
-	userAgain := userRoleSnapshot(first, fixture.teacherID)
-	if roleAgain.Rules[0].Resource == "mutated" || userAgain.Roles[0] == "mutated" {
+	if roleAgain.Rules[0].Resource == "mutated" || userRoles[0] == "mutated" {
 		t.Fatal("indexed authorization view leaked mutable storage")
 	}
 }
@@ -733,30 +781,50 @@ func TestEffectiveCapabilitiesUnionRolesAndFilterUnknownPolicies(t *testing.T) {
 	t.Parallel()
 	userID := uuid.New()
 	view := newAuthorizationView(7, []authcasbin.PolicyRule{
-		{Type: "g", V0: userSubject(userID.String()), V1: roleSubject("reader")},
-		{Type: "g", V0: userSubject(userID.String()), V1: roleSubject("editor")},
-		{Type: "p", V0: roleSubject("reader"), V1: permissions.ResourceKeyProblem, V2: permissions.PermissionScopeRead},
-		{Type: "p", V0: roleSubject("editor"), V1: permissions.ResourceKeyProblem, V2: permissions.PermissionScopeRead},
-		{Type: "p", V0: roleSubject("editor"), V1: permissions.ResourceKeyProblem, V2: permissions.PermissionScopeUpdate},
-		{Type: "p", V0: roleSubject("editor"), V1: "internal_runtime", V2: "restart"},
+		{Type: "g", V0: userSubject(userID.String()), V1: roleSubject("reader"), V2: authcasbin.SystemScope().Key()},
+		{Type: "g", V0: userSubject(userID.String()), V1: roleSubject("editor"), V2: authcasbin.SystemScope().Key()},
+		{Type: "p", V0: roleSubject("reader"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyProblem, V3: permissions.PermissionScopeRead},
+		{Type: "p", V0: roleSubject("editor"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyProblem, V3: permissions.PermissionScopeRead},
+		{Type: "p", V0: roleSubject("editor"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyProblem, V3: permissions.PermissionScopeUpdate},
+		{Type: "p", V0: roleSubject("editor"), V1: authcasbin.SystemScope().Key(), V2: "internal_runtime", V3: "restart"},
 	})
 
-	snapshot := effectiveCapabilitiesSnapshot(view, userID)
-	if snapshot.Revision != 7 || len(snapshot.Capabilities) != 1 {
-		t.Fatalf("snapshot = %#v", snapshot)
+	capabilities := catalogCapabilitiesForRoles(
+		expandInheritedRoles([]string{"reader", "editor"}, view.roleParents),
+		view.rolePolicies,
+		[]dto.AuthorizationCatalogResource{{
+			Key: permissions.ResourceKeyProblem, Active: true,
+			Actions: []dto.AuthorizationCatalogAction{
+				{Key: permissions.PermissionScopeRead, Active: true},
+				{Key: permissions.PermissionScopeUpdate, Active: true},
+			},
+		}},
+	)
+	if len(capabilities) != 1 {
+		t.Fatalf("capabilities = %#v", capabilities)
 	}
 	want := dto.CapabilityGrant{
 		Resource: permissions.ResourceKeyProblem,
 		Actions:  []string{permissions.PermissionScopeRead, permissions.PermissionScopeUpdate},
 	}
-	if snapshot.Capabilities[0].Resource != want.Resource ||
-		!slices.Equal(snapshot.Capabilities[0].Actions, want.Actions) {
-		t.Fatalf("capability = %#v, want %#v", snapshot.Capabilities[0], want)
+	if capabilities[0].Resource != want.Resource ||
+		!slices.Equal(capabilities[0].Actions, want.Actions) {
+		t.Fatalf("capability = %#v, want %#v", capabilities[0], want)
 	}
-	snapshot.Capabilities[0].Actions[0] = "mutated"
-	again := effectiveCapabilitiesSnapshot(view, userID)
-	if again.Capabilities[0].Actions[0] == "mutated" {
-		t.Fatal("effective capability response leaked immutable view storage")
+	capabilities[0].Actions[0] = "mutated"
+	again := catalogCapabilitiesForRoles(
+		expandInheritedRoles([]string{"reader", "editor"}, view.roleParents),
+		view.rolePolicies,
+		[]dto.AuthorizationCatalogResource{{
+			Key: permissions.ResourceKeyProblem, Active: true,
+			Actions: []dto.AuthorizationCatalogAction{
+				{Key: permissions.PermissionScopeRead, Active: true},
+				{Key: permissions.PermissionScopeUpdate, Active: true},
+			},
+		}},
+	)
+	if again[0].Actions[0] == "mutated" {
+		t.Fatal("capability result mutation changed immutable view storage")
 	}
 }
 
@@ -764,15 +832,30 @@ func TestEffectiveCapabilitiesIncludeInheritedRoleGrants(t *testing.T) {
 	t.Parallel()
 	userID := uuid.New()
 	view := newAuthorizationView(8, []authcasbin.PolicyRule{
-		{Type: "g", V0: userSubject(userID.String()), V1: roleSubject("junior")},
-		{Type: "g", V0: roleSubject("junior"), V1: roleSubject("editor")},
-		{Type: "g", V0: roleSubject("editor"), V1: roleSubject("reader")},
-		{Type: "p", V0: roleSubject("junior"), V1: permissions.ResourceKeyProblem, V2: permissions.PermissionScopeRead},
-		{Type: "p", V0: roleSubject("editor"), V1: permissions.ResourceKeyProblem, V2: permissions.PermissionScopeUpdate},
-		{Type: "p", V0: roleSubject("reader"), V1: permissions.ResourceKeyTag, V2: permissions.PermissionScopeRead},
+		{Type: "g", V0: userSubject(userID.String()), V1: roleSubject("junior"), V2: authcasbin.SystemScope().Key()},
+		{Type: "g", V0: roleSubject("junior"), V1: roleSubject("editor"), V2: authcasbin.SystemScope().Key()},
+		{Type: "g", V0: roleSubject("editor"), V1: roleSubject("reader"), V2: authcasbin.SystemScope().Key()},
+		{Type: "p", V0: roleSubject("junior"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyProblem, V3: permissions.PermissionScopeRead},
+		{Type: "p", V0: roleSubject("editor"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyProblem, V3: permissions.PermissionScopeUpdate},
+		{Type: "p", V0: roleSubject("reader"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyTag, V3: permissions.PermissionScopeRead},
 	})
 
-	snapshot := effectiveCapabilitiesSnapshot(view, userID)
+	roles := expandInheritedRoles([]string{"junior"}, view.roleParents)
+	capabilities := catalogCapabilitiesForRoles(roles, view.rolePolicies, []dto.AuthorizationCatalogResource{
+		{
+			Key: permissions.ResourceKeyProblem, Active: true,
+			Actions: []dto.AuthorizationCatalogAction{
+				{Key: permissions.PermissionScopeRead, Active: true},
+				{Key: permissions.PermissionScopeUpdate, Active: true},
+			},
+		},
+		{
+			Key: permissions.ResourceKeyTag, Active: true,
+			Actions: []dto.AuthorizationCatalogAction{
+				{Key: permissions.PermissionScopeRead, Active: true},
+			},
+		},
+	})
 	want := []dto.CapabilityGrant{
 		{
 			Resource: permissions.ResourceKeyProblem,
@@ -786,8 +869,8 @@ func TestEffectiveCapabilitiesIncludeInheritedRoleGrants(t *testing.T) {
 			Actions:  []string{permissions.PermissionScopeRead},
 		},
 	}
-	if snapshot.Revision != 8 || !reflect.DeepEqual(snapshot.Capabilities, want) {
-		t.Fatalf("snapshot = %#v, want revision 8 capabilities %#v", snapshot, want)
+	if !reflect.DeepEqual(capabilities, want) {
+		t.Fatalf("capabilities = %#v, want %#v", capabilities, want)
 	}
 }
 
@@ -863,13 +946,13 @@ func newAuthorizationFixture(t *testing.T) *authorizationFixture {
 	repository := &authorizationMemoryRepository{
 		state: ports.AuthorizationState{DesiredRevision: 1},
 		rules: []authcasbin.PolicyRule{
-			{Type: "g", V0: userSubject(adminID.String()), V1: roleSubject(protectedSuperadminRoleKey)},
-			{Type: "g", V0: userSubject(teacherID.String()), V1: roleSubject("teacher")},
-			{Type: "g", V0: userSubject(managerID.String()), V1: roleSubject("manager")},
-			{Type: "p", V0: roleSubject(protectedSuperadminRoleKey), V1: "*", V2: "*"},
-			{Type: "p", V0: roleSubject("teacher"), V1: permissions.ResourceKeyRole, V2: permissions.PermissionScopeRead},
-			{Type: "p", V0: roleSubject("manager"), V1: permissions.ResourceKeyAuthorization, V2: permissions.PermissionScopeManage},
-			{Type: "p", V0: roleSubject("manager"), V1: permissions.ResourceKeyProblem, V2: permissions.PermissionScopeRead},
+			{Type: "g", V0: userSubject(adminID.String()), V1: roleSubject(protectedSuperadminRoleKey), V2: authcasbin.SystemScope().Key()},
+			{Type: "g", V0: userSubject(teacherID.String()), V1: roleSubject("teacher"), V2: authcasbin.SystemScope().Key()},
+			{Type: "g", V0: userSubject(managerID.String()), V1: roleSubject("manager"), V2: authcasbin.SystemScope().Key()},
+			{Type: "p", V0: roleSubject(protectedSuperadminRoleKey), V1: "*", V2: "*", V3: "*"},
+			{Type: "p", V0: roleSubject("teacher"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyRole, V3: permissions.PermissionScopeRead},
+			{Type: "p", V0: roleSubject("manager"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyAuthorization, V3: permissions.PermissionScopeManage},
+			{Type: "p", V0: roleSubject("manager"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyProblem, V3: permissions.PermissionScopeRead},
 		},
 		activeRoles: map[string]bool{
 			protectedSuperadminRoleKey: true,
@@ -909,10 +992,10 @@ func newDeferredAuthorizationFixture(t *testing.T) *deferredAuthorizationFixture
 	repository := &authorizationMemoryRepository{
 		state: ports.AuthorizationState{DesiredRevision: 1},
 		rules: []authcasbin.PolicyRule{
-			{Type: "g", V0: userSubject(adminID.String()), V1: roleSubject(protectedSuperadminRoleKey)},
-			{Type: "g", V0: userSubject(teacherID.String()), V1: roleSubject("teacher")},
-			{Type: "p", V0: roleSubject(protectedSuperadminRoleKey), V1: "*", V2: "*"},
-			{Type: "p", V0: roleSubject("teacher"), V1: permissions.ResourceKeyRole, V2: permissions.PermissionScopeRead},
+			{Type: "g", V0: userSubject(adminID.String()), V1: roleSubject(protectedSuperadminRoleKey), V2: authcasbin.SystemScope().Key()},
+			{Type: "g", V0: userSubject(teacherID.String()), V1: roleSubject("teacher"), V2: authcasbin.SystemScope().Key()},
+			{Type: "p", V0: roleSubject(protectedSuperadminRoleKey), V1: "*", V2: "*", V3: "*"},
+			{Type: "p", V0: roleSubject("teacher"), V1: authcasbin.SystemScope().Key(), V2: permissions.ResourceKeyRole, V3: permissions.PermissionScopeRead},
 		},
 		activeRoles: map[string]bool{
 			protectedSuperadminRoleKey: true,
@@ -943,7 +1026,7 @@ func newDeferredAuthorizationFixture(t *testing.T) *deferredAuthorizationFixture
 func authorizationCache(t *testing.T) *commoncache.Cache {
 	t.Helper()
 	shared := testutil.NewCache()
-	t.Cleanup(shared.Close)
+	t.Cleanup(func() { _ = shared.Shutdown(context.Background()) })
 	return shared
 }
 
@@ -1301,6 +1384,18 @@ func (repository *authorizationMemoryRepository) ActiveRoleKeys(
 		result[key] = repository.activeRoles[key]
 	}
 	return result, nil
+}
+
+func (repository *authorizationMemoryRepository) ActiveOrganizationRoleKeys(
+	ctx context.Context,
+	_ uuid.UUID,
+	keys []string,
+) (map[string]bool, error) {
+	return repository.ActiveRoleKeys(ctx, keys)
+}
+
+func (repository *authorizationMemoryRepository) AuthorizationCatalog(context.Context) ([]dto.AuthorizationCatalogResource, error) {
+	return testAuthorizationCatalog(), nil
 }
 
 func (repository *authorizationMemoryRepository) ActiveUserIDs(

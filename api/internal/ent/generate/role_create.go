@@ -52,6 +52,20 @@ func (_c *RoleCreate) SetNillableUpdatedAt(v *time.Time) *RoleCreate {
 	return _c
 }
 
+// SetVersion sets the "version" field.
+func (_c *RoleCreate) SetVersion(v int64) *RoleCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *RoleCreate) SetNillableVersion(v *int64) *RoleCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
+	return _c
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_c *RoleCreate) SetDeletedAt(v time.Time) *RoleCreate {
 	_c.mutation.SetDeletedAt(v)
@@ -77,6 +91,12 @@ func (_c *RoleCreate) SetNillableDeletedBy(v *string) *RoleCreate {
 	if v != nil {
 		_c.SetDeletedBy(*v)
 	}
+	return _c
+}
+
+// SetType sets the "type" field.
+func (_c *RoleCreate) SetType(v int8) *RoleCreate {
+	_c.mutation.SetType(v)
 	return _c
 }
 
@@ -106,20 +126,6 @@ func (_c *RoleCreate) SetNillableDescription(v *string) *RoleCreate {
 	return _c
 }
 
-// SetIsSystem sets the "is_system" field.
-func (_c *RoleCreate) SetIsSystem(v bool) *RoleCreate {
-	_c.mutation.SetIsSystem(v)
-	return _c
-}
-
-// SetNillableIsSystem sets the "is_system" field if the given value is not nil.
-func (_c *RoleCreate) SetNillableIsSystem(v *bool) *RoleCreate {
-	if v != nil {
-		_c.SetIsSystem(*v)
-	}
-	return _c
-}
-
 // SetStatus sets the "status" field.
 func (_c *RoleCreate) SetStatus(v role.Status) *RoleCreate {
 	_c.mutation.SetStatus(v)
@@ -130,20 +136,6 @@ func (_c *RoleCreate) SetStatus(v role.Status) *RoleCreate {
 func (_c *RoleCreate) SetNillableStatus(v *role.Status) *RoleCreate {
 	if v != nil {
 		_c.SetStatus(*v)
-	}
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *RoleCreate) SetVersion(v int64) *RoleCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *RoleCreate) SetNillableVersion(v *int64) *RoleCreate {
-	if v != nil {
-		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -213,17 +205,13 @@ func (_c *RoleCreate) defaults() error {
 		v := role.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.IsSystem(); !ok {
-		v := role.DefaultIsSystem
-		_c.mutation.SetIsSystem(v)
+	if _, ok := _c.mutation.Version(); !ok {
+		v := role.DefaultVersion
+		_c.mutation.SetVersion(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := role.DefaultStatus
 		_c.mutation.SetStatus(v)
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		v := role.DefaultVersion
-		_c.mutation.SetVersion(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if role.DefaultID == nil {
@@ -243,6 +231,17 @@ func (_c *RoleCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Role.updated_at"`)}
 	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Role.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := role.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Role.version": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.GetType(); !ok {
+		return &ValidationError{Name: "type", err: errors.New(`generate: missing required field "Role.type"`)}
+	}
 	if _, ok := _c.mutation.Key(); !ok {
 		return &ValidationError{Name: "key", err: errors.New(`generate: missing required field "Role.key"`)}
 	}
@@ -259,23 +258,12 @@ func (_c *RoleCreate) check() error {
 			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Role.name": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.IsSystem(); !ok {
-		return &ValidationError{Name: "is_system", err: errors.New(`generate: missing required field "Role.is_system"`)}
-	}
 	if _, ok := _c.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`generate: missing required field "Role.status"`)}
 	}
 	if v, ok := _c.mutation.Status(); ok {
 		if err := role.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Role.status": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Role.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := role.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Role.version": %w`, err)}
 		}
 	}
 	return nil
@@ -322,6 +310,10 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(role.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(role.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -329,6 +321,10 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.DeletedBy(); ok {
 		_spec.SetField(role.FieldDeletedBy, field.TypeString, value)
 		_node.DeletedBy = &value
+	}
+	if value, ok := _c.mutation.GetType(); ok {
+		_spec.SetField(role.FieldType, field.TypeInt8, value)
+		_node.Type = value
 	}
 	if value, ok := _c.mutation.Key(); ok {
 		_spec.SetField(role.FieldKey, field.TypeString, value)
@@ -342,17 +338,9 @@ func (_c *RoleCreate) createSpec() (*Role, *sqlgraph.CreateSpec) {
 		_spec.SetField(role.FieldDescription, field.TypeString, value)
 		_node.Description = &value
 	}
-	if value, ok := _c.mutation.IsSystem(); ok {
-		_spec.SetField(role.FieldIsSystem, field.TypeBool, value)
-		_node.IsSystem = value
-	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(role.FieldStatus, field.TypeEnum, value)
 		_node.Status = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(role.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	return _node, _spec
 }
@@ -418,6 +406,24 @@ func (u *RoleUpsert) UpdateUpdatedAt() *RoleUpsert {
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *RoleUpsert) SetVersion(v int64) *RoleUpsert {
+	u.Set(role.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *RoleUpsert) UpdateVersion() *RoleUpsert {
+	u.SetExcluded(role.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *RoleUpsert) AddVersion(v int64) *RoleUpsert {
+	u.Add(role.FieldVersion, v)
+	return u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *RoleUpsert) SetDeletedAt(v time.Time) *RoleUpsert {
 	u.Set(role.FieldDeletedAt, v)
@@ -451,6 +457,24 @@ func (u *RoleUpsert) UpdateDeletedBy() *RoleUpsert {
 // ClearDeletedBy clears the value of the "deleted_by" field.
 func (u *RoleUpsert) ClearDeletedBy() *RoleUpsert {
 	u.SetNull(role.FieldDeletedBy)
+	return u
+}
+
+// SetType sets the "type" field.
+func (u *RoleUpsert) SetType(v int8) *RoleUpsert {
+	u.Set(role.FieldType, v)
+	return u
+}
+
+// UpdateType sets the "type" field to the value that was provided on create.
+func (u *RoleUpsert) UpdateType() *RoleUpsert {
+	u.SetExcluded(role.FieldType)
+	return u
+}
+
+// AddType adds v to the "type" field.
+func (u *RoleUpsert) AddType(v int8) *RoleUpsert {
+	u.Add(role.FieldType, v)
 	return u
 }
 
@@ -496,18 +520,6 @@ func (u *RoleUpsert) ClearDescription() *RoleUpsert {
 	return u
 }
 
-// SetIsSystem sets the "is_system" field.
-func (u *RoleUpsert) SetIsSystem(v bool) *RoleUpsert {
-	u.Set(role.FieldIsSystem, v)
-	return u
-}
-
-// UpdateIsSystem sets the "is_system" field to the value that was provided on create.
-func (u *RoleUpsert) UpdateIsSystem() *RoleUpsert {
-	u.SetExcluded(role.FieldIsSystem)
-	return u
-}
-
 // SetStatus sets the "status" field.
 func (u *RoleUpsert) SetStatus(v role.Status) *RoleUpsert {
 	u.Set(role.FieldStatus, v)
@@ -517,24 +529,6 @@ func (u *RoleUpsert) SetStatus(v role.Status) *RoleUpsert {
 // UpdateStatus sets the "status" field to the value that was provided on create.
 func (u *RoleUpsert) UpdateStatus() *RoleUpsert {
 	u.SetExcluded(role.FieldStatus)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *RoleUpsert) SetVersion(v int64) *RoleUpsert {
-	u.Set(role.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *RoleUpsert) UpdateVersion() *RoleUpsert {
-	u.SetExcluded(role.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *RoleUpsert) AddVersion(v int64) *RoleUpsert {
-	u.Add(role.FieldVersion, v)
 	return u
 }
 
@@ -603,6 +597,27 @@ func (u *RoleUpsertOne) UpdateUpdatedAt() *RoleUpsertOne {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *RoleUpsertOne) SetVersion(v int64) *RoleUpsertOne {
+	return u.Update(func(s *RoleUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *RoleUpsertOne) AddVersion(v int64) *RoleUpsertOne {
+	return u.Update(func(s *RoleUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *RoleUpsertOne) UpdateVersion() *RoleUpsertOne {
+	return u.Update(func(s *RoleUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *RoleUpsertOne) SetDeletedAt(v time.Time) *RoleUpsertOne {
 	return u.Update(func(s *RoleUpsert) {
@@ -642,6 +657,27 @@ func (u *RoleUpsertOne) UpdateDeletedBy() *RoleUpsertOne {
 func (u *RoleUpsertOne) ClearDeletedBy() *RoleUpsertOne {
 	return u.Update(func(s *RoleUpsert) {
 		s.ClearDeletedBy()
+	})
+}
+
+// SetType sets the "type" field.
+func (u *RoleUpsertOne) SetType(v int8) *RoleUpsertOne {
+	return u.Update(func(s *RoleUpsert) {
+		s.SetType(v)
+	})
+}
+
+// AddType adds v to the "type" field.
+func (u *RoleUpsertOne) AddType(v int8) *RoleUpsertOne {
+	return u.Update(func(s *RoleUpsert) {
+		s.AddType(v)
+	})
+}
+
+// UpdateType sets the "type" field to the value that was provided on create.
+func (u *RoleUpsertOne) UpdateType() *RoleUpsertOne {
+	return u.Update(func(s *RoleUpsert) {
+		s.UpdateType()
 	})
 }
 
@@ -694,20 +730,6 @@ func (u *RoleUpsertOne) ClearDescription() *RoleUpsertOne {
 	})
 }
 
-// SetIsSystem sets the "is_system" field.
-func (u *RoleUpsertOne) SetIsSystem(v bool) *RoleUpsertOne {
-	return u.Update(func(s *RoleUpsert) {
-		s.SetIsSystem(v)
-	})
-}
-
-// UpdateIsSystem sets the "is_system" field to the value that was provided on create.
-func (u *RoleUpsertOne) UpdateIsSystem() *RoleUpsertOne {
-	return u.Update(func(s *RoleUpsert) {
-		s.UpdateIsSystem()
-	})
-}
-
 // SetStatus sets the "status" field.
 func (u *RoleUpsertOne) SetStatus(v role.Status) *RoleUpsertOne {
 	return u.Update(func(s *RoleUpsert) {
@@ -719,27 +741,6 @@ func (u *RoleUpsertOne) SetStatus(v role.Status) *RoleUpsertOne {
 func (u *RoleUpsertOne) UpdateStatus() *RoleUpsertOne {
 	return u.Update(func(s *RoleUpsert) {
 		s.UpdateStatus()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *RoleUpsertOne) SetVersion(v int64) *RoleUpsertOne {
-	return u.Update(func(s *RoleUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *RoleUpsertOne) AddVersion(v int64) *RoleUpsertOne {
-	return u.Update(func(s *RoleUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *RoleUpsertOne) UpdateVersion() *RoleUpsertOne {
-	return u.Update(func(s *RoleUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -975,6 +976,27 @@ func (u *RoleUpsertBulk) UpdateUpdatedAt() *RoleUpsertBulk {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *RoleUpsertBulk) SetVersion(v int64) *RoleUpsertBulk {
+	return u.Update(func(s *RoleUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *RoleUpsertBulk) AddVersion(v int64) *RoleUpsertBulk {
+	return u.Update(func(s *RoleUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *RoleUpsertBulk) UpdateVersion() *RoleUpsertBulk {
+	return u.Update(func(s *RoleUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *RoleUpsertBulk) SetDeletedAt(v time.Time) *RoleUpsertBulk {
 	return u.Update(func(s *RoleUpsert) {
@@ -1014,6 +1036,27 @@ func (u *RoleUpsertBulk) UpdateDeletedBy() *RoleUpsertBulk {
 func (u *RoleUpsertBulk) ClearDeletedBy() *RoleUpsertBulk {
 	return u.Update(func(s *RoleUpsert) {
 		s.ClearDeletedBy()
+	})
+}
+
+// SetType sets the "type" field.
+func (u *RoleUpsertBulk) SetType(v int8) *RoleUpsertBulk {
+	return u.Update(func(s *RoleUpsert) {
+		s.SetType(v)
+	})
+}
+
+// AddType adds v to the "type" field.
+func (u *RoleUpsertBulk) AddType(v int8) *RoleUpsertBulk {
+	return u.Update(func(s *RoleUpsert) {
+		s.AddType(v)
+	})
+}
+
+// UpdateType sets the "type" field to the value that was provided on create.
+func (u *RoleUpsertBulk) UpdateType() *RoleUpsertBulk {
+	return u.Update(func(s *RoleUpsert) {
+		s.UpdateType()
 	})
 }
 
@@ -1066,20 +1109,6 @@ func (u *RoleUpsertBulk) ClearDescription() *RoleUpsertBulk {
 	})
 }
 
-// SetIsSystem sets the "is_system" field.
-func (u *RoleUpsertBulk) SetIsSystem(v bool) *RoleUpsertBulk {
-	return u.Update(func(s *RoleUpsert) {
-		s.SetIsSystem(v)
-	})
-}
-
-// UpdateIsSystem sets the "is_system" field to the value that was provided on create.
-func (u *RoleUpsertBulk) UpdateIsSystem() *RoleUpsertBulk {
-	return u.Update(func(s *RoleUpsert) {
-		s.UpdateIsSystem()
-	})
-}
-
 // SetStatus sets the "status" field.
 func (u *RoleUpsertBulk) SetStatus(v role.Status) *RoleUpsertBulk {
 	return u.Update(func(s *RoleUpsert) {
@@ -1091,27 +1120,6 @@ func (u *RoleUpsertBulk) SetStatus(v role.Status) *RoleUpsertBulk {
 func (u *RoleUpsertBulk) UpdateStatus() *RoleUpsertBulk {
 	return u.Update(func(s *RoleUpsert) {
 		s.UpdateStatus()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *RoleUpsertBulk) SetVersion(v int64) *RoleUpsertBulk {
-	return u.Update(func(s *RoleUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *RoleUpsertBulk) AddVersion(v int64) *RoleUpsertBulk {
-	return u.Update(func(s *RoleUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *RoleUpsertBulk) UpdateVersion() *RoleUpsertBulk {
-	return u.Update(func(s *RoleUpsert) {
-		s.UpdateVersion()
 	})
 }
 

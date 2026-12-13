@@ -56,14 +56,14 @@ func IDLTE(id uuid.UUID) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldLTE(FieldID, id))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldEQ(FieldTenantID, v))
-}
-
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldEQ(FieldCreatedAt, v))
+}
+
+// UpdatedAt applies equality check predicate on the "updated_at" field. It's identical to UpdatedAtEQ.
+func UpdatedAt(v time.Time) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
 // ContestID applies equality check predicate on the "contest_id" field. It's identical to ContestIDEQ.
@@ -74,16 +74,6 @@ func ContestID(v uuid.UUID) predicate.ContestProblem {
 // ProblemID applies equality check predicate on the "problem_id" field. It's identical to ProblemIDEQ.
 func ProblemID(v uuid.UUID) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldEQ(FieldProblemID, v))
-}
-
-// ProblemRevisionID applies equality check predicate on the "problem_revision_id" field. It's identical to ProblemRevisionIDEQ.
-func ProblemRevisionID(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldEQ(FieldProblemRevisionID, v))
-}
-
-// TestsetRevisionID applies equality check predicate on the "testset_revision_id" field. It's identical to TestsetRevisionIDEQ.
-func TestsetRevisionID(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldEQ(FieldTestsetRevisionID, v))
 }
 
 // DisplayOrder applies equality check predicate on the "display_order" field. It's identical to DisplayOrderEQ.
@@ -106,6 +96,16 @@ func VisibleBeforeStart(v bool) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldEQ(FieldVisibleBeforeStart, v))
 }
 
+// ProblemVersionID applies equality check predicate on the "problem_version_id" field. It's identical to ProblemVersionIDEQ.
+func ProblemVersionID(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldEQ(FieldProblemVersionID, v))
+}
+
+// TestsetRevisionID applies equality check predicate on the "testset_revision_id" field. It's identical to TestsetRevisionIDEQ.
+func TestsetRevisionID(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldEQ(FieldTestsetRevisionID, v))
+}
+
 // CheckerKey applies equality check predicate on the "checker_key" field. It's identical to CheckerKeyEQ.
 func CheckerKey(v string) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldEQ(FieldCheckerKey, v))
@@ -119,46 +119,6 @@ func CheckerVersion(v string) predicate.ContestProblem {
 // SnapshotChecksum applies equality check predicate on the "snapshot_checksum" field. It's identical to SnapshotChecksumEQ.
 func SnapshotChecksum(v []byte) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldEQ(FieldSnapshotChecksum, v))
-}
-
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldEQ(FieldTenantID, v))
-}
-
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldNEQ(FieldTenantID, v))
-}
-
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldIn(FieldTenantID, vs...))
-}
-
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldLTE(FieldTenantID, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
@@ -201,6 +161,46 @@ func CreatedAtLTE(v time.Time) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldLTE(FieldCreatedAt, v))
 }
 
+// UpdatedAtEQ applies the EQ predicate on the "updated_at" field.
+func UpdatedAtEQ(v time.Time) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldEQ(FieldUpdatedAt, v))
+}
+
+// UpdatedAtNEQ applies the NEQ predicate on the "updated_at" field.
+func UpdatedAtNEQ(v time.Time) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNEQ(FieldUpdatedAt, v))
+}
+
+// UpdatedAtIn applies the In predicate on the "updated_at" field.
+func UpdatedAtIn(vs ...time.Time) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIn(FieldUpdatedAt, vs...))
+}
+
+// UpdatedAtNotIn applies the NotIn predicate on the "updated_at" field.
+func UpdatedAtNotIn(vs ...time.Time) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotIn(FieldUpdatedAt, vs...))
+}
+
+// UpdatedAtGT applies the GT predicate on the "updated_at" field.
+func UpdatedAtGT(v time.Time) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldGT(FieldUpdatedAt, v))
+}
+
+// UpdatedAtGTE applies the GTE predicate on the "updated_at" field.
+func UpdatedAtGTE(v time.Time) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldGTE(FieldUpdatedAt, v))
+}
+
+// UpdatedAtLT applies the LT predicate on the "updated_at" field.
+func UpdatedAtLT(v time.Time) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldLT(FieldUpdatedAt, v))
+}
+
+// UpdatedAtLTE applies the LTE predicate on the "updated_at" field.
+func UpdatedAtLTE(v time.Time) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldLTE(FieldUpdatedAt, v))
+}
+
 // ContestIDEQ applies the EQ predicate on the "contest_id" field.
 func ContestIDEQ(v uuid.UUID) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldEQ(FieldContestID, v))
@@ -239,46 +239,6 @@ func ProblemIDIn(vs ...uuid.UUID) predicate.ContestProblem {
 // ProblemIDNotIn applies the NotIn predicate on the "problem_id" field.
 func ProblemIDNotIn(vs ...uuid.UUID) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldNotIn(FieldProblemID, vs...))
-}
-
-// ProblemRevisionIDEQ applies the EQ predicate on the "problem_revision_id" field.
-func ProblemRevisionIDEQ(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldEQ(FieldProblemRevisionID, v))
-}
-
-// ProblemRevisionIDNEQ applies the NEQ predicate on the "problem_revision_id" field.
-func ProblemRevisionIDNEQ(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldNEQ(FieldProblemRevisionID, v))
-}
-
-// ProblemRevisionIDIn applies the In predicate on the "problem_revision_id" field.
-func ProblemRevisionIDIn(vs ...uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldIn(FieldProblemRevisionID, vs...))
-}
-
-// ProblemRevisionIDNotIn applies the NotIn predicate on the "problem_revision_id" field.
-func ProblemRevisionIDNotIn(vs ...uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldNotIn(FieldProblemRevisionID, vs...))
-}
-
-// TestsetRevisionIDEQ applies the EQ predicate on the "testset_revision_id" field.
-func TestsetRevisionIDEQ(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldEQ(FieldTestsetRevisionID, v))
-}
-
-// TestsetRevisionIDNEQ applies the NEQ predicate on the "testset_revision_id" field.
-func TestsetRevisionIDNEQ(v uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldNEQ(FieldTestsetRevisionID, v))
-}
-
-// TestsetRevisionIDIn applies the In predicate on the "testset_revision_id" field.
-func TestsetRevisionIDIn(vs ...uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldIn(FieldTestsetRevisionID, vs...))
-}
-
-// TestsetRevisionIDNotIn applies the NotIn predicate on the "testset_revision_id" field.
-func TestsetRevisionIDNotIn(vs ...uuid.UUID) predicate.ContestProblem {
-	return predicate.ContestProblem(sql.FieldNotIn(FieldTestsetRevisionID, vs...))
 }
 
 // DisplayOrderEQ applies the EQ predicate on the "display_order" field.
@@ -446,6 +406,116 @@ func VisibleBeforeStartNEQ(v bool) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldNEQ(FieldVisibleBeforeStart, v))
 }
 
+// ProblemVersionIDEQ applies the EQ predicate on the "problem_version_id" field.
+func ProblemVersionIDEQ(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldEQ(FieldProblemVersionID, v))
+}
+
+// ProblemVersionIDNEQ applies the NEQ predicate on the "problem_version_id" field.
+func ProblemVersionIDNEQ(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNEQ(FieldProblemVersionID, v))
+}
+
+// ProblemVersionIDIn applies the In predicate on the "problem_version_id" field.
+func ProblemVersionIDIn(vs ...uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIn(FieldProblemVersionID, vs...))
+}
+
+// ProblemVersionIDNotIn applies the NotIn predicate on the "problem_version_id" field.
+func ProblemVersionIDNotIn(vs ...uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotIn(FieldProblemVersionID, vs...))
+}
+
+// ProblemVersionIDGT applies the GT predicate on the "problem_version_id" field.
+func ProblemVersionIDGT(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldGT(FieldProblemVersionID, v))
+}
+
+// ProblemVersionIDGTE applies the GTE predicate on the "problem_version_id" field.
+func ProblemVersionIDGTE(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldGTE(FieldProblemVersionID, v))
+}
+
+// ProblemVersionIDLT applies the LT predicate on the "problem_version_id" field.
+func ProblemVersionIDLT(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldLT(FieldProblemVersionID, v))
+}
+
+// ProblemVersionIDLTE applies the LTE predicate on the "problem_version_id" field.
+func ProblemVersionIDLTE(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldLTE(FieldProblemVersionID, v))
+}
+
+// ProblemVersionIDIsNil applies the IsNil predicate on the "problem_version_id" field.
+func ProblemVersionIDIsNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIsNull(FieldProblemVersionID))
+}
+
+// ProblemVersionIDNotNil applies the NotNil predicate on the "problem_version_id" field.
+func ProblemVersionIDNotNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotNull(FieldProblemVersionID))
+}
+
+// TestsetRevisionIDEQ applies the EQ predicate on the "testset_revision_id" field.
+func TestsetRevisionIDEQ(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldEQ(FieldTestsetRevisionID, v))
+}
+
+// TestsetRevisionIDNEQ applies the NEQ predicate on the "testset_revision_id" field.
+func TestsetRevisionIDNEQ(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNEQ(FieldTestsetRevisionID, v))
+}
+
+// TestsetRevisionIDIn applies the In predicate on the "testset_revision_id" field.
+func TestsetRevisionIDIn(vs ...uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIn(FieldTestsetRevisionID, vs...))
+}
+
+// TestsetRevisionIDNotIn applies the NotIn predicate on the "testset_revision_id" field.
+func TestsetRevisionIDNotIn(vs ...uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotIn(FieldTestsetRevisionID, vs...))
+}
+
+// TestsetRevisionIDGT applies the GT predicate on the "testset_revision_id" field.
+func TestsetRevisionIDGT(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldGT(FieldTestsetRevisionID, v))
+}
+
+// TestsetRevisionIDGTE applies the GTE predicate on the "testset_revision_id" field.
+func TestsetRevisionIDGTE(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldGTE(FieldTestsetRevisionID, v))
+}
+
+// TestsetRevisionIDLT applies the LT predicate on the "testset_revision_id" field.
+func TestsetRevisionIDLT(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldLT(FieldTestsetRevisionID, v))
+}
+
+// TestsetRevisionIDLTE applies the LTE predicate on the "testset_revision_id" field.
+func TestsetRevisionIDLTE(v uuid.UUID) predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldLTE(FieldTestsetRevisionID, v))
+}
+
+// TestsetRevisionIDIsNil applies the IsNil predicate on the "testset_revision_id" field.
+func TestsetRevisionIDIsNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIsNull(FieldTestsetRevisionID))
+}
+
+// TestsetRevisionIDNotNil applies the NotNil predicate on the "testset_revision_id" field.
+func TestsetRevisionIDNotNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotNull(FieldTestsetRevisionID))
+}
+
+// ProblemSnapshotIsNil applies the IsNil predicate on the "problem_snapshot" field.
+func ProblemSnapshotIsNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIsNull(FieldProblemSnapshot))
+}
+
+// ProblemSnapshotNotNil applies the NotNil predicate on the "problem_snapshot" field.
+func ProblemSnapshotNotNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotNull(FieldProblemSnapshot))
+}
+
 // CheckerKeyEQ applies the EQ predicate on the "checker_key" field.
 func CheckerKeyEQ(v string) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldEQ(FieldCheckerKey, v))
@@ -499,6 +569,16 @@ func CheckerKeyHasPrefix(v string) predicate.ContestProblem {
 // CheckerKeyHasSuffix applies the HasSuffix predicate on the "checker_key" field.
 func CheckerKeyHasSuffix(v string) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldHasSuffix(FieldCheckerKey, v))
+}
+
+// CheckerKeyIsNil applies the IsNil predicate on the "checker_key" field.
+func CheckerKeyIsNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIsNull(FieldCheckerKey))
+}
+
+// CheckerKeyNotNil applies the NotNil predicate on the "checker_key" field.
+func CheckerKeyNotNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotNull(FieldCheckerKey))
 }
 
 // CheckerKeyEqualFold applies the EqualFold predicate on the "checker_key" field.
@@ -566,6 +646,16 @@ func CheckerVersionHasSuffix(v string) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldHasSuffix(FieldCheckerVersion, v))
 }
 
+// CheckerVersionIsNil applies the IsNil predicate on the "checker_version" field.
+func CheckerVersionIsNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIsNull(FieldCheckerVersion))
+}
+
+// CheckerVersionNotNil applies the NotNil predicate on the "checker_version" field.
+func CheckerVersionNotNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotNull(FieldCheckerVersion))
+}
+
 // CheckerVersionEqualFold applies the EqualFold predicate on the "checker_version" field.
 func CheckerVersionEqualFold(v string) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldEqualFold(FieldCheckerVersion, v))
@@ -574,6 +664,26 @@ func CheckerVersionEqualFold(v string) predicate.ContestProblem {
 // CheckerVersionContainsFold applies the ContainsFold predicate on the "checker_version" field.
 func CheckerVersionContainsFold(v string) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldContainsFold(FieldCheckerVersion, v))
+}
+
+// CheckerConfigIsNil applies the IsNil predicate on the "checker_config" field.
+func CheckerConfigIsNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIsNull(FieldCheckerConfig))
+}
+
+// CheckerConfigNotNil applies the NotNil predicate on the "checker_config" field.
+func CheckerConfigNotNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotNull(FieldCheckerConfig))
+}
+
+// AllowedRuntimeKeysIsNil applies the IsNil predicate on the "allowed_runtime_keys" field.
+func AllowedRuntimeKeysIsNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIsNull(FieldAllowedRuntimeKeys))
+}
+
+// AllowedRuntimeKeysNotNil applies the NotNil predicate on the "allowed_runtime_keys" field.
+func AllowedRuntimeKeysNotNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotNull(FieldAllowedRuntimeKeys))
 }
 
 // SnapshotChecksumEQ applies the EQ predicate on the "snapshot_checksum" field.
@@ -614,6 +724,16 @@ func SnapshotChecksumLT(v []byte) predicate.ContestProblem {
 // SnapshotChecksumLTE applies the LTE predicate on the "snapshot_checksum" field.
 func SnapshotChecksumLTE(v []byte) predicate.ContestProblem {
 	return predicate.ContestProblem(sql.FieldLTE(FieldSnapshotChecksum, v))
+}
+
+// SnapshotChecksumIsNil applies the IsNil predicate on the "snapshot_checksum" field.
+func SnapshotChecksumIsNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldIsNull(FieldSnapshotChecksum))
+}
+
+// SnapshotChecksumNotNil applies the NotNil predicate on the "snapshot_checksum" field.
+func SnapshotChecksumNotNil() predicate.ContestProblem {
+	return predicate.ContestProblem(sql.FieldNotNull(FieldSnapshotChecksum))
 }
 
 // HasContest applies the HasEdge predicate on the "contest" edge.
@@ -662,52 +782,6 @@ func HasProblemWith(preds ...predicate.Problem) predicate.ContestProblem {
 	})
 }
 
-// HasProblemRevision applies the HasEdge predicate on the "problem_revision" edge.
-func HasProblemRevision() predicate.ContestProblem {
-	return predicate.ContestProblem(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, ProblemRevisionTable, ProblemRevisionColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasProblemRevisionWith applies the HasEdge predicate on the "problem_revision" edge with a given conditions (other predicates).
-func HasProblemRevisionWith(preds ...predicate.ProblemRevision) predicate.ContestProblem {
-	return predicate.ContestProblem(func(s *sql.Selector) {
-		step := newProblemRevisionStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasTestsetRevision applies the HasEdge predicate on the "testset_revision" edge.
-func HasTestsetRevision() predicate.ContestProblem {
-	return predicate.ContestProblem(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, TestsetRevisionTable, TestsetRevisionColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasTestsetRevisionWith applies the HasEdge predicate on the "testset_revision" edge with a given conditions (other predicates).
-func HasTestsetRevisionWith(preds ...predicate.TestsetRevision) predicate.ContestProblem {
-	return predicate.ContestProblem(func(s *sql.Selector) {
-		step := newTestsetRevisionStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // HasClarifications applies the HasEdge predicate on the "clarifications" edge.
 func HasClarifications() predicate.ContestProblem {
 	return predicate.ContestProblem(func(s *sql.Selector) {
@@ -723,29 +797,6 @@ func HasClarifications() predicate.ContestProblem {
 func HasClarificationsWith(preds ...predicate.ContestClarification) predicate.ContestProblem {
 	return predicate.ContestProblem(func(s *sql.Selector) {
 		step := newClarificationsStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
-// HasScoringAttempts applies the HasEdge predicate on the "scoring_attempts" edge.
-func HasScoringAttempts() predicate.ContestProblem {
-	return predicate.ContestProblem(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, ScoringAttemptsTable, ScoringAttemptsColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasScoringAttemptsWith applies the HasEdge predicate on the "scoring_attempts" edge with a given conditions (other predicates).
-func HasScoringAttemptsWith(preds ...predicate.ContestScoringAttempt) predicate.ContestProblem {
-	return predicate.ContestProblem(func(s *sql.Selector) {
-		step := newScoringAttemptsStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

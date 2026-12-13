@@ -56,14 +56,14 @@ func IDLTE(id uuid.UUID) predicate.ContestContentRevision {
 	return predicate.ContestContentRevision(sql.FieldLTE(FieldID, id))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.ContestContentRevision {
-	return predicate.ContestContentRevision(sql.FieldEQ(FieldTenantID, v))
-}
-
 // OwnerID applies equality check predicate on the "owner_id" field. It's identical to OwnerIDEQ.
 func OwnerID(v uuid.UUID) predicate.ContestContentRevision {
 	return predicate.ContestContentRevision(sql.FieldEQ(FieldOwnerID, v))
+}
+
+// ContestID applies equality check predicate on the "contest_id" field. It's identical to ContestIDEQ.
+func ContestID(v uuid.UUID) predicate.ContestContentRevision {
+	return predicate.ContestContentRevision(sql.FieldEQ(FieldContestID, v))
 }
 
 // RevisionNumber applies equality check predicate on the "revision_number" field. It's identical to RevisionNumberEQ.
@@ -104,46 +104,6 @@ func RenderArtifactID(v uuid.UUID) predicate.ContestContentRevision {
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.ContestContentRevision {
 	return predicate.ContestContentRevision(sql.FieldEQ(FieldCreatedAt, v))
-}
-
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.ContestContentRevision {
-	return predicate.ContestContentRevision(sql.FieldEQ(FieldTenantID, v))
-}
-
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.ContestContentRevision {
-	return predicate.ContestContentRevision(sql.FieldNEQ(FieldTenantID, v))
-}
-
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.ContestContentRevision {
-	return predicate.ContestContentRevision(sql.FieldIn(FieldTenantID, vs...))
-}
-
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.ContestContentRevision {
-	return predicate.ContestContentRevision(sql.FieldNotIn(FieldTenantID, vs...))
-}
-
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.ContestContentRevision {
-	return predicate.ContestContentRevision(sql.FieldGT(FieldTenantID, v))
-}
-
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.ContestContentRevision {
-	return predicate.ContestContentRevision(sql.FieldGTE(FieldTenantID, v))
-}
-
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.ContestContentRevision {
-	return predicate.ContestContentRevision(sql.FieldLT(FieldTenantID, v))
-}
-
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.ContestContentRevision {
-	return predicate.ContestContentRevision(sql.FieldLTE(FieldTenantID, v))
 }
 
 // OwnerTypeEQ applies the EQ predicate on the "owner_type" field.
@@ -204,6 +164,26 @@ func OwnerIDLT(v uuid.UUID) predicate.ContestContentRevision {
 // OwnerIDLTE applies the LTE predicate on the "owner_id" field.
 func OwnerIDLTE(v uuid.UUID) predicate.ContestContentRevision {
 	return predicate.ContestContentRevision(sql.FieldLTE(FieldOwnerID, v))
+}
+
+// ContestIDEQ applies the EQ predicate on the "contest_id" field.
+func ContestIDEQ(v uuid.UUID) predicate.ContestContentRevision {
+	return predicate.ContestContentRevision(sql.FieldEQ(FieldContestID, v))
+}
+
+// ContestIDNEQ applies the NEQ predicate on the "contest_id" field.
+func ContestIDNEQ(v uuid.UUID) predicate.ContestContentRevision {
+	return predicate.ContestContentRevision(sql.FieldNEQ(FieldContestID, v))
+}
+
+// ContestIDIn applies the In predicate on the "contest_id" field.
+func ContestIDIn(vs ...uuid.UUID) predicate.ContestContentRevision {
+	return predicate.ContestContentRevision(sql.FieldIn(FieldContestID, vs...))
+}
+
+// ContestIDNotIn applies the NotIn predicate on the "contest_id" field.
+func ContestIDNotIn(vs ...uuid.UUID) predicate.ContestContentRevision {
+	return predicate.ContestContentRevision(sql.FieldNotIn(FieldContestID, vs...))
 }
 
 // ContentKindEQ applies the EQ predicate on the "content_kind" field.
@@ -604,6 +584,29 @@ func CreatedAtLT(v time.Time) predicate.ContestContentRevision {
 // CreatedAtLTE applies the LTE predicate on the "created_at" field.
 func CreatedAtLTE(v time.Time) predicate.ContestContentRevision {
 	return predicate.ContestContentRevision(sql.FieldLTE(FieldCreatedAt, v))
+}
+
+// HasContest applies the HasEdge predicate on the "contest" edge.
+func HasContest() predicate.ContestContentRevision {
+	return predicate.ContestContentRevision(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, ContestTable, ContestColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasContestWith applies the HasEdge predicate on the "contest" edge with a given conditions (other predicates).
+func HasContestWith(preds ...predicate.Contest) predicate.ContestContentRevision {
+	return predicate.ContestContentRevision(func(s *sql.Selector) {
+		step := newContestStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
 }
 
 // HasAuthor applies the HasEdge predicate on the "author" edge.

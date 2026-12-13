@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/google/uuid"
 
 	intake "github.com/huynhanx03/judgify/internal/application/workflow/submissionintake"
 	internalent "github.com/huynhanx03/judgify/internal/ent"
 	judgecapability "github.com/huynhanx03/judgify/internal/judge/capability"
-	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
 )
 
@@ -24,14 +24,16 @@ func TestSubmissionCapabilityResolverLocksExactTupleBeforeBoundedAdmission(t *te
 	mock.ExpectBegin()
 	expectExactSubmissionCapability(t, mock)
 	expectCapabilityBacklogLock(mock)
-	mock.ExpectQuery(`SELECT COUNT\(\*\), MIN\(created_at\), clock_timestamp\(\)`).
+	expectAllTenantScope(mock)
+	mock.ExpectQuery(`SELECT COUNT\(\*\), MIN\(run\.created_at\), clock_timestamp\(\)`).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"count", "oldest", "now",
 		}).AddRow(4, now.Add(-time.Minute), now))
+	expectTenantScopeRestore(mock)
 	mock.ExpectCommit()
 
 	var snapshot intake.CapabilitySnapshot
-	err := platformtx.NewEntUnitOfWork(client.Client()).Within(
+	err := client.UnitOfWork().Within(
 		context.Background(),
 		func(txCtx context.Context) error {
 			var resolveErr error
@@ -73,13 +75,15 @@ func TestSubmissionCapabilityResolverRejectsBacklogAgeBeforeDiskProbe(t *testing
 	mock.ExpectBegin()
 	expectExactSubmissionCapability(t, mock)
 	expectCapabilityBacklogLock(mock)
-	mock.ExpectQuery(`SELECT COUNT\(\*\), MIN\(created_at\), clock_timestamp\(\)`).
+	expectAllTenantScope(mock)
+	mock.ExpectQuery(`SELECT COUNT\(\*\), MIN\(run\.created_at\), clock_timestamp\(\)`).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"count", "oldest", "now",
 		}).AddRow(1, now.Add(-30*time.Minute), now))
+	expectTenantScopeRestore(mock)
 	mock.ExpectRollback()
 
-	err := platformtx.NewEntUnitOfWork(client.Client()).Within(
+	err := client.UnitOfWork().Within(
 		context.Background(),
 		func(txCtx context.Context) error {
 			_, resolveErr := resolver.Resolve(
@@ -113,13 +117,15 @@ func TestSubmissionCapabilityResolverRejectsInsufficientLocalDisk(t *testing.T) 
 	mock.ExpectBegin()
 	expectExactSubmissionCapability(t, mock)
 	expectCapabilityBacklogLock(mock)
-	mock.ExpectQuery(`SELECT COUNT\(\*\), MIN\(created_at\), clock_timestamp\(\)`).
+	expectAllTenantScope(mock)
+	mock.ExpectQuery(`SELECT COUNT\(\*\), MIN\(run\.created_at\), clock_timestamp\(\)`).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"count", "oldest", "now",
 		}).AddRow(0, nil, now))
+	expectTenantScopeRestore(mock)
 	mock.ExpectRollback()
 
-	err := platformtx.NewEntUnitOfWork(client.Client()).Within(
+	err := client.UnitOfWork().Within(
 		context.Background(),
 		func(txCtx context.Context) error {
 			_, resolveErr := resolver.Resolve(
@@ -165,7 +171,7 @@ func newCapabilityResolverForTest(
 
 func expectExactSubmissionCapability(t *testing.T, mock sqlmock.Sqlmock) {
 	t.Helper()
-	mock.ExpectQuery(`SELECT activation\.release_id,\s+activation\.approved_release_manifest_checksum`).
+	mock.ExpectQuery(`SELECT activation\.id,\s+activation\.release_id,\s+activation\.approved_release_manifest_checksum`).
 		WithArgs(
 			"judge-release.2026.07.28.1",
 			capabilityDigestForTest("67"),
@@ -174,10 +180,11 @@ func expectExactSubmissionCapability(t *testing.T, mock sqlmock.Sqlmock) {
 			"v1",
 		).
 		WillReturnRows(sqlmock.NewRows([]string{
+			"activated_capability_id",
 			"release_id",
 			"approved_release_manifest_checksum",
 			"language",
-			"judge_spec_protocol",
+			"run_execution_protocol",
 			"runtime_profile_version",
 			"compiler_version",
 			"runtime_bootstrap_version",
@@ -193,10 +200,11 @@ func expectExactSubmissionCapability(t *testing.T, mock sqlmock.Sqlmock) {
 			"compile_cpu_time_ms",
 			"compile_wall_time_ms",
 		}).AddRow(
+			uuid.MustParse("00000000-0000-7000-8000-000000000077"),
 			"judge-release.2026.07.28.1",
 			capabilityDigestForTest("67"),
 			"go",
-			"judge-spec.v1",
+			"run-execution.v1",
 			"2026.07.1",
 			"go1.25.10",
 			"go-module-workspace.v1",
@@ -267,10 +275,11 @@ func capabilityProfileHashForTest(t *testing.T) string {
 func capabilitySnapshotForTest(t *testing.T) intake.CapabilitySnapshot {
 	t.Helper()
 	snapshot := intake.CapabilitySnapshot{
+		ActivatedCapabilityID:           uuid.New(),
 		ReleaseID:                       "judge-release.2026.07.28.1",
 		ApprovedReleaseManifestChecksum: capabilityDigestForTest("67"),
 		Language:                        "go",
-		JudgeSpecProtocol:               "judge-spec.v1",
+		RunExecutionProtocol:            "run-execution.v1",
 		RuntimeProfileVersion:           "2026.07.1",
 		CompilerVersion:                 "go1.25.10",
 		RuntimeBootstrapVersion:         "go-module-workspace.v1",
@@ -286,7 +295,7 @@ func capabilitySnapshotForTest(t *testing.T) intake.CapabilitySnapshot {
 		CompileWallTimeMilliseconds:     10_000,
 	}
 	tuple := judgecapability.CapabilityTuple{
-		JudgeSpecProtocol:             snapshot.JudgeSpecProtocol,
+		RunExecutionProtocol:          snapshot.RunExecutionProtocol,
 		RuntimeKey:                    "go",
 		RuntimeProfileVersion:         snapshot.RuntimeProfileVersion,
 		CompilerVersion:               snapshot.CompilerVersion,
@@ -317,6 +326,22 @@ func expectCapabilityBacklogLock(mock sqlmock.Sqlmock) {
 		WillReturnRows(sqlmock.NewRows([]string{
 			"pg_advisory_xact_lock",
 		}).AddRow(nil))
+}
+
+func expectAllTenantScope(mock sqlmock.Sqlmock) {
+	mock.ExpectQuery(`SELECT pg_catalog.current_setting\('app.tenant_ids', true\)`).
+		WillReturnRows(sqlmock.NewRows([]string{"current_setting"}).AddRow(""))
+	mock.ExpectQuery(`SELECT id FROM organizations WHERE type = 'tenant' ORDER BY id`).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(uuid.MustParse("00000000-0000-5000-8000-000000000001")))
+	mock.ExpectExec(`SELECT pg_catalog.set_config\('app.tenant_ids', \$1, true\)`).
+		WithArgs("{\"00000000-0000-5000-8000-000000000001\"}").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+}
+
+func expectTenantScopeRestore(mock sqlmock.Sqlmock) {
+	mock.ExpectExec(`SELECT pg_catalog.set_config\('app.tenant_ids', \$1, true\)`).
+		WithArgs("").
+		WillReturnResult(sqlmock.NewResult(0, 1))
 }
 
 func capabilityDigestForTest(pair string) string {

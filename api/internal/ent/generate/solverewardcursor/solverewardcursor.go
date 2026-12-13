@@ -15,8 +15,6 @@ const (
 	Label = "solve_reward_cursor"
 	// FieldID holds the string denoting the id field in the database.
 	FieldID = "id"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldSolveID holds the string denoting the solve_id field in the database.
 	FieldSolveID = "solve_id"
 	// FieldUserID holds the string denoting the user_id field in the database.
@@ -29,12 +27,10 @@ const (
 	FieldCurrentStatus = "current_status"
 	// FieldActiveLedgerEntryID holds the string denoting the active_ledger_entry_id field in the database.
 	FieldActiveLedgerEntryID = "active_ledger_entry_id"
-	// FieldLastTransitionID holds the string denoting the last_transition_id field in the database.
-	FieldLastTransitionID = "last_transition_id"
 	// FieldLastEventID holds the string denoting the last_event_id field in the database.
 	FieldLastEventID = "last_event_id"
-	// FieldLastTransitionHash holds the string denoting the last_transition_hash field in the database.
-	FieldLastTransitionHash = "last_transition_hash"
+	// FieldLastEventHash holds the string denoting the last_event_hash field in the database.
+	FieldLastEventHash = "last_event_hash"
 	// FieldReconciliationState holds the string denoting the reconciliation_state field in the database.
 	FieldReconciliationState = "reconciliation_state"
 	// FieldMissingFromVersion holds the string denoting the missing_from_version field in the database.
@@ -52,16 +48,14 @@ const (
 // Columns holds all SQL columns for solverewardcursor fields.
 var Columns = []string{
 	FieldID,
-	FieldTenantID,
 	FieldSolveID,
 	FieldUserID,
 	FieldProblemID,
 	FieldLastAppliedVersion,
 	FieldCurrentStatus,
 	FieldActiveLedgerEntryID,
-	FieldLastTransitionID,
 	FieldLastEventID,
-	FieldLastTransitionHash,
+	FieldLastEventHash,
 	FieldReconciliationState,
 	FieldMissingFromVersion,
 	FieldMissingToVersion,
@@ -156,11 +150,6 @@ func ByID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldID, opts...).ToFunc()
 }
 
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
-}
-
 // BySolveID orders the results by the solve_id field.
 func BySolveID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldSolveID, opts...).ToFunc()
@@ -189,11 +178,6 @@ func ByCurrentStatus(opts ...sql.OrderTermOption) OrderOption {
 // ByActiveLedgerEntryID orders the results by the active_ledger_entry_id field.
 func ByActiveLedgerEntryID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldActiveLedgerEntryID, opts...).ToFunc()
-}
-
-// ByLastTransitionID orders the results by the last_transition_id field.
-func ByLastTransitionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLastTransitionID, opts...).ToFunc()
 }
 
 // ByLastEventID orders the results by the last_event_id field.

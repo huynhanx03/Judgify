@@ -10,54 +10,28 @@ import (
 	commonhealth "github.com/huynhanx03/go-common/pkg/common/health"
 
 	"github.com/huynhanx03/judgify/internal/judge/capability"
+	"github.com/huynhanx03/judgify/internal/status"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 const persistentReadinessSnapshotReuse = 100 * time.Millisecond
 
 const workerLeaseReadinessSQL = `
-SELECT count(*) FILTER (
-           WHERE job.state = 'leased'
-             AND attempt.worker_id = $1
-             AND attempt.worker_boot_id = $2
-       )::bigint,
-       COALESCE(bool_and(COALESCE(
-           job.state = 'leased'
-           AND job.lease_owner = $5
-           AND octet_length(job.lease_token_hash) = 32
-           AND attempt.id IS NOT NULL
-           AND attempt.worker_id = $1
-           AND attempt.worker_boot_id = $2
-           AND attempt.lease_owner = $5
-           AND octet_length(attempt.lease_token_hash) = 32
-           AND job.lease_token_hash = attempt.lease_token_hash
-           AND job.lease_until IS NOT NULL
-           AND job.lease_until > $3
-           AND job.heartbeat_at IS NOT NULL
-           AND job.heartbeat_at >= $4
-           AND job.heartbeat_at <= $3
-           AND attempt.heartbeat_at IS NOT NULL
-           AND attempt.heartbeat_at >= $4
-           AND attempt.heartbeat_at <= $3
-           AND attempt.state IN (
-               'created', 'preparing', 'compiling', 'running', 'finalizing'
-           )
-       , false)), true)
-FROM judge_jobs AS job
-LEFT JOIN judge_attempts AS attempt
-  ON attempt.job_id = job.id
- AND attempt.attempt_number = job.attempts
-WHERE (
-        job.state = 'leased'
-        AND job.lease_owner = $5
-      )
-   OR (
-        attempt.worker_id = $1
-        AND attempt.worker_boot_id = $2
-        AND attempt.state IN (
-            'created', 'preparing', 'compiling', 'running', 'finalizing'
-        )
-      )`
+SELECT count(*)::bigint,
+       COALESCE(bool_and(
+           run.lease_owner = $5
+           AND octet_length(run.lease_token_hash) = 32
+           AND run.lease_until IS NOT NULL
+           AND run.lease_until > $3
+           AND run.heartbeat_at IS NOT NULL
+           AND run.heartbeat_at >= $4
+           AND run.heartbeat_at <= $3
+           AND run.status_id = $6
+       ), true)
+FROM submission_runs AS run
+WHERE run.worker_id = $1
+  AND run.worker_boot_id = $2
+  AND run.status_id = $6`
 
 // ReadinessSQL is the read-only SQL boundary used by worker readiness.
 // *sql.DB satisfies it. Callers retain ownership of the pool.
@@ -261,6 +235,7 @@ LIMIT 1`,
 		binding.worker.ID,
 		binding.worker.BootID,
 		binding.worker.WorkerKey,
+		status.SubmissionJudging,
 	)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -326,7 +301,7 @@ func (snapshotter *SQLPersistentReadinessSnapshotter) loadCapabilities(
 	snapshot PersistentReadinessSnapshot,
 ) (PersistentReadinessSnapshot, error) {
 	rows, err := database.QueryContext(ctx, `
-SELECT evidence.judge_spec_protocol,
+SELECT evidence.run_execution_protocol,
        evidence.runtime_key,
        evidence.runtime_profile_version,
        evidence.compiler_version,
@@ -375,7 +350,7 @@ LIMIT $3`,
 		var evidence capability.CapabilityEvidence
 		evidence.BootID = binding.worker.BootID
 		if err := rows.Scan(
-			&evidence.Tuple.JudgeSpecProtocol,
+			&evidence.Tuple.RunExecutionProtocol,
 			&evidence.Tuple.RuntimeKey,
 			&evidence.Tuple.RuntimeProfileVersion,
 			&evidence.Tuple.CompilerVersion,
@@ -441,6 +416,7 @@ func (snapshotter *SQLPersistentReadinessSnapshotter) loadLeases(
 		snapshot.databaseTime,
 		snapshot.databaseTime.Add(-binding.heartbeatFreshness),
 		binding.worker.WorkerKey,
+		status.SubmissionJudging,
 	)
 	if err != nil {
 		if ctx.Err() != nil {

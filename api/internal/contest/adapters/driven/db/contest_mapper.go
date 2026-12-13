@@ -17,14 +17,15 @@ func ToContestEntity(m *generate.Contest) *entity.Contest {
 	if limit != nil {
 		legacyLimit = *limit
 	}
+	state := contestStateFromID(m.StatusID)
 	return &entity.Contest{
 		ID:                         m.ID,
 		Title:                      m.Title,
 		Description:                m.Description,
 		StartTime:                  m.StartTime.UTC(),
 		EndTime:                    m.EndTime.UTC(),
-		Status:                     string(m.Status),
-		State:                      entity.ContestState(m.Status),
+		Status:                     string(state),
+		State:                      state,
 		Version:                    m.Version,
 		AuthorID:                   m.AuthorID,
 		MaxParticipants:            legacyLimit,
@@ -35,7 +36,6 @@ func ToContestEntity(m *generate.Contest) *entity.Contest {
 		ScoringPolicy:              entity.ScoringPolicy(m.ScoringPolicy),
 		ScoringPolicyVersion:       m.ScoringPolicyVersion,
 		StandingsProjectionVersion: m.StandingsProjectionVersion,
-		FreezeStandingsAt:          utcTimePointer(m.FreezeStandingsAt),
 		Rated:                      m.Rated,
 		RatingAlgorithmVersion:     m.RatingAlgorithmVersion,
 		NextSubmissionSequence:     m.NextSubmissionSequence,

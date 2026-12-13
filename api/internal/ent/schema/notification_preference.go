@@ -2,7 +2,6 @@ package schema
 
 import (
 	"github.com/google/uuid"
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
@@ -21,8 +20,7 @@ import (
 type NotificationPreference struct{ ent.Schema }
 
 func (NotificationPreference) Mixin() []ent.Mixin {
-	return []ent.Mixin{commonent.UUIDMixin{},
-		mixin.TenantOwnedMixin{}}
+	return []ent.Mixin{commonent.UUIDMixin{}, commonent.VersionMixin{}}
 }
 
 func (NotificationPreference) Fields() []ent.Field {
@@ -30,7 +28,6 @@ func (NotificationPreference) Fields() []ent.Field {
 		field.UUID("user_id", uuid.UUID{}).Immutable(),
 		field.Enum("category").Values(contract.Categories()...).Immutable(),
 		field.Bool("in_app").Default(true),
-		field.Int64("version").Min(1).Default(1),
 		field.Time("updated_at"),
 	}
 }
@@ -48,7 +45,7 @@ func (NotificationPreference) Edges() []ent.Edge {
 
 func (NotificationPreference) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("tenant_id", "user_id", "category").Unique(),
+		index.Fields("user_id", "category").Unique(),
 	}
 }
 

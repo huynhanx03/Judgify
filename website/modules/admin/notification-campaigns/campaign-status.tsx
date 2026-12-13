@@ -3,8 +3,6 @@ import {
   CheckCircle2,
   CircleDashed,
   Clock3,
-  LoaderCircle,
-  TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -27,20 +25,10 @@ const presentation: Record<
     icon: Clock3,
     className: "border-info/30 bg-info/10 text-info",
   },
-  [CAMPAIGN_STATUS.SENDING]: {
-    label: ADMIN_TEXT.NOTIFICATION_CAMPAIGNS.STATUS.SENDING,
-    icon: LoaderCircle,
-    className: "border-warning/30 bg-warning/10 text-warning",
-  },
-  [CAMPAIGN_STATUS.COMPLETED]: {
-    label: ADMIN_TEXT.NOTIFICATION_CAMPAIGNS.STATUS.COMPLETED,
+  [CAMPAIGN_STATUS.PUBLISHED]: {
+    label: ADMIN_TEXT.NOTIFICATION_CAMPAIGNS.STATUS.PUBLISHED,
     icon: CheckCircle2,
     className: "border-success/30 bg-success/10 text-success",
-  },
-  [CAMPAIGN_STATUS.FAILED]: {
-    label: ADMIN_TEXT.NOTIFICATION_CAMPAIGNS.STATUS.FAILED,
-    icon: TriangleAlert,
-    className: "border-destructive/35 bg-destructive/10 text-destructive",
   },
   [CAMPAIGN_STATUS.CANCELLED]: {
     label: ADMIN_TEXT.NOTIFICATION_CAMPAIGNS.STATUS.CANCELLED,
@@ -63,14 +51,7 @@ export function CampaignStatusBadge({
       variant="outline"
       className={cn("gap-1.5 whitespace-nowrap", current.className, className)}
     >
-      <Icon
-        className={cn(
-          "size-3.5",
-          status === CAMPAIGN_STATUS.SENDING &&
-            "animate-spin motion-reduce:animate-none",
-        )}
-        aria-hidden="true"
-      />
+      <Icon className="size-3.5" aria-hidden="true" />
       {current.label}
     </Badge>
   );

@@ -13,38 +13,51 @@ import (
 
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
+	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
 	entity "github.com/huynhanx03/judgify/internal/problem/domain"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
 var errProblemTransactionWrite = errors.New("transaction write probe")
 
 func TestProblemCreateUsesTransactionScopedClient(t *testing.T) {
 	repository, driver := newTransactionProbeProblemRepository(t)
+	tenantID := uuid.New()
 
 	err := dbent.NewTxManager(repository.client).DoInTx(
 		context.Background(),
 		func(txCtx context.Context) error {
-			return repository.Create(txCtx, validTransactionProbeProblem())
+			scoped, err := tenantctx.WithTenantID(txCtx, tenantID)
+			if err != nil {
+				return err
+			}
+			scope, _ := tenantctx.FromContext(scoped)
+			scope.MarkSQLBound()
+			return repository.Create(scoped, validTransactionProbeProblem(tenantID))
 		},
 	)
 
-	require.Error(t, err)
+	require.ErrorIs(t, err, errProblemTransactionWrite)
 	require.Zero(t, driver.rootWriteCount())
 	require.Equal(t, 1, driver.tx.writeCount())
 	require.Zero(t, driver.tx.commitCount())
 	require.Equal(t, 1, driver.tx.rollbackCount())
 }
 
-func validTransactionProbeProblem() *entity.Problem {
+func validTransactionProbeProblem(tenantID uuid.UUID) *entity.Problem {
 	return &entity.Problem{
-		ID:            uuid.New(),
-		Slug:          "transaction-probe",
-		Title:         "Transaction probe",
-		Description:   "Verifies that writes remain inside their transaction.",
-		DifficultyID:  uuid.New(),
-		TimeLimitMs:   1000,
-		MemoryLimitKb: 262144,
-		AuthorID:      uuid.New(),
+		ID:               uuid.New(),
+		TenantID:         tenantID,
+		Title:            "Transaction probe",
+		Description:      "Verifies that writes remain inside their transaction.",
+		DifficultyID:     uuid.New(),
+		Status:           problemcontract.StatusPublished,
+		CPUTimeLimitMs:   1000,
+		WallTimeLimitMs:  2000,
+		MemoryLimitKb:    262144,
+		OutputLimitBytes: 64 << 10,
+		ProcessLimit:     1,
+		AuthorID:         uuid.New(),
 	}
 }
 

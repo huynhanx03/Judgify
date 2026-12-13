@@ -1,8 +1,8 @@
 import { NOTIFICATION_CAMPAIGN_API } from "@/constants/api/notification-campaign";
 import {
   CAMPAIGN_AUDIENCES,
+  CAMPAIGN_INTERACTION,
   CAMPAIGN_LIMITS,
-  CAMPAIGN_RECIPIENT_STATUSES,
   CAMPAIGN_STATUSES,
 } from "@/constants/notification-campaign";
 import { api } from "@/lib/api/client";
@@ -10,37 +10,28 @@ import { commandPurpose } from "@/lib/api/command-purpose";
 import { entityIDSchema, isoDateTimeSchema } from "@/lib/api/contracts";
 import { runIdempotentCommand } from "@/lib/api/idempotent-command";
 import {
-  campaignDryRunSchema,
   campaignCancelResultSchema,
+  campaignInteractionPageSchema,
   campaignPageSchema,
-  campaignRecipientPageSchema,
   campaignScheduleResultSchema,
   campaignSchema,
 } from "@/lib/notifications/campaign-schema";
 import type {
-  CampaignAudienceInput,
-  CampaignDryRun,
   CampaignCancelResult,
+  CampaignInteractionListQuery,
+  CampaignInteractionPage,
   CampaignListQuery,
   CampaignPage,
-  CampaignRecipientListQuery,
-  CampaignRecipientPage,
   CampaignScheduleResult,
-  CancelCampaignInput,
   CreateCampaignInput,
-  DryRunCampaignInput,
   NotificationCampaign,
-  ReviseCampaignInput,
   ScheduleCampaignInput,
+  UpdateCampaignInput,
 } from "@/types/notification-campaign";
 
 const encoder = new TextEncoder();
 
-function boundedText(
-  value: string,
-  maximumBytes: number,
-  label: string,
-): string {
+function boundedText(value: string, maximumBytes: number, label: string): string {
   const normalized = value.trim();
   if (
     !normalized ||
@@ -52,73 +43,60 @@ function boundedText(
   return normalized;
 }
 
-function optionalBoundedText(
-  value: string | undefined,
-  maximumBytes: number,
-): string | undefined {
-  const normalized = value?.trim();
-  if (!normalized) return undefined;
-  if (
-    encoder.encode(normalized).byteLength > maximumBytes ||
-    /[\u0000-\u001f\u007f]/.test(normalized)
-  ) {
-    throw new TypeError("optional campaign field is outside the boundary");
-  }
-  return normalized;
-}
-
-function normalizeAudience(
-  value: CampaignAudienceInput,
-): CampaignAudienceInput {
-  if (!CAMPAIGN_AUDIENCES.includes(value.kind)) {
+function normalizeInput<T extends CreateCampaignInput>(value: T): T {
+  const audience = value.audience;
+  if (!CAMPAIGN_AUDIENCES.includes(audience.kind)) {
     throw new TypeError("unsupported campaign audience");
   }
-  const roleID = value.role_id
-    ? entityIDSchema.parse(value.role_id)
-    : undefined;
-  const userIDs = Array.from(
-    new Set((value.user_ids ?? []).map((id) => entityIDSchema.parse(id))),
-  ).sort();
+  if (audience.kind === 0) {
+    if (
+      audience.experiment_id !== undefined ||
+      audience.cohort !== undefined ||
+      audience.cohort_percent !== undefined
+    ) {
+      throw new TypeError("all-account campaign audience cannot include cohort data");
+    }
+  } else {
+    entityIDSchema.parse(audience.experiment_id);
+    if (
+      !Number.isSafeInteger(audience.cohort) ||
+      audience.cohort === undefined ||
+      !Number.isSafeInteger(audience.cohort_percent) ||
+      audience.cohort_percent === undefined ||
+      audience.cohort_percent < 1 ||
+      audience.cohort_percent > 99
+    ) {
+      throw new TypeError("experiment campaign audience is incomplete");
+    }
+  }
+  const actionPath = value.action_path?.trim();
   if (
-    (value.kind === "explicit_users" &&
-      (!userIDs.length || userIDs.length > CAMPAIGN_LIMITS.EXPLICIT_USERS || roleID)) ||
-    (value.kind === "role" && (!roleID || userIDs.length > 0)) ||
-    (value.kind === "all_active" && (roleID || userIDs.length > 0))
+    actionPath &&
+    (encoder.encode(actionPath).byteLength > CAMPAIGN_LIMITS.ACTION_PATH_BYTES ||
+      /[\u0000-\u001f\u007f]/.test(actionPath))
   ) {
-    throw new TypeError("campaign audience shape is invalid");
+    throw new TypeError("campaign action path is outside the supported boundary");
   }
   return {
-    kind: value.kind,
-    ...(roleID ? { role_id: roleID } : {}),
-    ...(userIDs.length ? { user_ids: userIDs } : {}),
-  };
-}
-
-function normalizeContent<T extends CreateCampaignInput>(
-  value: T,
-): T {
-  return {
     ...value,
-    title: boundedText(
-      value.title,
-      CAMPAIGN_LIMITS.TITLE_BYTES,
-      "campaign title",
-    ),
+    title: boundedText(value.title, CAMPAIGN_LIMITS.TITLE_BYTES, "campaign title"),
     body_markdown: boundedText(
       value.body_markdown,
       CAMPAIGN_LIMITS.BODY_BYTES,
       "campaign body",
     ),
-    action_path: optionalBoundedText(
-      value.action_path,
-      CAMPAIGN_LIMITS.ACTION_PATH_BYTES,
-    ),
-    reason: boundedText(
-      value.reason,
-      CAMPAIGN_LIMITS.REASON_BYTES,
-      "campaign reason",
-    ),
-    audience: normalizeAudience(value.audience),
+    category: boundedText(value.category, 64, "notification category"),
+    ...(actionPath ? { action_path: actionPath } : { action_path: undefined }),
+    audience: {
+      kind: audience.kind,
+      ...(audience.kind === 1
+        ? {
+            experiment_id: entityIDSchema.parse(audience.experiment_id),
+            cohort: audience.cohort,
+            cohort_percent: audience.cohort_percent,
+          }
+        : {}),
+    },
   };
 }
 
@@ -133,11 +111,11 @@ function campaignQuery(query: CampaignListQuery): string {
     throw new RangeError("campaign page size is invalid");
   }
   parameters.set("limit", String(limit));
-  if (query.status) {
+  if (query.status !== undefined) {
     if (!CAMPAIGN_STATUSES.includes(query.status)) {
       throw new TypeError("campaign status is invalid");
     }
-    parameters.set("status", query.status);
+    parameters.set("status", String(query.status));
   }
   if (query.cursor) {
     if (query.cursor.length > CAMPAIGN_LIMITS.CURSOR_LENGTH) {
@@ -148,7 +126,7 @@ function campaignQuery(query: CampaignListQuery): string {
   return parameters.toString();
 }
 
-function recipientQuery(query: CampaignRecipientListQuery): string {
+function interactionQuery(query: CampaignInteractionListQuery): string {
   const parameters = new URLSearchParams();
   const limit = query.limit ?? CAMPAIGN_LIMITS.PAGE_SIZE;
   if (
@@ -156,22 +134,28 @@ function recipientQuery(query: CampaignRecipientListQuery): string {
     limit < 1 ||
     limit > CAMPAIGN_LIMITS.MAXIMUM_PAGE_SIZE
   ) {
-    throw new RangeError("campaign recipient page size is invalid");
+    throw new RangeError("interaction page size is invalid");
   }
   parameters.set("limit", String(limit));
-  if (query.status) {
-    if (!CAMPAIGN_RECIPIENT_STATUSES.includes(query.status)) {
-      throw new TypeError("campaign recipient status is invalid");
+  if (query.type !== undefined) {
+    if (!Object.values(CAMPAIGN_INTERACTION).includes(query.type)) {
+      throw new TypeError("campaign interaction type is invalid");
     }
-    parameters.set("status", query.status);
+    parameters.set("type", String(query.type));
   }
   if (query.cursor) {
     if (query.cursor.length > CAMPAIGN_LIMITS.CURSOR_LENGTH) {
-      throw new TypeError("campaign recipient cursor is invalid");
+      throw new TypeError("interaction cursor is invalid");
     }
     parameters.set("cursor", query.cursor);
   }
   return parameters.toString();
+}
+
+function assertNextCursor(next: string | undefined, current: string | undefined) {
+  if (next && next === current) {
+    throw new TypeError("campaign cursor did not advance");
+  }
 }
 
 export const notificationCampaignService = {
@@ -183,9 +167,7 @@ export const notificationCampaignService = {
       NOTIFICATION_CAMPAIGN_API.LIST(campaignQuery(query)),
       { method: "GET", signal, schema: campaignPageSchema },
     );
-    if (page.next_cursor && page.next_cursor === query.cursor) {
-      throw new TypeError("campaign cursor did not advance");
-    }
+    assertNextCursor(page.next_cursor, query.cursor);
     return page;
   },
 
@@ -198,7 +180,7 @@ export const notificationCampaignService = {
   },
 
   create(input: CreateCampaignInput): Promise<NotificationCampaign> {
-    const body = normalizeContent(input);
+    const body = normalizeInput(input);
     return api<NotificationCampaign, CreateCampaignInput>(
       NOTIFICATION_CAMPAIGN_API.CREATE,
       {
@@ -210,17 +192,17 @@ export const notificationCampaignService = {
     );
   },
 
-  revise(
+  update(
     id: string,
-    input: ReviseCampaignInput,
+    input: UpdateCampaignInput,
   ): Promise<NotificationCampaign> {
     const campaignID = entityIDSchema.parse(id);
     if (!Number.isSafeInteger(input.expected_version) || input.expected_version < 1) {
       throw new TypeError("campaign version is invalid");
     }
-    const body = normalizeContent(input);
-    return api<NotificationCampaign, ReviseCampaignInput>(
-      NOTIFICATION_CAMPAIGN_API.REVISE(campaignID),
+    const body = normalizeInput(input);
+    return api<NotificationCampaign, UpdateCampaignInput>(
+      NOTIFICATION_CAMPAIGN_API.UPDATE(campaignID),
       {
         method: "PUT",
         body,
@@ -230,55 +212,26 @@ export const notificationCampaignService = {
     );
   },
 
-  dryRun(
-    id: string,
-    input: DryRunCampaignInput,
-  ): Promise<CampaignDryRun> {
-    const campaignID = entityIDSchema.parse(id);
-    if (!Number.isSafeInteger(input.expected_version) || input.expected_version < 1) {
-      throw new TypeError("campaign version is invalid");
-    }
-    const body: DryRunCampaignInput = {
-      expected_version: input.expected_version,
-      ...(input.scheduled_for
-        ? { scheduled_for: isoDateTimeSchema.parse(input.scheduled_for) }
-        : {}),
-    };
-    return api<CampaignDryRun, DryRunCampaignInput>(
-      NOTIFICATION_CAMPAIGN_API.DRY_RUN(campaignID),
-      {
-        method: "POST",
-        body,
-        idempotencyKey: crypto.randomUUID(),
-        schema: campaignDryRunSchema,
-      },
-    );
-  },
-
   async schedule(
     id: string,
     input: ScheduleCampaignInput,
   ): Promise<CampaignScheduleResult> {
     const campaignID = entityIDSchema.parse(id);
+    if (!Number.isSafeInteger(input.expected_version) || input.expected_version < 1) {
+      throw new TypeError("campaign version is invalid");
+    }
     const body = {
-      confirmation_token: boundedText(
-        input.confirmation_token,
-        128,
-        "confirmation token",
-      ),
-      reason: boundedText(
-        input.reason,
-        CAMPAIGN_LIMITS.REASON_BYTES,
-        "campaign reason",
-      ),
+      expected_version: input.expected_version,
+      ...(input.scheduled_for
+        ? { scheduled_for: isoDateTimeSchema.parse(input.scheduled_for) }
+        : {}),
     };
     const purpose = await commandPurpose("campaign-schedule", {
       campaign_id: campaignID,
-      confirmation_token: body.confirmation_token,
-      reason: body.reason,
+      ...body,
     });
     return runIdempotentCommand(purpose, (idempotencyKey) =>
-      api<CampaignScheduleResult, ScheduleCampaignInput>(
+      api<CampaignScheduleResult, typeof body>(
         NOTIFICATION_CAMPAIGN_API.SCHEDULE(campaignID),
         {
           method: "POST",
@@ -292,32 +245,19 @@ export const notificationCampaignService = {
 
   async cancel(
     id: string,
-    input: CancelCampaignInput,
+    expectedVersion: number,
   ): Promise<CampaignCancelResult> {
     const campaignID = entityIDSchema.parse(id);
-    if (
-      !Number.isSafeInteger(input.expected_campaign_version) ||
-      input.expected_campaign_version < 1 ||
-      !Number.isSafeInteger(input.expected_operation_version) ||
-      input.expected_operation_version < 1
-    ) {
-      throw new TypeError("campaign cancellation version is invalid");
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+      throw new TypeError("campaign version is invalid");
     }
-    const body: CancelCampaignInput = {
-      expected_campaign_version: input.expected_campaign_version,
-      expected_operation_version: input.expected_operation_version,
-      reason: boundedText(
-        input.reason,
-        CAMPAIGN_LIMITS.REASON_BYTES,
-        "campaign cancellation reason",
-      ),
-    };
+    const body = { expected_version: expectedVersion };
     const purpose = await commandPurpose("campaign-cancel", {
       campaign_id: campaignID,
       ...body,
     });
     return runIdempotentCommand(purpose, (idempotencyKey) =>
-      api<CampaignCancelResult, CancelCampaignInput>(
+      api<CampaignCancelResult, typeof body>(
         NOTIFICATION_CAMPAIGN_API.CANCEL(campaignID),
         {
           method: "POST",
@@ -329,22 +269,49 @@ export const notificationCampaignService = {
     );
   },
 
-  async recipients(
+  async interactions(
     id: string,
-    query: CampaignRecipientListQuery = {},
+    query: CampaignInteractionListQuery = {},
     signal?: AbortSignal,
-  ): Promise<CampaignRecipientPage> {
+  ): Promise<CampaignInteractionPage> {
     const campaignID = entityIDSchema.parse(id);
-    const page = await api<CampaignRecipientPage, never>(
-      NOTIFICATION_CAMPAIGN_API.RECIPIENTS(
+    const page = await api<CampaignInteractionPage, never>(
+      NOTIFICATION_CAMPAIGN_API.INTERACTIONS(
         campaignID,
-        recipientQuery(query),
+        interactionQuery(query),
       ),
-      { method: "GET", signal, schema: campaignRecipientPageSchema },
+      { method: "GET", signal, schema: campaignInteractionPageSchema },
     );
-    if (page.next_cursor && page.next_cursor === query.cursor) {
-      throw new TypeError("campaign recipient cursor did not advance");
-    }
+    assertNextCursor(page.next_cursor, query.cursor);
     return page;
+  },
+
+  recordInteraction(
+    id: string,
+    type: number,
+  ): Promise<{ recorded: boolean }> {
+    const campaignID = entityIDSchema.parse(id);
+    if (!Object.values(CAMPAIGN_INTERACTION).includes(type as 0 | 1)) {
+      throw new TypeError("campaign interaction type is invalid");
+    }
+    return api<{ recorded: boolean }, { type: number }>(
+      NOTIFICATION_CAMPAIGN_API.RECORD_INTERACTION(campaignID),
+      {
+        method: "POST",
+        body: { type },
+        schema: {
+          parse(value: unknown) {
+            if (
+              typeof value !== "object" ||
+              value === null ||
+              typeof (value as { recorded?: unknown }).recorded !== "boolean"
+            ) {
+              throw new TypeError("campaign interaction response is invalid");
+            }
+            return value as { recorded: boolean };
+          },
+        },
+      },
+    );
   },
 };

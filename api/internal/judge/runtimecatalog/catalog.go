@@ -381,8 +381,8 @@ func catalogTuples(
 	seen := make(map[string]struct{}, len(releases))
 	for _, release := range releases {
 		tuple := capability.CapabilityTuple{
-			JudgeSpecProtocol: release.JudgeSpecProtocol,
-			RuntimeKey:        release.RuntimeKey, RuntimeProfileVersion: release.RuntimeProfileVersion,
+			RunExecutionProtocol: release.RunExecutionProtocol,
+			RuntimeKey:           release.RuntimeKey, RuntimeProfileVersion: release.RuntimeProfileVersion,
 			CompilerVersion: release.CompilerVersion, RuntimeBootstrapVersion: release.RuntimeBootstrapVersion,
 			CompileCommandID: release.CompileCommandID, RunCommandID: release.RunCommandID,
 			ImageDigest: release.ImageDigest, ManifestVersion: release.ManifestVersion,

@@ -1,7 +1,6 @@
 package schema
 
 import (
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,11 +16,11 @@ import (
 
 // SolveRewardCursor serializes one canonical solve aggregate into the generic
 // progression ledger. It is mutable coordination state; immutable accounting
-// and replay evidence live in ledger entries and processed transitions.
+// lives in ledger entries and replay evidence lives in retained outbox events.
 type SolveRewardCursor struct{ ent.Schema }
 
 func (SolveRewardCursor) Mixin() []ent.Mixin {
-	return []ent.Mixin{mixin.TenantOwnedMixin{}}
+	return nil
 }
 
 func (SolveRewardCursor) Fields() []ent.Field {
@@ -33,9 +32,8 @@ func (SolveRewardCursor) Fields() []ent.Field {
 		field.Int64("last_applied_version").Min(0).Default(0),
 		field.Enum("current_status").Values("solved", "unsolved").Default("unsolved"),
 		field.UUID("active_ledger_entry_id", uuid.UUID{}).Optional().Nillable(),
-		field.UUID("last_transition_id", uuid.UUID{}).Optional().Nillable(),
 		field.UUID("last_event_id", uuid.UUID{}).Optional().Nillable(),
-		field.Bytes("last_transition_hash").Optional().Nillable(),
+		field.Bytes("last_event_hash").Optional().Nillable(),
 		field.Enum("reconciliation_state").Values("ready", "blocked_gap").Default("ready"),
 		field.Int64("missing_from_version").Min(1).Optional().Nillable(),
 		field.Int64("missing_to_version").Min(1).Optional().Nillable(),
@@ -70,15 +68,14 @@ func (SolveRewardCursor) Annotations() []entschema.Annotation {
 			)`,
 			"solve_reward_cursor_last_identity": `(
 				last_applied_version = 0
-				AND last_transition_id IS NULL
 				AND last_event_id IS NULL
-				AND last_transition_hash IS NULL
+				AND last_event_hash IS NULL
 			) OR (
 				last_applied_version > 0
-				AND last_transition_id IS NOT NULL
 				AND last_event_id IS NOT NULL
-				AND octet_length(last_transition_hash) = 32
-				AND last_transition_hash <> ` + problemZeroDigestSQL + `
+				AND last_event_hash IS NOT NULL
+				AND octet_length(last_event_hash) = 32
+				AND last_event_hash <> ` + problemZeroDigestSQL + `
 			)`,
 			"solve_reward_cursor_gap": `(
 				reconciliation_state = 'ready'

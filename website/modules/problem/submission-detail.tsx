@@ -63,6 +63,10 @@ export const STATUS_CONFIG = {
     label: TEXT.PROBLEM.SUBMISSION_STATUS.INTERNAL_ERROR,
     className: "border-destructive/25 bg-destructive/10 text-destructive",
   },
+  cancelled: {
+    label: TEXT.PROBLEM.SUBMISSION_STATUS.CANCELLED,
+    className: "border-border bg-muted text-muted-foreground",
+  },
 } as const satisfies Record<
   SubmissionStatus,
   { label: string; className: string }
@@ -82,8 +86,13 @@ export function SubmissionDetail({ submission }: SubmissionDetailProps) {
           variant="outline"
           className={`px-3 py-1 text-sm font-bold ${config.className}`}
         >
-          {config.label}
+          {submission.status_name || config.label}
         </Badge>
+        {submission.status_description ? (
+          <span className="text-sm text-muted-foreground">
+            {submission.status_description}
+          </span>
+        ) : null}
         <span className="text-sm font-medium text-foreground">
           {submission.language}
         </span>
@@ -124,6 +133,44 @@ export function SubmissionDetail({ submission }: SubmissionDetailProps) {
           </dd>
         </div>
       </dl>
+
+      {submission.test_results?.length ? (
+        <section aria-labelledby="submission-test-results-heading">
+          <h3
+            id="submission-test-results-heading"
+            className="mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+          >
+            {TEXT.PROBLEM.DETAIL_TEST_RESULTS}
+          </h3>
+          <ol className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+            {submission.test_results.map((result) => {
+              const resultConfig = STATUS_CONFIG[result.status];
+              return (
+                <li
+                  key={result.test_number}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2 text-sm"
+                >
+                  <span className="min-w-24 font-medium text-foreground">
+                    {TEXT.PROBLEM.DETAIL_TEST_NUMBER} {result.test_number}
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className={`font-semibold ${resultConfig.className}`}
+                  >
+                    {result.status_name || resultConfig.label}
+                  </Badge>
+                  <span className="text-muted-foreground">
+                    {TEXT.PROBLEM.DETAIL_TEST_TIME}: {formatDuration(result.time_ms)}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {TEXT.PROBLEM.DETAIL_TEST_MEMORY}: {formatMemory(result.memory_kb)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ) : null}
 
       <div className="rounded-xl border border-border bg-muted/20 px-3 py-2">
         <p className="text-xs font-medium text-muted-foreground">

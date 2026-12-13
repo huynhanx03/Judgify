@@ -10,6 +10,7 @@ import (
 	"github.com/huynhanx03/go-common/pkg/algorithm"
 	commonlogger "github.com/huynhanx03/go-common/pkg/logger"
 	commonoutbox "github.com/huynhanx03/go-common/pkg/mq/outbox"
+	temporalclient "go.temporal.io/sdk/client"
 	"go.uber.org/zap"
 
 	internalent "github.com/huynhanx03/judgify/internal/ent"
@@ -26,6 +27,7 @@ func New(
 	database *internalent.EntClient,
 	config configuration.Outbox,
 	loggerProvider *commonlogger.Logger,
+	temporal temporalclient.Client,
 ) (*platformdelivery.Runtime, error) {
 	if container == nil || database == nil || database.Client() == nil ||
 		loggerProvider == nil {
@@ -35,7 +37,7 @@ func New(
 	if err := validateEventDeliveryConfig(config); err != nil {
 		return nil, err
 	}
-	routes, reconcilers, err := eventDeliveryRoutes(container, database)
+	routes, reconcilers, err := eventDeliveryRoutes(container, database, temporal)
 	if err != nil {
 		return nil, err
 	}

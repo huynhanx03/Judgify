@@ -2,7 +2,6 @@ package schema
 
 import (
 	"github.com/google/uuid"
-	mixin "github.com/huynhanx03/judgify/internal/ent/mixin"
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/entsql"
@@ -20,8 +19,7 @@ import (
 type ContestUserRating struct{ ent.Schema }
 
 func (ContestUserRating) Mixin() []ent.Mixin {
-	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{},
-		mixin.TenantOwnedMixin{}}
+	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{}}
 }
 
 func (ContestUserRating) Edges() []ent.Edge {

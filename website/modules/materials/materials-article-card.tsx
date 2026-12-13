@@ -22,11 +22,11 @@ interface MaterialsArticleCardProps {
 }
 
 export function MaterialsArticleCard({ article }: MaterialsArticleCardProps) {
-  const slug = DIFFICULTY_SLUG[article.difficulty?.level] ?? "medium";
+  const slug = DIFFICULTY_SLUG[article.difficulty?.level ?? 2] ?? "medium";
 
   return (
     <Link
-      href={APP_ROUTES.MATERIAL_DETAIL(article.slug)}
+      href={APP_ROUTES.MATERIAL_DETAIL(article.id)}
       className="group flex items-start gap-4 rounded-xl border border-border bg-card p-4 outline-none transition-[border-color,box-shadow] duration-200 hover:border-primary/30 hover:shadow-sm focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <div className="min-w-0 flex-1 space-y-2">
@@ -57,10 +57,10 @@ export function MaterialsArticleCard({ article }: MaterialsArticleCardProps) {
               {tag.name}
             </span>
           ))}
-          {article.estimated_read_time > 0 ? (
+          {article.estimated_read_minutes > 0 ? (
             <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/70">
               <Clock className="size-3" aria-hidden="true" />
-              {article.estimated_read_time} {TEXT.MATERIALS.MINUTES_SHORT}
+              {article.estimated_read_minutes} {TEXT.MATERIALS.MINUTES_SHORT}
             </span>
           ) : null}
           {article.view_count > 0 ? (

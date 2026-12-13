@@ -4,11 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/lib/pq"
 
 	commonEnt "github.com/huynhanx03/go-common/pkg/database/ent"
 	d "github.com/huynhanx03/go-common/pkg/dto"
@@ -17,11 +15,13 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 
+	"github.com/huynhanx03/judgify/internal/constant"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
+	contesttable "github.com/huynhanx03/judgify/internal/ent/generate/contest"
+	contestproblemtable "github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
 	entpredicate "github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userproblemsolve"
-	"github.com/huynhanx03/judgify/internal/ent/generate/usersolvedproblem"
 	"github.com/huynhanx03/judgify/internal/ports"
 	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
 	entity "github.com/huynhanx03/judgify/internal/problem/domain"
@@ -63,7 +63,7 @@ func (r *ProblemRepository) find(ctx context.Context, opts *d.QueryOptions, pred
 		applyProblemQueryWindow(opts, s)
 	})
 
-	records, err := query.WithTags(func(tq *generate.TagQuery) { tq.WithElements() }).WithDifficulty().All(ctx)
+	records, err := query.WithTags(func(tq *generate.TagQuery) { tq.WithElements() }).WithDifficulty().WithStats().All(ctx)
 	if err != nil {
 		return nil, commonEnt.MapEntError(err, problemRepoName)
 	}
@@ -106,13 +106,45 @@ func (r *ProblemRepository) GetPublished(ctx context.Context, id uuid.UUID) (*en
 
 func publishedProblemPredicates() []entpredicate.Problem {
 	return []entpredicate.Problem{
-		problem.LifecycleEQ(problem.LifecyclePublished),
-		problem.IsPublished(true),
-		problem.PublishedRevisionIDNotNil(),
-		problem.PublishedRenderSourceIDNotNil(),
-		problem.PublishedRenderSourceKindNotNil(),
-		problem.PublishedRenderSourceChecksumNotNil(),
-		problem.PublishedRenderArtifactIDNotNil(),
+		problem.StatusIDEQ(problemcontract.StatusPublished),
+		problemNotReservedByActiveContest(),
+	}
+}
+
+// problemNotReservedByActiveContest keeps a selected contest problem out of
+// public practice routes until its contest ends. The check is derived from the
+// selection and lifecycle rows, so draft edits, rescheduling, cancellation,
+// and multiple contest selections cannot leave a stale release timestamp.
+func problemNotReservedByActiveContest() entpredicate.Problem {
+	return func(problemSelector *sql.Selector) {
+		selection := sql.Table(contestproblemtable.Table).As("public_problem_selection")
+		contest := sql.Table(contesttable.Table).As("public_problem_contest")
+		reserved := sql.Select(selection.C(contestproblemtable.FieldID)).
+			From(selection).
+			Join(contest).
+			On(
+				selection.C(contestproblemtable.FieldContestID),
+				contest.C(contesttable.FieldID),
+			).
+			Where(sql.And(
+				sql.ColumnsEQ(
+					selection.C(contestproblemtable.FieldProblemID),
+					problemSelector.C(problem.FieldID),
+				),
+				sql.IsNull(contest.C(contesttable.FieldDeletedAt)),
+				sql.Or(
+					sql.EQ(contest.C(contesttable.FieldStatusID), constant.ContestStatusDraftID),
+					sql.And(
+						sql.In(
+							contest.C(contesttable.FieldStatusID),
+							constant.ContestStatusUpcomingID,
+							constant.ContestStatusRunningID,
+						),
+						sql.GT(contest.C(contesttable.FieldEndTime), sql.Expr("clock_timestamp()")),
+					),
+				),
+			))
+		problemSelector.Where(sql.NotExists(reserved))
 	}
 }
 
@@ -121,6 +153,7 @@ func (r *ProblemRepository) get(ctx context.Context, predicates ...entpredicate.
 		Where(predicates...).
 		WithTags(func(tq *generate.TagQuery) { tq.WithElements() }).
 		WithDifficulty().
+		WithStats().
 		Only(ctx)
 	if err != nil {
 		return nil, commonEnt.MapEntError(err, problemRepoName)
@@ -147,12 +180,6 @@ func mapProblemCreatePersistenceError(err error) error {
 		return nil
 	}
 	mapped := commonEnt.MapEntError(err, problemRepoName)
-	var postgresError *pq.Error
-	if errors.As(err, &postgresError) &&
-		postgresError.Code == "23505" &&
-		postgresError.Constraint == problemcontract.ProblemSlugUniqueConstraintName {
-		return errors.Join(ports.ErrProblemSlugConflict, mapped)
-	}
 	return mapped
 }
 
@@ -185,32 +212,6 @@ func (r *ProblemRepository) GetTagIDs(ctx context.Context, problemID uuid.UUID) 
 		return nil, commonEnt.MapEntError(err, problemRepoName)
 	}
 	return ids, nil
-}
-
-func (r *ProblemRepository) InsertUserSolved(ctx context.Context, userID, problemID uuid.UUID) error {
-	// Use Ent upsert: ON CONFLICT (user_id, problem_id) DO NOTHING
-	return r.client.DB(ctx).UserSolvedProblem.Create().
-		SetUserID(userID).
-		SetProblemID(problemID).
-		SetSolvedAt(time.Now()).
-		OnConflict(
-			sql.ConflictColumns("user_id", "problem_id"),
-		).
-		DoNothing().
-		Exec(ctx)
-}
-
-func (r *ProblemRepository) IsFirstSolve(ctx context.Context, userID, problemID uuid.UUID) (bool, error) {
-	exists, err := r.client.DB(ctx).UserSolvedProblem.Query().
-		Where(
-			usersolvedproblem.UserID(userID),
-			usersolvedproblem.ProblemID(problemID),
-		).
-		Exist(ctx)
-	if err != nil {
-		return false, commonEnt.MapEntError(err, problemRepoName)
-	}
-	return !exists, nil
 }
 
 func (r *ProblemRepository) GetSolvedProblemIDs(ctx context.Context, userID uuid.UUID, problemIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
@@ -258,15 +259,19 @@ func (r *ProblemRepository) RecalculateStats(ctx context.Context, since *time.Ti
 		if err != nil {
 			return err
 		}
-		if err := r.client.DB(ctx).Problem.UpdateOneID(pid).
-			SetSubmissionCount(total).
-			SetAcceptedCount(accepted).
-			Exec(ctx); err != nil {
+		if _, err := r.client.DB(ctx).ExecContext(ctx, `
+INSERT INTO problem_stats (id, problem_id, submission_count, accepted_count)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (problem_id) DO UPDATE
+SET submission_count = EXCLUDED.submission_count,
+	accepted_count = EXCLUDED.accepted_count`,
+			pid, pid, total, accepted,
+		); err != nil {
 			return fmt.Errorf(
-				"%s: persist recalculated counters for %s: %w",
+				"%s: persist recalculated stats for %s: %w",
 				problemRepoName,
 				pid,
-				commonEnt.MapEntError(err, problemRepoName),
+				err,
 			)
 		}
 	}
@@ -276,7 +281,7 @@ func (r *ProblemRepository) RecalculateStats(ctx context.Context, since *time.Ti
 func (r *ProblemRepository) problemSubmissionCounts(
 	ctx context.Context,
 	problemID uuid.UUID,
-) (int, int, error) {
+) (int64, int64, error) {
 	rows, err := r.client.DB(ctx).Problem.QueryContext(
 		ctx,
 		"SELECT COUNT(*), COUNT(*) FILTER (WHERE status = 'accepted') FROM submissions WHERE problem_id = $1 AND deleted_at IS NULL",
@@ -320,13 +325,12 @@ func (r *ProblemRepository) problemSubmissionCounts(
 			errors.Join(scanErr, iterationErr, closeErr),
 		)
 	}
-	if hasUnexpectedRow || total < 0 || accepted < 0 || accepted > total ||
-		total > int64(math.MaxInt) || accepted > int64(math.MaxInt) {
+	if hasUnexpectedRow || total < 0 || accepted < 0 || accepted > total {
 		return 0, 0, fmt.Errorf(
 			"%s: invalid submission counters for %s",
 			problemRepoName,
 			problemID,
 		)
 	}
-	return int(total), int(accepted), nil
+	return total, accepted, nil
 }

@@ -41,6 +41,7 @@ import { SessionSecurityCard } from "@/modules/profile/session-security-card";
 import { ChangePasswordCard } from "@/modules/profile/change-password-card";
 import { OAuthAccountsCard } from "@/modules/profile/oauth-accounts-card";
 import { ProfilePrivacyCard } from "@/modules/profile/profile-privacy-card";
+import { TOTPSecurityCard } from "@/modules/profile/totp-security-card";
 import { AUTH_BOOTSTRAP_STATUS } from "@/constants/authorization";
 import { APP_ROUTES } from "@/constants/routes";
 import { useRetryableResource } from "@/hooks/use-retryable-resource";
@@ -313,6 +314,7 @@ export default function ProfilePage() {
               username={profile.username}
             />
             <RecoveryContactCard />
+            <TOTPSecurityCard />
             <OAuthAccountsCard />
             <ChangePasswordCard />
             <SessionSecurityCard />
@@ -511,6 +513,8 @@ export default function ProfilePage() {
 
           <RecoveryContactCard />
 
+          <TOTPSecurityCard />
+
           <OAuthAccountsCard />
 
           <ChangePasswordCard />
@@ -533,19 +537,12 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
 
-          {/* Immutable effective-dated reward profile */}
+          {/* Traits chosen during onboarding */}
           <Card className="border-border/60 bg-card">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-primary" />
                 {TEXT.PROFILE.REWARD_PROFILE.TITLE}
-                {rewardProfileResource.data ? (
-                  <Badge variant="outline" className="ml-auto">
-                    {TEXT.PROFILE.REWARD_PROFILE.REVISION(
-                      rewardProfileResource.data.revision,
-                    )}
-                  </Badge>
-                ) : null}
               </CardTitle>
               <p className="text-xs text-muted-foreground mt-1">
                 {TEXT.PROFILE.REWARD_PROFILE.DESCRIPTION}

@@ -14,6 +14,7 @@ import (
 	"go.uber.org/zap"
 
 	internalent "github.com/huynhanx03/judgify/internal/ent"
+	"github.com/huynhanx03/judgify/internal/status"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
 )
 
@@ -123,14 +124,40 @@ func (query *Query) databaseTime(ctx context.Context) (time.Time, error) {
 func (query *Query) queue(ctx context.Context) (QueueSnapshot, error) {
 	rows, err := query.client.DB(ctx).ActivatedJudgeCapability.QueryContext(ctx, `
 SELECT
-  COUNT(*) FILTER (WHERE state = 'ready'),
-  COUNT(*) FILTER (WHERE state = 'leased'),
-  COUNT(*) FILTER (WHERE state = 'retry_wait'),
-  COUNT(*) FILTER (WHERE state = 'done'),
-  COUNT(*) FILTER (WHERE state = 'cancelled'),
-  COUNT(*) FILTER (WHERE state = 'dead'),
-  MIN(created_at) FILTER (WHERE state IN ('ready', 'retry_wait'))
-FROM judge_jobs`)
+  COUNT(*) FILTER (WHERE queue_state = 'ready'),
+  COUNT(*) FILTER (WHERE queue_state = 'leased'),
+  COUNT(*) FILTER (WHERE queue_state = 'retry_wait'),
+  COUNT(*) FILTER (WHERE queue_state = 'done'),
+  COUNT(*) FILTER (WHERE queue_state = 'cancelled'),
+  COUNT(*) FILTER (WHERE queue_state = 'dead'),
+  MIN(created_at) FILTER (WHERE queue_state IN ('ready', 'retry_wait'))
+FROM (
+  SELECT run.created_at,
+         CASE
+           WHEN current_run.id IS NULL
+             OR current_run.id <> run.id
+             OR run.status_id = $1 THEN 'cancelled'
+           WHEN run.status_id = $2 THEN 'dead'
+           WHEN run.status_id BETWEEN $3 AND $4 THEN 'done'
+           WHEN run.status_id = $5 THEN 'leased'
+           WHEN run.retry_at > clock_timestamp() THEN 'retry_wait'
+           ELSE 'ready'
+         END AS queue_state
+  FROM submission_runs AS run
+  LEFT JOIN LATERAL (
+    SELECT current.id
+    FROM submission_runs AS current
+    WHERE current.submission_id = run.submission_id
+    ORDER BY current.run_number DESC
+    LIMIT 1
+  ) AS current_run ON TRUE
+	) AS queue`,
+		status.SubmissionCancelled,
+		status.SubmissionSystemError,
+		status.SubmissionAccepted,
+		status.SubmissionSystemError,
+		status.SubmissionJudging,
+	)
 	if err != nil {
 		return QueueSnapshot{}, fmt.Errorf("read judge queue overview: %w", err)
 	}
@@ -173,8 +200,8 @@ SELECT worker.id,
        worker.claims_enabled,
        worker.total_capacity,
        worker.free_capacity,
-       COUNT(evidence.id) FILTER (WHERE evidence.passing),
-       MAX(evidence.probed_at) FILTER (WHERE evidence.passing)
+       COUNT(evidence.id),
+       MAX(evidence.probed_at)
 FROM judge_worker_instances AS worker
 LEFT JOIN judge_worker_capabilities AS evidence
   ON evidence.worker_instance_id = worker.id

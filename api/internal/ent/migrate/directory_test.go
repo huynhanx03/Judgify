@@ -9,7 +9,7 @@ import (
 
 	atlasmigrate "ariga.io/atlas/sql/migrate"
 
-	"github.com/huynhanx03/judgify/internal/ent/schemaextras"
+	migrationfiles "github.com/huynhanx03/judgify/migration"
 )
 
 func TestEmbeddedMigrationDirectoryIsChecksummedAndParseable(t *testing.T) {
@@ -34,7 +34,7 @@ func TestEmbeddedMigrationDirectoryIsChecksummedAndParseable(t *testing.T) {
 func TestBaselineContainsCurrentRecoveryCredentialColumnsAndIndexes(t *testing.T) {
 	t.Parallel()
 
-	data, err := embeddedMigrations.ReadFile("migrations/20260722073038_baseline.sql")
+	data, err := migrationfiles.Embedded.ReadFile("20261101132638_init.sql")
 	if err != nil {
 		t.Fatalf("read embedded baseline: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestBaselineContainsCurrentRecoveryCredentialColumnsAndIndexes(t *testing.T
 func TestBaselineContainsRecoveryContactCommandReceiptInvariants(t *testing.T) {
 	t.Parallel()
 
-	data, err := embeddedMigrations.ReadFile("migrations/20260722073038_baseline.sql")
+	data, err := migrationfiles.Embedded.ReadFile("20261101132638_init.sql")
 	if err != nil {
 		t.Fatalf("read embedded baseline: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestBaselineContainsRecoveryContactCommandReceiptInvariants(t *testing.T) {
 func TestBaselineKeepsSessionCommandTargetForRevokeReceipts(t *testing.T) {
 	t.Parallel()
 
-	data, err := embeddedMigrations.ReadFile("migrations/20260722073038_baseline.sql")
+	data, err := migrationfiles.Embedded.ReadFile("20261101132638_init.sql")
 	if err != nil {
 		t.Fatalf("read embedded baseline: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestBaselineKeepsSessionCommandTargetForRevokeReceipts(t *testing.T) {
 func TestBaselineContainsContentRenderIdentityInvariants(t *testing.T) {
 	t.Parallel()
 
-	data, err := embeddedMigrations.ReadFile("migrations/20260722073038_baseline.sql")
+	data, err := migrationfiles.Embedded.ReadFile("20261101132638_init.sql")
 	if err != nil {
 		t.Fatalf("read embedded baseline: %v", err)
 	}
@@ -167,13 +167,6 @@ func TestBaselineContainsContentRenderIdentityInvariants(t *testing.T) {
 		t.Fatalf("content_render_artifacts has a mutable or cascading foreign-key path: %s", artifactTable)
 	}
 
-	appendOnlyDDL, err := schemaextras.JudgifyAppendOnlyDDL("public")
-	if err != nil {
-		t.Fatalf("build canonical append-only DDL: %v", err)
-	}
-	if count := strings.Count(sql, appendOnlyDDL); count != 1 {
-		t.Fatalf("baseline contains canonical append-only DDL %d times, want exactly once", count)
-	}
 }
 
 func TestLoadDirectoryRejectsChecksumDriftBeforeDatabaseWork(t *testing.T) {

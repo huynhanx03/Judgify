@@ -16,11 +16,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialcategory"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialslug"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialviewdaily"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialversion"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -28,18 +27,17 @@ import (
 // MaterialQuery is the builder for querying Material entities.
 type MaterialQuery struct {
 	config
-	ctx            *QueryContext
-	order          []material.OrderOption
-	inters         []Interceptor
-	predicates     []predicate.Material
-	withAuthor     *UserQuery
-	withCategory   *MaterialCategoryQuery
-	withDifficulty *DifficultyQuery
-	withTags       *TagQuery
-	withRevisions  *MaterialRevisionQuery
-	withSlugs      *MaterialSlugQuery
-	withDailyViews *MaterialViewDailyQuery
-	modifiers      []func(*sql.Selector)
+	ctx             *QueryContext
+	order           []material.OrderOption
+	inters          []Interceptor
+	predicates      []predicate.Material
+	withStatusEntry *StatusQuery
+	withAuthor      *UserQuery
+	withDifficulty  *DifficultyQuery
+	withTags        *TagQuery
+	withVersions    *MaterialVersionQuery
+	withStats       *MaterialStatsQuery
+	modifiers       []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -76,6 +74,28 @@ func (_q *MaterialQuery) Order(o ...material.OrderOption) *MaterialQuery {
 	return _q
 }
 
+// QueryStatusEntry chains the current query on the "status_entry" edge.
+func (_q *MaterialQuery) QueryStatusEntry() *StatusQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := _q.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := _q.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(material.Table, material.FieldID, selector),
+			sqlgraph.To(status.Table, status.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, material.StatusEntryTable, material.StatusEntryColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // QueryAuthor chains the current query on the "author" edge.
 func (_q *MaterialQuery) QueryAuthor() *UserQuery {
 	query := (&UserClient{config: _q.config}).Query()
@@ -91,28 +111,6 @@ func (_q *MaterialQuery) QueryAuthor() *UserQuery {
 			sqlgraph.From(material.Table, material.FieldID, selector),
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, material.AuthorTable, material.AuthorColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryCategory chains the current query on the "category" edge.
-func (_q *MaterialQuery) QueryCategory() *MaterialCategoryQuery {
-	query := (&MaterialCategoryClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(material.Table, material.FieldID, selector),
-			sqlgraph.To(materialcategory.Table, materialcategory.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, material.CategoryTable, material.CategoryColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -164,9 +162,9 @@ func (_q *MaterialQuery) QueryTags() *TagQuery {
 	return query
 }
 
-// QueryRevisions chains the current query on the "revisions" edge.
-func (_q *MaterialQuery) QueryRevisions() *MaterialRevisionQuery {
-	query := (&MaterialRevisionClient{config: _q.config}).Query()
+// QueryVersions chains the current query on the "versions" edge.
+func (_q *MaterialQuery) QueryVersions() *MaterialVersionQuery {
+	query := (&MaterialVersionClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -177,8 +175,8 @@ func (_q *MaterialQuery) QueryRevisions() *MaterialRevisionQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(material.Table, material.FieldID, selector),
-			sqlgraph.To(materialrevision.Table, materialrevision.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, material.RevisionsTable, material.RevisionsColumn),
+			sqlgraph.To(materialversion.Table, materialversion.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, material.VersionsTable, material.VersionsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -186,9 +184,9 @@ func (_q *MaterialQuery) QueryRevisions() *MaterialRevisionQuery {
 	return query
 }
 
-// QuerySlugs chains the current query on the "slugs" edge.
-func (_q *MaterialQuery) QuerySlugs() *MaterialSlugQuery {
-	query := (&MaterialSlugClient{config: _q.config}).Query()
+// QueryStats chains the current query on the "stats" edge.
+func (_q *MaterialQuery) QueryStats() *MaterialStatsQuery {
+	query := (&MaterialStatsClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -199,30 +197,8 @@ func (_q *MaterialQuery) QuerySlugs() *MaterialSlugQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(material.Table, material.FieldID, selector),
-			sqlgraph.To(materialslug.Table, materialslug.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, material.SlugsTable, material.SlugsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryDailyViews chains the current query on the "daily_views" edge.
-func (_q *MaterialQuery) QueryDailyViews() *MaterialViewDailyQuery {
-	query := (&MaterialViewDailyClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(material.Table, material.FieldID, selector),
-			sqlgraph.To(materialviewdaily.Table, materialviewdaily.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, material.DailyViewsTable, material.DailyViewsColumn),
+			sqlgraph.To(materialstats.Table, materialstats.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, material.StatsTable, material.StatsColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -417,23 +393,33 @@ func (_q *MaterialQuery) Clone() *MaterialQuery {
 		return nil
 	}
 	return &MaterialQuery{
-		config:         _q.config,
-		ctx:            _q.ctx.Clone(),
-		order:          append([]material.OrderOption{}, _q.order...),
-		inters:         append([]Interceptor{}, _q.inters...),
-		predicates:     append([]predicate.Material{}, _q.predicates...),
-		withAuthor:     _q.withAuthor.Clone(),
-		withCategory:   _q.withCategory.Clone(),
-		withDifficulty: _q.withDifficulty.Clone(),
-		withTags:       _q.withTags.Clone(),
-		withRevisions:  _q.withRevisions.Clone(),
-		withSlugs:      _q.withSlugs.Clone(),
-		withDailyViews: _q.withDailyViews.Clone(),
+		config:          _q.config,
+		ctx:             _q.ctx.Clone(),
+		order:           append([]material.OrderOption{}, _q.order...),
+		inters:          append([]Interceptor{}, _q.inters...),
+		predicates:      append([]predicate.Material{}, _q.predicates...),
+		withStatusEntry: _q.withStatusEntry.Clone(),
+		withAuthor:      _q.withAuthor.Clone(),
+		withDifficulty:  _q.withDifficulty.Clone(),
+		withTags:        _q.withTags.Clone(),
+		withVersions:    _q.withVersions.Clone(),
+		withStats:       _q.withStats.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
 		modifiers: append([]func(*sql.Selector){}, _q.modifiers...),
 	}
+}
+
+// WithStatusEntry tells the query-builder to eager-load the nodes that are connected to
+// the "status_entry" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MaterialQuery) WithStatusEntry(opts ...func(*StatusQuery)) *MaterialQuery {
+	query := (&StatusClient{config: _q.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	_q.withStatusEntry = query
+	return _q
 }
 
 // WithAuthor tells the query-builder to eager-load the nodes that are connected to
@@ -444,17 +430,6 @@ func (_q *MaterialQuery) WithAuthor(opts ...func(*UserQuery)) *MaterialQuery {
 		opt(query)
 	}
 	_q.withAuthor = query
-	return _q
-}
-
-// WithCategory tells the query-builder to eager-load the nodes that are connected to
-// the "category" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *MaterialQuery) WithCategory(opts ...func(*MaterialCategoryQuery)) *MaterialQuery {
-	query := (&MaterialCategoryClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withCategory = query
 	return _q
 }
 
@@ -480,36 +455,25 @@ func (_q *MaterialQuery) WithTags(opts ...func(*TagQuery)) *MaterialQuery {
 	return _q
 }
 
-// WithRevisions tells the query-builder to eager-load the nodes that are connected to
-// the "revisions" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *MaterialQuery) WithRevisions(opts ...func(*MaterialRevisionQuery)) *MaterialQuery {
-	query := (&MaterialRevisionClient{config: _q.config}).Query()
+// WithVersions tells the query-builder to eager-load the nodes that are connected to
+// the "versions" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MaterialQuery) WithVersions(opts ...func(*MaterialVersionQuery)) *MaterialQuery {
+	query := (&MaterialVersionClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withRevisions = query
+	_q.withVersions = query
 	return _q
 }
 
-// WithSlugs tells the query-builder to eager-load the nodes that are connected to
-// the "slugs" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *MaterialQuery) WithSlugs(opts ...func(*MaterialSlugQuery)) *MaterialQuery {
-	query := (&MaterialSlugClient{config: _q.config}).Query()
+// WithStats tells the query-builder to eager-load the nodes that are connected to
+// the "stats" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *MaterialQuery) WithStats(opts ...func(*MaterialStatsQuery)) *MaterialQuery {
+	query := (&MaterialStatsClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withSlugs = query
-	return _q
-}
-
-// WithDailyViews tells the query-builder to eager-load the nodes that are connected to
-// the "daily_views" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *MaterialQuery) WithDailyViews(opts ...func(*MaterialViewDailyQuery)) *MaterialQuery {
-	query := (&MaterialViewDailyClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withDailyViews = query
+	_q.withStats = query
 	return _q
 }
 
@@ -591,14 +555,13 @@ func (_q *MaterialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Mat
 	var (
 		nodes       = []*Material{}
 		_spec       = _q.querySpec()
-		loadedTypes = [7]bool{
+		loadedTypes = [6]bool{
+			_q.withStatusEntry != nil,
 			_q.withAuthor != nil,
-			_q.withCategory != nil,
 			_q.withDifficulty != nil,
 			_q.withTags != nil,
-			_q.withRevisions != nil,
-			_q.withSlugs != nil,
-			_q.withDailyViews != nil,
+			_q.withVersions != nil,
+			_q.withStats != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -622,15 +585,15 @@ func (_q *MaterialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Mat
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withAuthor; query != nil {
-		if err := _q.loadAuthor(ctx, query, nodes, nil,
-			func(n *Material, e *User) { n.Edges.Author = e }); err != nil {
+	if query := _q.withStatusEntry; query != nil {
+		if err := _q.loadStatusEntry(ctx, query, nodes, nil,
+			func(n *Material, e *Status) { n.Edges.StatusEntry = e }); err != nil {
 			return nil, err
 		}
 	}
-	if query := _q.withCategory; query != nil {
-		if err := _q.loadCategory(ctx, query, nodes, nil,
-			func(n *Material, e *MaterialCategory) { n.Edges.Category = e }); err != nil {
+	if query := _q.withAuthor; query != nil {
+		if err := _q.loadAuthor(ctx, query, nodes, nil,
+			func(n *Material, e *User) { n.Edges.Author = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -647,11 +610,11 @@ func (_q *MaterialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Mat
 			return nil, err
 		}
 	}
-	if query := _q.withRevisions; query != nil {
-		if err := _q.loadRevisions(ctx, query, nodes,
-			func(n *Material) { n.Edges.Revisions = []*MaterialRevision{} },
-			func(n *Material, e *MaterialRevision) {
-				n.Edges.Revisions = append(n.Edges.Revisions, e)
+	if query := _q.withVersions; query != nil {
+		if err := _q.loadVersions(ctx, query, nodes,
+			func(n *Material) { n.Edges.Versions = []*MaterialVersion{} },
+			func(n *Material, e *MaterialVersion) {
+				n.Edges.Versions = append(n.Edges.Versions, e)
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.Material = n
 				}
@@ -659,23 +622,10 @@ func (_q *MaterialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Mat
 			return nil, err
 		}
 	}
-	if query := _q.withSlugs; query != nil {
-		if err := _q.loadSlugs(ctx, query, nodes,
-			func(n *Material) { n.Edges.Slugs = []*MaterialSlug{} },
-			func(n *Material, e *MaterialSlug) {
-				n.Edges.Slugs = append(n.Edges.Slugs, e)
-				if !e.Edges.loadedTypes[0] {
-					e.Edges.Material = n
-				}
-			}); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withDailyViews; query != nil {
-		if err := _q.loadDailyViews(ctx, query, nodes,
-			func(n *Material) { n.Edges.DailyViews = []*MaterialViewDaily{} },
-			func(n *Material, e *MaterialViewDaily) {
-				n.Edges.DailyViews = append(n.Edges.DailyViews, e)
+	if query := _q.withStats; query != nil {
+		if err := _q.loadStats(ctx, query, nodes, nil,
+			func(n *Material, e *MaterialStats) {
+				n.Edges.Stats = e
 				if !e.Edges.loadedTypes[0] {
 					e.Edges.Material = n
 				}
@@ -686,6 +636,35 @@ func (_q *MaterialQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Mat
 	return nodes, nil
 }
 
+func (_q *MaterialQuery) loadStatusEntry(ctx context.Context, query *StatusQuery, nodes []*Material, init func(*Material), assign func(*Material, *Status)) error {
+	ids := make([]int, 0, len(nodes))
+	nodeids := make(map[int][]*Material)
+	for i := range nodes {
+		fk := nodes[i].StatusID
+		if _, ok := nodeids[fk]; !ok {
+			ids = append(ids, fk)
+		}
+		nodeids[fk] = append(nodeids[fk], nodes[i])
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	query.Where(status.IDIn(ids...))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		nodes, ok := nodeids[n.ID]
+		if !ok {
+			return fmt.Errorf(`unexpected foreign-key "status_id" returned %v`, n.ID)
+		}
+		for i := range nodes {
+			assign(nodes[i], n)
+		}
+	}
+	return nil
+}
 func (_q *MaterialQuery) loadAuthor(ctx context.Context, query *UserQuery, nodes []*Material, init func(*Material), assign func(*Material, *User)) error {
 	ids := make([]uuid.UUID, 0, len(nodes))
 	nodeids := make(map[uuid.UUID][]*Material)
@@ -708,35 +687,6 @@ func (_q *MaterialQuery) loadAuthor(ctx context.Context, query *UserQuery, nodes
 		nodes, ok := nodeids[n.ID]
 		if !ok {
 			return fmt.Errorf(`unexpected foreign-key "author_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
-func (_q *MaterialQuery) loadCategory(ctx context.Context, query *MaterialCategoryQuery, nodes []*Material, init func(*Material), assign func(*Material, *MaterialCategory)) error {
-	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*Material)
-	for i := range nodes {
-		fk := nodes[i].CategoryID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(materialcategory.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "category_id" returned %v`, n.ID)
 		}
 		for i := range nodes {
 			assign(nodes[i], n)
@@ -834,7 +784,7 @@ func (_q *MaterialQuery) loadTags(ctx context.Context, query *TagQuery, nodes []
 	}
 	return nil
 }
-func (_q *MaterialQuery) loadRevisions(ctx context.Context, query *MaterialRevisionQuery, nodes []*Material, init func(*Material), assign func(*Material, *MaterialRevision)) error {
+func (_q *MaterialQuery) loadVersions(ctx context.Context, query *MaterialVersionQuery, nodes []*Material, init func(*Material), assign func(*Material, *MaterialVersion)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Material)
 	for i := range nodes {
@@ -845,10 +795,10 @@ func (_q *MaterialQuery) loadRevisions(ctx context.Context, query *MaterialRevis
 		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(materialrevision.FieldMaterialID)
+		query.ctx.AppendFieldOnce(materialversion.FieldMaterialID)
 	}
-	query.Where(predicate.MaterialRevision(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(material.RevisionsColumn), fks...))
+	query.Where(predicate.MaterialVersion(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(material.VersionsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -864,51 +814,18 @@ func (_q *MaterialQuery) loadRevisions(ctx context.Context, query *MaterialRevis
 	}
 	return nil
 }
-func (_q *MaterialQuery) loadSlugs(ctx context.Context, query *MaterialSlugQuery, nodes []*Material, init func(*Material), assign func(*Material, *MaterialSlug)) error {
+func (_q *MaterialQuery) loadStats(ctx context.Context, query *MaterialStatsQuery, nodes []*Material, init func(*Material), assign func(*Material, *MaterialStats)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[uuid.UUID]*Material)
 	for i := range nodes {
 		fks = append(fks, nodes[i].ID)
 		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(materialslug.FieldMaterialID)
+		query.ctx.AppendFieldOnce(materialstats.FieldMaterialID)
 	}
-	query.Where(predicate.MaterialSlug(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(material.SlugsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.MaterialID
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "material_id" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *MaterialQuery) loadDailyViews(ctx context.Context, query *MaterialViewDailyQuery, nodes []*Material, init func(*Material), assign func(*Material, *MaterialViewDaily)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[uuid.UUID]*Material)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(materialviewdaily.FieldMaterialID)
-	}
-	query.Where(predicate.MaterialViewDaily(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(material.DailyViewsColumn), fks...))
+	query.Where(predicate.MaterialStats(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(material.StatsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
@@ -953,11 +870,11 @@ func (_q *MaterialQuery) querySpec() *sqlgraph.QuerySpec {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
+		if _q.withStatusEntry != nil {
+			_spec.Node.AddColumnOnce(material.FieldStatusID)
+		}
 		if _q.withAuthor != nil {
 			_spec.Node.AddColumnOnce(material.FieldAuthorID)
-		}
-		if _q.withCategory != nil {
-			_spec.Node.AddColumnOnce(material.FieldCategoryID)
 		}
 		if _q.withDifficulty != nil {
 			_spec.Node.AddColumnOnce(material.FieldDifficultyID)

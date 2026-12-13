@@ -16,7 +16,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operation"
 	"github.com/huynhanx03/judgify/internal/ent/generate/operationbatch"
-	"github.com/huynhanx03/judgify/internal/ent/generate/operationcontrolreceipt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 )
 
@@ -37,6 +36,27 @@ func (_u *OperationUpdate) Where(ps ...predicate.Operation) *OperationUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *OperationUpdate) SetUpdatedAt(v time.Time) *OperationUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *OperationUpdate) SetVersion(v int64) *OperationUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *OperationUpdate) SetNillableVersion(v *int64) *OperationUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *OperationUpdate) AddVersion(v int64) *OperationUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -161,27 +181,6 @@ func (_u *OperationUpdate) SetCheckpoint(v jsontext.Value) *OperationUpdate {
 // AppendCheckpoint appends value to the "checkpoint" field.
 func (_u *OperationUpdate) AppendCheckpoint(v jsontext.Value) *OperationUpdate {
 	_u.mutation.AppendCheckpoint(v)
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *OperationUpdate) SetVersion(v int64) *OperationUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *OperationUpdate) SetNillableVersion(v *int64) *OperationUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *OperationUpdate) AddVersion(v int64) *OperationUpdate {
-	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -355,21 +354,6 @@ func (_u *OperationUpdate) AddBatches(v ...*OperationBatch) *OperationUpdate {
 	return _u.AddBatchIDs(ids...)
 }
 
-// AddControlReceiptIDs adds the "control_receipts" edge to the OperationControlReceipt entity by IDs.
-func (_u *OperationUpdate) AddControlReceiptIDs(ids ...uuid.UUID) *OperationUpdate {
-	_u.mutation.AddControlReceiptIDs(ids...)
-	return _u
-}
-
-// AddControlReceipts adds the "control_receipts" edges to the OperationControlReceipt entity.
-func (_u *OperationUpdate) AddControlReceipts(v ...*OperationControlReceipt) *OperationUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddControlReceiptIDs(ids...)
-}
-
 // Mutation returns the OperationMutation object of the builder.
 func (_u *OperationUpdate) Mutation() *OperationMutation {
 	return _u.mutation
@@ -396,30 +380,11 @@ func (_u *OperationUpdate) RemoveBatches(v ...*OperationBatch) *OperationUpdate 
 	return _u.RemoveBatchIDs(ids...)
 }
 
-// ClearControlReceipts clears all "control_receipts" edges to the OperationControlReceipt entity.
-func (_u *OperationUpdate) ClearControlReceipts() *OperationUpdate {
-	_u.mutation.ClearControlReceipts()
-	return _u
-}
-
-// RemoveControlReceiptIDs removes the "control_receipts" edge to OperationControlReceipt entities by IDs.
-func (_u *OperationUpdate) RemoveControlReceiptIDs(ids ...uuid.UUID) *OperationUpdate {
-	_u.mutation.RemoveControlReceiptIDs(ids...)
-	return _u
-}
-
-// RemoveControlReceipts removes "control_receipts" edges to OperationControlReceipt entities.
-func (_u *OperationUpdate) RemoveControlReceipts(v ...*OperationControlReceipt) *OperationUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveControlReceiptIDs(ids...)
-}
-
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *OperationUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -446,15 +411,24 @@ func (_u *OperationUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *OperationUpdate) defaults() {
+func (_u *OperationUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if operation.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized operation.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := operation.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *OperationUpdate) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := operation.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Operation.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := operation.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Operation.status": %w`, err)}
@@ -483,11 +457,6 @@ func (_u *OperationUpdate) check() error {
 	if v, ok := _u.mutation.NextBatchSequence(); ok {
 		if err := operation.NextBatchSequenceValidator(v); err != nil {
 			return &ValidationError{Name: "next_batch_sequence", err: fmt.Errorf(`generate: validator failed for field "Operation.next_batch_sequence": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := operation.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Operation.version": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.LeaseOwner(); ok {
@@ -523,6 +492,12 @@ func (_u *OperationUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(operation.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(operation.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(operation.FieldVersion, field.TypeInt64, value)
 	}
 	if _u.mutation.TenantIDCleared() {
 		_spec.ClearField(operation.FieldTenantID, field.TypeUUID)
@@ -567,12 +542,6 @@ func (_u *OperationUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, operation.FieldCheckpoint, value)
 		})
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(operation.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(operation.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.LeaseOwner(); ok {
 		_spec.SetField(operation.FieldLeaseOwner, field.TypeString, value)
@@ -667,51 +636,6 @@ func (_u *OperationUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ControlReceiptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   operation.ControlReceiptsTable,
-			Columns: []string{operation.ControlReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(operationcontrolreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedControlReceiptsIDs(); len(nodes) > 0 && !_u.mutation.ControlReceiptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   operation.ControlReceiptsTable,
-			Columns: []string{operation.ControlReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(operationcontrolreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ControlReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   operation.ControlReceiptsTable,
-			Columns: []string{operation.ControlReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(operationcontrolreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -737,6 +661,27 @@ type OperationUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *OperationUpdateOne) SetUpdatedAt(v time.Time) *OperationUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *OperationUpdateOne) SetVersion(v int64) *OperationUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *OperationUpdateOne) SetNillableVersion(v *int64) *OperationUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *OperationUpdateOne) AddVersion(v int64) *OperationUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -861,27 +806,6 @@ func (_u *OperationUpdateOne) SetCheckpoint(v jsontext.Value) *OperationUpdateOn
 // AppendCheckpoint appends value to the "checkpoint" field.
 func (_u *OperationUpdateOne) AppendCheckpoint(v jsontext.Value) *OperationUpdateOne {
 	_u.mutation.AppendCheckpoint(v)
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *OperationUpdateOne) SetVersion(v int64) *OperationUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *OperationUpdateOne) SetNillableVersion(v *int64) *OperationUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *OperationUpdateOne) AddVersion(v int64) *OperationUpdateOne {
-	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -1055,21 +979,6 @@ func (_u *OperationUpdateOne) AddBatches(v ...*OperationBatch) *OperationUpdateO
 	return _u.AddBatchIDs(ids...)
 }
 
-// AddControlReceiptIDs adds the "control_receipts" edge to the OperationControlReceipt entity by IDs.
-func (_u *OperationUpdateOne) AddControlReceiptIDs(ids ...uuid.UUID) *OperationUpdateOne {
-	_u.mutation.AddControlReceiptIDs(ids...)
-	return _u
-}
-
-// AddControlReceipts adds the "control_receipts" edges to the OperationControlReceipt entity.
-func (_u *OperationUpdateOne) AddControlReceipts(v ...*OperationControlReceipt) *OperationUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddControlReceiptIDs(ids...)
-}
-
 // Mutation returns the OperationMutation object of the builder.
 func (_u *OperationUpdateOne) Mutation() *OperationMutation {
 	return _u.mutation
@@ -1096,27 +1005,6 @@ func (_u *OperationUpdateOne) RemoveBatches(v ...*OperationBatch) *OperationUpda
 	return _u.RemoveBatchIDs(ids...)
 }
 
-// ClearControlReceipts clears all "control_receipts" edges to the OperationControlReceipt entity.
-func (_u *OperationUpdateOne) ClearControlReceipts() *OperationUpdateOne {
-	_u.mutation.ClearControlReceipts()
-	return _u
-}
-
-// RemoveControlReceiptIDs removes the "control_receipts" edge to OperationControlReceipt entities by IDs.
-func (_u *OperationUpdateOne) RemoveControlReceiptIDs(ids ...uuid.UUID) *OperationUpdateOne {
-	_u.mutation.RemoveControlReceiptIDs(ids...)
-	return _u
-}
-
-// RemoveControlReceipts removes "control_receipts" edges to OperationControlReceipt entities.
-func (_u *OperationUpdateOne) RemoveControlReceipts(v ...*OperationControlReceipt) *OperationUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveControlReceiptIDs(ids...)
-}
-
 // Where appends a list predicates to the OperationUpdate builder.
 func (_u *OperationUpdateOne) Where(ps ...predicate.Operation) *OperationUpdateOne {
 	_u.mutation.Where(ps...)
@@ -1132,7 +1020,9 @@ func (_u *OperationUpdateOne) Select(field string, fields ...string) *OperationU
 
 // Save executes the query and returns the updated Operation entity.
 func (_u *OperationUpdateOne) Save(ctx context.Context) (*Operation, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -1159,15 +1049,24 @@ func (_u *OperationUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *OperationUpdateOne) defaults() {
+func (_u *OperationUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if operation.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized operation.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := operation.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *OperationUpdateOne) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := operation.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Operation.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := operation.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Operation.status": %w`, err)}
@@ -1196,11 +1095,6 @@ func (_u *OperationUpdateOne) check() error {
 	if v, ok := _u.mutation.NextBatchSequence(); ok {
 		if err := operation.NextBatchSequenceValidator(v); err != nil {
 			return &ValidationError{Name: "next_batch_sequence", err: fmt.Errorf(`generate: validator failed for field "Operation.next_batch_sequence": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := operation.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Operation.version": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.LeaseOwner(); ok {
@@ -1254,6 +1148,12 @@ func (_u *OperationUpdateOne) sqlSave(ctx context.Context) (_node *Operation, er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(operation.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(operation.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(operation.FieldVersion, field.TypeInt64, value)
+	}
 	if _u.mutation.TenantIDCleared() {
 		_spec.ClearField(operation.FieldTenantID, field.TypeUUID)
 	}
@@ -1297,12 +1197,6 @@ func (_u *OperationUpdateOne) sqlSave(ctx context.Context) (_node *Operation, er
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, operation.FieldCheckpoint, value)
 		})
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(operation.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(operation.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.LeaseOwner(); ok {
 		_spec.SetField(operation.FieldLeaseOwner, field.TypeString, value)
@@ -1390,51 +1284,6 @@ func (_u *OperationUpdateOne) sqlSave(ctx context.Context) (_node *Operation, er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(operationbatch.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ControlReceiptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   operation.ControlReceiptsTable,
-			Columns: []string{operation.ControlReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(operationcontrolreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedControlReceiptsIDs(); len(nodes) > 0 && !_u.mutation.ControlReceiptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   operation.ControlReceiptsTable,
-			Columns: []string{operation.ControlReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(operationcontrolreceipt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ControlReceiptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   operation.ControlReceiptsTable,
-			Columns: []string{operation.ControlReceiptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(operationcontrolreceipt.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

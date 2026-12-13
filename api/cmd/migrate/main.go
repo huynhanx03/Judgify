@@ -15,6 +15,7 @@ import (
 	"go.uber.org/zap"
 
 	migration "github.com/huynhanx03/judgify/internal/ent/migrate"
+	"github.com/huynhanx03/judgify/internal/infrastructure"
 	"github.com/huynhanx03/judgify/internal/infrastructure/configuration"
 	"github.com/huynhanx03/judgify/internal/infrastructure/logging"
 )
@@ -73,7 +74,11 @@ func run(ctx context.Context) (resultErr error) {
 	if err != nil {
 		return err
 	}
-	defer func() { resultErr = errors.Join(resultErr, logger.Sync()) }()
+	defer func() {
+		shutdownContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), infrastructure.DefaultShutdownTimeout)
+		defer cancel()
+		resultErr = errors.Join(resultErr, logger.Shutdown(shutdownContext))
+	}()
 	runner, err := migration.New(zap.New(logger.Core()), migration.Options{
 		ApplyTimeoutSeconds:   config.Migration.ApplyTimeoutSeconds,
 		LockTimeoutSeconds:    config.Migration.LockTimeoutSeconds,

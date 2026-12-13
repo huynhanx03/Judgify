@@ -23,6 +23,7 @@ import type {
   SessionPrincipal,
   SessionView,
 } from "@/types/session";
+import type { LoginResponse, MFAChallengeResponse } from "@/types/auth";
 
 const SESSION_REVALIDATION_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -36,6 +37,10 @@ export type SessionIssuanceCommand = (
   idempotencyKey: string,
 ) => Promise<unknown>;
 
+export type SessionLoginResult =
+  | { status: "authenticated"; session: SessionView }
+  | { status: "mfa_required"; challenge: MFAChallengeResponse };
+
 export interface SessionContextValue {
   state: SessionState;
   refresh(options?: RefreshRequestOptions): Promise<SessionView | null>;
@@ -44,6 +49,10 @@ export interface SessionContextValue {
     purpose: string,
     command: SessionIssuanceCommand,
   ): Promise<SessionView>;
+  beginLogin(
+    purpose: string,
+    command: (idempotencyKey: string) => Promise<LoginResponse>,
+  ): Promise<SessionLoginResult>;
   logout(): Promise<void>;
   has(capability: string): boolean;
   updatePrincipal(principal: SessionPrincipal): void;
@@ -191,6 +200,35 @@ export function SessionProvider({
     [commitState],
   );
 
+  const beginLogin = useCallback(
+    async (
+      purpose: string,
+      command: (idempotencyKey: string) => Promise<LoginResponse>,
+    ): Promise<SessionLoginResult> => {
+      const attempt = commandAttemptStore.getOrCreate(purpose);
+      try {
+        const result = await command(attempt.attempt_id);
+        commandAttemptStore.resolve(purpose, attempt.attempt_id);
+        if ("status" in result && result.status === "mfa_required") {
+          return { status: "mfa_required", challenge: result };
+        }
+        const canonical = await sessionService.me();
+        lastValidatedAtRef.current = Date.now();
+        generationRef.current += 1;
+        commitState(authenticatedSessionState(canonical));
+        return { status: "authenticated", session: canonical };
+      } catch (error) {
+        const normalized = clientSessionError(error);
+        if (!normalized.retryable && normalized.status < 500) {
+          commandAttemptStore.resolve(purpose, attempt.attempt_id);
+        }
+        commitState(sessionStateAfterFailure(normalized));
+        throw normalized;
+      }
+    },
+    [commitState],
+  );
+
   const logout = useCallback(async (): Promise<void> => {
     const purpose = "session-logout";
     const attempt = commandAttemptStore.getOrCreate(purpose);
@@ -281,11 +319,12 @@ export function SessionProvider({
       refresh,
       revalidate,
       establish,
+      beginLogin,
       logout,
       has,
       updatePrincipal,
     }),
-    [establish, has, logout, refresh, revalidate, state, updatePrincipal],
+    [beginLogin, establish, has, logout, refresh, revalidate, state, updatePrincipal],
   );
 
   return (

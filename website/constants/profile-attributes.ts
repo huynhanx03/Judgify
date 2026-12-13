@@ -3,11 +3,9 @@ import { TEXT } from "@/constants/text"
 import { NUMBER_FORMAT_SEPARATORS } from "@/lib/format"
 import type { ProfileAttributeValue } from "@/types/user"
 
-export const SYSTEM_PROFILE_ATTRIBUTE_KEYS = {
-  GENDER: "gender",
+export const SYSTEM_PROFILE_ATTRIBUTE_IDS = {
+  GENDER: "019c1234-abcd-700c-8000-000000000004",
 } as const
-
-export const PROFILE_ATTRIBUTE_KEY_PATTERN = /^[a-z][a-z0-9_.-]{1,49}$/
 
 // Browser-side mirrors of the identity profile contract. These bounds keep
 // parsers and editors fail-closed before a request reaches the authoritative
@@ -22,8 +20,6 @@ export const PROFILE_ATTRIBUTE_LIMITS = {
   PATTERN_LENGTH: 1_024,
   CLIENT_PATTERN_LENGTH: 256,
   CLIENT_PATTERN_QUANTIFIERS: 8,
-  KEY_MIN_LENGTH: 2,
-  KEY_MAX_LENGTH: 50,
   LABEL_MIN_LENGTH: 2,
   LABEL_MAX_LENGTH: 128,
   DESCRIPTION_MAX_LENGTH: 1_024,
@@ -111,10 +107,13 @@ export function formatProfileAttributeNumber(value: number): string {
 }
 
 export function profileAttributeOptionLabel(
-  key: string,
+  definitionID: string,
   value: ProfileAttributeValue,
 ): string {
-  if (key === SYSTEM_PROFILE_ATTRIBUTE_KEYS.GENDER && typeof value === "number") {
+  if (
+    definitionID === SYSTEM_PROFILE_ATTRIBUTE_IDS.GENDER &&
+    typeof value === "number"
+  ) {
     return (
       GENDER_OPTIONS.find((option) => option.value === value)?.label ??
       TEXT.PROFILE.ATTRIBUTES.OPTION_LABEL(String(value))

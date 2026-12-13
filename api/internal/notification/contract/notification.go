@@ -7,36 +7,32 @@ import (
 	"github.com/google/uuid"
 )
 
-type NotificationResponse struct {
-	ID                 uuid.UUID
-	Type               string
-	Category           string
-	ContentKind        string
-	TitleKey           *string
-	BodyKey            *string
-	Params             json.RawMessage
-	CampaignRevisionID *uuid.UUID
-	CampaignTitle      *string
-	ActionPath         *string
-	Version            int64
-	CreatedAt          time.Time
-	ReadAt             *time.Time
-	ArchivedAt         *time.Time
-	ExpiresAt          *time.Time
-}
+const (
+	InboxItemNotification int8 = iota
+	InboxItemCampaign
+)
 
-type CampaignContentResponse struct {
-	NotificationID uuid.UUID
-	RevisionID     uuid.UUID
-	Title          string
-	SanitizedHTML  string
-	ActionPath     *string
+const CampaignInboxType = "notification.campaign.published.v1"
+
+type NotificationResponse struct {
+	ID            uuid.UUID
+	Kind          int8
+	Type          string
+	Category      string
+	TitleKey      *string
+	BodyKey       *string
+	Params        json.RawMessage
+	Title         *string
+	SanitizedHTML *string
+	ActionPath    *string
+	Version       int64
+	CreatedAt     time.Time
+	ReadAt        *time.Time
 }
 
 type ListRequest struct {
-	Cursor          string
-	Limit           int
-	IncludeArchived bool
+	Cursor string
+	Limit  int
 }
 
 type ListResponse struct {

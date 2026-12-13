@@ -13,9 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
-	"github.com/huynhanx03/judgify/internal/ent/generate/difficultyrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userdifficultystats"
@@ -38,6 +36,27 @@ func (_u *DifficultyUpdate) Where(ps ...predicate.Difficulty) *DifficultyUpdate 
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *DifficultyUpdate) SetUpdatedAt(v time.Time) *DifficultyUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *DifficultyUpdate) SetVersion(v int64) *DifficultyUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *DifficultyUpdate) SetNillableVersion(v *int64) *DifficultyUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *DifficultyUpdate) AddVersion(v int64) *DifficultyUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -81,20 +100,6 @@ func (_u *DifficultyUpdate) ClearDeletedBy() *DifficultyUpdate {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *DifficultyUpdate) SetName(v string) *DifficultyUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *DifficultyUpdate) SetNillableName(v *string) *DifficultyUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetLevel sets the "level" field.
 func (_u *DifficultyUpdate) SetLevel(v int) *DifficultyUpdate {
 	_u.mutation.ResetLevel()
@@ -135,62 +140,6 @@ func (_u *DifficultyUpdate) SetNillableExpReward(v *int64) *DifficultyUpdate {
 func (_u *DifficultyUpdate) AddExpReward(v int64) *DifficultyUpdate {
 	_u.mutation.AddExpReward(v)
 	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *DifficultyUpdate) SetDescription(v string) *DifficultyUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *DifficultyUpdate) SetNillableDescription(v *string) *DifficultyUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *DifficultyUpdate) ClearDescription() *DifficultyUpdate {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *DifficultyUpdate) SetVersion(v int64) *DifficultyUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *DifficultyUpdate) SetNillableVersion(v *int64) *DifficultyUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *DifficultyUpdate) AddVersion(v int64) *DifficultyUpdate {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// AddRevisionIDs adds the "revisions" edge to the DifficultyRevision entity by IDs.
-func (_u *DifficultyUpdate) AddRevisionIDs(ids ...uuid.UUID) *DifficultyUpdate {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the DifficultyRevision entity.
-func (_u *DifficultyUpdate) AddRevisions(v ...*DifficultyRevision) *DifficultyUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRevisionIDs(ids...)
 }
 
 // AddProblemIDs adds the "problems" edge to the Problem entity by IDs.
@@ -238,45 +187,9 @@ func (_u *DifficultyUpdate) AddMaterials(v ...*Material) *DifficultyUpdate {
 	return _u.AddMaterialIDs(ids...)
 }
 
-// AddMaterialRevisionIDs adds the "material_revisions" edge to the MaterialRevision entity by IDs.
-func (_u *DifficultyUpdate) AddMaterialRevisionIDs(ids ...uuid.UUID) *DifficultyUpdate {
-	_u.mutation.AddMaterialRevisionIDs(ids...)
-	return _u
-}
-
-// AddMaterialRevisions adds the "material_revisions" edges to the MaterialRevision entity.
-func (_u *DifficultyUpdate) AddMaterialRevisions(v ...*MaterialRevision) *DifficultyUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMaterialRevisionIDs(ids...)
-}
-
 // Mutation returns the DifficultyMutation object of the builder.
 func (_u *DifficultyUpdate) Mutation() *DifficultyMutation {
 	return _u.mutation
-}
-
-// ClearRevisions clears all "revisions" edges to the DifficultyRevision entity.
-func (_u *DifficultyUpdate) ClearRevisions() *DifficultyUpdate {
-	_u.mutation.ClearRevisions()
-	return _u
-}
-
-// RemoveRevisionIDs removes the "revisions" edge to DifficultyRevision entities by IDs.
-func (_u *DifficultyUpdate) RemoveRevisionIDs(ids ...uuid.UUID) *DifficultyUpdate {
-	_u.mutation.RemoveRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveRevisions removes "revisions" edges to DifficultyRevision entities.
-func (_u *DifficultyUpdate) RemoveRevisions(v ...*DifficultyRevision) *DifficultyUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRevisionIDs(ids...)
 }
 
 // ClearProblems clears all "problems" edges to the Problem entity.
@@ -342,27 +255,6 @@ func (_u *DifficultyUpdate) RemoveMaterials(v ...*Material) *DifficultyUpdate {
 	return _u.RemoveMaterialIDs(ids...)
 }
 
-// ClearMaterialRevisions clears all "material_revisions" edges to the MaterialRevision entity.
-func (_u *DifficultyUpdate) ClearMaterialRevisions() *DifficultyUpdate {
-	_u.mutation.ClearMaterialRevisions()
-	return _u
-}
-
-// RemoveMaterialRevisionIDs removes the "material_revisions" edge to MaterialRevision entities by IDs.
-func (_u *DifficultyUpdate) RemoveMaterialRevisionIDs(ids ...uuid.UUID) *DifficultyUpdate {
-	_u.mutation.RemoveMaterialRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveMaterialRevisions removes "material_revisions" edges to MaterialRevision entities.
-func (_u *DifficultyUpdate) RemoveMaterialRevisions(v ...*MaterialRevision) *DifficultyUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMaterialRevisionIDs(ids...)
-}
-
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *DifficultyUpdate) Save(ctx context.Context) (int, error) {
 	if err := _u.defaults(); err != nil {
@@ -407,9 +299,9 @@ func (_u *DifficultyUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *DifficultyUpdate) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := difficulty.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Difficulty.name": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := difficulty.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Difficulty.version": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Level(); ok {
@@ -420,16 +312,6 @@ func (_u *DifficultyUpdate) check() error {
 	if v, ok := _u.mutation.ExpReward(); ok {
 		if err := difficulty.ExpRewardValidator(v); err != nil {
 			return &ValidationError{Name: "exp_reward", err: fmt.Errorf(`generate: validator failed for field "Difficulty.exp_reward": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := difficulty.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Difficulty.description": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := difficulty.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Difficulty.version": %w`, err)}
 		}
 	}
 	return nil
@@ -456,6 +338,12 @@ func (_u *DifficultyUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(difficulty.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(difficulty.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(difficulty.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(difficulty.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -467,9 +355,6 @@ func (_u *DifficultyUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(difficulty.FieldDeletedBy, field.TypeString)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(difficulty.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Level(); ok {
 		_spec.SetField(difficulty.FieldLevel, field.TypeInt, value)
@@ -483,62 +368,8 @@ func (_u *DifficultyUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if value, ok := _u.mutation.AddedExpReward(); ok {
 		_spec.AddField(difficulty.FieldExpReward, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(difficulty.FieldDescription, field.TypeString, value)
-	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(difficulty.FieldDescription, field.TypeString)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(difficulty.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(difficulty.FieldVersion, field.TypeInt64, value)
-	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.RevisionsTable,
-			Columns: []string{difficulty.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficultyrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.RevisionsTable,
-			Columns: []string{difficulty.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficultyrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.RevisionsTable,
-			Columns: []string{difficulty.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficultyrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ProblemsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -675,51 +506,6 @@ func (_u *DifficultyUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.MaterialRevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.MaterialRevisionsTable,
-			Columns: []string{difficulty.MaterialRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMaterialRevisionsIDs(); len(nodes) > 0 && !_u.mutation.MaterialRevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.MaterialRevisionsTable,
-			Columns: []string{difficulty.MaterialRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.MaterialRevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.MaterialRevisionsTable,
-			Columns: []string{difficulty.MaterialRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -745,6 +531,27 @@ type DifficultyUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *DifficultyUpdateOne) SetUpdatedAt(v time.Time) *DifficultyUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *DifficultyUpdateOne) SetVersion(v int64) *DifficultyUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *DifficultyUpdateOne) SetNillableVersion(v *int64) *DifficultyUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *DifficultyUpdateOne) AddVersion(v int64) *DifficultyUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -788,20 +595,6 @@ func (_u *DifficultyUpdateOne) ClearDeletedBy() *DifficultyUpdateOne {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *DifficultyUpdateOne) SetName(v string) *DifficultyUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *DifficultyUpdateOne) SetNillableName(v *string) *DifficultyUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetLevel sets the "level" field.
 func (_u *DifficultyUpdateOne) SetLevel(v int) *DifficultyUpdateOne {
 	_u.mutation.ResetLevel()
@@ -842,62 +635,6 @@ func (_u *DifficultyUpdateOne) SetNillableExpReward(v *int64) *DifficultyUpdateO
 func (_u *DifficultyUpdateOne) AddExpReward(v int64) *DifficultyUpdateOne {
 	_u.mutation.AddExpReward(v)
 	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *DifficultyUpdateOne) SetDescription(v string) *DifficultyUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *DifficultyUpdateOne) SetNillableDescription(v *string) *DifficultyUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *DifficultyUpdateOne) ClearDescription() *DifficultyUpdateOne {
-	_u.mutation.ClearDescription()
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *DifficultyUpdateOne) SetVersion(v int64) *DifficultyUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *DifficultyUpdateOne) SetNillableVersion(v *int64) *DifficultyUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *DifficultyUpdateOne) AddVersion(v int64) *DifficultyUpdateOne {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
-// AddRevisionIDs adds the "revisions" edge to the DifficultyRevision entity by IDs.
-func (_u *DifficultyUpdateOne) AddRevisionIDs(ids ...uuid.UUID) *DifficultyUpdateOne {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the DifficultyRevision entity.
-func (_u *DifficultyUpdateOne) AddRevisions(v ...*DifficultyRevision) *DifficultyUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRevisionIDs(ids...)
 }
 
 // AddProblemIDs adds the "problems" edge to the Problem entity by IDs.
@@ -945,45 +682,9 @@ func (_u *DifficultyUpdateOne) AddMaterials(v ...*Material) *DifficultyUpdateOne
 	return _u.AddMaterialIDs(ids...)
 }
 
-// AddMaterialRevisionIDs adds the "material_revisions" edge to the MaterialRevision entity by IDs.
-func (_u *DifficultyUpdateOne) AddMaterialRevisionIDs(ids ...uuid.UUID) *DifficultyUpdateOne {
-	_u.mutation.AddMaterialRevisionIDs(ids...)
-	return _u
-}
-
-// AddMaterialRevisions adds the "material_revisions" edges to the MaterialRevision entity.
-func (_u *DifficultyUpdateOne) AddMaterialRevisions(v ...*MaterialRevision) *DifficultyUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMaterialRevisionIDs(ids...)
-}
-
 // Mutation returns the DifficultyMutation object of the builder.
 func (_u *DifficultyUpdateOne) Mutation() *DifficultyMutation {
 	return _u.mutation
-}
-
-// ClearRevisions clears all "revisions" edges to the DifficultyRevision entity.
-func (_u *DifficultyUpdateOne) ClearRevisions() *DifficultyUpdateOne {
-	_u.mutation.ClearRevisions()
-	return _u
-}
-
-// RemoveRevisionIDs removes the "revisions" edge to DifficultyRevision entities by IDs.
-func (_u *DifficultyUpdateOne) RemoveRevisionIDs(ids ...uuid.UUID) *DifficultyUpdateOne {
-	_u.mutation.RemoveRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveRevisions removes "revisions" edges to DifficultyRevision entities.
-func (_u *DifficultyUpdateOne) RemoveRevisions(v ...*DifficultyRevision) *DifficultyUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRevisionIDs(ids...)
 }
 
 // ClearProblems clears all "problems" edges to the Problem entity.
@@ -1049,27 +750,6 @@ func (_u *DifficultyUpdateOne) RemoveMaterials(v ...*Material) *DifficultyUpdate
 	return _u.RemoveMaterialIDs(ids...)
 }
 
-// ClearMaterialRevisions clears all "material_revisions" edges to the MaterialRevision entity.
-func (_u *DifficultyUpdateOne) ClearMaterialRevisions() *DifficultyUpdateOne {
-	_u.mutation.ClearMaterialRevisions()
-	return _u
-}
-
-// RemoveMaterialRevisionIDs removes the "material_revisions" edge to MaterialRevision entities by IDs.
-func (_u *DifficultyUpdateOne) RemoveMaterialRevisionIDs(ids ...uuid.UUID) *DifficultyUpdateOne {
-	_u.mutation.RemoveMaterialRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveMaterialRevisions removes "material_revisions" edges to MaterialRevision entities.
-func (_u *DifficultyUpdateOne) RemoveMaterialRevisions(v ...*MaterialRevision) *DifficultyUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMaterialRevisionIDs(ids...)
-}
-
 // Where appends a list predicates to the DifficultyUpdate builder.
 func (_u *DifficultyUpdateOne) Where(ps ...predicate.Difficulty) *DifficultyUpdateOne {
 	_u.mutation.Where(ps...)
@@ -1127,9 +807,9 @@ func (_u *DifficultyUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *DifficultyUpdateOne) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := difficulty.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Difficulty.name": %w`, err)}
+	if v, ok := _u.mutation.Version(); ok {
+		if err := difficulty.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Difficulty.version": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Level(); ok {
@@ -1140,16 +820,6 @@ func (_u *DifficultyUpdateOne) check() error {
 	if v, ok := _u.mutation.ExpReward(); ok {
 		if err := difficulty.ExpRewardValidator(v); err != nil {
 			return &ValidationError{Name: "exp_reward", err: fmt.Errorf(`generate: validator failed for field "Difficulty.exp_reward": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := difficulty.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Difficulty.description": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := difficulty.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Difficulty.version": %w`, err)}
 		}
 	}
 	return nil
@@ -1193,6 +863,12 @@ func (_u *DifficultyUpdateOne) sqlSave(ctx context.Context) (_node *Difficulty, 
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(difficulty.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(difficulty.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(difficulty.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(difficulty.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -1204,9 +880,6 @@ func (_u *DifficultyUpdateOne) sqlSave(ctx context.Context) (_node *Difficulty, 
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(difficulty.FieldDeletedBy, field.TypeString)
-	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(difficulty.FieldName, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Level(); ok {
 		_spec.SetField(difficulty.FieldLevel, field.TypeInt, value)
@@ -1220,62 +893,8 @@ func (_u *DifficultyUpdateOne) sqlSave(ctx context.Context) (_node *Difficulty, 
 	if value, ok := _u.mutation.AddedExpReward(); ok {
 		_spec.AddField(difficulty.FieldExpReward, field.TypeInt64, value)
 	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(difficulty.FieldDescription, field.TypeString, value)
-	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(difficulty.FieldDescription, field.TypeString)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(difficulty.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(difficulty.FieldVersion, field.TypeInt64, value)
-	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.RevisionsTable,
-			Columns: []string{difficulty.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficultyrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.RevisionsTable,
-			Columns: []string{difficulty.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficultyrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.RevisionsTable,
-			Columns: []string{difficulty.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(difficultyrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ProblemsCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1405,51 +1024,6 @@ func (_u *DifficultyUpdateOne) sqlSave(ctx context.Context) (_node *Difficulty, 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(material.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.MaterialRevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.MaterialRevisionsTable,
-			Columns: []string{difficulty.MaterialRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMaterialRevisionsIDs(); len(nodes) > 0 && !_u.mutation.MaterialRevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.MaterialRevisionsTable,
-			Columns: []string{difficulty.MaterialRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.MaterialRevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   difficulty.MaterialRevisionsTable,
-			Columns: []string{difficulty.MaterialRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevision.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

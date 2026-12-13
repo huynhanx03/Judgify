@@ -15,6 +15,7 @@ export interface TagElement {
 export interface Tag {
   id: EntityID;
   name: string;
+  name_key?: string;
   elements: TagElement[];
   version: number;
 }

@@ -107,7 +107,6 @@ type securityEmailDeliveryStub struct {
 	mu                   sync.Mutex
 	messages             []ports.PasswordResetDeliveryMessage
 	verificationMessages []ports.RecoveryContactVerificationDeliveryMessage
-	invitationMessages   []ports.AccountInvitationDeliveryMessage
 	err                  error
 	deliver              func(context.Context, ports.PasswordResetDeliveryMessage) error
 }
@@ -119,16 +118,6 @@ func (delivery *securityEmailDeliveryStub) DeliverVerification(
 	delivery.mu.Lock()
 	defer delivery.mu.Unlock()
 	delivery.verificationMessages = append(delivery.verificationMessages, message)
-	return delivery.err
-}
-
-func (delivery *securityEmailDeliveryStub) DeliverInvitation(
-	_ context.Context,
-	message ports.AccountInvitationDeliveryMessage,
-) error {
-	delivery.mu.Lock()
-	defer delivery.mu.Unlock()
-	delivery.invitationMessages = append(delivery.invitationMessages, message)
 	return delivery.err
 }
 
@@ -153,41 +142,15 @@ func TestSecurityEmailDispatcherDeliversRecoveryContactVerification(t *testing.T
 	repository.mu.Unlock()
 }
 
-func TestSecurityEmailDispatcherDeliversAccountInvitation(t *testing.T) {
-	now := time.Date(2026, 7, 22, 10, 0, 0, 0, time.UTC)
-	codec, lease := securityEmailInvitationLeaseForTest(t, now, now.Add(24*time.Hour))
-	repository := &securityEmailRepositoryStub{}
-	delivery := &securityEmailDeliveryStub{}
-	dispatcher := newSecurityEmailDispatcherForTest(
-		t, repository, delivery, codec, func() time.Time { return now },
-	)
-
-	require.NoError(t, dispatcher.dispatchLease(context.Background(), lease))
-	delivery.mu.Lock()
-	require.Len(t, delivery.invitationMessages, 1)
-	require.Empty(t, delivery.messages)
-	require.Empty(t, delivery.verificationMessages)
-	require.Equal(
-		t,
-		lease.ProviderIdempotencyKey,
-		delivery.invitationMessages[0].ProviderIdempotencyKey,
-	)
-	delivery.mu.Unlock()
-	repository.mu.Lock()
-	require.Len(t, repository.sent, 1)
-	require.Empty(t, repository.dead)
-	repository.mu.Unlock()
-}
-
 func TestSecurityEmailDispatcherCancelsStaleIntentBeforeDecryptionOrProviderIO(t *testing.T) {
 	now := time.Date(2026, 7, 22, 10, 0, 0, 0, time.UTC)
 	codec, lease := securityEmailVerificationLeaseForTest(t, now, now.Add(24*time.Hour))
-	lease.PayloadCiphertext[len(lease.PayloadCiphertext)-1] ^= 0xff
+	lease.Payload[len(lease.Payload)-1] ^= 0xff
 	repository := &securityEmailRepositoryStub{prepare: func(
 		command ports.SecurityEmailPrepareCommand,
 	) (bool, error) {
 		require.Equal(t, lease.ID, command.ID)
-		require.Equal(t, lease.VerificationTokenID, command.CredentialID)
+		require.Equal(t, lease.ChallengeID, command.ChallengeID)
 		return false, nil
 	}}
 	delivery := &securityEmailDeliveryStub{}
@@ -334,13 +297,13 @@ func TestSecurityEmailDispatcherDeadLettersExpiredTamperedOrExhaustedPayload(t *
 		wantClass  string
 	}{
 		{name: "expired", dispatchAt: issueTime.Add(16 * time.Minute), attempt: 1, wantClass: "payload_expired"},
-		{name: "tampered", dispatchAt: issueTime, attempt: 1, tamper: true, wantClass: "payload_authentication"},
+		{name: "tampered", dispatchAt: issueTime, attempt: 1, tamper: true, wantClass: "payload_invalid"},
 		{name: "exhausted", dispatchAt: issueTime, attempt: 5, wantClass: "attempts_exhausted"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			codec, lease := securityEmailLeaseForTest(t, issueTime, issueTime.Add(15*time.Minute), test.attempt)
 			if test.tamper {
-				lease.PayloadCiphertext[len(lease.PayloadCiphertext)-1] ^= 0xff
+				lease.Payload[len(lease.Payload)-1] ^= 0xff
 			}
 			repository := &securityEmailRepositoryStub{}
 			delivery := &securityEmailDeliveryStub{}
@@ -481,13 +444,13 @@ func securityEmailLeaseForTest(
 		Token:     "jpr1." + string(bytes.Repeat([]byte{'A'}, 43)),
 		ExpiresAt: expiresAt, ProviderIdempotencyKey: metadata.ProviderIdempotencyKey,
 	}
-	ciphertext, keyID, err := codec.SealPasswordReset(metadata, message)
+	payload, err := codec.EncodePasswordReset(metadata, message)
 	require.NoError(t, err)
 	return codec, ports.SecurityEmailLease{
 		ID: metadata.DeliveryID, Kind: metadata.Kind,
-		PasswordResetTokenID:   metadata.CredentialID,
+		ChallengeID:            metadata.ChallengeID,
 		ProviderIdempotencyKey: metadata.ProviderIdempotencyKey,
-		PayloadCiphertext:      ciphertext, KeyID: keyID, PayloadExpiresAt: expiresAt,
+		Payload:                payload, PayloadExpiresAt: expiresAt,
 		Attempt: attempt, Owner: "api-email-test", LeaseToken: uuid.New(),
 		LeasedUntil: issueTime.Add(time.Minute),
 	}
@@ -503,7 +466,7 @@ func securityEmailVerificationLeaseForTest(
 		"active-v1": bytes.Repeat([]byte{0x31}, 32),
 	}, issueTime, 0x59)
 	metadata := SecurityEmailPayloadMetadata{
-		DeliveryID: uuid.New(), CredentialID: uuid.New(),
+		DeliveryID: uuid.New(), ChallengeID: uuid.New(),
 		Kind:                   ports.SecurityEmailKindRecoveryContactVerification,
 		ProviderIdempotencyKey: "security-email/" + uuid.NewString(),
 		ExpiresAt:              expiresAt,
@@ -513,45 +476,13 @@ func securityEmailVerificationLeaseForTest(
 		Token:     "jcv1." + string(bytes.Repeat([]byte{'A'}, 43)),
 		ExpiresAt: expiresAt, ProviderIdempotencyKey: metadata.ProviderIdempotencyKey,
 	}
-	ciphertext, keyID, err := codec.SealRecoveryContactVerification(metadata, message)
+	payload, err := codec.EncodeRecoveryContactVerification(metadata, message)
 	require.NoError(t, err)
 	return codec, ports.SecurityEmailLease{
 		ID: metadata.DeliveryID, Kind: metadata.Kind,
-		VerificationTokenID:    metadata.CredentialID,
+		ChallengeID:            metadata.ChallengeID,
 		ProviderIdempotencyKey: metadata.ProviderIdempotencyKey,
-		PayloadCiphertext:      ciphertext, KeyID: keyID, PayloadExpiresAt: expiresAt,
-		Attempt: 1, Owner: "api-email-test", LeaseToken: uuid.New(),
-		LeasedUntil: issueTime.Add(time.Minute),
-	}
-}
-
-func securityEmailInvitationLeaseForTest(
-	t *testing.T,
-	issueTime time.Time,
-	expiresAt time.Time,
-) (*SecurityEmailPayloadCodec, ports.SecurityEmailLease) {
-	t.Helper()
-	codec := newSecurityEmailPayloadCodecForTest(t, "active-v1", map[string][]byte{
-		"active-v1": bytes.Repeat([]byte{0x31}, 32),
-	}, issueTime, 0x5a)
-	metadata := SecurityEmailPayloadMetadata{
-		DeliveryID: uuid.New(), CredentialID: uuid.New(),
-		Kind:                   ports.SecurityEmailKindAccountInvitation,
-		ProviderIdempotencyKey: "security-email/" + uuid.NewString(),
-		ExpiresAt:              expiresAt,
-	}
-	message := ports.AccountInvitationDeliveryMessage{
-		Recipient: "invited.user@example.com",
-		Token:     "jai1." + string(bytes.Repeat([]byte{'A'}, 43)),
-		ExpiresAt: expiresAt, ProviderIdempotencyKey: metadata.ProviderIdempotencyKey,
-	}
-	ciphertext, keyID, err := codec.SealAccountInvitation(metadata, message)
-	require.NoError(t, err)
-	return codec, ports.SecurityEmailLease{
-		ID: metadata.DeliveryID, Kind: metadata.Kind,
-		VerificationTokenID:    metadata.CredentialID,
-		ProviderIdempotencyKey: metadata.ProviderIdempotencyKey,
-		PayloadCiphertext:      ciphertext, KeyID: keyID, PayloadExpiresAt: expiresAt,
+		Payload:                payload, PayloadExpiresAt: expiresAt,
 		Attempt: 1, Owner: "api-email-test", LeaseToken: uuid.New(),
 		LeasedUntil: issueTime.Add(time.Minute),
 	}

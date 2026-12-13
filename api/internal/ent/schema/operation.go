@@ -6,7 +6,6 @@ import (
 	"github.com/google/uuid"
 
 	"entgo.io/ent"
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -22,7 +21,7 @@ import (
 type Operation struct{ ent.Schema }
 
 func (Operation) Mixin() []ent.Mixin {
-	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{}}
+	return []ent.Mixin{commonent.UUIDMixin{}, commonent.TimeMixin{}, commonent.VersionMixin{}}
 }
 
 func (Operation) Fields() []ent.Field {
@@ -32,10 +31,7 @@ func (Operation) Fields() []ent.Field {
 		field.UUID("idempotency_key", uuid.UUID{}).Immutable(),
 		field.Bytes("request_hash").NotEmpty().MaxLen(32).Immutable().Sensitive(),
 		field.JSON("request_payload", json.RawMessage{}).
-			SchemaType(map[string]string{
-				dialect.Postgres: "jsonb",
-				dialect.SQLite:   "json",
-			}).
+			SchemaType(postgresJSONBType()).
 			Immutable().
 			Sensitive(),
 		field.UUID("actor_user_id", uuid.UUID{}).Immutable(),
@@ -56,11 +52,7 @@ func (Operation) Fields() []ent.Field {
 		field.Int64("next_batch_sequence").Min(1).Default(1),
 		field.Int("batch_size").Min(1).Max(1000).Immutable(),
 		field.JSON("checkpoint", json.RawMessage{}).
-			SchemaType(map[string]string{
-				dialect.Postgres: "jsonb",
-				dialect.SQLite:   "json",
-			}),
-		field.Int64("version").Min(1).Default(1),
+			SchemaType(postgresJSONBType()),
 		field.String("lease_owner").MaxLen(128).Optional().Nillable(),
 		field.UUID("lease_token", uuid.UUID{}).Optional().Nillable(),
 		field.Time("leased_until").Optional().Nillable(),
@@ -76,7 +68,6 @@ func (Operation) Fields() []ent.Field {
 func (Operation) Edges() []ent.Edge {
 	return []ent.Edge{
 		edge.To("batches", OperationBatch.Type),
-		edge.To("control_receipts", OperationControlReceipt.Type),
 	}
 }
 

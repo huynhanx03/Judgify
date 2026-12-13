@@ -31,6 +31,7 @@ func TestPasswordResetMutationsRequireCallerTransaction(t *testing.T) {
 		Token:                 token,
 		IssuedAt:              issuedAt,
 		ExpiresAt:             issuedAt.Add(30 * time.Minute),
+		ResendCooldown:        ports.MinimumSecurityEmailResendCooldown,
 		ShortWindowStart:      issuedAt.Add(-15 * time.Minute),
 		DailyWindowStart:      issuedAt.Add(-24 * time.Hour),
 		MaximumPerShortWindow: 3,
@@ -45,7 +46,8 @@ func TestPasswordResetMutationsRequireCallerTransaction(t *testing.T) {
 	err = repository.Consume(context.Background(), &entity.PasswordResetIntent{
 		ID: uuid.New(), UserID: uuid.New(), ContactID: uuid.New(),
 		ContactVersion: 1, UserSecurityVersion: 1,
-		ExpiresAt: issuedAt.Add(30 * time.Minute),
+		ProofFormat: entity.PasswordResetProofFormatLink,
+		ExpiresAt:   issuedAt.Add(30 * time.Minute),
 	}, issuedAt)
 	require.ErrorIs(t, err, platformtx.ErrTransactionRequired)
 	require.NoError(t, mock.ExpectationsWereMet())
@@ -59,11 +61,11 @@ func TestPasswordResetSupersedeCancelsAndErasesPendingDelivery(t *testing.T) {
 	now := time.Date(2026, 7, 22, 10, 0, 0, 0, time.UTC)
 
 	mock.ExpectBegin()
-	mock.ExpectQuery(`SELECT .*"id".* FROM "security_email_deliveries" WHERE .*"password_reset_token_id".*"status".* FOR UPDATE`).
+	mock.ExpectQuery(`SELECT .*"outbox_events"\."id".* FROM "outbox_events".*"aggregate_id" IN .*FOR UPDATE`).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(deliveryID))
-	mock.ExpectExec(`UPDATE "password_reset_tokens" SET .*"status".*"superseded_at".* WHERE .*"id".*"status".*`).
+	mock.ExpectExec(`UPDATE "auth_challenges" SET .*"status".*"superseded_at".* WHERE .*"id".*"status".*`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE "security_email_deliveries" SET .*"payload_ciphertext".*"status".*"cancelled_at".*"ciphertext_erased_at".* WHERE .*"id".*"status".*`).
+	mock.ExpectExec(`UPDATE "outbox_events" SET .*"payload".*"state".*"cancelled_at".*"payload_erased_at".* WHERE .*"id".*"state".*`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 

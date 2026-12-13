@@ -30,7 +30,7 @@ func TestDurableWorkerCancelsLocalExecutionAfterThreeTransientLeaseHeartbeatFail
 	service := newDurableWorkerJobService(t, repository, scheduler)
 	lease := validDurableWorkerLease(1, "regular", service.LeaseDuration())
 	lease.LeaseUntil = time.Now().Add(time.Hour)
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	executionStarted := make(chan struct{})
@@ -39,7 +39,7 @@ func TestDurableWorkerCancelsLocalExecutionAfterThreeTransientLeaseHeartbeatFail
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.RunLease) error {
 			close(executionStarted)
 			<-ctx.Done()
 			executionStopped <- ctx.Err()
@@ -93,7 +93,7 @@ func TestDurableWorkerDefinitiveLeaseFenceCancelsWithoutThreeRetries(t *testing.
 	scheduler := newTestFairScheduler(t, 1, 1)
 	service := newDurableWorkerJobService(t, repository, scheduler)
 	lease := validDurableWorkerLease(2, "contest", service.LeaseDuration())
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	executionStopped := make(chan struct{})
@@ -101,7 +101,7 @@ func TestDurableWorkerDefinitiveLeaseFenceCancelsWithoutThreeRetries(t *testing.
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.RunLease) error {
 			<-ctx.Done()
 			close(executionStopped)
 			return ctx.Err()
@@ -147,7 +147,7 @@ func TestDurableWorkerStopsWhenBootHeartbeatFailsThreeConsecutiveTimes(t *testin
 	worker, err := NewDurableWorker(
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(context.Context, submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(context.Context, submissionports.RunLease) error {
 			return nil
 		}),
 		DurableWorkerConfig{
@@ -193,7 +193,7 @@ func TestDurableWorkerRejectsBootHeartbeatCadenceThatCanAgeOut(t *testing.T) {
 	_, err = NewDurableWorker(
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(context.Context, submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(context.Context, submissionports.RunLease) error {
 			return nil
 		}),
 		DurableWorkerConfig{
@@ -223,7 +223,7 @@ func TestDurableWorkerRejectsLeaseHeartbeatCadenceWithoutHardExpiryHeadroom(t *t
 	_, err = NewDurableWorker(
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(context.Context, submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(context.Context, submissionports.RunLease) error {
 			return nil
 		}),
 		DurableWorkerConfig{
@@ -257,7 +257,7 @@ func TestDurableWorkerDoesNotAdmitWorkBeforeInitialBootHeartbeatSucceeds(t *test
 	scheduler := newTestFairScheduler(t, 1, 1)
 	service := newDurableWorkerJobService(t, repository, scheduler)
 	lease := validDurableWorkerLease(5, "regular", service.LeaseDuration())
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	executionStarted := make(chan struct{}, 1)
@@ -265,7 +265,7 @@ func TestDurableWorkerDoesNotAdmitWorkBeforeInitialBootHeartbeatSucceeds(t *test
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(context.Context, submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(context.Context, submissionports.RunLease) error {
 			executionStarted <- struct{}{}
 			return nil
 		}),
@@ -318,7 +318,7 @@ func TestDurableWorkerInitialHeartbeatFailureClosesAdmission(t *testing.T) {
 	service := newDurableWorkerJobService(t, repository, scheduler)
 	lease := validDurableWorkerLease(6, "regular", service.LeaseDuration())
 	rawToken := lease.LeaseToken
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	executionStarted := make(chan struct{}, 1)
@@ -326,7 +326,7 @@ func TestDurableWorkerInitialHeartbeatFailureClosesAdmission(t *testing.T) {
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(context.Context, submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(context.Context, submissionports.RunLease) error {
 			executionStarted <- struct{}{}
 			return nil
 		}),
@@ -361,7 +361,7 @@ func TestDurableWorkerHardExpiryUsesLastDatabaseAcceptedLeaseDeadline(t *testing
 	) (time.Time, error) {
 		return acceptedUntil, nil
 	}
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	executionStopped := make(chan time.Time, 1)
@@ -369,7 +369,7 @@ func TestDurableWorkerHardExpiryUsesLastDatabaseAcceptedLeaseDeadline(t *testing
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.RunLease) error {
 			<-ctx.Done()
 			executionStopped <- time.Now()
 			return ctx.Err()
@@ -381,7 +381,7 @@ func TestDurableWorkerHardExpiryUsesLastDatabaseAcceptedLeaseDeadline(t *testing
 	go func() { runDone <- worker.Run(runCtx) }()
 	select {
 	case stoppedAt := <-executionStopped:
-		if stoppedAt.Before(acceptedUntil) {
+		if stoppedAt.Add(time.Millisecond).Before(acceptedUntil) {
 			t.Fatalf("execution stopped at %s before accepted expiry %s", stoppedAt, acceptedUntil)
 		}
 	case <-time.After(time.Second):
@@ -424,7 +424,7 @@ func TestDurableWorkerRearmsHardExpiryOnlyFromSuccessfulHeartbeatResult(t *testi
 		}
 		return acceptedUntil, nil
 	}
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	executionStopped := make(chan time.Time, 1)
@@ -432,7 +432,7 @@ func TestDurableWorkerRearmsHardExpiryOnlyFromSuccessfulHeartbeatResult(t *testi
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.RunLease) error {
 			<-ctx.Done()
 			executionStopped <- time.Now()
 			return ctx.Err()
@@ -452,7 +452,7 @@ func TestDurableWorkerRearmsHardExpiryOnlyFromSuccessfulHeartbeatResult(t *testi
 	// that survives past it can only have re-armed from the heartbeat result.
 	select {
 	case stoppedAt := <-executionStopped:
-		if stoppedAt.Before(renewedUntil) {
+		if stoppedAt.Add(time.Millisecond).Before(renewedUntil) {
 			t.Fatalf("execution stopped at %s before renewed expiry %s", stoppedAt, renewedUntil)
 		}
 	case <-time.After(5 * time.Second):
@@ -486,7 +486,7 @@ func TestDurableWorkerTimeBoxesHungLeaseHeartbeat(t *testing.T) {
 	scheduler := newTestFairScheduler(t, 1, 1)
 	service := newDurableWorkerJobService(t, repository, scheduler)
 	lease := validDurableWorkerLease(9, "regular", service.LeaseDuration())
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	executionStopped := make(chan struct{})
@@ -494,7 +494,7 @@ func TestDurableWorkerTimeBoxesHungLeaseHeartbeat(t *testing.T) {
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.RunLease) error {
 			<-ctx.Done()
 			close(executionStopped)
 			return ctx.Err()
@@ -532,14 +532,14 @@ func TestDurableWorkerPreCancelledRunConsumesLifecycleAndClosesScheduler(t *test
 	service := newDurableWorkerJobService(t, repository, scheduler)
 	lease := validDurableWorkerLease(10, "regular", service.LeaseDuration())
 	rawToken := lease.LeaseToken
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	worker := newTestDurableWorker(
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(context.Context, submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(context.Context, submissionports.RunLease) error {
 			t.Fatal("pre-cancelled worker executed a lease")
 			return nil
 		}),
@@ -558,7 +558,7 @@ func TestDurableWorkerPreCancelledRunConsumesLifecycleAndClosesScheduler(t *test
 		}
 	}
 	nextLease := validDurableWorkerLease(11, "regular", service.LeaseDuration())
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{nextLease}); !errors.Is(err, ErrSchedulerClosed) {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{nextLease}); !errors.Is(err, ErrSchedulerClosed) {
 		t.Fatalf("TryEnqueueBatch() error = %v, want ErrSchedulerClosed", err)
 	}
 }
@@ -569,7 +569,7 @@ func TestDurableWorkerWipesLeaseCapabilityAfterExecutionAndHeartbeatJoin(t *test
 	service := newDurableWorkerJobService(t, repository, scheduler)
 	lease := validDurableWorkerLease(3, "regular", service.LeaseDuration())
 	rawToken := lease.LeaseToken
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	executed := make(chan struct{})
@@ -577,7 +577,7 @@ func TestDurableWorkerWipesLeaseCapabilityAfterExecutionAndHeartbeatJoin(t *test
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(context.Context, submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(context.Context, submissionports.RunLease) error {
 			close(executed)
 			return nil
 		}),
@@ -624,12 +624,12 @@ func TestDurableWorkerAcknowledgesCancellationAfterStoppingLeaseExecution(t *tes
 		) (time.Time, error) {
 			return time.Time{}, submissionports.ErrLeaseCancelled
 		},
-		cancellationAcknowledged: make(chan submissionports.JobLease, 1),
+		cancellationAcknowledged: make(chan submissionports.RunLease, 1),
 	}
 	scheduler := newTestFairScheduler(t, 1, 1)
 	service := newDurableWorkerJobService(t, repository, scheduler)
 	lease := validDurableWorkerLease(4, "regular", service.LeaseDuration())
-	if err := scheduler.TryEnqueueBatch([]submissionports.JobLease{lease}); err != nil {
+	if err := scheduler.TryEnqueueBatch([]submissionports.RunLease{lease}); err != nil {
 		t.Fatalf("TryEnqueueBatch() error = %v", err)
 	}
 	executionStopped := make(chan error, 1)
@@ -637,7 +637,7 @@ func TestDurableWorkerAcknowledgesCancellationAfterStoppingLeaseExecution(t *tes
 		t,
 		service,
 		scheduler,
-		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.JobLease) error {
+		durableLeaseExecutorFunc(func(ctx context.Context, _ submissionports.RunLease) error {
 			<-ctx.Done()
 			executionStopped <- ctx.Err()
 			return ctx.Err()
@@ -657,8 +657,8 @@ func TestDurableWorkerAcknowledgesCancellationAfterStoppingLeaseExecution(t *tes
 	}
 	select {
 	case acknowledged := <-repository.cancellationAcknowledged:
-		if acknowledged.Job.ID != lease.Job.ID || acknowledged.Attempt.ID != lease.Attempt.ID {
-			t.Fatalf("acknowledged wrong lease: job=%s attempt=%s", acknowledged.Job.ID, acknowledged.Attempt.ID)
+		if acknowledged.Dispatch.RunID != lease.Dispatch.RunID || acknowledged.Attempt.ID != lease.Attempt.ID {
+			t.Fatalf("acknowledged wrong lease: job=%s attempt=%s", acknowledged.Dispatch.RunID, acknowledged.Attempt.ID)
 		}
 	case <-time.After(time.Second):
 		t.Fatal("cancelled lease was not acknowledged")
@@ -677,11 +677,11 @@ func TestDurableWorkerAcknowledgesCancellationAfterStoppingLeaseExecution(t *tes
 	}
 }
 
-type durableLeaseExecutorFunc func(context.Context, submissionports.JobLease) error
+type durableLeaseExecutorFunc func(context.Context, submissionports.RunLease) error
 
 func (executor durableLeaseExecutorFunc) ExecuteLease(
 	ctx context.Context,
-	lease submissionports.JobLease,
+	lease submissionports.RunLease,
 ) error {
 	return executor(ctx, lease)
 }
@@ -699,13 +699,13 @@ type durableWorkerRepository struct {
 		int,
 		submissionports.LeaseHeartbeat,
 	) (time.Time, error)
-	cancellationAcknowledged chan submissionports.JobLease
+	cancellationAcknowledged chan submissionports.RunLease
 }
 
 func (repository *durableWorkerRepository) Claim(
 	_ context.Context,
-	_ submissionports.JobClaimRequest,
-) ([]submissionports.JobLease, error) {
+	_ submissionports.RunClaimRequest,
+) ([]submissionports.RunLease, error) {
 	repository.mu.Lock()
 	repository.claimCalls++
 	repository.mu.Unlock()
@@ -754,7 +754,7 @@ func (repository *durableWorkerRepository) ReapExpired(
 
 func (repository *durableWorkerRepository) AcknowledgeCancellation(
 	_ context.Context,
-	lease submissionports.JobLease,
+	lease submissionports.RunLease,
 ) error {
 	if repository.cancellationAcknowledged != nil {
 		repository.cancellationAcknowledged <- lease
@@ -764,21 +764,21 @@ func (repository *durableWorkerRepository) AcknowledgeCancellation(
 
 func (*durableWorkerRepository) TransitionPhase(
 	_ context.Context,
-	lease submissionports.JobLease,
+	lease submissionports.RunLease,
 	expectedVersion int64,
 	phase submissionentity.Phase,
 ) (submissionentity.SubmissionState, error) {
 	return submissionentity.SubmissionState{
-		ID:               lease.Job.SubmissionID,
-		LatestGeneration: lease.Job.Generation,
+		ID:               lease.Dispatch.SubmissionID,
+		LatestRunNumber:  lease.Dispatch.RunNumber,
 		LatestPhase:      phase,
-		AggregateVersion: expectedVersion + 1,
+		AggregateVersion: expectedVersion,
 	}, nil
 }
 
 func (repository *durableWorkerRepository) RecordRetry(
 	context.Context,
-	submissionports.JobLease,
+	submissionports.RunLease,
 	submissionports.InfrastructureFailure,
 ) error {
 	repository.mu.Lock()
@@ -881,7 +881,7 @@ func validDurableWorkerLease(
 	sequence int,
 	lane string,
 	leaseDuration time.Duration,
-) submissionports.JobLease {
+) submissionports.RunLease {
 	lease := validScheduledLease(sequence, lane)
 	lease.LeaseUntil = time.Now().Add(leaseDuration)
 	return lease

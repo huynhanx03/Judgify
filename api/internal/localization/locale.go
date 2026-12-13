@@ -11,6 +11,7 @@ const (
 	DefaultLocale     = "vi"
 	CultivationDomain = "cultivation"
 	ProblemDomain     = "problem"
+	StatusDomain      = "status"
 )
 
 // Translator is the small part of the i18n SDK used by HTTP response adapters.
@@ -31,6 +32,7 @@ var seedDomains = map[string]string{
 	"trait":      CultivationDomain,
 	"difficulty": ProblemDomain,
 	"tag":        ProblemDomain,
+	"status":     StatusDomain,
 }
 
 // LocalizeSeed translates a key stored in the catalog and keeps it as a safe
@@ -54,18 +56,22 @@ func validSeedKey(entity, key string) bool {
 	if _, ok := seedDomains[entity]; !ok {
 		return false
 	}
-	keyEntity, remainder, ok := strings.Cut(key, ".")
-	if !ok || keyEntity != entity {
+	parts := strings.Split(key, ".")
+	if len(parts) < 3 || parts[0] != entity {
 		return false
 	}
-	slug, field, ok := strings.Cut(remainder, ".")
-	if !ok || strings.Contains(field, ".") || (field != "name" && field != "description") {
+	if last := parts[len(parts)-1]; last != "name" && last != "description" {
 		return false
 	}
-	for _, char := range slug {
-		if (char < 'a' || char > 'z') && (char < '0' || char > '9') && char != '_' {
+	for _, part := range parts[1 : len(parts)-1] {
+		if part == "" {
 			return false
 		}
+		for _, char := range part {
+			if (char < 'a' || char > 'z') && (char < '0' || char > '9') && char != '_' && char != '-' {
+				return false
+			}
+		}
 	}
-	return slug != ""
+	return len(key) <= 128
 }

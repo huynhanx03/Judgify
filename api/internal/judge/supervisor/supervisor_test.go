@@ -47,7 +47,7 @@ func TestSupervisorCreatesOneDisposableLeastPrivilegeBoundary(t *testing.T) {
 	if len(spec.DropCapabilities) != 1 || spec.DropCapabilities[0] != "ALL" ||
 		len(spec.SecurityOptions) != 2 ||
 		spec.Labels["io.judgify.managed"] != "true" ||
-		spec.Labels["io.judgify.job_id"] != request.Identity.JobID.String() {
+		spec.Labels["io.judgify.run_id"] != request.Identity.RunID.String() {
 		t.Fatalf("Create security/labels = %+v", spec)
 	}
 	if got := engine.eventNames(); !equalStrings(got, []string{

@@ -43,7 +43,7 @@ func (repository *ContentRepository) lockContest(
 		return contestContentLock{}, errors.Join(ports.ErrInvalidContestContentCommand, err)
 	}
 	rows, err := repository.client.DB(ctx).Contest.QueryContext(ctx, `
-		SELECT status, registration_mode, clock_timestamp()
+		SELECT status_id, registration_mode, clock_timestamp()
 		FROM contests
 		WHERE id = $1 AND deleted_at IS NULL
 		FOR UPDATE`, contestID)
@@ -57,15 +57,16 @@ func (repository *ContentRepository) lockContest(
 		}
 		return contestContentLock{}, entity.ErrContestNotFound
 	}
-	var state, registrationMode string
+	var stateID int
+	var registrationMode string
 	var result contestContentLock
-	if err := rows.Scan(&state, &registrationMode, &result.Now); err != nil {
+	if err := rows.Scan(&stateID, &registrationMode, &result.Now); err != nil {
 		return contestContentLock{}, fmt.Errorf("scan contest content lock: %w", err)
 	}
 	if rows.Next() {
 		return contestContentLock{}, fmt.Errorf("contest content lock returned multiple rows")
 	}
-	result.State = entity.ContestState(state)
+	result.State = contestStateFromID(stateID)
 	result.RegistrationMode = entity.RegistrationMode(registrationMode)
 	return result, rows.Err()
 }
@@ -78,8 +79,8 @@ func (repository *ContentRepository) requireRegisteredParticipant(
 	rows, err := repository.client.DB(ctx).Contest.QueryContext(ctx, `
 		SELECT EXISTS (
 			SELECT 1 FROM contest_registrations
-			WHERE contest_id = $1 AND user_id = $2 AND status = 'registered'
-		)`, contestID, userID)
+			WHERE contest_id = $1 AND user_id = $2 AND status_id = $3
+		)`, contestID, userID, registrationStatusID(entity.RegistrationRegistered))
 	if err != nil {
 		return fmt.Errorf("check contest content participant: %w", err)
 	}
@@ -100,18 +101,20 @@ func (repository *ContentRepository) requireRegisteredParticipant(
 func insertContentRevision(
 	ctx context.Context,
 	repository *ContentRepository,
+	contestID uuid.UUID,
 	revision entity.ContentRevision,
 ) (entity.ContentRevision, error) {
+	revision.ContestID = contestID
 	if err := revision.Validate(); err != nil {
 		return entity.ContentRevision{}, err
 	}
 	_, err := repository.client.DB(ctx).Contest.ExecContext(ctx, `
 		INSERT INTO contest_content_revisions (
-			id, owner_type, owner_id, content_kind, revision_number, title,
+			id, contest_id, owner_type, owner_id, content_kind, revision_number, title,
 			markdown, author_id, render_source_id, render_source_kind,
 			normalized_source_checksum, render_artifact_id, created_at
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-		revision.ID, revision.OwnerType, revision.OwnerID, revision.Kind,
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+		revision.ID, revision.ContestID, revision.OwnerType, revision.OwnerID, revision.Kind,
 		revision.RevisionNumber, revision.Title, revision.Markdown,
 		revision.AuthorID, revision.RenderSourceID, revision.RenderSourceKind,
 		revision.SourceChecksum[:], revision.RenderArtifactID, revision.CreatedAt.UTC(),
@@ -125,6 +128,7 @@ func insertContentRevision(
 func nextContentRevisionNumber(
 	ctx context.Context,
 	repository *ContentRepository,
+	contestID uuid.UUID,
 	ownerType entity.ContentOwnerType,
 	ownerID uuid.UUID,
 	kind entity.ContentKind,
@@ -132,8 +136,8 @@ func nextContentRevisionNumber(
 	rows, err := repository.client.DB(ctx).Contest.QueryContext(ctx, `
 		SELECT COALESCE(MAX(revision_number), 0) + 1
 		FROM contest_content_revisions
-		WHERE owner_type = $1 AND owner_id = $2 AND content_kind = $3`,
-		ownerType, ownerID, kind,
+		WHERE contest_id = $1 AND owner_type = $2 AND owner_id = $3 AND content_kind = $4`,
+		contestID, ownerType, ownerID, kind,
 	)
 	if err != nil {
 		return 0, fmt.Errorf("query next contest content revision: %w", err)

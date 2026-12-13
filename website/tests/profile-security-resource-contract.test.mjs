@@ -23,7 +23,7 @@ test("OAuth identities use the shared abortable resource state machine", async (
   assert.doesNotMatch(card, /reloadVersion|let active|useEffect\(/);
   assert.match(
     service,
-    /listOAuthIdentities\([\s\S]*signal\?: AbortSignal/,
+    /findOAuthIdentities\([\s\S]*signal\?: AbortSignal/,
   );
 });
 
@@ -41,6 +41,6 @@ test("session pagination aborts obsolete requests and fences stale pages", async
   assert.doesNotMatch(card, /reloadVersion|let active|useEffect\(/);
   assert.match(
     service,
-    /list\([\s\S]*signal\?: AbortSignal[\s\S]*signal,/,
+    /find\([\s\S]*signal\?: AbortSignal[\s\S]*signal,/,
   );
 });

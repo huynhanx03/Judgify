@@ -12,135 +12,67 @@ import (
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
 
-	e "github.com/huynhanx03/go-common/pkg/database/ent"
-
+	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 	"github.com/huynhanx03/judgify/internal/ent/mixin"
+	materialcontract "github.com/huynhanx03/judgify/internal/material/contract"
 )
 
-// Material holds the schema definition for the Material entity.
-type Material struct {
-	ent.Schema
-}
+// Material stores the current published content for one tenant.
+type Material struct{ ent.Schema }
 
-// Mixin of the Material.
 func (Material) Mixin() []ent.Mixin {
 	return []ent.Mixin{
-		e.UUIDMixin{},
-		e.TimeMixin{},
-		mixin.SoftDeleteMixin{},
-
-		mixin.TenantOwnedMixin{}}
+		commonent.UUIDMixin{},
+		commonent.TimeMixin{},
+		commonent.VersionMixin{},
+		mixin.TenantOwnedMixin{},
+	}
 }
 
-// Fields of the Material.
 func (Material) Fields() []ent.Field {
 	return []ent.Field{
-		// Transitional legacy projection columns remain nullable for one rollout
-		// so the existing CRUD read adapter can be removed after backfill. New
-		// authoring and every public read use material_revisions exclusively.
-		field.String("title").Optional().MaxLen(255),
-		field.String("description").Optional().MaxLen(1000),
-		field.Text("content").Optional().Sensitive(),
-		field.UUID("difficulty_id", uuid.UUID{}).Optional(),
-		field.UUID("category_id", uuid.UUID{}).Optional(),
-		field.Int("group_id").Optional().Nillable(),
-		field.Int("estimated_read_time").Default(0).NonNegative(),
-		// The draft revision pointer is filled only after its immutable revision,
-		// source, and artifact have been created in the same transaction. The
-		// canonical slug pointer is present at identity creation.
-		field.UUID("current_slug_id", uuid.UUID{}).
-			Optional().
-			Nillable(),
-		field.Enum("current_slug_state").
-			Values("current").
-			Default("current"),
 		field.UUID("author_id", uuid.UUID{}),
-		field.Enum("status").
-			Values("draft", "in_review", "published", "archived").
-			Default("draft"),
-		field.Enum("visibility").
-			Values("public", "authenticated").
-			Default("public"),
-		field.UUID("current_draft_revision_id", uuid.UUID{}).
-			Optional().
-			Nillable(),
-		field.UUID("published_revision_id", uuid.UUID{}).
-			Optional().
-			Nillable(),
-		field.UUID("published_render_source_id", uuid.UUID{}).
-			Optional().
-			Nillable(),
-		field.UUID("published_render_artifact_id", uuid.UUID{}).
-			Optional().
-			Nillable(),
-		field.Enum("published_render_source_kind").
-			Values("material_body").
-			Optional().
-			Nillable(),
-		field.Bytes("published_source_checksum").
-			Optional().
-			Nillable(),
-		field.Time("published_at").
-			Optional().
-			Nillable(),
-		field.Time("archived_at").
-			Optional().
-			Nillable(),
-		field.Int64("view_count").
-			Default(0).
-			NonNegative(),
-		field.Int64("version").
-			Default(1).
-			Min(1),
+		field.String("title").NotEmpty().MaxLen(materialcontract.MaximumTitleBytes),
+		field.String("description").NotEmpty().MaxLen(materialcontract.MaximumDescriptionBytes),
+		field.Text("content").NotEmpty().MaxLen(materialcontract.MaximumContentBytes).Sensitive(),
+		field.UUID("difficulty_id", uuid.UUID{}),
+		field.Int("status_id").Default(int(materialcontract.StatusPublished)).
+			Min(int(materialcontract.StatusPublished)).Max(int(materialcontract.StatusArchived)),
+		field.Enum("visibility").Values("public", "authenticated").Default("public"),
+		field.Int("estimated_read_minutes").Min(1).Max(24 * 60),
+		field.UUID("render_source_id", uuid.UUID{}),
+		field.Enum("render_source_kind").Values("material_body"),
+		field.Bytes("source_checksum").NotEmpty(),
+		field.UUID("render_artifact_id", uuid.UUID{}),
 	}
 }
 
-// Indexes of the Material.
 func (Material) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("status"),
-		index.Fields("current_slug_id", "id", "current_slug_state").Unique(),
-		index.Fields("published_revision_id", "id").Unique(),
-		index.Fields("published_at", "id"),
-		index.Fields("view_count", "id"),
+		index.Fields("status_id", "created_at", "id"),
+		index.Fields("author_id", "status_id", "created_at", "id"),
 	}
 }
 
-// Edges of the Material.
 func (Material) Edges() []ent.Edge {
 	return []ent.Edge{
+		edge.From("status_entry", Status.Type).Ref("materials").Field("status_id").Unique().Required(),
 		edge.From("author", User.Type).Ref("materials").Field("author_id").Unique().Required(),
-		edge.From("category", MaterialCategory.Type).Ref("legacy_materials").Field("category_id").Unique(),
-		edge.From("difficulty", Difficulty.Type).Ref("materials").Field("difficulty_id").Unique(),
+		edge.From("difficulty", Difficulty.Type).Ref("materials").Field("difficulty_id").Unique().Required(),
 		edge.To("tags", Tag.Type),
-		edge.To("revisions", MaterialRevision.Type),
-		edge.To("slugs", MaterialSlug.Type),
-		edge.To("daily_views", MaterialViewDaily.Type),
+		edge.To("versions", MaterialVersion.Type),
+		edge.To("stats", MaterialStats.Type).Unique(),
 	}
 }
 
 func (Material) Annotations() []entschema.Annotation {
 	return []entschema.Annotation{
 		entsql.Checks(map[string]string{
-			"material_nonzero_identity": "id <> '00000000-0000-0000-0000-000000000000'::uuid AND author_id <> '00000000-0000-0000-0000-000000000000'::uuid AND current_slug_id <> '00000000-0000-0000-0000-000000000000'::uuid",
-			"material_publication_pointer_shape": `(
-				published_revision_id IS NULL AND published_render_source_id IS NULL
-				AND published_render_artifact_id IS NULL AND published_render_source_kind IS NULL
-				AND published_source_checksum IS NULL AND published_at IS NULL
-			) OR (
-				published_revision_id IS NOT NULL AND published_render_source_id IS NOT NULL
-				AND published_render_artifact_id IS NOT NULL
-				AND published_render_source_kind = 'material_body'
-				AND published_source_checksum IS NOT NULL
-				AND octet_length(published_source_checksum) = 32
-				AND published_at IS NOT NULL
-			)`,
-			"material_lifecycle_shape": `(
-				status = 'archived' AND archived_at IS NOT NULL
-			) OR (
-				status <> 'archived' AND archived_at IS NULL
-			)`,
-			"material_positive_version": fmt.Sprintf("version BETWEEN 1 AND %d", int64(^uint64(0)>>1)),
+			"material_nonzero_identity":      "id <> '00000000-0000-0000-0000-000000000000'::uuid AND author_id <> '00000000-0000-0000-0000-000000000000'::uuid",
+			"material_status_closed":         fmt.Sprintf("status_id IN (%d, %d)", materialcontract.StatusPublished, materialcontract.StatusArchived),
+			"material_positive_version":      "version >= 1",
+			"material_source_checksum_shape": "octet_length(source_checksum) = 32",
+			"material_content_complete":      "octet_length(title) > 0 AND octet_length(description) > 0 AND octet_length(content) > 0 AND estimated_read_minutes > 0",
 		}),
 	}
 }

@@ -94,8 +94,54 @@ func (repository *passwordResetMemoryRepository) LockIssued(
 		ID: repository.issue.ID, UserID: repository.issue.UserID,
 		ContactID: repository.issue.ContactID, ContactVersion: repository.issue.ContactVersion,
 		UserSecurityVersion: repository.issue.UserSecurityVersion,
-		ExpiresAt:           repository.issue.ExpiresAt,
+		ProofFormat:         repository.issue.ProofFormat, Token: repository.issue.Token,
+		ExpiresAt: repository.issue.ExpiresAt,
 	}, nil
+}
+
+func (repository *passwordResetMemoryRepository) LockIssuedByID(
+	_ context.Context,
+	id uuid.UUID,
+	proofFormat entity.PasswordResetProofFormat,
+	now time.Time,
+) (*entity.PasswordResetIntent, error) {
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
+	if repository.consumed || repository.issue.ID != id || repository.issue.ProofFormat != proofFormat ||
+		!repository.issue.ExpiresAt.After(now) {
+		return nil, ports.ErrPasswordResetRejected
+	}
+	return &entity.PasswordResetIntent{
+		ID: repository.issue.ID, UserID: repository.issue.UserID,
+		ContactID: repository.issue.ContactID, ContactVersion: repository.issue.ContactVersion,
+		UserSecurityVersion: repository.issue.UserSecurityVersion,
+		ProofFormat:         repository.issue.ProofFormat, Token: repository.issue.Token,
+		ExpiresAt: repository.issue.ExpiresAt,
+	}, nil
+}
+
+func (repository *passwordResetMemoryRepository) ValidateIssuedByID(
+	_ context.Context,
+	id uuid.UUID,
+	proofFormat entity.PasswordResetProofFormat,
+	now time.Time,
+) error {
+	repository.mu.Lock()
+	defer repository.mu.Unlock()
+	if repository.consumed || repository.issue.ID != id || repository.issue.ProofFormat != proofFormat ||
+		!repository.issue.ExpiresAt.After(now) {
+		return ports.ErrPasswordResetRejected
+	}
+	return nil
+}
+
+func (*passwordResetMemoryRepository) RecordFailedAttempt(
+	context.Context,
+	uuid.UUID,
+	entity.PasswordResetProofFormat,
+	time.Time,
+) (bool, error) {
+	return false, nil
 }
 
 func (repository *passwordResetMemoryRepository) ValidateIssued(
@@ -192,7 +238,22 @@ func (spy *passwordResetTokenLifecycleSpy) RevokeAll(
 	return nil
 }
 
-func TestPasswordResetIssuePersistsOnlyProtectedMaterialAndSchedulesEncryptedDeliveryInTransaction(t *testing.T) {
+func decodePasswordResetIntent(
+	t *testing.T,
+	codec *SecurityEmailPayloadCodec,
+	intent ports.SecurityEmailDeliveryIntent,
+) ports.PasswordResetDeliveryMessage {
+	t.Helper()
+	message, err := codec.DecodePasswordReset(SecurityEmailPayloadMetadata{
+		DeliveryID: intent.ID, ChallengeID: intent.ChallengeID, Kind: intent.Kind,
+		ProviderIdempotencyKey: intent.ProviderIdempotencyKey,
+		ExpiresAt:              intent.PayloadExpiresAt,
+	}, intent.Payload, intent.AvailableAt)
+	require.NoError(t, err)
+	return message
+}
+
+func TestPasswordResetIssuePersistsTokenHashAndSchedulesDeliveryInTransaction(t *testing.T) {
 	controller := gomock.NewController(t)
 	credentials := idmocks.NewMockCredentialRepository(controller)
 	repository := &passwordResetMemoryRepository{}
@@ -210,16 +271,10 @@ func TestPasswordResetIssuePersistsOnlyProtectedMaterialAndSchedulesEncryptedDel
 	intent := scheduler.intents[0]
 	scheduler.mu.Unlock()
 	require.Equal(t, ports.SecurityEmailKindPasswordReset, intent.Kind)
-	require.NotEqual(t, intent.ID, intent.PasswordResetTokenID)
+	require.NotEqual(t, intent.ID, intent.ChallengeID)
 	require.Equal(t, securityEmailProviderIdempotencyKey(intent.ID), intent.ProviderIdempotencyKey)
-	require.Equal(t, "password-reset-test-v1", intent.KeyID)
-	require.NotContains(t, string(intent.PayloadCiphertext), "recovery.user@example.com")
-	message, err := codec.OpenPasswordReset(SecurityEmailPayloadMetadata{
-		DeliveryID: intent.ID, CredentialID: intent.PasswordResetTokenID, Kind: intent.Kind,
-		ProviderIdempotencyKey: intent.ProviderIdempotencyKey,
-		ExpiresAt:              intent.PayloadExpiresAt,
-	}, intent.KeyID, intent.PayloadCiphertext, intent.AvailableAt)
-	require.NoError(t, err)
+	require.NotEmpty(t, intent.Payload)
+	message := decodePasswordResetIntent(t, codec, intent)
 	require.Equal(t, "recovery.user@example.com", message.Recipient)
 	require.True(t, bytes.HasPrefix([]byte(message.Token), []byte(passwordResetTokenPrefix)))
 
@@ -316,12 +371,7 @@ func TestPasswordResetConsumeIsSingleUseAndRevokesAllSessions(t *testing.T) {
 	scheduler.mu.Lock()
 	intent := scheduler.intents[0]
 	scheduler.mu.Unlock()
-	message, err := codec.OpenPasswordReset(SecurityEmailPayloadMetadata{
-		DeliveryID: intent.ID, CredentialID: intent.PasswordResetTokenID, Kind: intent.Kind,
-		ProviderIdempotencyKey: intent.ProviderIdempotencyKey,
-		ExpiresAt:              intent.PayloadExpiresAt,
-	}, intent.KeyID, intent.PayloadCiphertext, intent.AvailableAt)
-	require.NoError(t, err)
+	message := decodePasswordResetIntent(t, codec, intent)
 	rawToken := message.Token
 
 	credential := &entity.Credential{
@@ -333,7 +383,7 @@ func TestPasswordResetConsumeIsSingleUseAndRevokesAllSessions(t *testing.T) {
 		func(_ context.Context, updated *entity.Credential) error {
 			hash, ok := updated.CredentialData[credentialKeyHash].(string)
 			require.True(t, ok)
-			verifier, verifierErr := passwordsecurity.New(passwordsecurity.DefaultPolicy())
+			verifier, verifierErr := passwordsecurity.New(passwordsecurity.DefaultPassword())
 			require.NoError(t, verifierErr)
 			result, verifyErr := verifier.Verify(context.Background(), hash, []byte("new-password-123"))
 			require.NoError(t, verifyErr)
@@ -353,8 +403,43 @@ func TestPasswordResetConsumeIsSingleUseAndRevokesAllSessions(t *testing.T) {
 	require.Equal(t, user.ID, mutations[0].UserID)
 	require.Equal(t, user.SecurityVersion+1, mutations[0].SecurityVersion)
 
-	err = service.Consume(context.Background(), rawToken, "another-password-123")
+	err := service.Consume(context.Background(), rawToken, "another-password-123")
 	require.ErrorIs(t, err, ports.ErrPasswordResetRejected)
+}
+
+func TestPasswordResetEmailCodeIsBoundToChallengeAndConsumedOnce(t *testing.T) {
+	controller := gomock.NewController(t)
+	credentials := idmocks.NewMockCredentialRepository(controller)
+	repository := &passwordResetMemoryRepository{}
+	scheduler := &passwordResetScheduleCapture{}
+	lifecycle := &passwordResetTokenLifecycleSpy{}
+	service, codec := newPasswordResetTestService(
+		t, repository, credentials, lifecycle, scheduler, lifecycleTestTx{},
+	)
+	user := passwordResetTestUser()
+	challengeID := uuid.New()
+	require.NoError(t, service.IssueCode(context.Background(), user, challengeID))
+
+	scheduler.mu.Lock()
+	intent := scheduler.intents[0]
+	scheduler.mu.Unlock()
+	require.Equal(t, entity.PasswordResetProofFormatEmailCode, repository.issue.ProofFormat)
+	require.Equal(t, challengeID, intent.ChallengeID)
+	message := decodePasswordResetIntent(t, codec, intent)
+	require.Equal(t, challengeID, message.ChallengeID)
+	require.Len(t, message.Code, 8)
+	require.Empty(t, message.Token)
+	client := service.otpByKeyID[repository.issue.Token.KeyID]
+	require.True(t, client.Verify(challengeID.String(), "password_reset", message.Code, repository.issue.Token.Hash))
+
+	credential := &entity.Credential{
+		ID: uuid.New(), UserID: user.ID, Type: credentialTypePassword,
+		CredentialData: map[string]any{credentialKeyHash: "$2a$10$old"},
+	}
+	credentials.EXPECT().GetByUserID(gomock.Any(), user.ID, credentialTypePassword).Return(credential, nil)
+	credentials.EXPECT().Update(gomock.Any(), credential).Return(nil)
+	require.NoError(t, service.ConsumeCode(context.Background(), challengeID, message.Code, "new-password-123"))
+	require.ErrorIs(t, service.ConsumeCode(context.Background(), challengeID, message.Code, "another-password-123"), ports.ErrPasswordResetRejected)
 }
 
 func TestPasswordResetCannotCreatePasswordCredentialForOAuthOnlyAccount(t *testing.T) {
@@ -371,18 +456,13 @@ func TestPasswordResetCannotCreatePasswordCredentialForOAuthOnlyAccount(t *testi
 	scheduler.mu.Lock()
 	delivery := scheduler.intents[0]
 	scheduler.mu.Unlock()
-	message, err := codec.OpenPasswordReset(SecurityEmailPayloadMetadata{
-		DeliveryID: delivery.ID, CredentialID: delivery.PasswordResetTokenID, Kind: delivery.Kind,
-		ProviderIdempotencyKey: delivery.ProviderIdempotencyKey,
-		ExpiresAt:              delivery.PayloadExpiresAt,
-	}, delivery.KeyID, delivery.PayloadCiphertext, delivery.AvailableAt)
-	require.NoError(t, err)
+	message := decodePasswordResetIntent(t, codec, delivery)
 
 	credentials.EXPECT().GetByUserID(
 		gomock.Any(), user.ID, credentialTypePassword,
 	).Return(nil, apperr.New(apperr.CodeNotFound, "credential not found", nil))
 
-	err = service.Consume(context.Background(), message.Token, "new-password-123")
+	err := service.Consume(context.Background(), message.Token, "new-password-123")
 	require.ErrorIs(t, err, ports.ErrPasswordResetRejected)
 	repository.mu.Lock()
 	require.False(t, repository.consumed)
@@ -423,15 +503,7 @@ func newPasswordResetTestService(
 ) (*PasswordResetService, *SecurityEmailPayloadCodec) {
 	t.Helper()
 	codec, err := NewSecurityEmailPayloadCodec(SecurityEmailPayloadCodecConfig{
-		ActiveKeyID: "password-reset-test-v1",
-		Keys: map[string][]byte{
-			"password-reset-test-v1": bytes.Repeat([]byte{0xa1}, 32),
-		},
-		MaximumCiphertextBytes: 4096,
-		Clock: func() time.Time {
-			return time.Date(2026, 7, 19, 14, 0, 0, 0, time.UTC)
-		},
-		Random: bytes.NewReader(bytes.Repeat([]byte{0x61}, 4096)),
+		MaximumPayloadBytes: 4096,
 	})
 	require.NoError(t, err)
 	protector, err := NewRecoveryContactProtector(RecoveryContactProtectorConfig{
@@ -461,6 +533,10 @@ func newPasswordResetTestService(
 		&securityMutationJournalCapture{},
 		PasswordResetConfig{
 			TTL: 15 * time.Minute, MaximumBytes: 256,
+			OTPActiveKeyID: "password-reset-test-v1",
+			OTPKeys: map[string][]byte{
+				"password-reset-test-v1": bytes.Repeat([]byte{0x51}, 32),
+			},
 			Clock: func() time.Time { return time.Date(2026, 7, 19, 14, 0, 0, 0, time.UTC) },
 		},
 	)

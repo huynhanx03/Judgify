@@ -16,7 +16,8 @@ test("product navigation consumes the canonical browser route catalog", async ()
   ]);
 
   assert.match(adminNavigation, /APP_ROUTES\.ADMIN_USERS/);
-  assert.match(adminNavigation, /APP_ROUTES\.ADMIN_MATERIAL_CATEGORIES/);
+  assert.match(adminNavigation, /APP_ROUTES\.ADMIN_MATERIALS/);
+  assert.match(adminNavigation, /APP_ROUTES\.ADMIN_TAGS/);
   assert.doesNotMatch(adminNavigation, /href:\s*["']\/admin/);
   assert.match(navigation, /APP_ROUTES\.ARENA/);
   assert.doesNotMatch(navigation, /href:\s*["']\//);

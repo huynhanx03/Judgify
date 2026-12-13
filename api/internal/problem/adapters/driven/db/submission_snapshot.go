@@ -14,8 +14,10 @@ import (
 	"github.com/google/uuid"
 
 	intake "github.com/huynhanx03/judgify/internal/application/workflow/submissionintake"
+	"github.com/huynhanx03/judgify/internal/constant"
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
+	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
 	problementity "github.com/huynhanx03/judgify/internal/problem/domain"
 )
 
@@ -45,14 +47,20 @@ func (resolver *SubmissionSnapshotResolver) Resolve(
 	}
 
 	query := ordinarySubmissionSnapshotSQL
-	arguments := []any{request.ProblemID}
-	if request.ExpectedProblemRevisionID != nil {
+	arguments := []any{
+		request.ProblemID,
+		problemcontract.StatusPublished,
+		constant.ContestStatusDraftID,
+		constant.ContestStatusUpcomingID,
+		constant.ContestStatusRunningID,
+	}
+	if request.ExpectedProblemVersionID != nil {
 		query = exactSubmissionSnapshotSQL
-		arguments = append(
-			arguments,
-			*request.ExpectedProblemRevisionID,
+		arguments = []any{
+			request.ProblemID,
+			*request.ExpectedProblemVersionID,
 			*request.ExpectedTestsetRevisionID,
-		)
+		}
 	}
 	rows, err := resolver.client.DB(ctx).Problem.QueryContext(
 		ctx,
@@ -76,26 +84,11 @@ func (resolver *SubmissionSnapshotResolver) Resolve(
 		return intake.ProblemSnapshot{}, intake.ErrProblemUnavailable
 	}
 
-	var result intake.ProblemSnapshot
-	var runtimes []byte
-	var rewardChecksum []byte
-	if err := rows.Scan(
-		&result.ProblemID,
-		&result.ProblemRevisionID,
-		&result.TestsetRevisionID,
-		&result.CheckerKey,
-		&result.CheckerVersion,
-		&result.CheckerConfig,
-		&runtimes,
-		&result.RewardSnapshot,
-		&rewardChecksum,
-		&result.CPUTimeMilliseconds,
-		&result.WallTimeMilliseconds,
-		&result.MemoryKilobytes,
-		&result.OutputBytes,
-		&result.ProcessCount,
-		&result.TestCount,
-	); err != nil {
+	var (
+		snapshotJSON []byte
+		result       intake.ProblemSnapshot
+	)
+	if err := rows.Scan(&snapshotJSON); err != nil {
 		return intake.ProblemSnapshot{}, fmt.Errorf(
 			"scan submission problem snapshot: %w",
 			err,
@@ -110,11 +103,30 @@ func (resolver *SubmissionSnapshotResolver) Resolve(
 			err,
 		)
 	}
-	if len(rewardChecksum) != len(result.RewardSnapshotChecksum) ||
-		json.Unmarshal(runtimes, &result.AllowedRuntimeKeys) != nil {
+	var snapshot problementity.ProblemVersion
+	if json.Unmarshal(snapshotJSON, &snapshot) != nil {
 		return intake.ProblemSnapshot{}, intake.ErrProblemUnavailable
 	}
-	copy(result.RewardSnapshotChecksum[:], rewardChecksum)
+	snapshot.Reward.Checksum = snapshot.RewardChecksum
+	if snapshot.Validate() != nil {
+		return intake.ProblemSnapshot{}, intake.ErrProblemUnavailable
+	}
+	result.ProblemID = snapshot.ProblemID
+	result.ProblemVersionID = snapshot.ID
+	result.TestsetRevisionID = snapshot.TestsetRevisionID
+	result.TestPackageSHA256 = snapshot.TestPackageChecksum
+	result.TestCount = snapshot.TestCount
+	result.CheckerKey = snapshot.CheckerKey
+	result.CheckerVersion = snapshot.CheckerVersion
+	result.CheckerConfig = append(json.RawMessage(nil), snapshot.CheckerConfig...)
+	result.AllowedRuntimeKeys = append([]string(nil), snapshot.AllowedRuntimeKeys...)
+	result.RewardSnapshot, _ = json.Marshal(snapshot.Reward)
+	result.RewardSnapshotChecksum = snapshot.RewardChecksum
+	result.CPUTimeMilliseconds = snapshot.Limits.CPUTimeMilliseconds
+	result.WallTimeMilliseconds = snapshot.Limits.WallTimeMilliseconds
+	result.MemoryKilobytes = snapshot.Limits.MemoryKilobytes
+	result.OutputBytes = snapshot.Limits.OutputBytes
+	result.ProcessCount = snapshot.Limits.ProcessCount
 	if !validSubmissionProblemSnapshot(request, result) {
 		return intake.ProblemSnapshot{}, intake.ErrProblemUnavailable
 	}
@@ -122,67 +134,51 @@ func (resolver *SubmissionSnapshotResolver) Resolve(
 }
 
 const ordinarySubmissionSnapshotSQL = `
-SELECT p.id, pr.id, pr.testset_revision_id, pr.checker_key, pr.checker_version,
-       pr.checker_config, pr.allowed_runtime_keys,
-       jsonb_build_object(
-         'difficulty_id', pr.difficulty_id,
-         'difficulty_revision', pr.difficulty_revision,
-         'base_exp', pr.base_exp,
-         'tags', pr.tag_snapshot,
-         'elements', pr.element_snapshot
-       ),
-       pr.reward_snapshot_checksum, pr.cpu_time_limit_ms, pr.wall_time_limit_ms,
-       pr.memory_limit_kb, pr.output_limit_bytes, pr.process_limit, ts.test_count
-FROM problems AS p
-JOIN problem_revisions AS pr
-  ON pr.id = p.published_revision_id
- AND pr.problem_id = p.id
-JOIN testset_revisions AS ts
-  ON ts.id = pr.testset_revision_id
- AND ts.problem_id = p.id
-WHERE p.id = $1
-  AND p.lifecycle = 'published'
-  AND p.deleted_at IS NULL
-FOR SHARE OF p`
+SELECT version.snapshot
+FROM problems AS current_problem
+JOIN problem_versions AS version
+  ON version.problem_id = current_problem.id
+ AND version.version = current_problem.version
+WHERE current_problem.id = $1
+  AND current_problem.status_id = $2
+  AND NOT EXISTS (
+    SELECT 1
+    FROM contest_problems AS selection
+    JOIN contests AS contest ON contest.id = selection.contest_id
+    WHERE selection.problem_id = current_problem.id
+      AND contest.deleted_at IS NULL
+      AND (
+        contest.status_id = $3
+        OR (contest.status_id IN ($4, $5) AND contest.end_time > clock_timestamp())
+      )
+  )
+FOR SHARE OF current_problem`
 
 const exactSubmissionSnapshotSQL = `
-SELECT p.id, pr.id, pr.testset_revision_id, pr.checker_key, pr.checker_version,
-       pr.checker_config, pr.allowed_runtime_keys,
-       jsonb_build_object(
-         'difficulty_id', pr.difficulty_id,
-         'difficulty_revision', pr.difficulty_revision,
-         'base_exp', pr.base_exp,
-         'tags', pr.tag_snapshot,
-         'elements', pr.element_snapshot
-       ),
-       pr.reward_snapshot_checksum, pr.cpu_time_limit_ms, pr.wall_time_limit_ms,
-       pr.memory_limit_kb, pr.output_limit_bytes, pr.process_limit, ts.test_count
-FROM problems AS p
-JOIN problem_revisions AS pr
-  ON pr.id = $2
- AND pr.problem_id = p.id
- AND pr.testset_revision_id = $3
-JOIN testset_revisions AS ts
-  ON ts.id = pr.testset_revision_id
- AND ts.problem_id = p.id
-WHERE p.id = $1
-FOR SHARE OF p`
+SELECT selected.problem_snapshot
+FROM contest_problems AS selected
+WHERE selected.problem_id = $1
+  AND selected.problem_version_id = $2
+  AND selected.testset_revision_id = $3
+  AND selected.snapshot_checksum IS NOT NULL
+ORDER BY selected.created_at, selected.id
+LIMIT 1`
 
 func validSubmissionProblemRequest(request intake.ProblemRequest) bool {
 	if request.ProblemID == uuid.Nil ||
 		strings.TrimSpace(request.RuntimeKey) == "" ||
-		(request.ExpectedProblemRevisionID == nil) !=
+		(request.ExpectedProblemVersionID == nil) !=
 			(request.ExpectedTestsetRevisionID == nil) {
 		return false
 	}
-	if request.ExpectedProblemRevisionID == nil {
+	if request.ExpectedProblemVersionID == nil {
 		return request.ExpectedCheckerKey == "" &&
 			request.ExpectedCheckerVersion == "" &&
 			len(request.ExpectedCheckerConfig) == 0 &&
 			len(request.ExpectedAllowedRuntimeKeys) == 0 &&
 			request.ExpectedSnapshotChecksum == nil
 	}
-	return *request.ExpectedProblemRevisionID != uuid.Nil &&
+	return *request.ExpectedProblemVersionID != uuid.Nil &&
 		*request.ExpectedTestsetRevisionID != uuid.Nil &&
 		request.ExpectedCheckerKey != "" &&
 		request.ExpectedCheckerVersion != "" &&
@@ -197,8 +193,9 @@ func validSubmissionProblemSnapshot(
 	result intake.ProblemSnapshot,
 ) bool {
 	if result.ProblemID != request.ProblemID ||
-		result.ProblemRevisionID == uuid.Nil ||
+		result.ProblemVersionID == uuid.Nil ||
 		result.TestsetRevisionID == uuid.Nil ||
+		result.TestPackageSHA256 == ([32]byte{}) ||
 		result.CheckerKey == "" ||
 		result.CheckerVersion == "" ||
 		!jsonObject(result.CheckerConfig) ||
@@ -213,10 +210,10 @@ func validSubmissionProblemSnapshot(
 		result.TestCount < 1 {
 		return false
 	}
-	if request.ExpectedProblemRevisionID == nil {
+	if request.ExpectedProblemVersionID == nil {
 		return true
 	}
-	return result.ProblemRevisionID == *request.ExpectedProblemRevisionID &&
+	return result.ProblemVersionID == *request.ExpectedProblemVersionID &&
 		result.TestsetRevisionID == *request.ExpectedTestsetRevisionID &&
 		result.CheckerKey == request.ExpectedCheckerKey &&
 		result.CheckerVersion == request.ExpectedCheckerVersion &&
@@ -230,11 +227,14 @@ func validSubmissionProblemSnapshot(
 
 func validRewardSnapshot(value json.RawMessage, checksum [32]byte) bool {
 	document := struct {
-		DifficultyID       uuid.UUID                             `json:"difficulty_id"`
-		DifficultyRevision int64                                 `json:"difficulty_revision"`
-		BaseExperience     int64                                 `json:"base_exp"`
-		Tags               problementity.TagMappingSnapshot      `json:"tags"`
-		Elements           *problementity.ElementMappingSnapshot `json:"elements"`
+		DifficultyID          uuid.UUID                      `json:"difficulty_id"`
+		DifficultyVersion     int64                          `json:"difficulty_version"`
+		DifficultyName        string                         `json:"difficulty_name"`
+		DifficultyLevel       int                            `json:"difficulty_level"`
+		DifficultyDescription string                         `json:"difficulty_description"`
+		BaseExperience        int64                          `json:"base_exp"`
+		Tags                  problementity.TagSnapshot      `json:"tags"`
+		Elements              *problementity.ElementSnapshot `json:"elements"`
 	}{}
 	decoder := json.NewDecoder(bytes.NewReader(value))
 	decoder.DisallowUnknownFields()
@@ -245,12 +245,15 @@ func validRewardSnapshot(value json.RawMessage, checksum [32]byte) bool {
 		return false
 	}
 	return (problementity.RewardSnapshot{
-		DifficultyID:       document.DifficultyID,
-		DifficultyRevision: document.DifficultyRevision,
-		BaseExperience:     document.BaseExperience,
-		Tags:               document.Tags,
-		Elements:           document.Elements,
-		Checksum:           checksum,
+		DifficultyID:          document.DifficultyID,
+		DifficultyVersion:     document.DifficultyVersion,
+		DifficultyName:        document.DifficultyName,
+		DifficultyLevel:       document.DifficultyLevel,
+		DifficultyDescription: document.DifficultyDescription,
+		BaseExperience:        document.BaseExperience,
+		Tags:                  document.Tags,
+		Elements:              document.Elements,
+		Checksum:              checksum,
 	}).Validate() == nil
 }
 

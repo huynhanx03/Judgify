@@ -73,6 +73,7 @@ export function uniqueCatalogPageSchema<T extends CatalogRecord>(
 
 const levelSchemaShape = {
   id: entityIDSchema,
+  name_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
   name: stringSchema({
     minimumLength: 1,
     maximumLength: 100,
@@ -89,10 +90,12 @@ const levelSchemaShape = {
       label: "level description",
     }),
   ),
+  description_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
 };
 
 const rankSchemaShape = {
   id: entityIDSchema,
+  name_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
   name: stringSchema({
     minimumLength: 1,
     maximumLength: 100,
@@ -109,10 +112,12 @@ const rankSchemaShape = {
       label: "rank description",
     }),
   ),
+  description_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
 };
 
 const raritySchemaShape = {
   id: entityIDSchema,
+  name_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
   name: stringSchema({
     minimumLength: 1,
     maximumLength: 50,
@@ -134,10 +139,12 @@ const raritySchemaShape = {
       label: "rarity description",
     }),
   ),
+  description_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
 };
 
 const elementSchemaShape = {
   id: entityIDSchema,
+  name_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
   name: stringSchema({
     minimumLength: 1,
     maximumLength: 50,
@@ -154,6 +161,7 @@ const elementSchemaShape = {
       label: "element description",
     }),
   ),
+  description_key: optionalSchema(stringSchema({ minimumLength: 1, maximumLength: 100 })),
   version: integerSchema({
     minimum: 1,
     maximum: MAXIMUM_SAFE_API_INTEGER,

@@ -1,5 +1,5 @@
 // Command judge-worker is the production worker-only entrypoint. Its import
-// graph contains Forge and Docker but no product HTTP router.
+// graph contains the queue consumer and sandbox runtime, not the HTTP router.
 package main
 
 import (

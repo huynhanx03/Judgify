@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/huynhanx03/judgify/internal/platform/audit"
+	"github.com/huynhanx03/judgify/internal/platform/eventing"
 )
 
 var ErrInvalidController = errors.New("operation: invalid controller")
@@ -15,18 +16,21 @@ type Controller struct {
 	repository   Repository
 	transactions UnitOfWork
 	audit        audit.Appender
+	outbox       eventing.OutboxAppender
 }
 
 func NewController(
 	repository Repository,
 	transactions UnitOfWork,
 	auditAppender audit.Appender,
+	outbox eventing.OutboxAppender,
 ) (*Controller, error) {
-	if repository == nil || transactions == nil || auditAppender == nil {
+	if repository == nil || transactions == nil || auditAppender == nil || outbox == nil {
 		return nil, ErrInvalidController
 	}
 	return &Controller{
 		repository: repository, transactions: transactions, audit: auditAppender,
+		outbox: outbox,
 	}, nil
 }
 
@@ -72,6 +76,7 @@ func (controller *Controller) validate(
 ) error {
 	if controller == nil || controller.repository == nil ||
 		controller.transactions == nil || controller.audit == nil ||
+		controller.outbox == nil ||
 		ctx == nil || ctx.Err() != nil {
 		return ErrInvalidController
 	}
@@ -128,6 +133,12 @@ func (controller *Controller) controlPrepared(
 	}
 	if persistedAuditID != auditID {
 		return ControlResult{}, ErrInvalidController
+	}
+	if err := appendChanged(
+		ctx, controller.outbox, updated.ID,
+		updated.TenantID, updated.Version,
+	); err != nil {
+		return ControlResult{}, err
 	}
 	projected, err := Project(updated)
 	if err != nil {

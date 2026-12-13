@@ -19,7 +19,7 @@ export async function loginMember(page: Page): Promise<void> {
     acceptanceEnvironment.member.password!,
   );
   await page.getByRole("button", { name: TEXT.AUTH.LOGIN_BUTTON }).click();
-  await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.ARENA}(?:[/?#]|$)`));
+  await expect.poll(() => new URL(page.url()).pathname).toBe(APP_ROUTES.ARENA);
 }
 
 export async function loginAdmin(page: Page): Promise<void> {
@@ -34,5 +34,5 @@ export async function loginAdmin(page: Page): Promise<void> {
     acceptanceEnvironment.admin.password!,
   );
   await page.getByRole("button", { name: TEXT.AUTH.LOGIN }).click();
-  await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.ADMIN}(?:[/?#]|$)`));
+  await expect.poll(() => new URL(page.url()).pathname).toBe(APP_ROUTES.ADMIN);
 }

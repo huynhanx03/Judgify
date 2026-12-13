@@ -14,17 +14,16 @@ import (
 	problemcontract "github.com/huynhanx03/judgify/internal/problem/contract"
 )
 
-var ErrInvalidJudgement = errors.New("submission: invalid judgement")
+var ErrInvalidRunResult = errors.New("submission: invalid run result")
 
 const MaximumJudgeDiagnosticBytes = 16 << 10
 
-// Judgement is the domain form of immutable generation history.
-type Judgement struct {
-	ID                              uuid.UUID
+// RunResult is the domain form of immutable run history.
+type RunResult struct {
 	SubmissionID                    uuid.UUID
-	Generation                      int64
-	JudgeSpecID                     uuid.UUID
-	ProblemRevisionID               uuid.UUID
+	RunNumber                       int64
+	RunID                           uuid.UUID
+	ProblemVersionID                uuid.UUID
 	TestsetRevisionID               uuid.UUID
 	Verdict                         Verdict
 	PassedCount                     int
@@ -32,7 +31,7 @@ type Judgement struct {
 	MaximumTimeMilliseconds         *int
 	MaximumMemoryKilobytes          *int
 	CompileDiagnosticSummary        *string
-	JudgeSpecChecksum               [32]byte
+	RunExecutionChecksum            [32]byte
 	RewardSnapshot                  json.RawMessage
 	RewardSnapshotChecksum          [32]byte
 	RuntimeProfileVersion           string
@@ -49,64 +48,64 @@ type Judgement struct {
 	OriginCID                       string
 }
 
-func (judgement Judgement) Validate() error {
-	if judgement.ID == uuid.Nil || judgement.SubmissionID == uuid.Nil ||
-		judgement.Generation < 1 || judgement.JudgeSpecID == uuid.Nil ||
-		judgement.ProblemRevisionID == uuid.Nil || judgement.TestsetRevisionID == uuid.Nil ||
-		!judgement.Verdict.Valid() || judgement.PassedCount < 0 ||
-		judgement.TotalCount < 0 || judgement.PassedCount > judgement.TotalCount {
-		return ErrInvalidJudgement
+func (runResult RunResult) Validate() error {
+	if runResult.SubmissionID == uuid.Nil || runResult.RunNumber < 1 ||
+		runResult.RunID == uuid.Nil ||
+		runResult.ProblemVersionID == uuid.Nil || runResult.TestsetRevisionID == uuid.Nil ||
+		!runResult.Verdict.Valid() || runResult.PassedCount < 0 ||
+		runResult.TotalCount < 0 || runResult.PassedCount > runResult.TotalCount {
+		return ErrInvalidRunResult
 	}
-	if judgement.TotalCount > problemcontract.MaximumTestCases {
-		return ErrInvalidJudgement
+	if runResult.TotalCount > problemcontract.MaximumTestCases {
+		return ErrInvalidRunResult
 	}
-	if judgement.Verdict == VerdictAccepted &&
-		(judgement.TotalCount == 0 || judgement.PassedCount != judgement.TotalCount) {
-		return ErrInvalidJudgement
+	if runResult.Verdict == VerdictAccepted &&
+		(runResult.TotalCount == 0 || runResult.PassedCount != runResult.TotalCount) {
+		return ErrInvalidRunResult
 	}
-	if judgement.Verdict.Contestant() &&
-		(judgement.WinningAttemptID == nil || *judgement.WinningAttemptID == uuid.Nil) {
-		return ErrInvalidJudgement
+	if runResult.Verdict.Contestant() &&
+		(runResult.WinningAttemptID == nil || *runResult.WinningAttemptID == uuid.Nil) {
+		return ErrInvalidRunResult
 	}
-	if judgement.WinningAttemptID != nil && *judgement.WinningAttemptID == uuid.Nil {
-		return ErrInvalidJudgement
+	if runResult.WinningAttemptID != nil && *runResult.WinningAttemptID == uuid.Nil {
+		return ErrInvalidRunResult
 	}
-	if judgement.MaximumTimeMilliseconds != nil &&
-		(*judgement.MaximumTimeMilliseconds < 0 ||
-			*judgement.MaximumTimeMilliseconds > 24*60*60*1_000) {
-		return ErrInvalidJudgement
+	if runResult.MaximumTimeMilliseconds != nil &&
+		(*runResult.MaximumTimeMilliseconds < 0 ||
+			*runResult.MaximumTimeMilliseconds > 24*60*60*1_000) {
+		return ErrInvalidRunResult
 	}
-	if judgement.MaximumMemoryKilobytes != nil &&
-		(*judgement.MaximumMemoryKilobytes < 0 ||
-			*judgement.MaximumMemoryKilobytes > problemcontract.MaximumMemoryLimitKilobytes) {
-		return ErrInvalidJudgement
+	if runResult.MaximumMemoryKilobytes != nil &&
+		(*runResult.MaximumMemoryKilobytes < 0 ||
+			*runResult.MaximumMemoryKilobytes > problemcontract.MaximumMemoryLimitKilobytes) {
+		return ErrInvalidRunResult
 	}
-	if judgement.CompileDiagnosticSummary != nil &&
-		!validJudgeDiagnostic(*judgement.CompileDiagnosticSummary) {
-		return ErrInvalidJudgement
+	if runResult.CompileDiagnosticSummary != nil &&
+		!validJudgeDiagnostic(*runResult.CompileDiagnosticSummary) {
+		return ErrInvalidRunResult
 	}
-	if judgement.JudgeSpecChecksum == ([32]byte{}) ||
-		judgement.RewardSnapshotChecksum == ([32]byte{}) ||
-		len(judgement.RewardSnapshot) == 0 || len(judgement.RewardSnapshot) > 64<<10 ||
-		!json.Valid(judgement.RewardSnapshot) ||
-		!jsonObject(judgement.RewardSnapshot) ||
-		!validProvenanceText(judgement.RuntimeProfileVersion, 128) ||
-		!validProvenanceText(judgement.CompilerVersion, 128) ||
-		!validProvenanceText(judgement.RuntimeBootstrapVersion, 128) ||
-		!validProvenanceText(judgement.SupervisorProtocolVersion, 128) ||
-		!validSHA256Digest(judgement.SandboxImageDigest) ||
-		!validSHA256Digest(judgement.ArtifactManifestChecksum) ||
-		!validProvenanceText(judgement.ReleaseID, 128) ||
-		!validSHA256Digest(judgement.ApprovedReleaseManifestChecksum) ||
-		!validSHA256Digest(judgement.CheckerImplementationChecksum) ||
-		judgement.CompletedAt.IsZero() || !validProvenanceText(judgement.OriginCID, 128) {
-		return ErrInvalidJudgement
+	if runResult.RunExecutionChecksum == ([32]byte{}) ||
+		runResult.RewardSnapshotChecksum == ([32]byte{}) ||
+		len(runResult.RewardSnapshot) == 0 || len(runResult.RewardSnapshot) > 64<<10 ||
+		!json.Valid(runResult.RewardSnapshot) ||
+		!jsonObject(runResult.RewardSnapshot) ||
+		!validProvenanceText(runResult.RuntimeProfileVersion, 128) ||
+		!validProvenanceText(runResult.CompilerVersion, 128) ||
+		!validProvenanceText(runResult.RuntimeBootstrapVersion, 128) ||
+		!validProvenanceText(runResult.SupervisorProtocolVersion, 128) ||
+		!validSHA256Digest(runResult.SandboxImageDigest) ||
+		!validSHA256Digest(runResult.ArtifactManifestChecksum) ||
+		!validProvenanceText(runResult.ReleaseID, 128) ||
+		!validSHA256Digest(runResult.ApprovedReleaseManifestChecksum) ||
+		!validSHA256Digest(runResult.CheckerImplementationChecksum) ||
+		runResult.CompletedAt.IsZero() || !validProvenanceText(runResult.OriginCID, 128) {
+		return ErrInvalidRunResult
 	}
 	return nil
 }
 
-func (judgement Judgement) BecameActive() bool {
-	return judgement.Verdict.Contestant()
+func (runResult RunResult) BecameActive() bool {
+	return runResult.Verdict.Contestant()
 }
 
 func jsonObject(value json.RawMessage) bool {

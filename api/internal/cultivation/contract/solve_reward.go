@@ -1,5 +1,5 @@
 // Package contract defines Cultivation's transport-independent interpretation
-// of canonical solve transitions. Forge and outbox mechanics stay outside this
+// of canonical solve changes. Broker and outbox mechanics stay outside this
 // package; every accepted value is complete enough for deterministic replay.
 package contract
 
@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	commonjson "github.com/huynhanx03/go-common/pkg/encoding/json"
+	"github.com/huynhanx03/judgify/internal/platform/correlation"
 
 	problementity "github.com/huynhanx03/judgify/internal/problem/domain"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
@@ -23,42 +23,41 @@ import (
 
 const maximumRewardFactsBytes = 64 << 10
 
-var ErrInvalidSolveRewardTransition = errors.New("cultivation: invalid solve reward transition")
+var ErrInvalidSolveRewardChange = errors.New("cultivation: invalid solve reward change")
 
-type SolveRewardTransitionKind string
+type SolveRewardChangeKind string
 
 const (
-	SolveRewardGrant       SolveRewardTransitionKind = "grant"
-	SolveRewardReversal    SolveRewardTransitionKind = "reversal"
-	SolveRewardPointerMove SolveRewardTransitionKind = "pointer_move"
+	SolveRewardGrant       SolveRewardChangeKind = "grant"
+	SolveRewardReversal    SolveRewardChangeKind = "reversal"
+	SolveRewardPointerMove SolveRewardChangeKind = "pointer_move"
 )
 
-// SolveRewardState is a validated immutable side of a solve transition.
+// SolveRewardState is a validated immutable side of a solve change.
 // Reward is nil exactly when Status is unsolved.
 type SolveRewardState struct {
 	Version             int64
 	Status              string
 	SubmissionID        *uuid.UUID
-	JudgementID         *uuid.UUID
-	Generation          *int64
-	ProblemRevisionID   *uuid.UUID
+	RunID               *uuid.UUID
+	RunNumber           *int64
+	ProblemVersionID    *uuid.UUID
 	RewardGrantSourceID *uuid.UUID
 	RewardProvenance    *string
 	Reward              *problementity.RewardSnapshot
 	SolvedAt            *time.Time
 }
 
-// SolveRewardTransition is the normalized immutable authority consumed by the
+// SolveRewardChange is the normalized immutable authority consumed by the
 // progression projector. Digest binds every state pointer plus the checksummed
 // reward facts, so stale duplicates can be distinguished from conflicts.
-type SolveRewardTransition struct {
+type SolveRewardChange struct {
 	EventID       uuid.UUID
 	TenantID      uuid.UUID
-	TransitionID  uuid.UUID
 	SolveID       uuid.UUID
 	UserID        uuid.UUID
 	ProblemID     uuid.UUID
-	Kind          SolveRewardTransitionKind
+	Kind          SolveRewardChangeKind
 	From          SolveRewardState
 	To            SolveRewardState
 	Provenance    string
@@ -67,71 +66,71 @@ type SolveRewardTransition struct {
 	Digest        [32]byte
 }
 
-func DecodeSolveRewardTransition(
+func DecodeSolveRewardChange(
 	event submissioncontract.ProblemSolveStatusChangedV1,
-) (SolveRewardTransition, error) {
-	if event.EventID == uuid.Nil || event.TenantID == uuid.Nil || event.TransitionID == uuid.Nil ||
+) (SolveRewardChange, error) {
+	if event.EventID == uuid.Nil || event.TenantID == uuid.Nil ||
 		event.SolveID == uuid.Nil || event.UserID == uuid.Nil ||
 		event.ProblemID == uuid.Nil || event.Provenance != "live" ||
 		event.OccurredAt.IsZero() || correlation.Validate(event.CorrelationID) != nil {
-		return SolveRewardTransition{}, ErrInvalidSolveRewardTransition
+		return SolveRewardChange{}, ErrInvalidSolveRewardChange
 	}
 	from, err := decodeSolveRewardState(event.From)
 	if err != nil {
-		return SolveRewardTransition{}, err
+		return SolveRewardChange{}, err
 	}
 	to, err := decodeSolveRewardState(event.To)
 	if err != nil {
-		return SolveRewardTransition{}, err
+		return SolveRewardChange{}, err
 	}
 	if to.Version != from.Version+1 {
-		return SolveRewardTransition{}, ErrInvalidSolveRewardTransition
+		return SolveRewardChange{}, ErrInvalidSolveRewardChange
 	}
 
-	kind, err := transitionKind(event.TransitionID, from, to)
+	kind, err := changeKind(event.EventID, from, to)
 	if err != nil {
-		return SolveRewardTransition{}, err
+		return SolveRewardChange{}, err
 	}
-	transition := SolveRewardTransition{
-		EventID: event.EventID, TenantID: event.TenantID, TransitionID: event.TransitionID,
+	change := SolveRewardChange{
+		EventID: event.EventID, TenantID: event.TenantID,
 		SolveID: event.SolveID, UserID: event.UserID, ProblemID: event.ProblemID,
 		Kind: kind, From: from, To: to, Provenance: event.Provenance,
 		OccurredAt: event.OccurredAt.UTC(), CorrelationID: event.CorrelationID,
 	}
-	digest, err := transitionDigest(transition)
+	digest, err := changeDigest(change)
 	if err != nil || digest == ([32]byte{}) {
-		return SolveRewardTransition{}, ErrInvalidSolveRewardTransition
+		return SolveRewardChange{}, ErrInvalidSolveRewardChange
 	}
-	transition.Digest = digest
-	return transition, nil
+	change.Digest = digest
+	return change, nil
 }
 
 func decodeSolveRewardState(wire submissioncontract.SolveStateV1) (SolveRewardState, error) {
 	if wire.Version < 0 || (wire.Status != "solved" && wire.Status != "unsolved") {
-		return SolveRewardState{}, ErrInvalidSolveRewardTransition
+		return SolveRewardState{}, ErrInvalidSolveRewardChange
 	}
 	state := SolveRewardState{
 		Version: wire.Version, Status: wire.Status,
-		SubmissionID: cloneUUID(wire.SubmissionID), JudgementID: cloneUUID(wire.JudgementID),
-		Generation: cloneInt64(wire.Generation), ProblemRevisionID: cloneUUID(wire.ProblemRevisionID),
+		SubmissionID: cloneUUID(wire.SubmissionID), RunID: cloneUUID(wire.RunID),
+		RunNumber: cloneInt64(wire.RunNumber), ProblemVersionID: cloneUUID(wire.ProblemVersionID),
 		RewardGrantSourceID: cloneUUID(wire.RewardGrantSourceID),
 		RewardProvenance:    cloneString(wire.RewardProvenance), SolvedAt: cloneTime(wire.SolvedAt),
 	}
 	if wire.Status == "unsolved" {
-		if wire.SubmissionID != nil || wire.JudgementID != nil || wire.Generation != nil ||
-			wire.ProblemRevisionID != nil || wire.RewardGrantSourceID != nil ||
+		if wire.SubmissionID != nil || wire.RunID != nil || wire.RunNumber != nil ||
+			wire.ProblemVersionID != nil || wire.RewardGrantSourceID != nil ||
 			wire.RewardProvenance != nil || !emptyRewardFacts(wire.RewardFacts) ||
 			wire.RewardFactsChecksum != nil || wire.SolvedAt != nil {
-			return SolveRewardState{}, ErrInvalidSolveRewardTransition
+			return SolveRewardState{}, ErrInvalidSolveRewardChange
 		}
 		return state, nil
 	}
-	if nilOrZeroUUID(wire.SubmissionID) || nilOrZeroUUID(wire.JudgementID) ||
-		wire.Generation == nil || *wire.Generation < 1 ||
-		nilOrZeroUUID(wire.ProblemRevisionID) || nilOrZeroUUID(wire.RewardGrantSourceID) ||
+	if nilOrZeroUUID(wire.SubmissionID) || nilOrZeroUUID(wire.RunID) ||
+		wire.RunNumber == nil || *wire.RunNumber < 1 ||
+		nilOrZeroUUID(wire.ProblemVersionID) || nilOrZeroUUID(wire.RewardGrantSourceID) ||
 		wire.RewardProvenance == nil || *wire.RewardProvenance != "live" ||
 		wire.RewardFactsChecksum == nil || wire.SolvedAt == nil || wire.SolvedAt.IsZero() {
-		return SolveRewardState{}, ErrInvalidSolveRewardTransition
+		return SolveRewardState{}, ErrInvalidSolveRewardChange
 	}
 	reward, err := decodeImmutableRewardFacts(wire.RewardFacts, *wire.RewardFactsChecksum)
 	if err != nil {
@@ -143,15 +142,15 @@ func decodeSolveRewardState(wire submissioncontract.SolveStateV1) (SolveRewardSt
 	return state, nil
 }
 
-func transitionKind(
-	transitionID uuid.UUID,
+func changeKind(
+	eventID uuid.UUID,
 	from SolveRewardState,
 	to SolveRewardState,
-) (SolveRewardTransitionKind, error) {
+) (SolveRewardChangeKind, error) {
 	switch {
 	case from.Status == "unsolved" && to.Status == "solved":
-		if to.RewardGrantSourceID == nil || *to.RewardGrantSourceID != transitionID {
-			return "", ErrInvalidSolveRewardTransition
+		if to.RewardGrantSourceID == nil || *to.RewardGrantSourceID != eventID {
+			return "", ErrInvalidSolveRewardChange
 		}
 		return SolveRewardGrant, nil
 	case from.Status == "solved" && to.Status == "unsolved":
@@ -162,29 +161,31 @@ func transitionKind(
 			from.RewardProvenance == nil || to.RewardProvenance == nil ||
 			*from.RewardProvenance != *to.RewardProvenance ||
 			sameSolveRewardSelection(from, to) {
-			return "", ErrInvalidSolveRewardTransition
+			return "", ErrInvalidSolveRewardChange
 		}
 		return SolveRewardPointerMove, nil
 	default:
-		return "", ErrInvalidSolveRewardTransition
+		return "", ErrInvalidSolveRewardChange
 	}
 }
 
 func sameSolveRewardSelection(left, right SolveRewardState) bool {
 	if left.Reward == nil || right.Reward == nil ||
 		left.SubmissionID == nil || right.SubmissionID == nil ||
-		left.JudgementID == nil || right.JudgementID == nil ||
-		left.Generation == nil || right.Generation == nil ||
-		left.ProblemRevisionID == nil || right.ProblemRevisionID == nil ||
+		left.RunID == nil || right.RunID == nil ||
+		left.RunNumber == nil || right.RunNumber == nil ||
+		left.ProblemVersionID == nil || right.ProblemVersionID == nil ||
 		left.RewardGrantSourceID == nil || right.RewardGrantSourceID == nil ||
 		left.RewardProvenance == nil || right.RewardProvenance == nil ||
 		left.SolvedAt == nil || right.SolvedAt == nil {
 		return false
 	}
 	return *left.SubmissionID == *right.SubmissionID &&
-		*left.JudgementID == *right.JudgementID &&
-		*left.Generation == *right.Generation &&
-		*left.ProblemRevisionID == *right.ProblemRevisionID &&
+		((left.RunID == nil && right.RunID == nil) ||
+			(left.RunID != nil && right.RunID != nil && *left.RunID == *right.RunID)) &&
+		*left.RunID == *right.RunID &&
+		*left.RunNumber == *right.RunNumber &&
+		*left.ProblemVersionID == *right.ProblemVersionID &&
 		*left.RewardGrantSourceID == *right.RewardGrantSourceID &&
 		*left.RewardProvenance == *right.RewardProvenance &&
 		left.Reward.Checksum == right.Reward.Checksum &&
@@ -196,19 +197,22 @@ func decodeImmutableRewardFacts(
 	checksumHex string,
 ) (problementity.RewardSnapshot, error) {
 	if len(raw) == 0 || len(raw) > maximumRewardFactsBytes || checksumHex == "" {
-		return problementity.RewardSnapshot{}, ErrInvalidSolveRewardTransition
+		return problementity.RewardSnapshot{}, ErrInvalidSolveRewardChange
 	}
 	var wire struct {
-		DifficultyID       uuid.UUID                             `json:"difficulty_id"`
-		DifficultyRevision int64                                 `json:"difficulty_revision"`
-		BaseExperience     int64                                 `json:"base_exp"`
-		Tags               problementity.TagMappingSnapshot      `json:"tags"`
-		Elements           *problementity.ElementMappingSnapshot `json:"elements"`
+		DifficultyID          uuid.UUID                      `json:"difficulty_id"`
+		DifficultyVersion     int64                          `json:"difficulty_version"`
+		DifficultyName        string                         `json:"difficulty_name"`
+		DifficultyLevel       int                            `json:"difficulty_level"`
+		DifficultyDescription string                         `json:"difficulty_description"`
+		BaseExperience        int64                          `json:"base_exp"`
+		Tags                  problementity.TagSnapshot      `json:"tags"`
+		Elements              *problementity.ElementSnapshot `json:"elements"`
 	}
 	if err := commonjson.UnmarshalStrictLimit(raw, &wire, maximumRewardFactsBytes); err != nil {
 		return problementity.RewardSnapshot{}, fmt.Errorf(
 			"%w: decode immutable reward facts: %v",
-			ErrInvalidSolveRewardTransition,
+			ErrInvalidSolveRewardChange,
 			err,
 		)
 	}
@@ -217,24 +221,30 @@ func decodeImmutableRewardFacts(
 		return problementity.RewardSnapshot{}, err
 	}
 	reward := problementity.RewardSnapshot{
-		DifficultyID: wire.DifficultyID, DifficultyRevision: wire.DifficultyRevision,
-		BaseExperience: wire.BaseExperience, Tags: wire.Tags,
-		Elements: wire.Elements, Checksum: checksum,
+		DifficultyID:          wire.DifficultyID,
+		DifficultyVersion:     wire.DifficultyVersion,
+		DifficultyName:        wire.DifficultyName,
+		DifficultyLevel:       wire.DifficultyLevel,
+		DifficultyDescription: wire.DifficultyDescription,
+		BaseExperience:        wire.BaseExperience,
+		Tags:                  wire.Tags,
+		Elements:              wire.Elements,
+		Checksum:              checksum,
 	}
 	if reward.Validate() != nil {
-		return problementity.RewardSnapshot{}, ErrInvalidSolveRewardTransition
+		return problementity.RewardSnapshot{}, ErrInvalidSolveRewardChange
 	}
 	return reward, nil
 }
 
-func transitionDigest(value SolveRewardTransition) ([32]byte, error) {
+func changeDigest(value SolveRewardChange) ([32]byte, error) {
 	type stateDocument struct {
 		Version             int64      `json:"version"`
 		Status              string     `json:"status"`
 		SubmissionID        *uuid.UUID `json:"submission_id"`
-		JudgementID         *uuid.UUID `json:"judgement_id"`
-		Generation          *int64     `json:"generation"`
-		ProblemRevisionID   *uuid.UUID `json:"problem_revision_id"`
+		RunID               *uuid.UUID `json:"run_id"`
+		RunNumber           *int64     `json:"run_number"`
+		ProblemVersionID    *uuid.UUID `json:"problem_version_id"`
 		RewardGrantSourceID *uuid.UUID `json:"reward_grant_source_id"`
 		RewardProvenance    *string    `json:"reward_provenance"`
 		RewardChecksum      string     `json:"reward_checksum"`
@@ -247,30 +257,29 @@ func transitionDigest(value SolveRewardTransition) ([32]byte, error) {
 		}
 		return stateDocument{
 			Version: input.Version, Status: input.Status,
-			SubmissionID: input.SubmissionID, JudgementID: input.JudgementID,
-			Generation: input.Generation, ProblemRevisionID: input.ProblemRevisionID,
+			SubmissionID: input.SubmissionID, RunID: input.RunID,
+			RunNumber: input.RunNumber, ProblemVersionID: input.ProblemVersionID,
 			RewardGrantSourceID: input.RewardGrantSourceID,
 			RewardProvenance:    input.RewardProvenance, RewardChecksum: checksum,
 			SolvedAt: input.SolvedAt,
 		}
 	}
 	document := struct {
-		Domain        string                    `json:"domain"`
-		EventID       uuid.UUID                 `json:"event_id"`
-		TenantID      uuid.UUID                 `json:"tenant_id"`
-		TransitionID  uuid.UUID                 `json:"transition_id"`
-		SolveID       uuid.UUID                 `json:"solve_id"`
-		UserID        uuid.UUID                 `json:"user_id"`
-		ProblemID     uuid.UUID                 `json:"problem_id"`
-		Kind          SolveRewardTransitionKind `json:"kind"`
-		From          stateDocument             `json:"from"`
-		To            stateDocument             `json:"to"`
-		Provenance    string                    `json:"provenance"`
-		OccurredAt    time.Time                 `json:"occurred_at"`
-		CorrelationID string                    `json:"correlation_id"`
+		Domain        string                `json:"domain"`
+		EventID       uuid.UUID             `json:"event_id"`
+		TenantID      uuid.UUID             `json:"tenant_id"`
+		SolveID       uuid.UUID             `json:"solve_id"`
+		UserID        uuid.UUID             `json:"user_id"`
+		ProblemID     uuid.UUID             `json:"problem_id"`
+		Kind          SolveRewardChangeKind `json:"kind"`
+		From          stateDocument         `json:"from"`
+		To            stateDocument         `json:"to"`
+		Provenance    string                `json:"provenance"`
+		OccurredAt    time.Time             `json:"occurred_at"`
+		CorrelationID string                `json:"correlation_id"`
 	}{
-		Domain:  "judgify.cultivation.solve-reward-transition.v1",
-		EventID: value.EventID, TenantID: value.TenantID, TransitionID: value.TransitionID,
+		Domain:  "judgify.cultivation.solve-reward-change.v1",
+		EventID: value.EventID, TenantID: value.TenantID,
 		SolveID: value.SolveID, UserID: value.UserID, ProblemID: value.ProblemID,
 		Kind: value.Kind, From: state(value.From), To: state(value.To),
 		Provenance: value.Provenance, OccurredAt: value.OccurredAt.UTC(),
@@ -287,11 +296,11 @@ func decodeChecksum(value string) ([32]byte, error) {
 	var checksum [32]byte
 	decoded, err := hex.DecodeString(value)
 	if err != nil || len(decoded) != len(checksum) {
-		return checksum, ErrInvalidSolveRewardTransition
+		return checksum, ErrInvalidSolveRewardChange
 	}
 	copy(checksum[:], decoded)
 	if subtle.ConstantTimeCompare(checksum[:], make([]byte, len(checksum))) == 1 {
-		return [32]byte{}, ErrInvalidSolveRewardTransition
+		return [32]byte{}, ErrInvalidSolveRewardChange
 	}
 	return checksum, nil
 }

@@ -8,13 +8,17 @@ import (
 
 	authv3 "github.com/envoyproxy/go-control-plane/envoy/service/auth/v3"
 	grpcserver "github.com/huynhanx03/go-common/pkg/common/grpc/server"
+	commonlogger "github.com/huynhanx03/go-common/pkg/logger"
+	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 )
 
 func TestGRPCServerServesAndShutsDown(t *testing.T) {
-	server, err := grpcserver.New(grpcserver.Config{Name: "envoy-ext-authz-grpc-server", Address: "127.0.0.1:0"}, func(server *grpc.Server) {
+	server, err := grpcserver.New(grpcserver.Config{
+		Name: "envoy-ext-authz-grpc-server", Address: "127.0.0.1:0", Logger: commonlogger.Wrap(zap.NewNop()),
+	}, func(server *grpc.Server) {
 		authv3.RegisterAuthorizationServer(server, NewCheckServer(nil, nil, nil, "access"))
 	})
 	if err != nil {
@@ -23,9 +27,16 @@ func TestGRPCServerServesAndShutsDown(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- server.Run(ctx) }()
-	deadline := time.Now().Add(time.Second)
-	for server.Address() == "" && time.Now().Before(deadline) {
-		time.Sleep(time.Millisecond)
+	deadline := time.NewTimer(time.Second)
+	defer deadline.Stop()
+	for server.Address() == "" {
+		select {
+		case err := <-done:
+			t.Fatalf("gRPC server stopped before binding: %v", err)
+		case <-deadline.C:
+			t.Fatal("gRPC server did not bind before deadline")
+		case <-time.After(time.Millisecond):
+		}
 	}
 	connection, err := net.DialTimeout("tcp", server.Address(), time.Second)
 	if err != nil {

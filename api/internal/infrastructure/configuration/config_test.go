@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLoadSelectsConfigFromGOENV(t *testing.T) {
@@ -86,6 +87,30 @@ func TestLoadUsesServerModeForProductionSecretsAndDotenv(t *testing.T) {
 	}
 }
 
+func TestLoadBindsJetStreamConnectionAndPullPolicy(t *testing.T) {
+	root := prepareLocalConfig(t)
+	t.Setenv("GO_ENV", "local")
+	t.Setenv("NATS_URLS", "nats://broker-a:4222,nats://broker-b:4222")
+	t.Setenv("NATS_TOKEN", "local-token")
+	t.Chdir(root)
+
+	config, err := Load(context.Background(), ProfileJudgeWorker, OSFileSecretSource{})
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if len(config.NATS.URLs) != 2 || config.NATS.URLs[0] != "nats://broker-a:4222" ||
+		config.NATS.URLs[1] != "nats://broker-b:4222" {
+		t.Fatalf("NATS URLs = %v", config.NATS.URLs)
+	}
+	if config.NATS.Token != "local-token" || config.NATS.Jobs.Stream != "JUDGIFY_JOBS" ||
+		config.NATS.Jobs.Durable != "judge-executor" ||
+		config.NATS.Jobs.BatchSize != 3 || config.NATS.Jobs.AckWait != 2*time.Minute ||
+		config.NATS.Events.Durable != "solve-reward-projector" ||
+		config.NATS.Parking.Stream != "JUDGIFY_PARKING" {
+		t.Fatalf("NATS policy = %+v", config.NATS)
+	}
+}
+
 func prepareLocalConfig(t *testing.T) string {
 	t.Helper()
 	config, err := os.ReadFile("../../../config/local.yaml")
@@ -110,6 +135,9 @@ func prepareLocalConfig(t *testing.T) string {
 		"GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "GITHUB_CLIENT_SECRET_FILE",
 		"RESEND_API_KEY", "RESEND_API_KEY_FILE", "RESEND_FROM_EMAIL", "RESEND_FROM_NAME",
 		"RESEND_RESET_URL", "RESEND_VERIFICATION_URL", "RESEND_INVITATION_URL", "JUDGIFY_VERSION",
+		"NATS_URLS", "NATS_NAME", "NATS_TOKEN", "NATS_TOKEN_FILE", "NATS_CREDENTIALS_FILE",
+		"NATS_TLS", "NATS_ROOT_CA_FILE", "NATS_CLIENT_CERT_FILE", "NATS_CLIENT_KEY_FILE",
+		"NATS_CONNECT_TIMEOUT", "NATS_RECONNECT_WAIT", "NATS_MAX_RECONNECTS",
 	} {
 		t.Setenv(key, "")
 	}

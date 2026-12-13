@@ -96,7 +96,11 @@ func canonicalPath(raw string) (string, bool) {
 	if err != nil || parsed.Path == "" || parsed.RawPath != "" {
 		return "", false
 	}
-	return parsed.Path, safePath(parsed.Path)
+	path := parsed.Path
+	if strings.HasPrefix(path, "/api/") {
+		path = strings.TrimPrefix(path, "/api")
+	}
+	return path, safePath(path)
 }
 
 func validGatewayIdentity(headers map[string]string) bool {

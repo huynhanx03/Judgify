@@ -13,8 +13,10 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/huynhanx03/judgify/internal/ports"
+	"github.com/huynhanx03/judgify/internal/status"
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
 	entity "github.com/huynhanx03/judgify/internal/submission/domain"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 	"github.com/huynhanx03/judgify/internal/testutil"
 )
 
@@ -24,12 +26,12 @@ func TestClaimCommitsExactCapabilityLeaseAttemptAndSubmissionTogether(t *testing
 	rawToken := bytes.Repeat([]byte{0x42}, leaseTokenBytes)
 	tokenHash := sha256.Sum256(rawToken)
 	repository.random = bytes.NewReader(rawToken)
-	attemptID := testutil.ID(90)
-	repository.newID = func() uuid.UUID { return attemptID }
+	attemptID := attemptIdentity(testutil.ID(18), 1)
 	candidate := jobClaimTestCandidate(now)
 	request := jobClaimTestRequest()
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
 	expectJobClaimAdvisoryLock(mock)
 	expectCurrentClaimWorker(mock, now, 4)
@@ -41,49 +43,33 @@ func TestClaimCommitsExactCapabilityLeaseAttemptAndSubmissionTogether(t *testing
 			request.WorkerBootID,
 			request.GlobalRunningLimit,
 			request.PerUserRunningLimit,
+			nil,
+			status.SubmissionQueued,
+			status.SubmissionJudging,
+			status.SubmissionCancelled,
 		).
 		WillReturnRows(candidate.rows())
-	mock.ExpectExec(`UPDATE judge_jobs\s+SET state = 'leased'`).
+	mock.ExpectQuery(`UPDATE submission_runs\s+SET status_id = \$4.*RETURNING lease_epoch`).
 		WithArgs(
-			candidate.jobID,
-			request.LeaseOwner,
-			exactByteArgument(tokenHash[:]),
-			now.Add(request.LeaseDuration),
-			now,
-			uint32(0),
-		).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`INSERT INTO judge_attempts`).
-		WithArgs(
-			attemptID,
-			now,
-			candidate.jobID,
 			candidate.submissionID,
 			int64(1),
-			candidate.specID,
-			uint32(1),
+			int64(1),
+			status.SubmissionJudging,
+			now.Add(request.LeaseDuration),
 			request.LeaseOwner,
 			exactByteArgument(tokenHash[:]),
 			request.WorkerID,
 			request.WorkerBootID,
-			candidate.originCID,
-			candidate.runtimeProfileVersion,
-			candidate.compilerVersion,
-			candidate.runtimeBootstrapVersion,
-			candidate.supervisorProtocol,
-			candidate.imageDigest,
-			candidate.manifestChecksum,
+			now,
+			status.SubmissionQueued,
 		).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectQuery(`UPDATE submissions\s+SET latest_generation_phase = 'claimed'`).
-		WithArgs(candidate.submissionID, int64(1), int64(7), now).
-		WillReturnRows(sqlmock.NewRows([]string{"version"}).AddRow(int64(8)))
+		WillReturnRows(sqlmock.NewRows([]string{"lease_epoch"}).AddRow(int64(1)))
 	mock.ExpectExec(`UPDATE judge_worker_instances\s+SET free_capacity = free_capacity -`).
 		WithArgs(request.WorkerID, request.WorkerBootID, 1, now).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
-	leases, err := repository.Claim(context.Background(), request)
+	leases, err := repository.Claim(jobRepositoryContext(t), request)
 	if err != nil {
 		t.Fatalf("Claim() error = %v", err)
 	}
@@ -91,13 +77,14 @@ func TestClaimCommitsExactCapabilityLeaseAttemptAndSubmissionTogether(t *testing
 		t.Fatalf("Claim() leases = %d, want 1", len(leases))
 	}
 	lease := leases[0]
-	if lease.Job.ID != candidate.jobID || lease.Attempt.ID != attemptID ||
+	if lease.Dispatch.RunID != candidate.runID ||
+		lease.Attempt.ID != attemptID ||
 		lease.LeaseOwner != request.LeaseOwner ||
 		!bytes.Equal(lease.LeaseToken, rawToken) ||
 		lease.Attempt.LeaseTokenHash != entity.LeaseTokenHash(tokenHash) ||
-		lease.JudgeSpec.CompileCommandID != candidate.compileCommandID ||
-		lease.JudgeSpec.RunCommandID != candidate.runCommandID ||
-		lease.SubmissionVersion != 8 ||
+		lease.RunExecution.CompileCommandID != candidate.compileCommandID ||
+		lease.RunExecution.RunCommandID != candidate.runCommandID ||
+		lease.SubmissionVersion != 7 ||
 		!lease.LeaseUntil.Equal(now.Add(request.LeaseDuration)) {
 		t.Fatalf("Claim() lease = %#v, want exact committed claim", lease)
 	}
@@ -106,7 +93,7 @@ func TestClaimCommitsExactCapabilityLeaseAttemptAndSubmissionTogether(t *testing
 	}
 }
 
-func TestClaimRollsBackJobMutationWhenAttemptInsertFails(t *testing.T) {
+func TestClaimRollsBackAndWipesLeaseTokenWhenRunUpdateFails(t *testing.T) {
 	repository, mock := newJobSQLRepository(t)
 	now := time.Date(2026, time.July, 28, 12, 5, 0, 0, time.UTC)
 	tokenReader := &capturingLeaseReader{value: 0x24}
@@ -114,20 +101,19 @@ func TestClaimRollsBackJobMutationWhenAttemptInsertFails(t *testing.T) {
 	repository.newID = func() uuid.UUID { return testutil.ID(91) }
 	candidate := jobClaimTestCandidate(now)
 	request := jobClaimTestRequest()
-	insertErr := errors.New("attempt insert failed")
+	insertErr := errors.New("run lease update failed")
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
 	expectJobClaimAdvisoryLock(mock)
 	expectCurrentClaimWorker(mock, now, 1)
 	mock.ExpectQuery(exactClaimQueryPattern()).
 		WillReturnRows(candidate.rows())
-	mock.ExpectExec(`UPDATE judge_jobs\s+SET state = 'leased'`).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`INSERT INTO judge_attempts`).WillReturnError(insertErr)
+	mock.ExpectQuery(`UPDATE submission_runs\s+SET status_id = \$4.*RETURNING lease_epoch`).WillReturnError(insertErr)
 	mock.ExpectRollback()
 
-	leases, err := repository.Claim(context.Background(), request)
+	leases, err := repository.Claim(jobRepositoryContext(t), request)
 	if !errors.Is(err, insertErr) {
 		t.Fatalf("Claim() error = %v, want insert failure", err)
 	}
@@ -150,6 +136,7 @@ func TestClaimDeniesNonCurrentWorkerBootBeforeSelectingAnyJob(t *testing.T) {
 	request := jobClaimTestRequest()
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
 	expectJobClaimAdvisoryLock(mock)
 	mock.ExpectQuery(`SELECT worker\.claims_enabled.*NOT EXISTS.*newer\.worker_key`).
@@ -158,7 +145,7 @@ func TestClaimDeniesNonCurrentWorkerBootBeforeSelectingAnyJob(t *testing.T) {
 		}))
 	mock.ExpectRollback()
 
-	leases, err := repository.Claim(context.Background(), request)
+	leases, err := repository.Claim(jobRepositoryContext(t), request)
 	if !errors.Is(err, ports.ErrClaimDenied) {
 		t.Fatalf("Claim() error = %v, want claim denied", err)
 	}
@@ -179,24 +166,28 @@ func TestHeartbeatRejectsWrongRawTokenBeforeAnyLeaseMutation(t *testing.T) {
 	heartbeat := jobLeaseHeartbeat(wrongToken, now.Add(30*time.Second))
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
 	expectHeartbeatCurrentWorker(mock, now)
-	mock.ExpectQuery(`SELECT lease_owner, lease_token_hash, lease_until`).
-		WithArgs(heartbeat.JobID).
+	mock.ExpectQuery(`SELECT run\.lease_owner, run\.lease_token_hash, run\.lease_until.*FROM submission_run_execution AS spec.*FOR UPDATE OF run`).
+		WithArgs(heartbeat.RunID).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"lease_owner", "lease_token_hash", "lease_until",
-			"submission_id", "generation", "state",
+			"lease_owner", "lease_token_hash", "lease_until", "submission_id",
+			"run_number", "status_id", "lease_epoch", "worker_id", "worker_boot_id",
 		}).AddRow(
 			"worker-a",
 			correctHash[:],
 			now.Add(time.Minute),
 			testutil.ID(12),
 			int64(1),
-			"leased",
+			status.SubmissionJudging,
+			int64(1),
+			heartbeat.WorkerID,
+			heartbeat.WorkerBootID,
 		))
 	mock.ExpectRollback()
 
-	_, err := repository.Heartbeat(context.Background(), heartbeat)
+	_, err := repository.Heartbeat(jobRepositoryContext(t), heartbeat)
 	if !errors.Is(err, ports.ErrLeaseLost) {
 		t.Fatalf("Heartbeat() error = %v, want lease lost", err)
 	}
@@ -205,7 +196,7 @@ func TestHeartbeatRejectsWrongRawTokenBeforeAnyLeaseMutation(t *testing.T) {
 	}
 }
 
-func TestHeartbeatExtendsOnlyExactCurrentAttemptAndGeneration(t *testing.T) {
+func TestHeartbeatExtendsOnlyExactCurrentAttemptAndRunNumber(t *testing.T) {
 	repository, mock := newJobSQLRepository(t)
 	now := time.Date(2026, time.July, 28, 12, 20, 0, 0, time.UTC)
 	token := bytes.Repeat([]byte{0x31}, leaseTokenBytes)
@@ -214,56 +205,42 @@ func TestHeartbeatExtendsOnlyExactCurrentAttemptAndGeneration(t *testing.T) {
 	submissionID := testutil.ID(12)
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
 	expectHeartbeatCurrentWorker(mock, now)
-	mock.ExpectQuery(`SELECT lease_owner, lease_token_hash, lease_until`).
+	mock.ExpectQuery(`SELECT run\.lease_owner, run\.lease_token_hash, run\.lease_until.*FROM submission_run_execution AS spec.*FOR UPDATE OF run`).
+		WithArgs(heartbeat.RunID).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"lease_owner", "lease_token_hash", "lease_until",
-			"submission_id", "generation", "state",
+			"lease_owner", "lease_token_hash", "lease_until", "submission_id",
+			"run_number", "status_id", "lease_epoch", "worker_id", "worker_boot_id",
 		}).AddRow(
-			"worker-a",
+			heartbeat.LeaseOwner,
 			hash[:],
 			now.Add(time.Minute),
 			submissionID,
 			int64(1),
-			"leased",
-		))
-	mock.ExpectQuery(`SELECT lease_owner, lease_token_hash, worker_id, worker_boot_id, state\s+FROM judge_attempts`).
-		WithArgs(heartbeat.AttemptID, heartbeat.JobID, submissionID, int64(1)).
-		WillReturnRows(sqlmock.NewRows([]string{
-			"lease_owner", "lease_token_hash", "worker_id", "worker_boot_id", "state",
-		}).AddRow(
-			heartbeat.LeaseOwner,
-			hash[:],
+			status.SubmissionJudging,
+			int64(1),
 			heartbeat.WorkerID,
 			heartbeat.WorkerBootID,
-			"running",
 		))
-	mock.ExpectQuery(`SELECT latest_generation, latest_generation_phase`).
-		WithArgs(submissionID).
-		WillReturnRows(sqlmock.NewRows([]string{
-			"latest_generation", "latest_generation_phase",
-		}).AddRow(int64(1), "running"))
-	mock.ExpectExec(`UPDATE judge_attempts\s+SET heartbeat_at`).
+	mock.ExpectQuery(`UPDATE submission_runs\s+SET heartbeat_at = \$4.*RETURNING lease_until`).
 		WithArgs(
-			heartbeat.AttemptID,
-			heartbeat.JobID,
+			submissionID,
+			int64(1),
+			int64(1),
+			now,
+			heartbeat.ExtendTo,
+			status.SubmissionJudging,
 			heartbeat.WorkerID,
 			heartbeat.WorkerBootID,
 			heartbeat.LeaseOwner,
 			exactByteArgument(hash[:]),
-			now,
 		).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectQuery(`UPDATE judge_jobs SET lease_until`).
-		WithArgs(heartbeat.JobID, heartbeat.ExtendTo, now).
-		WillReturnRows(
-			sqlmock.NewRows([]string{"lease_until"}).
-				AddRow(heartbeat.ExtendTo),
-		)
+		WillReturnRows(sqlmock.NewRows([]string{"lease_until"}).AddRow(heartbeat.ExtendTo))
 	mock.ExpectCommit()
 
-	acceptedUntil, err := repository.Heartbeat(context.Background(), heartbeat)
+	acceptedUntil, err := repository.Heartbeat(jobRepositoryContext(t), heartbeat)
 	if err != nil {
 		t.Fatalf("Heartbeat() error = %v", err)
 	}
@@ -290,7 +267,8 @@ func TestWorkerBootHeartbeatCannotReviveAnOlderBoot(t *testing.T) {
 	expectJobDatabaseNow(mock, now)
 	expectJobClaimAdvisoryLock(mock)
 	mock.ExpectExec(`UPDATE judge_worker_instances AS worker.*NOT EXISTS`).
-		WithArgs(heartbeat.WorkerID, heartbeat.WorkerBootID, now).
+		WithArgs(heartbeat.WorkerID, heartbeat.WorkerBootID, now,
+			status.SubmissionJudging, status.SubmissionCancelled).
 		WillReturnResult(sqlmock.NewResult(0, 0))
 	mock.ExpectRollback()
 
@@ -312,8 +290,9 @@ func TestWorkerBootHeartbeatReconcilesPersistedLeaseCapacityBeforeClaim(t *testi
 	mock.ExpectBegin()
 	expectJobDatabaseNow(mock, now)
 	expectJobClaimAdvisoryLock(mock)
-	mock.ExpectExec(`UPDATE judge_worker_instances AS worker.*free_capacity = GREATEST.*FROM judge_jobs AS job.*job\.state = 'leased'.*NOT EXISTS`).
-		WithArgs(heartbeat.WorkerID, heartbeat.WorkerBootID, now).
+	mock.ExpectExec(`UPDATE judge_worker_instances AS worker.*FROM submission_runs AS run.*run\.status_id IN \(\$4, \$5\).*NOT EXISTS`).
+		WithArgs(heartbeat.WorkerID, heartbeat.WorkerBootID, now,
+			status.SubmissionJudging, status.SubmissionCancelled).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
@@ -331,39 +310,14 @@ func TestTransitionPhaseUsesTheSameLeaseFenceAndOptimisticSubmissionVersion(t *t
 	lease := jobRepositoryTestLease(now)
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
 	expectFencedLeaseWorker(mock, now)
-	expectFencedLeaseRow(mock, lease, now, "claimed", "created", 8, 1, 5)
-	mock.ExpectExec(`UPDATE judge_attempts\s+SET state = \$2`).
-		WithArgs(lease.Attempt.ID, "compiling", now).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectQuery(`UPDATE submissions\s+SET latest_generation_phase = \$4`).
-		WithArgs(
-			lease.Job.SubmissionID,
-			lease.Job.Generation,
-			int64(8),
-			"compiling",
-			now,
-			"claimed",
-		).
-		WillReturnRows(sqlmock.NewRows([]string{
-			"id", "latest_generation", "latest_generation_phase",
-			"latest_generation_outcome", "active_judgement_generation",
-			"active_judgement_id", "active_verdict", "version",
-		}).AddRow(
-			lease.Job.SubmissionID,
-			int64(1),
-			"compiling",
-			nil,
-			nil,
-			nil,
-			nil,
-			int64(9),
-		))
+	expectFencedLeaseRow(mock, lease, now, 8, 1, 5)
 	mock.ExpectCommit()
 
 	state, err := repository.TransitionPhase(
-		context.Background(),
+		jobRepositoryContext(t),
 		lease,
 		8,
 		entity.PhaseCompiling,
@@ -371,17 +325,17 @@ func TestTransitionPhaseUsesTheSameLeaseFenceAndOptimisticSubmissionVersion(t *t
 	if err != nil {
 		t.Fatalf("TransitionPhase() error = %v", err)
 	}
-	if state.ID != lease.Job.SubmissionID ||
+	if state.ID != lease.Dispatch.SubmissionID ||
 		state.LatestPhase != entity.PhaseCompiling ||
-		state.AggregateVersion != 9 {
-		t.Fatalf("TransitionPhase() state = %#v, want compiling version 9", state)
+		state.AggregateVersion != 8 {
+		t.Fatalf("TransitionPhase() state = %#v, want compiling version 8", state)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("SQL expectations: %v", err)
 	}
 }
 
-func TestRecordRetryClosesAttemptReturnsGenerationAndReleasesCapacityAtomically(t *testing.T) {
+func TestRecordRetryClosesAttemptReturnsRunNumberAndReleasesCapacityAtomically(t *testing.T) {
 	repository, mock := newJobSQLRepository(t)
 	now := time.Date(2026, time.July, 28, 12, 28, 0, 0, time.UTC)
 	lease := jobRepositoryTestLease(now)
@@ -393,37 +347,22 @@ func TestRecordRetryClosesAttemptReturnsGenerationAndReleasesCapacityAtomically(
 	}
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
 	expectJobBacklogAdmissionAdvisoryLock(mock)
 	expectFencedLeaseWorker(mock, now)
-	expectFencedLeaseRow(mock, lease, now, "running", "running", 9, 1, 5)
-	mock.ExpectExec(`UPDATE judge_attempts\s+SET state = 'infrastructure_failed'`).
-		WithArgs(
-			lease.Attempt.ID,
-			failure.Classification,
-			failure.Code,
-			failure.Summary,
-			now,
-		).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE judge_jobs\s+SET state = 'retry_wait'`).
-		WithArgs(
-			lease.Job.ID,
-			now.Add(failure.RetryAfter),
-			failure.Code,
-			failure.Summary,
-			now,
-		).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE submissions\s+SET latest_generation_phase = 'queued'`).
-		WithArgs(lease.Job.SubmissionID, lease.Job.Generation, now).
+	expectFencedLeaseRow(mock, lease, now, 8, 1, 5)
+	mock.ExpectExec(`UPDATE submission_runs\s+SET status_id = \$3.*retry_at = \$4`).
+		WithArgs(lease.Dispatch.SubmissionID, lease.Dispatch.RunNumber,
+			status.SubmissionQueued, now.Add(failure.RetryAfter), now,
+			status.SubmissionJudging).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(`UPDATE judge_worker_instances\s+SET free_capacity = LEAST`).
 		WithArgs(lease.Attempt.WorkerID, lease.Attempt.WorkerBootID, now).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
-	if err := repository.RecordRetry(context.Background(), lease, failure); err != nil {
+	if err := repository.RecordRetry(jobRepositoryContext(t), lease, failure); err != nil {
 		t.Fatalf("RecordRetry() error = %v", err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
@@ -447,7 +386,7 @@ func TestRecordRetryRejectsUnboundedOrLogForgingCodesBeforeDatabaseAccess(t *tes
 			Summary:        "bounded summary", RetryAfter: time.Second,
 		},
 	} {
-		if err := repository.RecordRetry(context.Background(), lease, failure); !errors.Is(err, ErrInvalidJobRepository) {
+		if err := repository.RecordRetry(jobRepositoryContext(t), lease, failure); !errors.Is(err, ErrInvalidJobRepository) {
 			t.Fatalf("RecordRetry() error = %v, want invalid operation", err)
 		}
 	}
@@ -463,38 +402,34 @@ func TestAcknowledgeCancellationClosesTheFencedLeaseWithoutRetryOrFinalization(t
 	hash := sha256.Sum256(lease.LeaseToken)
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
-	mock.ExpectQuery(`SELECT job\.submission_id.*FOR UPDATE OF job, attempt, submission`).
-		WithArgs(lease.Job.ID, lease.Attempt.ID).
+	mock.ExpectQuery(`SELECT run\.submission_id, run\.run_number, run\.lease_owner.*FROM submission_runs AS run.*FOR UPDATE OF run`).
+		WithArgs(lease.Dispatch.RunID, lease.Dispatch.RunID).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"submission_id", "generation", "judge_spec_id", "job_state", "lease_owner",
-			"job_lease_token_hash", "attempt_lease_token_hash", "worker_id", "worker_boot_id",
-			"attempt_state", "phase",
+			"submission_id", "run_number", "lease_owner", "lease_token_hash",
+			"worker_id", "worker_boot_id", "lease_epoch", "lease_until", "status_id",
 		}).AddRow(
-			lease.Job.SubmissionID,
-			lease.Job.Generation,
-			lease.Job.JudgeSpecID,
-			"leased",
+			lease.Dispatch.SubmissionID,
+			lease.Dispatch.RunNumber,
 			lease.LeaseOwner,
-			hash[:],
 			hash[:],
 			lease.Attempt.WorkerID,
 			lease.Attempt.WorkerBootID,
-			"running",
-			"cancelled",
+			int64(lease.Attempt.AttemptNumber),
+			now.Add(time.Minute),
+			status.SubmissionCancelled,
 		))
-	mock.ExpectExec(`UPDATE judge_attempts\s+SET state = 'cancelled'`).
-		WithArgs(lease.Attempt.ID, now).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE judge_jobs\s+SET state = 'cancelled'`).
-		WithArgs(lease.Job.ID, now).
+	mock.ExpectExec(`UPDATE submission_runs\s+SET lease_until = NULL.*WHERE id = \$1 AND lease_epoch = \$2`).
+		WithArgs(lease.Dispatch.RunID, int64(lease.Attempt.AttemptNumber), exactByteArgument(hash[:]),
+			now, status.SubmissionCancelled).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(`UPDATE judge_worker_instances\s+SET free_capacity = LEAST`).
 		WithArgs(lease.Attempt.WorkerID, lease.Attempt.WorkerBootID, now).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
-	if err := repository.AcknowledgeCancellation(context.Background(), lease); err != nil {
+	if err := repository.AcknowledgeCancellation(jobRepositoryContext(t), lease); err != nil {
 		t.Fatalf("AcknowledgeCancellation() error = %v", err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
@@ -506,32 +441,29 @@ func TestAcknowledgeCancellationReplayDoesNotReleaseCapacityTwice(t *testing.T) 
 	repository, mock := newJobSQLRepository(t)
 	now := time.Date(2026, time.July, 28, 12, 29, 31, 0, time.UTC)
 	lease := jobRepositoryTestLease(now)
-	hash := sha256.Sum256(lease.LeaseToken)
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
-	mock.ExpectQuery(`SELECT job\.submission_id.*FOR UPDATE OF job, attempt, submission`).
-		WithArgs(lease.Job.ID, lease.Attempt.ID).
+	mock.ExpectQuery(`SELECT run\.submission_id, run\.run_number, run\.lease_owner.*FROM submission_runs AS run.*FOR UPDATE OF run`).
+		WithArgs(lease.Dispatch.RunID, lease.Dispatch.RunID).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"submission_id", "generation", "judge_spec_id", "job_state", "lease_owner",
-			"job_lease_token_hash", "attempt_lease_token_hash", "worker_id", "worker_boot_id",
-			"attempt_state", "phase",
+			"submission_id", "run_number", "lease_owner", "lease_token_hash",
+			"worker_id", "worker_boot_id", "lease_epoch", "lease_until", "status_id",
 		}).AddRow(
-			lease.Job.SubmissionID,
-			lease.Job.Generation,
-			lease.Job.JudgeSpecID,
-			"cancelled",
+			lease.Dispatch.SubmissionID,
+			lease.Dispatch.RunNumber,
 			nil,
 			nil,
-			hash[:],
 			lease.Attempt.WorkerID,
 			lease.Attempt.WorkerBootID,
-			"cancelled",
-			"cancelled",
+			int64(lease.Attempt.AttemptNumber),
+			nil,
+			status.SubmissionCancelled,
 		))
 	mock.ExpectCommit()
 
-	if err := repository.AcknowledgeCancellation(context.Background(), lease); err != nil {
+	if err := repository.AcknowledgeCancellation(jobRepositoryContext(t), lease); err != nil {
 		t.Fatalf("AcknowledgeCancellation() replay error = %v", err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
@@ -544,80 +476,36 @@ func TestReaperPromotesRetriesAndReconcilesExpiredRetryDeadAndCancelledLeases(t 
 	now := time.Date(2026, time.July, 28, 12, 30, 0, 0, time.UTC)
 	repository.random = bytes.NewReader(make([]byte, 256))
 	repository.newID = func() uuid.UUID { return testutil.ID(99) }
-	retry := expiredJobTestRow(1, "running", 1, 5)
-	dead := expiredJobTestRow(2, "compiling", 5, 5)
-	cancelled := expiredJobTestRow(3, "cancelled", 2, 5)
+	retry := expiredJobTestRow(1, "claimed", 1, 5)
 
 	mock.ExpectBegin()
+	expectJobTenantScope(mock)
 	expectJobDatabaseNow(mock, now)
 	expectJobClaimAdvisoryLock(mock)
 	expectJobBacklogAdmissionAdvisoryLock(mock)
-	mock.ExpectExec(`WITH promotable AS .*FOR UPDATE OF job SKIP LOCKED`).
-		WithArgs(now, 32).
-		WillReturnResult(sqlmock.NewResult(0, 2))
-	mock.ExpectQuery(`SELECT j\.id, j\.submission_id, j\.generation.*FOR UPDATE OF j, a SKIP LOCKED`).
-		WithArgs(now, 32).
+	mock.ExpectQuery(`SELECT spec\.id, run\.submission_id, run\.run_number.*FROM submission_runs AS run.*FOR UPDATE OF run SKIP LOCKED`).
+		WithArgs(now, 32, status.SubmissionCancelled, status.SubmissionJudging, status.SubmissionCancelled).
 		WillReturnRows(
 			sqlmock.NewRows([]string{
-				"job_id", "submission_id", "generation", "phase",
-				"attempts", "max_attempts", "attempt_id", "worker_id", "worker_boot_id",
+				"run_id", "submission_id", "run_number", "phase",
+				"attempt_count", "max_attempts", "worker_id", "worker_boot_id",
 			}).
-				AddRow(retry.values()...).
-				AddRow(dead.values()...).
-				AddRow(cancelled.values()...),
+				AddRow(retry.values()...),
 		)
-	expectExpiredAttemptClosure(mock, retry, now)
-	mock.ExpectExec(`UPDATE judge_jobs\s+SET state = 'retry_wait'`).
-		WithArgs(retry.jobID, now, now).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE submissions\s+SET latest_generation_phase = 'queued'`).
-		WithArgs(retry.submissionID, retry.generation, now).
+	mock.ExpectExec(`UPDATE submission_runs\s+SET status_id = \$3.*retry_at = \$4`).
+		WithArgs(retry.submissionID, retry.runNumber, status.SubmissionQueued,
+			sqlmock.AnyArg(), now, status.SubmissionJudging).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	expectWorkerCapacityRelease(mock, retry, now)
-
-	expectExpiredAttemptClosure(mock, dead, now)
-	mock.ExpectQuery(`SELECT job\.origin_cid, spec\.user_id, spec\.problem_id.*FOR SHARE OF submission`).
-		WithArgs(dead.jobID, dead.submissionID, dead.generation).
-		WillReturnRows(sqlmock.NewRows([]string{
-			"origin_cid", "user_id", "problem_id", "problem_revision_id",
-			"testset_revision_id", "submitted_at", "version", "phase", "outcome",
-			"active_judgement_id", "active_judgement_generation", "active_verdict",
-		}).AddRow(
-			testutil.ID(17).String(), testutil.ID(18), testutil.ID(19),
-			testutil.ID(20), testutil.ID(21), now.Add(-time.Minute),
-			int64(14), "compiling", nil, nil, nil, nil,
-		))
-	mock.ExpectExec(`UPDATE judge_jobs\s+SET state = 'dead'`).
-		WithArgs(dead.jobID, now).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`INSERT INTO submission_judgements`).
-		WithArgs(testutil.ID(99), now, dead.jobID).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE submissions\s+SET latest_generation_phase = 'terminal'`).
-		WithArgs(dead.submissionID, dead.generation, now).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`INSERT INTO outbox_events`).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`INSERT INTO audit_logs`).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	expectWorkerCapacityRelease(mock, dead, now)
-
-	mock.ExpectExec(`UPDATE judge_attempts\s+SET state = 'cancelled'`).
-		WithArgs(cancelled.attemptID, now).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE judge_jobs\s+SET state = 'cancelled'`).
-		WithArgs(cancelled.jobID, now).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	expectWorkerCapacityRelease(mock, cancelled, now)
 	mock.ExpectCommit()
 
-	result, err := repository.ReapExpired(context.Background(), ports.ReapRequest{
+	result, err := repository.ReapExpired(jobRepositoryContext(t), ports.ReapRequest{
 		Limit: 32, RetryInitial: time.Second, RetryMaximum: time.Minute,
 	})
 	if err != nil {
 		t.Fatalf("ReapExpired() error = %v", err)
 	}
-	want := ports.ReapResult{Promoted: 2, Retried: 1, Dead: 1, Cancelled: 1}
+	want := ports.ReapResult{Retried: 1}
 	if result != want {
 		t.Fatalf("ReapExpired() = %#v, want %#v", result, want)
 	}
@@ -647,11 +535,11 @@ func (expected exactByteArgument) Match(value driver.Value) bool {
 }
 
 type claimTestCandidate struct {
-	jobID                   uuid.UUID
+	tenantID                uuid.UUID
+	runID                   uuid.UUID
 	submissionID            uuid.UUID
-	specID                  uuid.UUID
 	userID                  uuid.UUID
-	problemRevisionID       uuid.UUID
+	problemVersionID        uuid.UUID
 	testsetRevisionID       uuid.UUID
 	originCID               string
 	createdAt               time.Time
@@ -670,9 +558,10 @@ type claimTestCandidate struct {
 
 func jobClaimTestCandidate(now time.Time) claimTestCandidate {
 	return claimTestCandidate{
-		jobID: testutil.ID(11), submissionID: testutil.ID(12),
-		specID: testutil.ID(13), userID: testutil.ID(14),
-		problemRevisionID: testutil.ID(15), testsetRevisionID: testutil.ID(16),
+		tenantID: testutil.ID(10),
+		runID:    testutil.ID(18), submissionID: testutil.ID(12),
+		userID:           testutil.ID(14),
+		problemVersionID: testutil.ID(15), testsetRevisionID: testutil.ID(16),
 		originCID: testutil.ID(17).String(), createdAt: now.Add(-time.Minute),
 		runtimeProfileVersion:   "go-1.26.5-v1",
 		compilerVersion:         "go1.26.5",
@@ -690,10 +579,10 @@ func jobClaimTestCandidate(now time.Time) claimTestCandidate {
 
 func (candidate claimTestCandidate) rows() *sqlmock.Rows {
 	return sqlmock.NewRows([]string{
-		"job_id", "submission_id", "generation", "judge_spec_id", "lane",
+		"tenant_id", "run_id", "submission_id", "run_number", "lane",
 		"base_priority", "created_at", "attempts", "max_attempts", "origin_cid", "origin_traceparent",
-		"submission_version", "spec_id", "spec_submission_id", "spec_generation",
-		"user_id", "problem_revision_id", "testset_revision_id", "judge_spec_protocol",
+		"submission_version", "spec_submission_id", "spec_run_number",
+		"user_id", "problem_version_id", "testset_revision_id", "test_package_sha256", "test_count", "run_execution_protocol",
 		"runtime_key", "runtime_profile_version", "compiler_version",
 		"runtime_bootstrap_version", "compile_command_id", "run_command_id",
 		"sandbox_image_digest",
@@ -701,12 +590,12 @@ func (candidate claimTestCandidate) rows() *sqlmock.Rows {
 		"supervisor_protocol_version", "checker_key", "checker_version",
 		"release_id", "approved_release_manifest_checksum",
 		"checker_implementation_checksum",
-		"capability_profile_hash", "spec_checksum", "reward_snapshot_checksum",
+		"capability_profile_hash", "execution_checksum", "reward_snapshot_checksum",
 	}).AddRow(
-		candidate.jobID,
+		candidate.tenantID,
+		candidate.runID,
 		candidate.submissionID,
 		int64(1),
-		candidate.specID,
 		"contest",
 		100,
 		candidate.createdAt,
@@ -715,13 +604,14 @@ func (candidate claimTestCandidate) rows() *sqlmock.Rows {
 		candidate.originCID,
 		nil,
 		int64(7),
-		candidate.specID,
 		candidate.submissionID,
 		int64(1),
 		candidate.userID,
-		candidate.problemRevisionID,
+		candidate.problemVersionID,
 		candidate.testsetRevisionID,
-		"judge-spec-v1",
+		bytes.Repeat([]byte{0x21}, sha256.Size),
+		3,
+		"run-execution.v1",
 		"go",
 		candidate.runtimeProfileVersion,
 		candidate.compilerVersion,
@@ -743,8 +633,8 @@ func (candidate claimTestCandidate) rows() *sqlmock.Rows {
 	)
 }
 
-func jobClaimTestRequest() ports.JobClaimRequest {
-	return ports.JobClaimRequest{
+func jobClaimTestRequest() ports.RunClaimRequest {
+	return ports.RunClaimRequest{
 		WorkerID: testutil.ID(1), WorkerBootID: testutil.ID(2),
 		LeaseOwner: "worker-a", LeaseDuration: 30 * time.Second,
 		HeartbeatFreshness: 10 * time.Second, Capacity: 1,
@@ -754,33 +644,32 @@ func jobClaimTestRequest() ports.JobClaimRequest {
 
 func jobLeaseHeartbeat(token []byte, extendTo time.Time) ports.LeaseHeartbeat {
 	return ports.LeaseHeartbeat{
-		JobID: testutil.ID(11), AttemptID: testutil.ID(90),
+		RunID: testutil.ID(11), AttemptID: attemptIdentity(testutil.ID(11), 1),
 		WorkerID: testutil.ID(1), WorkerBootID: testutil.ID(2),
 		LeaseOwner: "worker-a", LeaseToken: token, ExtendTo: extendTo,
 	}
 }
 
-func jobRepositoryTestLease(now time.Time) ports.JobLease {
+func jobRepositoryTestLease(now time.Time) ports.RunLease {
 	token := bytes.Repeat([]byte{0x41}, leaseTokenBytes)
 	hash := sha256.Sum256(token)
-	jobID := testutil.ID(11)
 	submissionID := testutil.ID(12)
-	specID := testutil.ID(13)
-	return ports.JobLease{
-		Job: entity.JudgeJob{
-			ID: jobID, SubmissionID: submissionID, Generation: 1,
-			JudgeSpecID: specID, Lane: "regular", State: entity.JobLeased,
-			Attempts: 1, MaxAttempts: 5, OriginCID: testutil.ID(17).String(),
+	runID := testutil.ID(18)
+	return ports.RunLease{
+		Dispatch: entity.RunDispatch{
+			SubmissionID: submissionID, RunID: runID, RunNumber: 1,
+			Lane:      "regular",
+			OriginCID: testutil.ID(17).String(),
 		},
-		Attempt: entity.JudgeAttempt{
-			ID: testutil.ID(90), JobID: jobID, SubmissionID: submissionID,
-			Generation: 1, JudgeSpecID: specID, AttemptNumber: 1,
+		Attempt: entity.RunAttempt{
+			ID: attemptIdentity(runID, 1), SubmissionID: submissionID,
+			RunNumber: 1, RunID: runID, AttemptNumber: 1,
 			LeaseTokenHash: entity.LeaseTokenHash(hash),
 			WorkerID:       testutil.ID(1), WorkerBootID: testutil.ID(2),
 			State: entity.AttemptCreated, StartedAt: now,
 		},
-		JudgeSpec: ports.JudgeSpecClaim{
-			ID: specID, SubmissionID: submissionID, Generation: 1,
+		RunExecution: ports.RunExecutionSnapshot{
+			RunID: runID, SubmissionID: submissionID, RunNumber: 1,
 			UserID: testutil.ID(14),
 		},
 		LeaseOwner: "worker-a", LeaseToken: token,
@@ -790,13 +679,12 @@ func jobRepositoryTestLease(now time.Time) ports.JobLease {
 }
 
 type expiredJobTestValue struct {
-	jobID        uuid.UUID
+	runID        uuid.UUID
 	submissionID uuid.UUID
-	generation   int64
+	runNumber    int64
 	phase        string
 	attempts     uint32
 	maxAttempts  uint32
-	attemptID    uuid.UUID
 	workerID     uuid.UUID
 	workerBootID uuid.UUID
 }
@@ -808,20 +696,18 @@ func expiredJobTestRow(
 	maxAttempts uint32,
 ) expiredJobTestValue {
 	return expiredJobTestValue{
-		jobID:        testutil.ID(sequence*10 + 1),
+		runID:        testutil.ID(sequence*10 + 1),
 		submissionID: testutil.ID(sequence*10 + 2),
-		generation:   1, phase: phase, attempts: attempts, maxAttempts: maxAttempts,
-		attemptID:    testutil.ID(sequence*10 + 3),
-		workerID:     testutil.ID(sequence*10 + 4),
-		workerBootID: testutil.ID(sequence*10 + 5),
+		runNumber:    1, phase: phase, attempts: attempts, maxAttempts: maxAttempts,
+		workerID:     testutil.ID(sequence*10 + 3),
+		workerBootID: testutil.ID(sequence*10 + 4),
 	}
 }
 
 func (value expiredJobTestValue) values() []driver.Value {
 	return []driver.Value{
-		value.jobID, value.submissionID, value.generation, value.phase,
-		value.attempts, value.maxAttempts, value.attemptID,
-		value.workerID, value.workerBootID,
+		value.runID, value.submissionID, value.runNumber, value.phase,
+		value.attempts, value.maxAttempts, value.workerID, value.workerBootID,
 	}
 }
 
@@ -841,6 +727,22 @@ func newJobSQLRepository(t *testing.T) (*JobRepository, sqlmock.Sqlmock) {
 		t.Fatalf("NewJobRepository() error = %v", err)
 	}
 	return repository, mock
+}
+
+func jobRepositoryContext(t *testing.T) context.Context {
+	t.Helper()
+	scope, err := tenantctx.Tenant(testutil.ID(10))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tenantctx.WithContext(context.Background(), scope)
+}
+
+func expectJobTenantScope(mock sqlmock.Sqlmock) {
+	value := `{"` + testutil.ID(10).String() + `"}`
+	mock.ExpectExec(`SELECT pg_catalog\.set_config\('app\.tenant_ids', \$1, true\)`).
+		WithArgs(value).
+		WillReturnResult(sqlmock.NewResult(0, 1))
 }
 
 func expectJobDatabaseNow(mock sqlmock.Sqlmock, now time.Time) {
@@ -868,6 +770,7 @@ func expectCurrentClaimWorker(mock sqlmock.Sqlmock, now time.Time, capacity int)
 
 func expectHeartbeatCurrentWorker(mock sqlmock.Sqlmock, now time.Time) {
 	mock.ExpectQuery(`SELECT worker\.heartbeat_at.*NOT EXISTS`).
+		WithArgs(testutil.ID(1), testutil.ID(2)).
 		WillReturnRows(sqlmock.NewRows([]string{"heartbeat_at"}).AddRow(now))
 }
 
@@ -879,42 +782,38 @@ func expectFencedLeaseWorker(mock sqlmock.Sqlmock, now time.Time) {
 
 func expectFencedLeaseRow(
 	mock sqlmock.Sqlmock,
-	lease ports.JobLease,
+	lease ports.RunLease,
 	now time.Time,
-	phase string,
-	attemptState string,
 	version int64,
 	attempts uint32,
 	maxAttempts uint32,
 ) {
 	hash := sha256.Sum256(lease.LeaseToken)
-	mock.ExpectQuery(`SELECT job\.submission_id.*FOR UPDATE OF job, attempt, submission`).
-		WithArgs(lease.Job.ID, lease.Attempt.ID).
+	mock.ExpectQuery(`SELECT run\.submission_id, run\.id, run\.run_number.*FOR UPDATE OF submission, run`).
+		WithArgs(lease.Dispatch.RunID).
 		WillReturnRows(sqlmock.NewRows([]string{
-			"submission_id", "generation", "judge_spec_id",
-			"attempts", "max_attempts", "job_state", "lease_owner",
-			"lease_token_hash", "lease_until", "worker_id", "worker_boot_id",
-			"attempt_state", "phase", "submission_version",
+			"submission_id", "run_id", "run_number", "attempt_count", "max_attempts",
+			"lease_owner", "lease_token_hash", "lease_until", "worker_id", "worker_boot_id",
+			"status_id", "lease_epoch", "submission_version",
 		}).AddRow(
-			lease.Job.SubmissionID,
-			lease.Job.Generation,
-			lease.Job.JudgeSpecID,
+			lease.Dispatch.SubmissionID,
+			lease.Dispatch.RunID,
+			lease.Dispatch.RunNumber,
 			attempts,
 			maxAttempts,
-			"leased",
 			lease.LeaseOwner,
 			hash[:],
 			now.Add(time.Minute),
 			lease.Attempt.WorkerID,
 			lease.Attempt.WorkerBootID,
-			attemptState,
-			phase,
+			status.SubmissionJudging,
+			int64(lease.Attempt.AttemptNumber),
 			version,
 		))
 }
 
 func exactClaimQueryPattern() string {
-	return `SELECT.*FROM judge_jobs AS j.*` +
+	return `SELECT.*FROM submission_run_execution AS s.*JOIN submission_runs AS run.*` +
 		`capability\.probed_at >= evidence_worker\.boot_started_at.*` +
 		`capability\.runtime_profile_version = s\.runtime_profile_version.*` +
 		`capability\.compiler_version = s\.compiler_version.*` +
@@ -927,17 +826,7 @@ func exactClaimQueryPattern() string {
 		`capability\.checker_key = s\.checker_key.*` +
 		`capability\.checker_version = s\.checker_version.*` +
 		`capability\.capability_profile_hash = s\.capability_profile_hash.*` +
-		`FOR UPDATE OF j, sub SKIP LOCKED`
-}
-
-func expectExpiredAttemptClosure(
-	mock sqlmock.Sqlmock,
-	value expiredJobTestValue,
-	now time.Time,
-) {
-	mock.ExpectExec(`UPDATE judge_attempts\s+SET state = 'lease_lost'`).
-		WithArgs(value.attemptID, now).
-		WillReturnResult(sqlmock.NewResult(0, 1))
+		`FOR UPDATE OF sub, run SKIP LOCKED`
 }
 
 func expectWorkerCapacityRelease(

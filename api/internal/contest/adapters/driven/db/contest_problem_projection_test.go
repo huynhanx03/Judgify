@@ -30,12 +30,11 @@ func TestContestProblemProjectionReturnsExactBrowserMembershipsInOrder(t *testin
 	firstMembershipID, firstProblemID := uuid.New(), uuid.New()
 	secondMembershipID, secondProblemID := uuid.New(), uuid.New()
 	points := 100
-	mock.ExpectQuery(`SELECT selected.id, selected.problem_id, owner.slug, revision.title,.*selected.display_order`).
+	mock.ExpectQuery(`(?s)SELECT selected\.id, selected\.problem_id,\s+selected\.problem_snapshot->>'title',\s+selected\.display_order`).
 		WithArgs(contestID, maximumContestProblemProjections+1).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id",
 			"problem_id",
-			"problem_slug",
 			"problem_title",
 			"display_order",
 			"alias",
@@ -45,7 +44,6 @@ func TestContestProblemProjectionReturnsExactBrowserMembershipsInOrder(t *testin
 			AddRow(
 				firstMembershipID,
 				firstProblemID,
-				"two-sum",
 				"Two Sum",
 				1,
 				"A",
@@ -55,7 +53,6 @@ func TestContestProblemProjectionReturnsExactBrowserMembershipsInOrder(t *testin
 			AddRow(
 				secondMembershipID,
 				secondProblemID,
-				"sort",
 				"Sort",
 				2,
 				"B",
@@ -95,19 +92,18 @@ func TestContestProblemProjectionRejectsDuplicateProblemIdentity(t *testing.T) {
 		dbent.WrapClient(client, nil),
 	).(*ContestRepository)
 	contestID, problemID := uuid.New(), uuid.New()
-	mock.ExpectQuery(`SELECT selected.id, selected.problem_id, owner.slug, revision.title`).
+	mock.ExpectQuery(`(?s)SELECT selected\.id, selected\.problem_id,\s+selected\.problem_snapshot->>'title'`).
 		WillReturnRows(sqlmock.NewRows([]string{
 			"id",
 			"problem_id",
-			"problem_slug",
 			"problem_title",
 			"display_order",
 			"alias",
 			"points",
 			"visible_before_start",
 		}).
-			AddRow(uuid.New(), problemID, "two-sum", "Two Sum", 1, "A", nil, true).
-			AddRow(uuid.New(), problemID, "two-sum", "Two Sum", 2, "B", nil, true))
+			AddRow(uuid.New(), problemID, "Two Sum", 1, "A", nil, true).
+			AddRow(uuid.New(), problemID, "Two Sum", 2, "B", nil, true))
 
 	if _, err := repository.GetContestProblemProjections(
 		context.Background(),

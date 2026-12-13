@@ -44,7 +44,8 @@ test("OAuth establishes only a cookie session and never accepts a browser token"
   assert.match(service, /commandSuccessSchema/);
   assert.match(service, /runRecoverableIssuance/);
   assert.match(types, /OAuthFinalizeLoginResponse\s*=\s*LoginResponse/);
-  assert.match(types, /OAuthFinalizeLinkResponse\s*=\s*LoginResponse/);
+  assert.match(types, /OAuthFinalizeLinkResponse\s*\{\s*success:\s*true/);
+  assert.match(types, /LoginResponse\s*=\s*[\s\S]*MFAChallengeResponse/);
   assert.doesNotMatch(
     service + types,
     /access_token|refresh_token|acceptAccessToken|sessionTransport/,
@@ -82,8 +83,9 @@ test("OAuth callback converges through the canonical session projection", async 
     source("contexts/auth-context.tsx"),
     source("contexts/session-context.tsx"),
   ]);
-  assert.match(auth, /session\.establish\(["']oauth-finalize-login["']/);
+  assert.match(auth, /session\.beginLogin\(["']oauth-finalize-login["']/);
   assert.match(auth, /authService\.finalizeOAuthLogin/);
+  assert.match(session, /result\.status === "mfa_required"/);
   assert.match(session, /const session = await sessionService\.me\(\)/);
   assert.doesNotMatch(auth + session, /access_token|acceptAccessToken/);
 });
@@ -96,7 +98,7 @@ test("profile editing follows the server-owned revisioned attribute contract", a
   ]);
 
   assert.match(model, /planProfileAttributeMutations/);
-  assert.match(model, /expected_definition_revision_id/);
+  assert.match(model, /expected_definition_version/);
   assert.match(model, /expected_value_version/);
   assert.match(model, /ProfileAttributeFieldErrors/);
   assert.match(dialog, /userService[\s\S]*\.getProfileAttributes\(controller\.signal\)/);
@@ -114,7 +116,7 @@ test("public UI wires recoverable OAuth, profile, and ranking states", async () 
     source("contexts/auth-context.tsx"),
     source("modules/profile/profile-page.tsx"),
     source("modules/ranking/ranking-page.tsx"),
-    source("modules/ranking/ranking-top-list.tsx"),
+    source("modules/ranking/daily-ranking-list.tsx"),
   ]);
 
   assert.match(login, /OAUTH_PROVIDERS\.map/);
@@ -127,8 +129,10 @@ test("public UI wires recoverable OAuth, profile, and ranking states", async () 
   assert.match(callback, /role="alert"/);
   assert.match(profile, /ProfileEditDialog/);
   assert.match(profile, /setSavedProfile\(\{ userID, profile: updatedProfile \}\)/);
-  assert.match(rankingList, /ResourceCollectionFeedback/);
-  assert.match(rankingList, /TEXT\.COMMON\.RETRY/);
+  assert.match(rankingList, /role="alert"/);
+  assert.match(rankingList, /role="status"/);
+  assert.match(rankingList, /items\.map/);
+  assert.match(rankingList, /t\("COMMON\.RETRY"\)/);
   assert.doesNotMatch(ranking, /isLoading \|\| !data/);
 });
 

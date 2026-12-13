@@ -210,6 +210,15 @@ export function parseApiErrorEnvelope(
 ): ApiError {
   const record = recordAt(value);
 
+  if (typeof record.error === "string") {
+    assertOnlyKeys(record, ["error"]);
+    return new ApiError({
+      code: safeCode(record.error, "$.error"),
+      status,
+      ...(responseCID === undefined ? {} : { cid: responseCID }),
+    });
+  }
+
   if ("error" in record && "meta" in record) {
     assertOnlyKeys(record, ["error", "meta"]);
     const meta = recordAt(record.meta, "$.meta");

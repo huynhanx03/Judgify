@@ -19,8 +19,8 @@ const (
 	FieldID = "id"
 	// FieldTenantID holds the string denoting the tenant_id field in the database.
 	FieldTenantID = "tenant_id"
-	// FieldOwnerRevisionID holds the string denoting the owner_revision_id field in the database.
-	FieldOwnerRevisionID = "owner_revision_id"
+	// FieldOwnerContentID holds the string denoting the owner_content_id field in the database.
+	FieldOwnerContentID = "owner_content_id"
 	// FieldSourceKind holds the string denoting the source_kind field in the database.
 	FieldSourceKind = "source_kind"
 	// FieldSourceChecksum holds the string denoting the source_checksum field in the database.
@@ -46,7 +46,7 @@ const (
 var Columns = []string{
 	FieldID,
 	FieldTenantID,
-	FieldOwnerRevisionID,
+	FieldOwnerContentID,
 	FieldSourceKind,
 	FieldSourceChecksum,
 	FieldCreatedBy,
@@ -118,9 +118,9 @@ func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
-// ByOwnerRevisionID orders the results by the owner_revision_id field.
-func ByOwnerRevisionID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldOwnerRevisionID, opts...).ToFunc()
+// ByOwnerContentID orders the results by the owner_content_id field.
+func ByOwnerContentID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldOwnerContentID, opts...).ToFunc()
 }
 
 // BySourceKind orders the results by the source_kind field.

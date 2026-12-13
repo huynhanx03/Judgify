@@ -36,6 +36,27 @@ func (_u *ContestAnnouncementUpdate) SetUpdatedAt(v time.Time) *ContestAnnouncem
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *ContestAnnouncementUpdate) SetVersion(v int64) *ContestAnnouncementUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ContestAnnouncementUpdate) SetNillableVersion(v *int64) *ContestAnnouncementUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ContestAnnouncementUpdate) AddVersion(v int64) *ContestAnnouncementUpdate {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *ContestAnnouncementUpdate) SetStatus(v contestannouncement.Status) *ContestAnnouncementUpdate {
 	_u.mutation.SetStatus(v)
@@ -286,27 +307,6 @@ func (_u *ContestAnnouncementUpdate) ClearPublishedRenderArtifactID() *ContestAn
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *ContestAnnouncementUpdate) SetVersion(v int64) *ContestAnnouncementUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ContestAnnouncementUpdate) SetNillableVersion(v *int64) *ContestAnnouncementUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ContestAnnouncementUpdate) AddVersion(v int64) *ContestAnnouncementUpdate {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
 // SetScheduledFor sets the "scheduled_for" field.
 func (_u *ContestAnnouncementUpdate) SetScheduledFor(v time.Time) *ContestAnnouncementUpdate {
 	_u.mutation.SetScheduledFor(v)
@@ -374,7 +374,9 @@ func (_u *ContestAnnouncementUpdate) Mutation() *ContestAnnouncementMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *ContestAnnouncementUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -401,15 +403,24 @@ func (_u *ContestAnnouncementUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ContestAnnouncementUpdate) defaults() {
+func (_u *ContestAnnouncementUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if contestannouncement.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestannouncement.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestannouncement.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestAnnouncementUpdate) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := contestannouncement.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := contestannouncement.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.status": %w`, err)}
@@ -455,11 +466,6 @@ func (_u *ContestAnnouncementUpdate) check() error {
 			return &ValidationError{Name: "published_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.published_render_source_kind": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := contestannouncement.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.version": %w`, err)}
-		}
-	}
 	if _u.mutation.ContestCleared() && len(_u.mutation.ContestIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "ContestAnnouncement.contest"`)
 	}
@@ -486,6 +492,12 @@ func (_u *ContestAnnouncementUpdate) sqlSave(ctx context.Context) (_node int, er
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(contestannouncement.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(contestannouncement.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(contestannouncement.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(contestannouncement.FieldStatus, field.TypeEnum, value)
@@ -556,12 +568,6 @@ func (_u *ContestAnnouncementUpdate) sqlSave(ctx context.Context) (_node int, er
 	if _u.mutation.PublishedRenderArtifactIDCleared() {
 		_spec.ClearField(contestannouncement.FieldPublishedRenderArtifactID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(contestannouncement.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(contestannouncement.FieldVersion, field.TypeInt64, value)
-	}
 	if value, ok := _u.mutation.ScheduledFor(); ok {
 		_spec.SetField(contestannouncement.FieldScheduledFor, field.TypeTime, value)
 	}
@@ -605,6 +611,27 @@ type ContestAnnouncementUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ContestAnnouncementUpdateOne) SetUpdatedAt(v time.Time) *ContestAnnouncementUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *ContestAnnouncementUpdateOne) SetVersion(v int64) *ContestAnnouncementUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ContestAnnouncementUpdateOne) SetNillableVersion(v *int64) *ContestAnnouncementUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ContestAnnouncementUpdateOne) AddVersion(v int64) *ContestAnnouncementUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -858,27 +885,6 @@ func (_u *ContestAnnouncementUpdateOne) ClearPublishedRenderArtifactID() *Contes
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *ContestAnnouncementUpdateOne) SetVersion(v int64) *ContestAnnouncementUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ContestAnnouncementUpdateOne) SetNillableVersion(v *int64) *ContestAnnouncementUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ContestAnnouncementUpdateOne) AddVersion(v int64) *ContestAnnouncementUpdateOne {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
 // SetScheduledFor sets the "scheduled_for" field.
 func (_u *ContestAnnouncementUpdateOne) SetScheduledFor(v time.Time) *ContestAnnouncementUpdateOne {
 	_u.mutation.SetScheduledFor(v)
@@ -959,7 +965,9 @@ func (_u *ContestAnnouncementUpdateOne) Select(field string, fields ...string) *
 
 // Save executes the query and returns the updated ContestAnnouncement entity.
 func (_u *ContestAnnouncementUpdateOne) Save(ctx context.Context) (*ContestAnnouncement, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -986,15 +994,24 @@ func (_u *ContestAnnouncementUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ContestAnnouncementUpdateOne) defaults() {
+func (_u *ContestAnnouncementUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if contestannouncement.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestannouncement.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestannouncement.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestAnnouncementUpdateOne) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := contestannouncement.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := contestannouncement.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.status": %w`, err)}
@@ -1040,11 +1057,6 @@ func (_u *ContestAnnouncementUpdateOne) check() error {
 			return &ValidationError{Name: "published_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.published_render_source_kind": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := contestannouncement.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.version": %w`, err)}
-		}
-	}
 	if _u.mutation.ContestCleared() && len(_u.mutation.ContestIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "ContestAnnouncement.contest"`)
 	}
@@ -1088,6 +1100,12 @@ func (_u *ContestAnnouncementUpdateOne) sqlSave(ctx context.Context) (_node *Con
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(contestannouncement.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(contestannouncement.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(contestannouncement.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(contestannouncement.FieldStatus, field.TypeEnum, value)
@@ -1157,12 +1175,6 @@ func (_u *ContestAnnouncementUpdateOne) sqlSave(ctx context.Context) (_node *Con
 	}
 	if _u.mutation.PublishedRenderArtifactIDCleared() {
 		_spec.ClearField(contestannouncement.FieldPublishedRenderArtifactID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(contestannouncement.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(contestannouncement.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.ScheduledFor(); ok {
 		_spec.SetField(contestannouncement.FieldScheduledFor, field.TypeTime, value)

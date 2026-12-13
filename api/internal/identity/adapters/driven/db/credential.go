@@ -143,7 +143,7 @@ func (r *CredentialRepository) RotatePassword(
 	client := r.client.DB(ctx)
 	owner, err := client.User.Query().Where(
 		user.ID(rotation.UserID),
-		user.StatusEQ(user.StatusActive),
+		user.StatusIDEQ(entity.UserStatusActiveID),
 		user.DeletedAtIsNil(),
 	).Select(user.FieldID, user.FieldSecurityVersion).ForUpdate().Only(ctx)
 	if err != nil {
@@ -186,11 +186,13 @@ func (r *CredentialRepository) RotatePassword(
 	}
 	replacementData[credentialHashKey] = rotation.Replacement
 	updatedCredential, err := client.Credential.UpdateOneID(record.ID).
-		Where(credential.VersionEQ(record.Version), credential.ActiveEQ(true), credential.DeletedAtIsNil()).
+		Where(credential.ActiveEQ(true), credential.DeletedAtIsNil()).
 		SetCredentialData(replacementData).
-		SetVersion(record.Version + 1).
-		Save(ctx)
+		Save(commonEnt.WithExpectedVersion(ctx, record.Version))
 	if err != nil {
+		if generate.IsNotFound(err) {
+			return 0, ports.ErrCredentialConflict
+		}
 		return 0, commonEnt.MapEntError(err, credentialRepoName)
 	}
 	if updatedCredential == nil || updatedCredential.Version != record.Version+1 {
@@ -198,7 +200,7 @@ func (r *CredentialRepository) RotatePassword(
 	}
 	securityVersion := owner.SecurityVersion + 1
 	updatedOwner, err := client.User.UpdateOneID(owner.ID).
-		Where(user.SecurityVersionEQ(owner.SecurityVersion), user.StatusEQ(user.StatusActive), user.DeletedAtIsNil()).
+		Where(user.SecurityVersionEQ(owner.SecurityVersion), user.StatusIDEQ(entity.UserStatusActiveID), user.DeletedAtIsNil()).
 		SetSecurityVersion(securityVersion).
 		Save(ctx)
 	if err != nil {

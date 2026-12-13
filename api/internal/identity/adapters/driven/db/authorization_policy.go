@@ -17,13 +17,17 @@ import (
 
 	dbent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationaction"
+	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationresource"
 	"github.com/huynhanx03/judgify/internal/ent/generate/authorizationstate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/casbinrule"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organizationmembership"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/role"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenantmembership"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
+	dto "github.com/huynhanx03/judgify/internal/identity/contract"
+	entity "github.com/huynhanx03/judgify/internal/identity/domain"
 	platformtx "github.com/huynhanx03/judgify/internal/platform/transaction"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
@@ -95,6 +99,185 @@ func (repository *AuthorizationPolicyRepository) LoadRules(
 		return nil, authorizationPersistenceError("load rules through shared Ent adapter", err)
 	}
 	return authorizationRulesFromModel(parsed)
+}
+
+func (repository *AuthorizationPolicyRepository) AuthorizationCatalog(
+	ctx context.Context,
+) ([]dto.AuthorizationCatalogResource, error) {
+	if !repository.validContext(ctx) {
+		return nil, ports.ErrInvalidAuthorizationPolicy
+	}
+	records, err := repository.client.DB(ctx).AuthorizationResource.Query().
+		WithActions(func(query *generate.AuthorizationActionQuery) {
+			query.Order(authorizationaction.ByDisplayOrder(), authorizationaction.ByKey())
+		}).
+		Order(authorizationresource.ByDisplayOrder(), authorizationresource.ByKey()).
+		All(ctx)
+	if err != nil {
+		return nil, authorizationPersistenceError("load authorization catalog", err)
+	}
+	resources := make([]dto.AuthorizationCatalogResource, len(records))
+	for index, record := range records {
+		resource := dto.AuthorizationCatalogResource{
+			Key: record.Key, Label: record.Label, DisplayOrder: record.DisplayOrder,
+			Active:  record.Active,
+			Actions: make([]dto.AuthorizationCatalogAction, len(record.Edges.Actions)),
+		}
+		resource.Description = record.Description
+		for actionIndex, action := range record.Edges.Actions {
+			value := dto.AuthorizationCatalogAction{
+				Key: action.Key, Label: action.Label, DisplayOrder: action.DisplayOrder,
+				Active: action.Active,
+			}
+			value.Description = action.Description
+			resource.Actions[actionIndex] = value
+		}
+		resources[index] = resource
+	}
+	return resources, nil
+}
+
+func (repository *AuthorizationPolicyRepository) ReplaceAuthorizationCatalog(
+	ctx context.Context,
+	revision int64,
+	resources []dto.AuthorizationCatalogResource,
+) error {
+	if !repository.validContext(ctx) || revision <= 1 || len(resources) == 0 {
+		return ports.ErrInvalidAuthorizationPolicy
+	}
+	client := repository.client.DB(ctx)
+	existing, err := client.AuthorizationResource.Query().WithActions().All(ctx)
+	if err != nil {
+		return authorizationPersistenceError("load catalog before replacement", err)
+	}
+	byResourceKey := make(map[string]*generate.AuthorizationResource, len(existing))
+	for _, record := range existing {
+		byResourceKey[record.Key] = record
+	}
+	retainedResources := make(map[string]struct{}, len(resources))
+	for _, resource := range resources {
+		retainedResources[resource.Key] = struct{}{}
+		record := byResourceKey[resource.Key]
+		var resourceID uuid.UUID
+		if record == nil {
+			resourceID, err = uuid.NewV7()
+			if err != nil {
+				return authorizationPersistenceError("allocate catalog resource ID", err)
+			}
+			if _, err = client.AuthorizationResource.Create().
+				SetID(resourceID).
+				SetKey(resource.Key).
+				SetLabel(resource.Label).
+				SetDescription(resource.Description).
+				SetDisplayOrder(resource.DisplayOrder).
+				SetCatalogRevision(revision).
+				SetActive(resource.Active).
+				Save(ctx); err != nil {
+				return authorizationPersistenceError("create catalog resource", err)
+			}
+		} else {
+			resourceID = record.ID
+			if _, err = client.AuthorizationResource.UpdateOneID(record.ID).
+				SetLabel(resource.Label).
+				SetDescription(resource.Description).
+				SetDisplayOrder(resource.DisplayOrder).
+				SetCatalogRevision(revision).
+				SetActive(resource.Active).
+				Save(ctx); err != nil {
+				return authorizationPersistenceError("update catalog resource", err)
+			}
+		}
+
+		existingActions := make(map[string]*generate.AuthorizationAction)
+		if record != nil {
+			for _, action := range record.Edges.Actions {
+				existingActions[action.Key] = action
+			}
+		}
+		retainedActions := make(map[string]struct{}, len(resource.Actions))
+		for _, action := range resource.Actions {
+			retainedActions[action.Key] = struct{}{}
+			if existingAction := existingActions[action.Key]; existingAction != nil {
+				if _, err := client.AuthorizationAction.UpdateOneID(existingAction.ID).
+					SetLabel(action.Label).
+					SetDescription(action.Description).
+					SetDisplayOrder(action.DisplayOrder).
+					SetCatalogRevision(revision).
+					SetActive(action.Active).
+					Save(ctx); err != nil {
+					return authorizationPersistenceError("update catalog action", err)
+				}
+				continue
+			}
+			actionID, idErr := uuid.NewV7()
+			if idErr != nil {
+				return authorizationPersistenceError("allocate catalog action ID", idErr)
+			}
+			if _, err := client.AuthorizationAction.Create().
+				SetID(actionID).
+				SetResourceID(resourceID).
+				SetKey(action.Key).
+				SetLabel(action.Label).
+				SetDescription(action.Description).
+				SetDisplayOrder(action.DisplayOrder).
+				SetCatalogRevision(revision).
+				SetActive(action.Active).
+				Save(ctx); err != nil {
+				return authorizationPersistenceError("create catalog action", err)
+			}
+		}
+		for key, action := range existingActions {
+			if _, retained := retainedActions[key]; retained {
+				continue
+			}
+			if _, err := client.AuthorizationAction.UpdateOneID(action.ID).
+				SetCatalogRevision(revision).SetActive(false).Save(ctx); err != nil {
+				return authorizationPersistenceError("deactivate removed catalog action", err)
+			}
+		}
+	}
+	for _, record := range existing {
+		if _, retained := retainedResources[record.Key]; retained {
+			continue
+		}
+		if _, err := client.AuthorizationResource.UpdateOneID(record.ID).
+			SetCatalogRevision(revision).SetActive(false).Save(ctx); err != nil {
+			return authorizationPersistenceError("deactivate removed catalog resource", err)
+		}
+		for _, action := range record.Edges.Actions {
+			if _, err := client.AuthorizationAction.UpdateOneID(action.ID).
+				SetCatalogRevision(revision).SetActive(false).Save(ctx); err != nil {
+				return authorizationPersistenceError("deactivate action of removed resource", err)
+			}
+		}
+	}
+	updated, err := repository.AuthorizationCatalog(ctx)
+	if err != nil {
+		return err
+	}
+	for _, resource := range updated {
+		if !resource.Active {
+			if _, err := client.CasbinRule.Delete().Where(
+				casbinrule.PtypeEQ("p"), casbinrule.V2EQ(resource.Key),
+			).Exec(ctx); err != nil {
+				return authorizationPersistenceError("remove policies for inactive catalog resource", err)
+			}
+			continue
+		}
+		for _, action := range resource.Actions {
+			if action.Active {
+				continue
+			}
+			if _, err := client.CasbinRule.Delete().Where(
+				casbinrule.PtypeEQ("p"),
+				casbinrule.V2EQ(resource.Key),
+				casbinrule.V3EQ(action.Key),
+			).Exec(ctx); err != nil {
+				return authorizationPersistenceError("remove policies for inactive catalog action", err)
+			}
+		}
+	}
+	return nil
 }
 
 func (repository *AuthorizationPolicyRepository) LoadScopedRules(
@@ -326,12 +509,15 @@ func (repository *AuthorizationPolicyRepository) hasActiveTenantMembership(
 	if err != nil || tenantID == uuid.Nil || tenantID.String() != scope.ID {
 		return false, ports.ErrInvalidAuthorizationPolicy
 	}
-	active, err := repository.client.DB(ctx).TenantMembership.Query().
+	active, err := repository.client.DB(ctx).OrganizationMembership.Query().
 		Where(
-			tenantmembership.TenantIDEQ(tenantID),
-			tenantmembership.UserIDEQ(userID),
-			tenantmembership.StatusEQ(tenantmembership.StatusActive),
-			tenantmembership.HasTenantWith(tenant.StatusEQ(tenant.StatusActive)),
+			organizationmembership.OrganizationIDEQ(tenantID),
+			organizationmembership.UserIDEQ(userID),
+			organizationmembership.StatusEQ(organizationmembership.StatusActive),
+			organizationmembership.HasOrganizationWith(
+				organization.TypeEQ(organization.TypeTenant),
+				organization.StatusEQ(organization.StatusActive),
+			),
 		).
 		Exist(ctx)
 	if err != nil {
@@ -583,6 +769,7 @@ func (repository *AuthorizationPolicyRepository) ActiveRoleKeys(
 	err = repository.client.DB(ctx).Role.Query().
 		Where(
 			role.KeyIn(normalized...),
+			role.TypeEQ(int8(entity.RoleTypeSystem)),
 			role.StatusEQ(role.StatusActive),
 			role.DeletedAtIsNil(),
 		).
@@ -598,6 +785,60 @@ func (repository *AuthorizationPolicyRepository) ActiveRoleKeys(
 	return active, nil
 }
 
+func (repository *AuthorizationPolicyRepository) ActiveOrganizationRoleKeys(
+	ctx context.Context,
+	organizationID uuid.UUID,
+	keys []string,
+) (map[string]bool, error) {
+	if !repository.validContext(ctx) || organizationID == uuid.Nil {
+		return nil, ports.ErrInvalidAuthorizationPolicy
+	}
+	normalized, err := normalizeRoleKeyLookup(keys)
+	if err != nil {
+		return nil, err
+	}
+	active := make(map[string]bool, len(normalized))
+	if len(normalized) == 0 {
+		return active, nil
+	}
+	organizationRecord, err := repository.client.DB(ctx).Organization.Query().
+		Where(organization.ID(organizationID)).
+		Only(ctx)
+	if generate.IsNotFound(err) {
+		return active, nil
+	}
+	if err != nil {
+		return nil, authorizationPersistenceError("load organization role type", err)
+	}
+	var roleType entity.RoleType
+	switch organizationRecord.Type {
+	case organization.TypeTenant:
+		roleType = entity.RoleTypeTenant
+	case organization.TypeTeam:
+		roleType = entity.RoleTypeTeam
+	default:
+		return active, nil
+	}
+	var rows []string
+	err = repository.client.DB(ctx).Role.Query().
+		Where(
+			role.KeyIn(normalized...),
+			role.TypeEQ(int8(roleType)),
+			role.StatusEQ(role.StatusActive),
+			role.DeletedAtIsNil(),
+		).
+		Order(role.ByKey()).
+		Select(role.FieldKey).
+		Scan(ctx, &rows)
+	if err != nil {
+		return nil, authorizationPersistenceError("list active organization roles", err)
+	}
+	for _, key := range rows {
+		active[key] = true
+	}
+	return active, nil
+}
+
 func (repository *AuthorizationPolicyRepository) ActiveUserIDs(
 	ctx context.Context,
 	ids []uuid.UUID,
@@ -606,7 +847,7 @@ func (repository *AuthorizationPolicyRepository) ActiveUserIDs(
 		ctx,
 		ids,
 		"list active users",
-		user.StatusActive,
+		entity.UserStatusActiveID,
 	)
 }
 
@@ -618,9 +859,8 @@ func (repository *AuthorizationPolicyRepository) AuthorizationEligibleUserIDs(
 		ctx,
 		ids,
 		"list authorization-eligible users",
-		user.StatusActive,
-		user.StatusInvited,
-		user.StatusSuspended,
+		entity.UserStatusActiveID,
+		entity.UserStatusSuspendedID,
 	)
 }
 
@@ -628,7 +868,7 @@ func (repository *AuthorizationPolicyRepository) authorizationUserIDs(
 	ctx context.Context,
 	ids []uuid.UUID,
 	operation string,
-	statuses ...user.Status,
+	statuses ...int,
 ) (map[uuid.UUID]bool, error) {
 	if !repository.validContext(ctx) {
 		return nil, ports.ErrInvalidAuthorizationPolicy
@@ -647,7 +887,7 @@ func (repository *AuthorizationPolicyRepository) authorizationUserIDs(
 	rows, err := repository.client.DB(ctx).User.Query().
 		Where(
 			user.IDIn(normalized...),
-			user.StatusIn(statuses...),
+			user.StatusIDIn(statuses...),
 			user.DeletedAtIsNil(),
 		).
 		Order(user.ByID()).

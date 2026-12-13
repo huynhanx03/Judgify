@@ -27,7 +27,6 @@ var (
 // be contiguous inside a draft.
 type ContestDraftProblem struct {
 	ProblemID          uuid.UUID
-	ProblemSlug        string
 	ProblemTitle       string
 	DisplayOrder       int
 	Alias              string

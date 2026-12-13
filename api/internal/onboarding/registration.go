@@ -33,7 +33,7 @@ type RewardProfileInitializer interface {
 		uuid.UUID,
 		entity.TraitOffer,
 		entity.RewardProfileSelection,
-	) (entity.UserRewardProfileRevision, error)
+	) (entity.UserRewardProfile, error)
 }
 
 type UserStatsInitializer interface {
@@ -93,7 +93,7 @@ func NewRegistrationLifecycle(
 }
 
 func (lifecycle *RegistrationLifecycle) Authorize(
-	preSessionID uuid.UUID,
+	userID uuid.UUID,
 	offerID uuid.UUID,
 	expectedSequence int64,
 	catalogRevisionID uuid.UUID,
@@ -102,10 +102,10 @@ func (lifecycle *RegistrationLifecycle) Authorize(
 	rootBoneID uuid.UUID,
 	talentIDs []uuid.UUID,
 ) (identityports.AuthorizedTraitOffer, error) {
-	if lifecycle == nil || preSessionID == uuid.Nil {
+	if lifecycle == nil {
 		return identityports.AuthorizedTraitOffer{}, registrationUnavailable()
 	}
-	if offerID == uuid.Nil || expectedSequence < 1 || catalogRevisionID == uuid.Nil {
+	if userID == uuid.Nil || offerID == uuid.Nil || expectedSequence < 1 || catalogRevisionID == uuid.Nil {
 		return identityports.AuthorizedTraitOffer{}, invalidRegistrationOffer(
 			entity.ErrTraitOfferInvalid,
 		)
@@ -119,7 +119,7 @@ func (lifecycle *RegistrationLifecycle) Authorize(
 		return identityports.AuthorizedTraitOffer{}, invalidRegistrationOffer(err)
 	}
 	authorized := identityports.AuthorizedTraitOffer{
-		OfferID: offerID, PreSessionID: preSessionID,
+		OfferID: offerID, UserID: userID,
 		ExpectedSequence:  expectedSequence,
 		CatalogRevisionID: catalogRevisionID,
 		CatalogChecksum:   catalogDigest, OfferChecksum: offerDigest,
@@ -151,6 +151,9 @@ func (lifecycle *RegistrationLifecycle) Consume(
 	if err != nil {
 		return mapOfferConsumptionError(ctx, err)
 	}
+	if offer.Status == entity.TraitOfferConsumed && offer.UserID == authorized.UserID {
+		return nil
+	}
 	if err := validateAuthorizedOffer(
 		offer, authorized, lifecycle.dependencies.Clock().UTC(),
 	); err != nil {
@@ -172,6 +175,9 @@ func (lifecycle *RegistrationLifecycle) Provision(
 	offer, err := lifecycle.dependencies.OfferRepository.LockOffer(ctx, authorized.OfferID)
 	if err != nil {
 		return mapOfferConsumptionError(ctx, err)
+	}
+	if offer.Status == entity.TraitOfferConsumed && offer.UserID == userID && authorized.UserID == userID {
+		return nil
 	}
 	if err := validateAuthorizedOffer(offer, authorized, now); err != nil {
 		return mapOfferConsumptionError(ctx, err)
@@ -254,7 +260,7 @@ func withCommunityScope(ctx context.Context) context.Context {
 }
 
 func validAuthorizedOffer(authorized identityports.AuthorizedTraitOffer) bool {
-	if authorized.OfferID == uuid.Nil || authorized.PreSessionID == uuid.Nil ||
+	if authorized.OfferID == uuid.Nil || authorized.UserID == uuid.Nil ||
 		authorized.ExpectedSequence < 1 || authorized.CatalogRevisionID == uuid.Nil ||
 		authorized.CatalogChecksum == ([32]byte{}) ||
 		authorized.OfferChecksum == ([32]byte{}) || authorized.RootBoneID == uuid.Nil ||
@@ -325,8 +331,7 @@ func validateAuthorizedOffer(
 	if !now.Before(offer.ExpiresAt) {
 		return entity.ErrTraitOfferExpired
 	}
-	if offer.ID != authorized.OfferID ||
-		offer.PreSessionID != authorized.PreSessionID ||
+	if offer.ID != authorized.OfferID || offer.UserID != authorized.UserID ||
 		offer.Sequence != authorized.ExpectedSequence ||
 		offer.CatalogRevisionID != authorized.CatalogRevisionID ||
 		offer.Root.ID != authorized.RootBoneID ||

@@ -137,13 +137,13 @@ func eventNotificationRoutes(
 	}
 	routes := []commonoutbox.Route{
 		strictJSONRoute(
-			submissioncontract.EventSubmissionJudgedV1,
+			submissioncontract.EventSubmissionRunCompletedV1,
 			submissionNotificationHandler,
 			64<<10,
 			validateSubmissionJudgedEvent,
 			func(
 				ctx context.Context,
-				event submissioncontract.SubmissionJudgedV1,
+				event submissioncontract.SubmissionRunCompletedV1,
 			) error {
 				messageID := event.EventID
 				occurredAt := event.OccurredAt.UTC()
@@ -156,7 +156,7 @@ func eventNotificationRoutes(
 				params, err := json.Marshal(map[string]any{
 					"submission_id": event.SubmissionID.String(),
 					"problem_id":    event.ProblemID.String(),
-					"generation":    event.Generation,
+					"run_number":    event.RunNumber,
 					"verdict":       event.Verdict,
 					"passed_count":  event.PassedCount,
 					"total_count":   event.TotalCount,
@@ -168,7 +168,7 @@ func eventNotificationRoutes(
 				_, created, err := consumer.Consume(ctx, notificationports.CreateCommand{
 					UserID:        event.UserID,
 					SourceEventID: messageID,
-					Type:          submissioncontract.EventSubmissionJudgedV1,
+					Type:          submissioncontract.EventSubmissionRunCompletedV1,
 					Category:      notificationcontract.CategorySubmission,
 					TitleKey:      &titleKey,
 					BodyKey:       &bodyKey,
@@ -296,7 +296,6 @@ func eventNotificationRoutes(
 	for _, eventType := range []string{
 		notificationcontract.EventCreated,
 		notificationcontract.EventRead,
-		notificationcontract.EventArchived,
 	} {
 		routes = append(
 			routes,
@@ -324,7 +323,7 @@ func eventNotificationRoutes(
 func publishSubmissionOutboxProjection(
 	ctx context.Context,
 	publisher realtime.RoutedPublisher,
-	event submissioncontract.SubmissionJudgedV1,
+	event submissioncontract.SubmissionRunCompletedV1,
 ) error {
 	scope, scoped := tenantctx.FromContext(ctx)
 	if !scoped || !scope.IsTenant() {
@@ -428,8 +427,7 @@ func validateNotificationRealtimeEvent(
 	}
 	switch eventType {
 	case notificationcontract.EventCreated:
-		if event.Notification == nil || event.Notification.ReadAt != nil ||
-			event.Notification.ArchivedAt != nil {
+		if event.Notification == nil || event.Notification.ReadAt != nil {
 			return ErrInvalidEventDelivery
 		}
 		expected.AggregateType = notificationcontract.NotificationAggregateType
@@ -448,13 +446,6 @@ func validateNotificationRealtimeEvent(
 			expected.AggregateID = event.Notification.ID
 			expected.AggregateVersion = event.Notification.Version
 		}
-	case notificationcontract.EventArchived:
-		if event.Notification == nil || event.Notification.ArchivedAt == nil {
-			return ErrInvalidEventDelivery
-		}
-		expected.AggregateType = notificationcontract.NotificationAggregateType
-		expected.AggregateID = event.Notification.ID
-		expected.AggregateVersion = event.Notification.Version
 	default:
 		return ErrInvalidEventDelivery
 	}
@@ -468,34 +459,21 @@ func validNotificationProjection(
 		return true
 	}
 	if value.ID == uuid.Nil || value.Version < 1 || value.CreatedAt.IsZero() ||
+		value.Kind != notificationcontract.InboxItemNotification ||
 		!notificationcontract.ValidType(value.Type) ||
 		!notificationcontract.ValidCategory(value.Category) ||
-		!notificationcontract.ValidContentKind(value.ContentKind) ||
 		(value.ActionPath != nil &&
 			notificationcontract.ValidateActionPath(*value.ActionPath) != nil) ||
-		(value.ReadAt != nil && value.ReadAt.Before(value.CreatedAt)) ||
-		(value.ArchivedAt != nil && value.ArchivedAt.Before(value.CreatedAt)) ||
-		(value.ExpiresAt != nil && !value.ExpiresAt.After(value.CreatedAt)) {
+		(value.ReadAt != nil && value.ReadAt.Before(value.CreatedAt)) {
 		return false
 	}
-	switch value.ContentKind {
-	case notificationcontract.ContentKindCatalog:
-		return value.CampaignRevisionID == nil && value.CampaignTitle == nil &&
-			value.TitleKey != nil &&
-			notificationcontract.ValidMessageKey(*value.TitleKey) &&
-			value.BodyKey != nil &&
-			notificationcontract.ValidMessageKey(*value.BodyKey) &&
-			len(value.Params) > 0 && len(value.Params) <= notificationcontract.MaximumParamsBytes &&
-			json.Valid(value.Params)
-	case notificationcontract.ContentKindCampaign:
-		return value.CampaignRevisionID != nil &&
-			*value.CampaignRevisionID != uuid.Nil && value.TitleKey == nil &&
-			value.BodyKey == nil && len(value.Params) == 0 &&
-			(value.CampaignTitle == nil ||
-				notificationcontract.ValidCampaignTitle(*value.CampaignTitle))
-	default:
+	if value.TitleKey == nil || value.BodyKey == nil ||
+		!notificationcontract.ValidMessageKey(*value.TitleKey) ||
+		!notificationcontract.ValidMessageKey(*value.BodyKey) {
 		return false
 	}
+	return len(value.Params) == 0 ||
+		(len(value.Params) <= notificationcontract.MaximumParamsBytes && json.Valid(value.Params))
 }
 
 func deliveredEventOccurredAt(message commonoutbox.Message) (time.Time, error) {
@@ -655,12 +633,12 @@ func canonicalReceiptIdentifier(value string) bool {
 
 func validateSubmissionJudgedEvent(
 	message commonoutbox.Message,
-	event submissioncontract.SubmissionJudgedV1,
+	event submissioncontract.SubmissionRunCompletedV1,
 ) error {
 	if event.EventID == uuid.Nil || event.SubmissionID == uuid.Nil ||
 		event.UserID == uuid.Nil || event.ProblemID == uuid.Nil ||
-		event.JudgementID == uuid.Nil || event.ProblemRevisionID == uuid.Nil ||
-		event.TestsetRevisionID == uuid.Nil || event.Generation <= 0 ||
+		event.RunID == uuid.Nil || event.ProblemVersionID == uuid.Nil ||
+		event.TestsetRevisionID == uuid.Nil || event.RunNumber <= 0 ||
 		event.AggregateVersion <= 0 || event.LatestPhase == "" ||
 		event.LatestOutcome == "" || event.Verdict == "" ||
 		event.PassedCount < 0 || event.TotalCount < 0 ||
@@ -671,7 +649,7 @@ func validateSubmissionJudgedEvent(
 	}
 	return validateEventEnvelope(message, eventEnvelopeExpectation{
 		EventID:          event.EventID,
-		Destination:      submissioncontract.EventSubmissionJudgedV1,
+		Destination:      submissioncontract.EventSubmissionRunCompletedV1,
 		AggregateType:    submissioncontract.AggregateSubmission,
 		AggregateID:      event.SubmissionID,
 		AggregateVersion: event.AggregateVersion,

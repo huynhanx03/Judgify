@@ -17,21 +17,19 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/progressionledgerentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rewardrulerevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
 )
 
 // ProgressionLedgerEntryQuery is the builder for querying ProgressionLedgerEntry entities.
 type ProgressionLedgerEntryQuery struct {
 	config
-	ctx                       *QueryContext
-	order                     []progressionledgerentry.OrderOption
-	inters                    []Interceptor
-	predicates                []predicate.ProgressionLedgerEntry
-	withReversedEntry         *ProgressionLedgerEntryQuery
-	withReversal              *ProgressionLedgerEntryQuery
-	withRewardRuleRevision    *RewardRuleRevisionQuery
-	withRewardProfileRevision *UserRewardProfileRevisionQuery
-	modifiers                 []func(*sql.Selector)
+	ctx                    *QueryContext
+	order                  []progressionledgerentry.OrderOption
+	inters                 []Interceptor
+	predicates             []predicate.ProgressionLedgerEntry
+	withReversedEntry      *ProgressionLedgerEntryQuery
+	withReversal           *ProgressionLedgerEntryQuery
+	withRewardRuleRevision *RewardRuleRevisionQuery
+	modifiers              []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -127,28 +125,6 @@ func (_q *ProgressionLedgerEntryQuery) QueryRewardRuleRevision() *RewardRuleRevi
 			sqlgraph.From(progressionledgerentry.Table, progressionledgerentry.FieldID, selector),
 			sqlgraph.To(rewardrulerevision.Table, rewardrulerevision.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, progressionledgerentry.RewardRuleRevisionTable, progressionledgerentry.RewardRuleRevisionColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryRewardProfileRevision chains the current query on the "reward_profile_revision" edge.
-func (_q *ProgressionLedgerEntryQuery) QueryRewardProfileRevision() *UserRewardProfileRevisionQuery {
-	query := (&UserRewardProfileRevisionClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(progressionledgerentry.Table, progressionledgerentry.FieldID, selector),
-			sqlgraph.To(userrewardprofilerevision.Table, userrewardprofilerevision.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, progressionledgerentry.RewardProfileRevisionTable, progressionledgerentry.RewardProfileRevisionColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -343,15 +319,14 @@ func (_q *ProgressionLedgerEntryQuery) Clone() *ProgressionLedgerEntryQuery {
 		return nil
 	}
 	return &ProgressionLedgerEntryQuery{
-		config:                    _q.config,
-		ctx:                       _q.ctx.Clone(),
-		order:                     append([]progressionledgerentry.OrderOption{}, _q.order...),
-		inters:                    append([]Interceptor{}, _q.inters...),
-		predicates:                append([]predicate.ProgressionLedgerEntry{}, _q.predicates...),
-		withReversedEntry:         _q.withReversedEntry.Clone(),
-		withReversal:              _q.withReversal.Clone(),
-		withRewardRuleRevision:    _q.withRewardRuleRevision.Clone(),
-		withRewardProfileRevision: _q.withRewardProfileRevision.Clone(),
+		config:                 _q.config,
+		ctx:                    _q.ctx.Clone(),
+		order:                  append([]progressionledgerentry.OrderOption{}, _q.order...),
+		inters:                 append([]Interceptor{}, _q.inters...),
+		predicates:             append([]predicate.ProgressionLedgerEntry{}, _q.predicates...),
+		withReversedEntry:      _q.withReversedEntry.Clone(),
+		withReversal:           _q.withReversal.Clone(),
+		withRewardRuleRevision: _q.withRewardRuleRevision.Clone(),
 		// clone intermediate query.
 		sql:       _q.sql.Clone(),
 		path:      _q.path,
@@ -392,29 +367,18 @@ func (_q *ProgressionLedgerEntryQuery) WithRewardRuleRevision(opts ...func(*Rewa
 	return _q
 }
 
-// WithRewardProfileRevision tells the query-builder to eager-load the nodes that are connected to
-// the "reward_profile_revision" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *ProgressionLedgerEntryQuery) WithRewardProfileRevision(opts ...func(*UserRewardProfileRevisionQuery)) *ProgressionLedgerEntryQuery {
-	query := (&UserRewardProfileRevisionClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withRewardProfileRevision = query
-	return _q
-}
-
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		UserID uuid.UUID `json:"user_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.ProgressionLedgerEntry.Query().
-//		GroupBy(progressionledgerentry.FieldTenantID).
+//		GroupBy(progressionledgerentry.FieldUserID).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *ProgressionLedgerEntryQuery) GroupBy(field string, fields ...string) *ProgressionLedgerEntryGroupBy {
@@ -432,11 +396,11 @@ func (_q *ProgressionLedgerEntryQuery) GroupBy(field string, fields ...string) *
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		UserID uuid.UUID `json:"user_id,omitempty"`
 //	}
 //
 //	client.ProgressionLedgerEntry.Query().
-//		Select(progressionledgerentry.FieldTenantID).
+//		Select(progressionledgerentry.FieldUserID).
 //		Scan(ctx, &v)
 func (_q *ProgressionLedgerEntryQuery) Select(fields ...string) *ProgressionLedgerEntrySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
@@ -481,11 +445,10 @@ func (_q *ProgressionLedgerEntryQuery) sqlAll(ctx context.Context, hooks ...quer
 	var (
 		nodes       = []*ProgressionLedgerEntry{}
 		_spec       = _q.querySpec()
-		loadedTypes = [4]bool{
+		loadedTypes = [3]bool{
 			_q.withReversedEntry != nil,
 			_q.withReversal != nil,
 			_q.withRewardRuleRevision != nil,
-			_q.withRewardProfileRevision != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -534,12 +497,6 @@ func (_q *ProgressionLedgerEntryQuery) sqlAll(ctx context.Context, hooks ...quer
 	if query := _q.withRewardRuleRevision; query != nil {
 		if err := _q.loadRewardRuleRevision(ctx, query, nodes, nil,
 			func(n *ProgressionLedgerEntry, e *RewardRuleRevision) { n.Edges.RewardRuleRevision = e }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withRewardProfileRevision; query != nil {
-		if err := _q.loadRewardProfileRevision(ctx, query, nodes, nil,
-			func(n *ProgressionLedgerEntry, e *UserRewardProfileRevision) { n.Edges.RewardProfileRevision = e }); err != nil {
 			return nil, err
 		}
 	}
@@ -640,38 +597,6 @@ func (_q *ProgressionLedgerEntryQuery) loadRewardRuleRevision(ctx context.Contex
 	}
 	return nil
 }
-func (_q *ProgressionLedgerEntryQuery) loadRewardProfileRevision(ctx context.Context, query *UserRewardProfileRevisionQuery, nodes []*ProgressionLedgerEntry, init func(*ProgressionLedgerEntry), assign func(*ProgressionLedgerEntry, *UserRewardProfileRevision)) error {
-	ids := make([]uuid.UUID, 0, len(nodes))
-	nodeids := make(map[uuid.UUID][]*ProgressionLedgerEntry)
-	for i := range nodes {
-		if nodes[i].RewardProfileRevisionID == nil {
-			continue
-		}
-		fk := *nodes[i].RewardProfileRevisionID
-		if _, ok := nodeids[fk]; !ok {
-			ids = append(ids, fk)
-		}
-		nodeids[fk] = append(nodeids[fk], nodes[i])
-	}
-	if len(ids) == 0 {
-		return nil
-	}
-	query.Where(userrewardprofilerevision.IDIn(ids...))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		nodes, ok := nodeids[n.ID]
-		if !ok {
-			return fmt.Errorf(`unexpected foreign-key "reward_profile_revision_id" returned %v`, n.ID)
-		}
-		for i := range nodes {
-			assign(nodes[i], n)
-		}
-	}
-	return nil
-}
 
 func (_q *ProgressionLedgerEntryQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
@@ -706,9 +631,6 @@ func (_q *ProgressionLedgerEntryQuery) querySpec() *sqlgraph.QuerySpec {
 		}
 		if _q.withRewardRuleRevision != nil {
 			_spec.Node.AddColumnOnce(progressionledgerentry.FieldRewardRuleRevisionID)
-		}
-		if _q.withRewardProfileRevision != nil {
-			_spec.Node.AddColumnOnce(progressionledgerentry.FieldRewardProfileRevisionID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {

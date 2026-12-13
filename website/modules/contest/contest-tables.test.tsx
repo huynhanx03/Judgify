@@ -17,10 +17,8 @@ test("contest standings use a labelled, keyboard-reachable table viewport", () =
           user_id: USER_ID,
           username: "DaoHuu",
           rank: 1,
-          solved_count: 3,
-          penalty: 42,
-          pending_attempts: 0,
-          pending_by_problem: {},
+          score: 300,
+          penalty_seconds: 42,
           problem_results: {},
         },
       ]}

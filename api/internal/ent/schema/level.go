@@ -30,6 +30,8 @@ func (Level) Fields() []ent.Field {
 		field.String("name").
 			NotEmpty().
 			MaxLen(100).
+			Match(catalogTranslationKey("level", "name")).
+			Immutable().
 			Comment("Realm name: Luyen Khi, Truc Co, Kim Dan..."),
 		field.Int64("min_exp").
 			Default(0).
@@ -37,7 +39,9 @@ func (Level) Fields() []ent.Field {
 			Comment("Minimum EXP required to attempt breakthrough"),
 		field.String("description").
 			Optional().
-			MaxLen(500),
+			MaxLen(500).
+			Match(catalogTranslationKey("level", "description")).
+			Immutable(),
 	}
 }
 

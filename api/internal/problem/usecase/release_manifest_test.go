@@ -118,8 +118,8 @@ func validReleaseManifestForTest(t *testing.T) ApprovedReleaseManifest {
 			{CheckerKey: "float", Version: "v1", ImplementationChecksum: releaseDigestForTest("checker-float")},
 		},
 		Capabilities: []CapabilityRelease{{
-			JudgeSpecProtocol: "judge-spec.v1",
-			RuntimeKey:        "cpp17", RuntimeProfileVersion: "2026.07.1",
+			RunExecutionProtocol: "run-execution.v1",
+			RuntimeKey:           "cpp17", RuntimeProfileVersion: "2026.07.1",
 			CompilerVersion: "gcc-15.2.0", RuntimeBootstrapVersion: "alpine3.23-musl",
 			CompileCommandID: "cpp17.compile.v1", RunCommandID: "cpp17.run.v1",
 			ImageDigest:     releaseDigestForTest("cpp17-image"),

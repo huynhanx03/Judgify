@@ -1,7 +1,5 @@
 // Package attributevalue owns the closed, typed JSON representation used by
-// revisioned profile values. It deliberately never coerces an invalid value:
-// callers can retain its source row and record only an opaque quarantine
-// reference instead.
+// current profile definitions and their user values.
 package attributevalue
 
 import (
@@ -36,12 +34,12 @@ var (
 	numberPattern        = regexp.MustCompile(`^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$`)
 )
 
-// Canonicalize validates raw JSON against revision and returns its unique
+// Canonicalize validates raw JSON against definition and returns its unique
 // compact representation. Number exponents are intentionally rejected: the
 // source representation would otherwise have several textual encodings for
-// the same value and make source-version drift difficult to audit.
-func Canonicalize(raw json.RawMessage, revision entity.AttributeDefinitionRevision) (json.RawMessage, error) {
-	if !revision.DataType.Valid() || len(raw) == 0 || len(raw) > MaxCanonicalBytes {
+// the same value and make value fingerprints ambiguous.
+func Canonicalize(raw json.RawMessage, definition entity.AttributeDefinition) (json.RawMessage, error) {
+	if !validDataType(definition.DataType) || len(raw) == 0 || len(raw) > MaxCanonicalBytes {
 		return nil, ErrInvalidValue
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
@@ -55,61 +53,55 @@ func Canonicalize(raw json.RawMessage, revision entity.AttributeDefinitionRevisi
 		return nil, ErrInvalidValue
 	}
 
-	validation, err := parseValidation(revision.Validation)
+	validation, err := parseValidation(definition.Validation)
 	if err == nil {
-		err = validation.validateFor(revision.DataType)
+		err = validation.validateFor(definition.DataType)
 	}
 	if err != nil {
 		return nil, err
 	}
-	canonical, err := canonicalByType(value, revision.DataType)
+	canonical, err := canonicalByType(value, definition.DataType)
 	if err != nil {
 		return nil, err
 	}
 	if len(canonical) == 0 || len(canonical) > MaxCanonicalBytes {
 		return nil, ErrInvalidValue
 	}
-	if err := validation.validate(value, canonical, revision.DataType); err != nil {
+	if err := validation.validate(value, canonical, definition.DataType); err != nil {
 		return nil, err
 	}
 	return canonical, nil
 }
 
-// ValidateRevision verifies that a revision's validation document is both
-// structurally valid and meaningful for its declared value type. Keeping this
-// check in the codec prevents lifecycle code from activating a schema that no
-// value could ever satisfy merely because the definition currently has no
-// rows to migrate.
-func ValidateRevision(revision entity.AttributeDefinitionRevision) error {
-	if !revision.DataType.Valid() {
+// ValidateDefinition verifies that validation rules match the current type.
+func ValidateDefinition(definition entity.AttributeDefinition) error {
+	if !validDataType(definition.DataType) || !validVisibility(definition.Visibility) {
 		return ErrInvalidValidation
 	}
-	spec, err := parseValidation(revision.Validation)
+	spec, err := parseValidation(definition.Validation)
 	if err != nil {
 		return err
 	}
-	return spec.validateFor(revision.DataType)
+	return spec.validateFor(definition.DataType)
 }
 
-// CanonicalizeLegacy is an explicit, narrowly-scoped conversion path for a
-// legacy text projection. It is used only when a revisioned canonical source
-// value is absent. The conversion is deterministic; failed parsing is never
-// replaced with a default or an approximated value.
-func CanonicalizeLegacy(value string, revision entity.AttributeDefinitionRevision) (json.RawMessage, error) {
-	var raw json.RawMessage
-	switch revision.DataType {
-	case entity.AttributeValueTypeString, entity.AttributeValueTypeDate:
-		encoded, err := json.Marshal(value)
-		if err != nil {
-			return nil, errors.Join(ErrInvalidValue, err)
-		}
-		raw = encoded
-	case entity.AttributeValueTypeNumber, entity.AttributeValueTypeBoolean:
-		raw = json.RawMessage(value)
+func validDataType(value entity.AttributeValueType) bool {
+	switch value {
+	case entity.AttributeValueTypeString, entity.AttributeValueTypeNumber,
+		entity.AttributeValueTypeBoolean, entity.AttributeValueTypeDate:
+		return true
 	default:
-		return nil, ErrInvalidValue
+		return false
 	}
-	return Canonicalize(raw, revision)
+}
+
+func validVisibility(value entity.AttributeVisibility) bool {
+	switch value {
+	case entity.AttributeVisibilityPublic, entity.AttributeVisibilityPrivate, entity.AttributeVisibilityAdmin:
+		return true
+	default:
+		return false
+	}
 }
 
 func canonicalByType(value any, dataType entity.AttributeValueType) (json.RawMessage, error) {

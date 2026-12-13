@@ -66,7 +66,6 @@ test("admin policy applies exact and longest route capabilities", async () => {
     revision: 3,
     capabilities: [
       { resource: "problem", actions: ["read", "create"] },
-      { resource: "material_category", actions: ["read"] },
       { resource: "authorization", actions: ["manage"] },
     ],
   });
@@ -75,7 +74,7 @@ test("admin policy applies exact and longest route capabilities", async () => {
   assert.equal(policy.adminRouteAllowed("/admin/problems", index), true);
   assert.equal(policy.adminRouteAllowed("/admin/problems/create", index), true);
   assert.equal(policy.adminRouteAllowed("/admin/problems/42/edit", index), false);
-  assert.equal(policy.adminRouteAllowed("/admin/materials/categories", index), true);
+  assert.equal(policy.adminRouteAllowed("/admin/materials/categories", index), false);
   assert.equal(policy.adminRouteAllowed("/admin/materials", index), false);
   assert.equal(policy.adminRouteAllowed("/admin/contests/contest-42", index), false);
   assert.equal(

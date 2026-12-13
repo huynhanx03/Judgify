@@ -24,6 +24,8 @@ type Credential struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
@@ -34,8 +36,6 @@ type Credential struct {
 	Type string `json:"type,omitempty"`
 	// CredentialData holds the value of the "credential_data" field.
 	CredentialData map[string]interface{} `json:"credential_data,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// Active holds the value of the "active" field.
 	Active bool `json:"active,omitempty"`
 	// LastUsedAt holds the value of the "last_used_at" field.
@@ -50,9 +50,11 @@ type Credential struct {
 type CredentialEdges struct {
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
+	// AuthChallenges holds the value of the auth_challenges edge.
+	AuthChallenges []*AuthChallenge `json:"auth_challenges,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -64,6 +66,15 @@ func (e CredentialEdges) UserOrErr() (*User, error) {
 		return nil, &NotFoundError{label: user.Label}
 	}
 	return nil, &NotLoadedError{edge: "user"}
+}
+
+// AuthChallengesOrErr returns the AuthChallenges value or an error if the edge
+// was not loaded in eager-loading.
+func (e CredentialEdges) AuthChallengesOrErr() ([]*AuthChallenge, error) {
+	if e.loadedTypes[1] {
+		return e.AuthChallenges, nil
+	}
+	return nil, &NotLoadedError{edge: "auth_challenges"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -116,6 +127,12 @@ func (_m *Credential) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case credential.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
+			}
 		case credential.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
@@ -150,12 +167,6 @@ func (_m *Credential) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field credential_data: %w", err)
 				}
 			}
-		case credential.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		case credential.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field active", values[i])
@@ -187,6 +198,11 @@ func (_m *Credential) QueryUser() *UserQuery {
 	return NewCredentialClient(_m.config).QueryUser(_m)
 }
 
+// QueryAuthChallenges queries the "auth_challenges" edge of the Credential entity.
+func (_m *Credential) QueryAuthChallenges() *AuthChallengeQuery {
+	return NewCredentialClient(_m.config).QueryAuthChallenges(_m)
+}
+
 // Update returns a builder for updating this Credential.
 // Note that you need to call Credential.Unwrap() before calling this method if this Credential
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -216,6 +232,9 @@ func (_m *Credential) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
@@ -234,9 +253,6 @@ func (_m *Credential) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("credential_data=")
 	builder.WriteString(fmt.Sprintf("%v", _m.CredentialData))
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("active=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Active))

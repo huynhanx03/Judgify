@@ -181,7 +181,7 @@ func (r *FederatedIdentityRepository) Unlink(
 	}
 	client := r.client.DB(ctx)
 	owner, err := client.User.Query().Where(
-		user.ID(userID), user.StatusEQ(user.StatusActive), user.DeletedAtIsNil(),
+		user.ID(userID), user.StatusIDEQ(entity.UserStatusActiveID), user.DeletedAtIsNil(),
 	).ForUpdate().Only(ctx)
 	if err != nil {
 		if generate.IsNotFound(err) {

@@ -15,8 +15,6 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notification"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrecipient"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -28,9 +26,17 @@ type NotificationCreate struct {
 	conflict []sql.ConflictOption
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *NotificationCreate) SetTenantID(v uuid.UUID) *NotificationCreate {
-	_c.mutation.SetTenantID(v)
+// SetVersion sets the "version" field.
+func (_c *NotificationCreate) SetVersion(v int64) *NotificationCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *NotificationCreate) SetNillableVersion(v *int64) *NotificationCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
 	return _c
 }
 
@@ -52,23 +58,9 @@ func (_c *NotificationCreate) SetCategory(v notification.Category) *Notification
 	return _c
 }
 
-// SetContentKind sets the "content_kind" field.
-func (_c *NotificationCreate) SetContentKind(v notification.ContentKind) *NotificationCreate {
-	_c.mutation.SetContentKind(v)
-	return _c
-}
-
 // SetTitleKey sets the "title_key" field.
 func (_c *NotificationCreate) SetTitleKey(v string) *NotificationCreate {
 	_c.mutation.SetTitleKey(v)
-	return _c
-}
-
-// SetNillableTitleKey sets the "title_key" field if the given value is not nil.
-func (_c *NotificationCreate) SetNillableTitleKey(v *string) *NotificationCreate {
-	if v != nil {
-		_c.SetTitleKey(*v)
-	}
 	return _c
 }
 
@@ -78,31 +70,9 @@ func (_c *NotificationCreate) SetBodyKey(v string) *NotificationCreate {
 	return _c
 }
 
-// SetNillableBodyKey sets the "body_key" field if the given value is not nil.
-func (_c *NotificationCreate) SetNillableBodyKey(v *string) *NotificationCreate {
-	if v != nil {
-		_c.SetBodyKey(*v)
-	}
-	return _c
-}
-
 // SetParams sets the "params" field.
 func (_c *NotificationCreate) SetParams(v jsontext.Value) *NotificationCreate {
 	_c.mutation.SetParams(v)
-	return _c
-}
-
-// SetCampaignRevisionID sets the "campaign_revision_id" field.
-func (_c *NotificationCreate) SetCampaignRevisionID(v uuid.UUID) *NotificationCreate {
-	_c.mutation.SetCampaignRevisionID(v)
-	return _c
-}
-
-// SetNillableCampaignRevisionID sets the "campaign_revision_id" field if the given value is not nil.
-func (_c *NotificationCreate) SetNillableCampaignRevisionID(v *uuid.UUID) *NotificationCreate {
-	if v != nil {
-		_c.SetCampaignRevisionID(*v)
-	}
 	return _c
 }
 
@@ -126,20 +96,6 @@ func (_c *NotificationCreate) SetSourceEventID(v uuid.UUID) *NotificationCreate 
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *NotificationCreate) SetVersion(v int64) *NotificationCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *NotificationCreate) SetNillableVersion(v *int64) *NotificationCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetCreatedAt sets the "created_at" field.
 func (_c *NotificationCreate) SetCreatedAt(v time.Time) *NotificationCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -156,34 +112,6 @@ func (_c *NotificationCreate) SetReadAt(v time.Time) *NotificationCreate {
 func (_c *NotificationCreate) SetNillableReadAt(v *time.Time) *NotificationCreate {
 	if v != nil {
 		_c.SetReadAt(*v)
-	}
-	return _c
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (_c *NotificationCreate) SetArchivedAt(v time.Time) *NotificationCreate {
-	_c.mutation.SetArchivedAt(v)
-	return _c
-}
-
-// SetNillableArchivedAt sets the "archived_at" field if the given value is not nil.
-func (_c *NotificationCreate) SetNillableArchivedAt(v *time.Time) *NotificationCreate {
-	if v != nil {
-		_c.SetArchivedAt(*v)
-	}
-	return _c
-}
-
-// SetExpiresAt sets the "expires_at" field.
-func (_c *NotificationCreate) SetExpiresAt(v time.Time) *NotificationCreate {
-	_c.mutation.SetExpiresAt(v)
-	return _c
-}
-
-// SetNillableExpiresAt sets the "expires_at" field if the given value is not nil.
-func (_c *NotificationCreate) SetNillableExpiresAt(v *time.Time) *NotificationCreate {
-	if v != nil {
-		_c.SetExpiresAt(*v)
 	}
 	return _c
 }
@@ -207,30 +135,6 @@ func (_c *NotificationCreate) SetUser(v *User) *NotificationCreate {
 	return _c.SetUserID(v.ID)
 }
 
-// SetCampaignRevision sets the "campaign_revision" edge to the NotificationCampaignRevision entity.
-func (_c *NotificationCreate) SetCampaignRevision(v *NotificationCampaignRevision) *NotificationCreate {
-	return _c.SetCampaignRevisionID(v.ID)
-}
-
-// SetCampaignDeliveryID sets the "campaign_delivery" edge to the NotificationCampaignRecipient entity by ID.
-func (_c *NotificationCreate) SetCampaignDeliveryID(id uuid.UUID) *NotificationCreate {
-	_c.mutation.SetCampaignDeliveryID(id)
-	return _c
-}
-
-// SetNillableCampaignDeliveryID sets the "campaign_delivery" edge to the NotificationCampaignRecipient entity by ID if the given value is not nil.
-func (_c *NotificationCreate) SetNillableCampaignDeliveryID(id *uuid.UUID) *NotificationCreate {
-	if id != nil {
-		_c = _c.SetCampaignDeliveryID(*id)
-	}
-	return _c
-}
-
-// SetCampaignDelivery sets the "campaign_delivery" edge to the NotificationCampaignRecipient entity.
-func (_c *NotificationCreate) SetCampaignDelivery(v *NotificationCampaignRecipient) *NotificationCreate {
-	return _c.SetCampaignDeliveryID(v.ID)
-}
-
 // Mutation returns the NotificationMutation object of the builder.
 func (_c *NotificationCreate) Mutation() *NotificationMutation {
 	return _c.mutation
@@ -238,7 +142,9 @@ func (_c *NotificationCreate) Mutation() *NotificationMutation {
 
 // Save creates the Notification in the database.
 func (_c *NotificationCreate) Save(ctx context.Context) (*Notification, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -265,21 +171,30 @@ func (_c *NotificationCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *NotificationCreate) defaults() {
+func (_c *NotificationCreate) defaults() error {
 	if _, ok := _c.mutation.Version(); !ok {
 		v := notification.DefaultVersion
 		_c.mutation.SetVersion(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if notification.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized notification.DefaultID (forgotten import generate/runtime?)")
+		}
 		v := notification.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *NotificationCreate) check() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "Notification.tenant_id"`)}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Notification.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := notification.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Notification.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "Notification.user_id"`)}
@@ -300,18 +215,16 @@ func (_c *NotificationCreate) check() error {
 			return &ValidationError{Name: "category", err: fmt.Errorf(`generate: validator failed for field "Notification.category": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.ContentKind(); !ok {
-		return &ValidationError{Name: "content_kind", err: errors.New(`generate: missing required field "Notification.content_kind"`)}
-	}
-	if v, ok := _c.mutation.ContentKind(); ok {
-		if err := notification.ContentKindValidator(v); err != nil {
-			return &ValidationError{Name: "content_kind", err: fmt.Errorf(`generate: validator failed for field "Notification.content_kind": %w`, err)}
-		}
+	if _, ok := _c.mutation.TitleKey(); !ok {
+		return &ValidationError{Name: "title_key", err: errors.New(`generate: missing required field "Notification.title_key"`)}
 	}
 	if v, ok := _c.mutation.TitleKey(); ok {
 		if err := notification.TitleKeyValidator(v); err != nil {
 			return &ValidationError{Name: "title_key", err: fmt.Errorf(`generate: validator failed for field "Notification.title_key": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.BodyKey(); !ok {
+		return &ValidationError{Name: "body_key", err: errors.New(`generate: missing required field "Notification.body_key"`)}
 	}
 	if v, ok := _c.mutation.BodyKey(); ok {
 		if err := notification.BodyKeyValidator(v); err != nil {
@@ -325,14 +238,6 @@ func (_c *NotificationCreate) check() error {
 	}
 	if _, ok := _c.mutation.SourceEventID(); !ok {
 		return &ValidationError{Name: "source_event_id", err: errors.New(`generate: missing required field "Notification.source_event_id"`)}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Notification.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := notification.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Notification.version": %w`, err)}
-		}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`generate: missing required field "Notification.created_at"`)}
@@ -376,9 +281,9 @@ func (_c *NotificationCreate) createSpec() (*Notification, *sqlgraph.CreateSpec)
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(notification.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(notification.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
 	}
 	if value, ok := _c.mutation.GetType(); ok {
 		_spec.SetField(notification.FieldType, field.TypeString, value)
@@ -388,17 +293,13 @@ func (_c *NotificationCreate) createSpec() (*Notification, *sqlgraph.CreateSpec)
 		_spec.SetField(notification.FieldCategory, field.TypeEnum, value)
 		_node.Category = value
 	}
-	if value, ok := _c.mutation.ContentKind(); ok {
-		_spec.SetField(notification.FieldContentKind, field.TypeEnum, value)
-		_node.ContentKind = value
-	}
 	if value, ok := _c.mutation.TitleKey(); ok {
 		_spec.SetField(notification.FieldTitleKey, field.TypeString, value)
-		_node.TitleKey = &value
+		_node.TitleKey = value
 	}
 	if value, ok := _c.mutation.BodyKey(); ok {
 		_spec.SetField(notification.FieldBodyKey, field.TypeString, value)
-		_node.BodyKey = &value
+		_node.BodyKey = value
 	}
 	if value, ok := _c.mutation.Params(); ok {
 		_spec.SetField(notification.FieldParams, field.TypeJSON, value)
@@ -412,10 +313,6 @@ func (_c *NotificationCreate) createSpec() (*Notification, *sqlgraph.CreateSpec)
 		_spec.SetField(notification.FieldSourceEventID, field.TypeUUID, value)
 		_node.SourceEventID = value
 	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(notification.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
-	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(notification.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
@@ -423,14 +320,6 @@ func (_c *NotificationCreate) createSpec() (*Notification, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.ReadAt(); ok {
 		_spec.SetField(notification.FieldReadAt, field.TypeTime, value)
 		_node.ReadAt = &value
-	}
-	if value, ok := _c.mutation.ArchivedAt(); ok {
-		_spec.SetField(notification.FieldArchivedAt, field.TypeTime, value)
-		_node.ArchivedAt = &value
-	}
-	if value, ok := _c.mutation.ExpiresAt(); ok {
-		_spec.SetField(notification.FieldExpiresAt, field.TypeTime, value)
-		_node.ExpiresAt = &value
 	}
 	if nodes := _c.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -449,39 +338,6 @@ func (_c *NotificationCreate) createSpec() (*Notification, *sqlgraph.CreateSpec)
 		_node.UserID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.CampaignRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   notification.CampaignRevisionTable,
-			Columns: []string{notification.CampaignRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.CampaignRevisionID = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.CampaignDeliveryIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2O,
-			Inverse: false,
-			Table:   notification.CampaignDeliveryTable,
-			Columns: []string{notification.CampaignDeliveryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(notificationcampaignrecipient.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	return _node, _spec
 }
 
@@ -489,7 +345,7 @@ func (_c *NotificationCreate) createSpec() (*Notification, *sqlgraph.CreateSpec)
 // of the `INSERT` statement. For example:
 //
 //	client.Notification.Create().
-//		SetTenantID(v).
+//		SetVersion(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -498,7 +354,7 @@ func (_c *NotificationCreate) createSpec() (*Notification, *sqlgraph.CreateSpec)
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.NotificationUpsert) {
-//			SetTenantID(v+v).
+//			SetVersion(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *NotificationCreate) OnConflict(opts ...sql.ConflictOption) *NotificationUpsertOne {
@@ -570,24 +426,6 @@ func (u *NotificationUpsert) ClearReadAt() *NotificationUpsert {
 	return u
 }
 
-// SetArchivedAt sets the "archived_at" field.
-func (u *NotificationUpsert) SetArchivedAt(v time.Time) *NotificationUpsert {
-	u.Set(notification.FieldArchivedAt, v)
-	return u
-}
-
-// UpdateArchivedAt sets the "archived_at" field to the value that was provided on create.
-func (u *NotificationUpsert) UpdateArchivedAt() *NotificationUpsert {
-	u.SetExcluded(notification.FieldArchivedAt)
-	return u
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (u *NotificationUpsert) ClearArchivedAt() *NotificationUpsert {
-	u.SetNull(notification.FieldArchivedAt)
-	return u
-}
-
 // UpdateNewValues updates the mutable fields using the new values that were set on create except the ID field.
 // Using this option is equivalent to using:
 //
@@ -605,9 +443,6 @@ func (u *NotificationUpsertOne) UpdateNewValues() *NotificationUpsertOne {
 		if _, exists := u.create.mutation.ID(); exists {
 			s.SetIgnore(notification.FieldID)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(notification.FieldTenantID)
-		}
 		if _, exists := u.create.mutation.UserID(); exists {
 			s.SetIgnore(notification.FieldUserID)
 		}
@@ -616,9 +451,6 @@ func (u *NotificationUpsertOne) UpdateNewValues() *NotificationUpsertOne {
 		}
 		if _, exists := u.create.mutation.Category(); exists {
 			s.SetIgnore(notification.FieldCategory)
-		}
-		if _, exists := u.create.mutation.ContentKind(); exists {
-			s.SetIgnore(notification.FieldContentKind)
 		}
 		if _, exists := u.create.mutation.TitleKey(); exists {
 			s.SetIgnore(notification.FieldTitleKey)
@@ -629,9 +461,6 @@ func (u *NotificationUpsertOne) UpdateNewValues() *NotificationUpsertOne {
 		if _, exists := u.create.mutation.Params(); exists {
 			s.SetIgnore(notification.FieldParams)
 		}
-		if _, exists := u.create.mutation.CampaignRevisionID(); exists {
-			s.SetIgnore(notification.FieldCampaignRevisionID)
-		}
 		if _, exists := u.create.mutation.ActionPath(); exists {
 			s.SetIgnore(notification.FieldActionPath)
 		}
@@ -640,9 +469,6 @@ func (u *NotificationUpsertOne) UpdateNewValues() *NotificationUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(notification.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.ExpiresAt(); exists {
-			s.SetIgnore(notification.FieldExpiresAt)
 		}
 	}))
 	return u
@@ -714,27 +540,6 @@ func (u *NotificationUpsertOne) UpdateReadAt() *NotificationUpsertOne {
 func (u *NotificationUpsertOne) ClearReadAt() *NotificationUpsertOne {
 	return u.Update(func(s *NotificationUpsert) {
 		s.ClearReadAt()
-	})
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (u *NotificationUpsertOne) SetArchivedAt(v time.Time) *NotificationUpsertOne {
-	return u.Update(func(s *NotificationUpsert) {
-		s.SetArchivedAt(v)
-	})
-}
-
-// UpdateArchivedAt sets the "archived_at" field to the value that was provided on create.
-func (u *NotificationUpsertOne) UpdateArchivedAt() *NotificationUpsertOne {
-	return u.Update(func(s *NotificationUpsert) {
-		s.UpdateArchivedAt()
-	})
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (u *NotificationUpsertOne) ClearArchivedAt() *NotificationUpsertOne {
-	return u.Update(func(s *NotificationUpsert) {
-		s.ClearArchivedAt()
 	})
 }
 
@@ -874,7 +679,7 @@ func (_c *NotificationCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.NotificationUpsert) {
-//			SetTenantID(v+v).
+//			SetVersion(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *NotificationCreateBulk) OnConflict(opts ...sql.ConflictOption) *NotificationUpsertBulk {
@@ -921,9 +726,6 @@ func (u *NotificationUpsertBulk) UpdateNewValues() *NotificationUpsertBulk {
 			if _, exists := b.mutation.ID(); exists {
 				s.SetIgnore(notification.FieldID)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(notification.FieldTenantID)
-			}
 			if _, exists := b.mutation.UserID(); exists {
 				s.SetIgnore(notification.FieldUserID)
 			}
@@ -932,9 +734,6 @@ func (u *NotificationUpsertBulk) UpdateNewValues() *NotificationUpsertBulk {
 			}
 			if _, exists := b.mutation.Category(); exists {
 				s.SetIgnore(notification.FieldCategory)
-			}
-			if _, exists := b.mutation.ContentKind(); exists {
-				s.SetIgnore(notification.FieldContentKind)
 			}
 			if _, exists := b.mutation.TitleKey(); exists {
 				s.SetIgnore(notification.FieldTitleKey)
@@ -945,9 +744,6 @@ func (u *NotificationUpsertBulk) UpdateNewValues() *NotificationUpsertBulk {
 			if _, exists := b.mutation.Params(); exists {
 				s.SetIgnore(notification.FieldParams)
 			}
-			if _, exists := b.mutation.CampaignRevisionID(); exists {
-				s.SetIgnore(notification.FieldCampaignRevisionID)
-			}
 			if _, exists := b.mutation.ActionPath(); exists {
 				s.SetIgnore(notification.FieldActionPath)
 			}
@@ -956,9 +752,6 @@ func (u *NotificationUpsertBulk) UpdateNewValues() *NotificationUpsertBulk {
 			}
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(notification.FieldCreatedAt)
-			}
-			if _, exists := b.mutation.ExpiresAt(); exists {
-				s.SetIgnore(notification.FieldExpiresAt)
 			}
 		}
 	}))
@@ -1031,27 +824,6 @@ func (u *NotificationUpsertBulk) UpdateReadAt() *NotificationUpsertBulk {
 func (u *NotificationUpsertBulk) ClearReadAt() *NotificationUpsertBulk {
 	return u.Update(func(s *NotificationUpsert) {
 		s.ClearReadAt()
-	})
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (u *NotificationUpsertBulk) SetArchivedAt(v time.Time) *NotificationUpsertBulk {
-	return u.Update(func(s *NotificationUpsert) {
-		s.SetArchivedAt(v)
-	})
-}
-
-// UpdateArchivedAt sets the "archived_at" field to the value that was provided on create.
-func (u *NotificationUpsertBulk) UpdateArchivedAt() *NotificationUpsertBulk {
-	return u.Update(func(s *NotificationUpsert) {
-		s.UpdateArchivedAt()
-	})
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (u *NotificationUpsertBulk) ClearArchivedAt() *NotificationUpsertBulk {
-	return u.Update(func(s *NotificationUpsert) {
-		s.ClearArchivedAt()
 	})
 }
 

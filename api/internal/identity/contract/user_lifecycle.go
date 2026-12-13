@@ -18,11 +18,10 @@ type UserLifecycleCommandRequest struct {
 }
 
 type UserLifecycleProjection struct {
-	ID          uuid.UUID
-	Username    string
-	Status      string
-	Version     int64
-	SuspendedAt *time.Time
+	ID       uuid.UUID
+	Username string
+	Status   string
+	Version  int64
 }
 
 type UserLifecyclePreview struct {

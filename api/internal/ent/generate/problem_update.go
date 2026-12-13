@@ -4,28 +4,26 @@ package generate
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestdraftproblem"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblem"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestproblemresult"
-	"github.com/huynhanx03/judgify/internal/ent/generate/contestscoringattempt"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
-	"github.com/huynhanx03/judgify/internal/ent/generate/problemrevision"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemversion"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/submission"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testcase"
-	"github.com/huynhanx03/judgify/internal/ent/generate/testsetrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
-	"github.com/huynhanx03/judgify/internal/ent/generate/usersolvedproblem"
 )
 
 // ProblemUpdate is the builder for updating Problem entities.
@@ -45,60 +43,6 @@ func (_u *ProblemUpdate) Where(ps ...predicate.Problem) *ProblemUpdate {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ProblemUpdate) SetUpdatedAt(v time.Time) *ProblemUpdate {
 	_u.mutation.SetUpdatedAt(v)
-	return _u
-}
-
-// SetDeletedAt sets the "deleted_at" field.
-func (_u *ProblemUpdate) SetDeletedAt(v time.Time) *ProblemUpdate {
-	_u.mutation.SetDeletedAt(v)
-	return _u
-}
-
-// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableDeletedAt(v *time.Time) *ProblemUpdate {
-	if v != nil {
-		_u.SetDeletedAt(*v)
-	}
-	return _u
-}
-
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (_u *ProblemUpdate) ClearDeletedAt() *ProblemUpdate {
-	_u.mutation.ClearDeletedAt()
-	return _u
-}
-
-// SetDeletedBy sets the "deleted_by" field.
-func (_u *ProblemUpdate) SetDeletedBy(v string) *ProblemUpdate {
-	_u.mutation.SetDeletedBy(v)
-	return _u
-}
-
-// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableDeletedBy(v *string) *ProblemUpdate {
-	if v != nil {
-		_u.SetDeletedBy(*v)
-	}
-	return _u
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (_u *ProblemUpdate) ClearDeletedBy() *ProblemUpdate {
-	_u.mutation.ClearDeletedBy()
-	return _u
-}
-
-// SetLifecycle sets the "lifecycle" field.
-func (_u *ProblemUpdate) SetLifecycle(v problem.Lifecycle) *ProblemUpdate {
-	_u.mutation.SetLifecycle(v)
-	return _u
-}
-
-// SetNillableLifecycle sets the "lifecycle" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableLifecycle(v *problem.Lifecycle) *ProblemUpdate {
-	if v != nil {
-		_u.SetLifecycle(*v)
-	}
 	return _u
 }
 
@@ -123,227 +67,17 @@ func (_u *ProblemUpdate) AddVersion(v int64) *ProblemUpdate {
 	return _u
 }
 
-// SetDraftRevisionID sets the "draft_revision_id" field.
-func (_u *ProblemUpdate) SetDraftRevisionID(v uuid.UUID) *ProblemUpdate {
-	_u.mutation.SetDraftRevisionID(v)
+// SetAuthorID sets the "author_id" field.
+func (_u *ProblemUpdate) SetAuthorID(v uuid.UUID) *ProblemUpdate {
+	_u.mutation.SetAuthorID(v)
 	return _u
 }
 
-// SetNillableDraftRevisionID sets the "draft_revision_id" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableDraftRevisionID(v *uuid.UUID) *ProblemUpdate {
+// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableAuthorID(v *uuid.UUID) *ProblemUpdate {
 	if v != nil {
-		_u.SetDraftRevisionID(*v)
+		_u.SetAuthorID(*v)
 	}
-	return _u
-}
-
-// ClearDraftRevisionID clears the value of the "draft_revision_id" field.
-func (_u *ProblemUpdate) ClearDraftRevisionID() *ProblemUpdate {
-	_u.mutation.ClearDraftRevisionID()
-	return _u
-}
-
-// SetDraftRenderSourceID sets the "draft_render_source_id" field.
-func (_u *ProblemUpdate) SetDraftRenderSourceID(v uuid.UUID) *ProblemUpdate {
-	_u.mutation.SetDraftRenderSourceID(v)
-	return _u
-}
-
-// SetNillableDraftRenderSourceID sets the "draft_render_source_id" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableDraftRenderSourceID(v *uuid.UUID) *ProblemUpdate {
-	if v != nil {
-		_u.SetDraftRenderSourceID(*v)
-	}
-	return _u
-}
-
-// ClearDraftRenderSourceID clears the value of the "draft_render_source_id" field.
-func (_u *ProblemUpdate) ClearDraftRenderSourceID() *ProblemUpdate {
-	_u.mutation.ClearDraftRenderSourceID()
-	return _u
-}
-
-// SetDraftRenderSourceKind sets the "draft_render_source_kind" field.
-func (_u *ProblemUpdate) SetDraftRenderSourceKind(v problem.DraftRenderSourceKind) *ProblemUpdate {
-	_u.mutation.SetDraftRenderSourceKind(v)
-	return _u
-}
-
-// SetNillableDraftRenderSourceKind sets the "draft_render_source_kind" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableDraftRenderSourceKind(v *problem.DraftRenderSourceKind) *ProblemUpdate {
-	if v != nil {
-		_u.SetDraftRenderSourceKind(*v)
-	}
-	return _u
-}
-
-// ClearDraftRenderSourceKind clears the value of the "draft_render_source_kind" field.
-func (_u *ProblemUpdate) ClearDraftRenderSourceKind() *ProblemUpdate {
-	_u.mutation.ClearDraftRenderSourceKind()
-	return _u
-}
-
-// SetDraftRenderSourceChecksum sets the "draft_render_source_checksum" field.
-func (_u *ProblemUpdate) SetDraftRenderSourceChecksum(v []byte) *ProblemUpdate {
-	_u.mutation.SetDraftRenderSourceChecksum(v)
-	return _u
-}
-
-// ClearDraftRenderSourceChecksum clears the value of the "draft_render_source_checksum" field.
-func (_u *ProblemUpdate) ClearDraftRenderSourceChecksum() *ProblemUpdate {
-	_u.mutation.ClearDraftRenderSourceChecksum()
-	return _u
-}
-
-// SetDraftRenderArtifactID sets the "draft_render_artifact_id" field.
-func (_u *ProblemUpdate) SetDraftRenderArtifactID(v uuid.UUID) *ProblemUpdate {
-	_u.mutation.SetDraftRenderArtifactID(v)
-	return _u
-}
-
-// SetNillableDraftRenderArtifactID sets the "draft_render_artifact_id" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableDraftRenderArtifactID(v *uuid.UUID) *ProblemUpdate {
-	if v != nil {
-		_u.SetDraftRenderArtifactID(*v)
-	}
-	return _u
-}
-
-// ClearDraftRenderArtifactID clears the value of the "draft_render_artifact_id" field.
-func (_u *ProblemUpdate) ClearDraftRenderArtifactID() *ProblemUpdate {
-	_u.mutation.ClearDraftRenderArtifactID()
-	return _u
-}
-
-// SetPublishedRevisionID sets the "published_revision_id" field.
-func (_u *ProblemUpdate) SetPublishedRevisionID(v uuid.UUID) *ProblemUpdate {
-	_u.mutation.SetPublishedRevisionID(v)
-	return _u
-}
-
-// SetNillablePublishedRevisionID sets the "published_revision_id" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillablePublishedRevisionID(v *uuid.UUID) *ProblemUpdate {
-	if v != nil {
-		_u.SetPublishedRevisionID(*v)
-	}
-	return _u
-}
-
-// ClearPublishedRevisionID clears the value of the "published_revision_id" field.
-func (_u *ProblemUpdate) ClearPublishedRevisionID() *ProblemUpdate {
-	_u.mutation.ClearPublishedRevisionID()
-	return _u
-}
-
-// SetPublishedRenderSourceID sets the "published_render_source_id" field.
-func (_u *ProblemUpdate) SetPublishedRenderSourceID(v uuid.UUID) *ProblemUpdate {
-	_u.mutation.SetPublishedRenderSourceID(v)
-	return _u
-}
-
-// SetNillablePublishedRenderSourceID sets the "published_render_source_id" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillablePublishedRenderSourceID(v *uuid.UUID) *ProblemUpdate {
-	if v != nil {
-		_u.SetPublishedRenderSourceID(*v)
-	}
-	return _u
-}
-
-// ClearPublishedRenderSourceID clears the value of the "published_render_source_id" field.
-func (_u *ProblemUpdate) ClearPublishedRenderSourceID() *ProblemUpdate {
-	_u.mutation.ClearPublishedRenderSourceID()
-	return _u
-}
-
-// SetPublishedRenderSourceKind sets the "published_render_source_kind" field.
-func (_u *ProblemUpdate) SetPublishedRenderSourceKind(v problem.PublishedRenderSourceKind) *ProblemUpdate {
-	_u.mutation.SetPublishedRenderSourceKind(v)
-	return _u
-}
-
-// SetNillablePublishedRenderSourceKind sets the "published_render_source_kind" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillablePublishedRenderSourceKind(v *problem.PublishedRenderSourceKind) *ProblemUpdate {
-	if v != nil {
-		_u.SetPublishedRenderSourceKind(*v)
-	}
-	return _u
-}
-
-// ClearPublishedRenderSourceKind clears the value of the "published_render_source_kind" field.
-func (_u *ProblemUpdate) ClearPublishedRenderSourceKind() *ProblemUpdate {
-	_u.mutation.ClearPublishedRenderSourceKind()
-	return _u
-}
-
-// SetPublishedRenderSourceChecksum sets the "published_render_source_checksum" field.
-func (_u *ProblemUpdate) SetPublishedRenderSourceChecksum(v []byte) *ProblemUpdate {
-	_u.mutation.SetPublishedRenderSourceChecksum(v)
-	return _u
-}
-
-// ClearPublishedRenderSourceChecksum clears the value of the "published_render_source_checksum" field.
-func (_u *ProblemUpdate) ClearPublishedRenderSourceChecksum() *ProblemUpdate {
-	_u.mutation.ClearPublishedRenderSourceChecksum()
-	return _u
-}
-
-// SetPublishedRenderArtifactID sets the "published_render_artifact_id" field.
-func (_u *ProblemUpdate) SetPublishedRenderArtifactID(v uuid.UUID) *ProblemUpdate {
-	_u.mutation.SetPublishedRenderArtifactID(v)
-	return _u
-}
-
-// SetNillablePublishedRenderArtifactID sets the "published_render_artifact_id" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillablePublishedRenderArtifactID(v *uuid.UUID) *ProblemUpdate {
-	if v != nil {
-		_u.SetPublishedRenderArtifactID(*v)
-	}
-	return _u
-}
-
-// ClearPublishedRenderArtifactID clears the value of the "published_render_artifact_id" field.
-func (_u *ProblemUpdate) ClearPublishedRenderArtifactID() *ProblemUpdate {
-	_u.mutation.ClearPublishedRenderArtifactID()
-	return _u
-}
-
-// SetPublishedAt sets the "published_at" field.
-func (_u *ProblemUpdate) SetPublishedAt(v time.Time) *ProblemUpdate {
-	_u.mutation.SetPublishedAt(v)
-	return _u
-}
-
-// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillablePublishedAt(v *time.Time) *ProblemUpdate {
-	if v != nil {
-		_u.SetPublishedAt(*v)
-	}
-	return _u
-}
-
-// ClearPublishedAt clears the value of the "published_at" field.
-func (_u *ProblemUpdate) ClearPublishedAt() *ProblemUpdate {
-	_u.mutation.ClearPublishedAt()
-	return _u
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (_u *ProblemUpdate) SetArchivedAt(v time.Time) *ProblemUpdate {
-	_u.mutation.SetArchivedAt(v)
-	return _u
-}
-
-// SetNillableArchivedAt sets the "archived_at" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableArchivedAt(v *time.Time) *ProblemUpdate {
-	if v != nil {
-		_u.SetArchivedAt(*v)
-	}
-	return _u
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (_u *ProblemUpdate) ClearArchivedAt() *ProblemUpdate {
-	_u.mutation.ClearArchivedAt()
 	return _u
 }
 
@@ -389,24 +123,59 @@ func (_u *ProblemUpdate) SetNillableDifficultyID(v *uuid.UUID) *ProblemUpdate {
 	return _u
 }
 
-// SetTimeLimitMs sets the "time_limit_ms" field.
-func (_u *ProblemUpdate) SetTimeLimitMs(v int) *ProblemUpdate {
-	_u.mutation.ResetTimeLimitMs()
-	_u.mutation.SetTimeLimitMs(v)
+// SetStatusID sets the "status_id" field.
+func (_u *ProblemUpdate) SetStatusID(v int) *ProblemUpdate {
+	_u.mutation.SetStatusID(v)
 	return _u
 }
 
-// SetNillableTimeLimitMs sets the "time_limit_ms" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableTimeLimitMs(v *int) *ProblemUpdate {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableStatusID(v *int) *ProblemUpdate {
 	if v != nil {
-		_u.SetTimeLimitMs(*v)
+		_u.SetStatusID(*v)
 	}
 	return _u
 }
 
-// AddTimeLimitMs adds value to the "time_limit_ms" field.
-func (_u *ProblemUpdate) AddTimeLimitMs(v int) *ProblemUpdate {
-	_u.mutation.AddTimeLimitMs(v)
+// SetCPUTimeLimitMs sets the "cpu_time_limit_ms" field.
+func (_u *ProblemUpdate) SetCPUTimeLimitMs(v int) *ProblemUpdate {
+	_u.mutation.ResetCPUTimeLimitMs()
+	_u.mutation.SetCPUTimeLimitMs(v)
+	return _u
+}
+
+// SetNillableCPUTimeLimitMs sets the "cpu_time_limit_ms" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableCPUTimeLimitMs(v *int) *ProblemUpdate {
+	if v != nil {
+		_u.SetCPUTimeLimitMs(*v)
+	}
+	return _u
+}
+
+// AddCPUTimeLimitMs adds value to the "cpu_time_limit_ms" field.
+func (_u *ProblemUpdate) AddCPUTimeLimitMs(v int) *ProblemUpdate {
+	_u.mutation.AddCPUTimeLimitMs(v)
+	return _u
+}
+
+// SetWallTimeLimitMs sets the "wall_time_limit_ms" field.
+func (_u *ProblemUpdate) SetWallTimeLimitMs(v int) *ProblemUpdate {
+	_u.mutation.ResetWallTimeLimitMs()
+	_u.mutation.SetWallTimeLimitMs(v)
+	return _u
+}
+
+// SetNillableWallTimeLimitMs sets the "wall_time_limit_ms" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableWallTimeLimitMs(v *int) *ProblemUpdate {
+	if v != nil {
+		_u.SetWallTimeLimitMs(*v)
+	}
+	return _u
+}
+
+// AddWallTimeLimitMs adds value to the "wall_time_limit_ms" field.
+func (_u *ProblemUpdate) AddWallTimeLimitMs(v int) *ProblemUpdate {
+	_u.mutation.AddWallTimeLimitMs(v)
 	return _u
 }
 
@@ -431,73 +200,150 @@ func (_u *ProblemUpdate) AddMemoryLimitKB(v int) *ProblemUpdate {
 	return _u
 }
 
-// SetAuthorID sets the "author_id" field.
-func (_u *ProblemUpdate) SetAuthorID(v uuid.UUID) *ProblemUpdate {
-	_u.mutation.SetAuthorID(v)
+// SetOutputLimitBytes sets the "output_limit_bytes" field.
+func (_u *ProblemUpdate) SetOutputLimitBytes(v int) *ProblemUpdate {
+	_u.mutation.ResetOutputLimitBytes()
+	_u.mutation.SetOutputLimitBytes(v)
 	return _u
 }
 
-// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableAuthorID(v *uuid.UUID) *ProblemUpdate {
+// SetNillableOutputLimitBytes sets the "output_limit_bytes" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableOutputLimitBytes(v *int) *ProblemUpdate {
 	if v != nil {
-		_u.SetAuthorID(*v)
+		_u.SetOutputLimitBytes(*v)
 	}
 	return _u
 }
 
-// SetIsPublished sets the "is_published" field.
-func (_u *ProblemUpdate) SetIsPublished(v bool) *ProblemUpdate {
-	_u.mutation.SetIsPublished(v)
+// AddOutputLimitBytes adds value to the "output_limit_bytes" field.
+func (_u *ProblemUpdate) AddOutputLimitBytes(v int) *ProblemUpdate {
+	_u.mutation.AddOutputLimitBytes(v)
 	return _u
 }
 
-// SetNillableIsPublished sets the "is_published" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableIsPublished(v *bool) *ProblemUpdate {
+// SetProcessLimit sets the "process_limit" field.
+func (_u *ProblemUpdate) SetProcessLimit(v int) *ProblemUpdate {
+	_u.mutation.ResetProcessLimit()
+	_u.mutation.SetProcessLimit(v)
+	return _u
+}
+
+// SetNillableProcessLimit sets the "process_limit" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableProcessLimit(v *int) *ProblemUpdate {
 	if v != nil {
-		_u.SetIsPublished(*v)
+		_u.SetProcessLimit(*v)
 	}
 	return _u
 }
 
-// SetSubmissionCount sets the "submission_count" field.
-func (_u *ProblemUpdate) SetSubmissionCount(v int) *ProblemUpdate {
-	_u.mutation.ResetSubmissionCount()
-	_u.mutation.SetSubmissionCount(v)
+// AddProcessLimit adds value to the "process_limit" field.
+func (_u *ProblemUpdate) AddProcessLimit(v int) *ProblemUpdate {
+	_u.mutation.AddProcessLimit(v)
 	return _u
 }
 
-// SetNillableSubmissionCount sets the "submission_count" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableSubmissionCount(v *int) *ProblemUpdate {
+// SetCheckerKey sets the "checker_key" field.
+func (_u *ProblemUpdate) SetCheckerKey(v string) *ProblemUpdate {
+	_u.mutation.SetCheckerKey(v)
+	return _u
+}
+
+// SetNillableCheckerKey sets the "checker_key" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableCheckerKey(v *string) *ProblemUpdate {
 	if v != nil {
-		_u.SetSubmissionCount(*v)
+		_u.SetCheckerKey(*v)
 	}
 	return _u
 }
 
-// AddSubmissionCount adds value to the "submission_count" field.
-func (_u *ProblemUpdate) AddSubmissionCount(v int) *ProblemUpdate {
-	_u.mutation.AddSubmissionCount(v)
+// SetCheckerVersion sets the "checker_version" field.
+func (_u *ProblemUpdate) SetCheckerVersion(v string) *ProblemUpdate {
+	_u.mutation.SetCheckerVersion(v)
 	return _u
 }
 
-// SetAcceptedCount sets the "accepted_count" field.
-func (_u *ProblemUpdate) SetAcceptedCount(v int) *ProblemUpdate {
-	_u.mutation.ResetAcceptedCount()
-	_u.mutation.SetAcceptedCount(v)
-	return _u
-}
-
-// SetNillableAcceptedCount sets the "accepted_count" field if the given value is not nil.
-func (_u *ProblemUpdate) SetNillableAcceptedCount(v *int) *ProblemUpdate {
+// SetNillableCheckerVersion sets the "checker_version" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableCheckerVersion(v *string) *ProblemUpdate {
 	if v != nil {
-		_u.SetAcceptedCount(*v)
+		_u.SetCheckerVersion(*v)
 	}
 	return _u
 }
 
-// AddAcceptedCount adds value to the "accepted_count" field.
-func (_u *ProblemUpdate) AddAcceptedCount(v int) *ProblemUpdate {
-	_u.mutation.AddAcceptedCount(v)
+// SetCheckerConfig sets the "checker_config" field.
+func (_u *ProblemUpdate) SetCheckerConfig(v jsontext.Value) *ProblemUpdate {
+	_u.mutation.SetCheckerConfig(v)
+	return _u
+}
+
+// AppendCheckerConfig appends value to the "checker_config" field.
+func (_u *ProblemUpdate) AppendCheckerConfig(v jsontext.Value) *ProblemUpdate {
+	_u.mutation.AppendCheckerConfig(v)
+	return _u
+}
+
+// SetAllowedRuntimeKeys sets the "allowed_runtime_keys" field.
+func (_u *ProblemUpdate) SetAllowedRuntimeKeys(v []string) *ProblemUpdate {
+	_u.mutation.SetAllowedRuntimeKeys(v)
+	return _u
+}
+
+// AppendAllowedRuntimeKeys appends value to the "allowed_runtime_keys" field.
+func (_u *ProblemUpdate) AppendAllowedRuntimeKeys(v []string) *ProblemUpdate {
+	_u.mutation.AppendAllowedRuntimeKeys(v)
+	return _u
+}
+
+// SetTestPackageSha256 sets the "test_package_sha256" field.
+func (_u *ProblemUpdate) SetTestPackageSha256(v []byte) *ProblemUpdate {
+	_u.mutation.SetTestPackageSha256(v)
+	return _u
+}
+
+// ClearTestPackageSha256 clears the value of the "test_package_sha256" field.
+func (_u *ProblemUpdate) ClearTestPackageSha256() *ProblemUpdate {
+	_u.mutation.ClearTestPackageSha256()
+	return _u
+}
+
+// SetTestCount sets the "test_count" field.
+func (_u *ProblemUpdate) SetTestCount(v int) *ProblemUpdate {
+	_u.mutation.ResetTestCount()
+	_u.mutation.SetTestCount(v)
+	return _u
+}
+
+// SetNillableTestCount sets the "test_count" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableTestCount(v *int) *ProblemUpdate {
+	if v != nil {
+		_u.SetTestCount(*v)
+	}
+	return _u
+}
+
+// AddTestCount adds value to the "test_count" field.
+func (_u *ProblemUpdate) AddTestCount(v int) *ProblemUpdate {
+	_u.mutation.AddTestCount(v)
+	return _u
+}
+
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (_u *ProblemUpdate) SetRenderArtifactID(v uuid.UUID) *ProblemUpdate {
+	_u.mutation.SetRenderArtifactID(v)
+	return _u
+}
+
+// SetNillableRenderArtifactID sets the "render_artifact_id" field if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableRenderArtifactID(v *uuid.UUID) *ProblemUpdate {
+	if v != nil {
+		_u.SetRenderArtifactID(*v)
+	}
+	return _u
+}
+
+// ClearRenderArtifactID clears the value of the "render_artifact_id" field.
+func (_u *ProblemUpdate) ClearRenderArtifactID() *ProblemUpdate {
+	_u.mutation.ClearRenderArtifactID()
 	return _u
 }
 
@@ -511,79 +357,64 @@ func (_u *ProblemUpdate) SetDifficulty(v *Difficulty) *ProblemUpdate {
 	return _u.SetDifficultyID(v.ID)
 }
 
-// AddTestCaseIDs adds the "test_cases" edge to the TestCase entity by IDs.
-func (_u *ProblemUpdate) AddTestCaseIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.AddTestCaseIDs(ids...)
+// AddVersionIDs adds the "versions" edge to the ProblemVersion entity by IDs.
+func (_u *ProblemUpdate) AddVersionIDs(ids ...uuid.UUID) *ProblemUpdate {
+	_u.mutation.AddVersionIDs(ids...)
 	return _u
 }
 
-// AddTestCases adds the "test_cases" edges to the TestCase entity.
-func (_u *ProblemUpdate) AddTestCases(v ...*TestCase) *ProblemUpdate {
+// AddVersions adds the "versions" edges to the ProblemVersion entity.
+func (_u *ProblemUpdate) AddVersions(v ...*ProblemVersion) *ProblemUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddTestCaseIDs(ids...)
+	return _u.AddVersionIDs(ids...)
 }
 
-// AddRevisionIDs adds the "revisions" edge to the ProblemRevision entity by IDs.
-func (_u *ProblemUpdate) AddRevisionIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.AddRevisionIDs(ids...)
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_u *ProblemUpdate) SetStatusEntryID(id int) *ProblemUpdate {
+	_u.mutation.SetStatusEntryID(id)
 	return _u
 }
 
-// AddRevisions adds the "revisions" edges to the ProblemRevision entity.
-func (_u *ProblemUpdate) AddRevisions(v ...*ProblemRevision) *ProblemUpdate {
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_u *ProblemUpdate) SetStatusEntry(v *Status) *ProblemUpdate {
+	return _u.SetStatusEntryID(v.ID)
+}
+
+// SetStatsID sets the "stats" edge to the ProblemStats entity by ID.
+func (_u *ProblemUpdate) SetStatsID(id uuid.UUID) *ProblemUpdate {
+	_u.mutation.SetStatsID(id)
+	return _u
+}
+
+// SetNillableStatsID sets the "stats" edge to the ProblemStats entity by ID if the given value is not nil.
+func (_u *ProblemUpdate) SetNillableStatsID(id *uuid.UUID) *ProblemUpdate {
+	if id != nil {
+		_u = _u.SetStatsID(*id)
+	}
+	return _u
+}
+
+// SetStats sets the "stats" edge to the ProblemStats entity.
+func (_u *ProblemUpdate) SetStats(v *ProblemStats) *ProblemUpdate {
+	return _u.SetStatsID(v.ID)
+}
+
+// AddContestMembershipIDs adds the "contest_memberships" edge to the ContestProblem entity by IDs.
+func (_u *ProblemUpdate) AddContestMembershipIDs(ids ...uuid.UUID) *ProblemUpdate {
+	_u.mutation.AddContestMembershipIDs(ids...)
+	return _u
+}
+
+// AddContestMemberships adds the "contest_memberships" edges to the ContestProblem entity.
+func (_u *ProblemUpdate) AddContestMemberships(v ...*ContestProblem) *ProblemUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddRevisionIDs(ids...)
-}
-
-// AddTestsetRevisionIDs adds the "testset_revisions" edge to the TestsetRevision entity by IDs.
-func (_u *ProblemUpdate) AddTestsetRevisionIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.AddTestsetRevisionIDs(ids...)
-	return _u
-}
-
-// AddTestsetRevisions adds the "testset_revisions" edges to the TestsetRevision entity.
-func (_u *ProblemUpdate) AddTestsetRevisions(v ...*TestsetRevision) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddTestsetRevisionIDs(ids...)
-}
-
-// AddContestDraftMembershipIDs adds the "contest_draft_memberships" edge to the ContestDraftProblem entity by IDs.
-func (_u *ProblemUpdate) AddContestDraftMembershipIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.AddContestDraftMembershipIDs(ids...)
-	return _u
-}
-
-// AddContestDraftMemberships adds the "contest_draft_memberships" edges to the ContestDraftProblem entity.
-func (_u *ProblemUpdate) AddContestDraftMemberships(v ...*ContestDraftProblem) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddContestDraftMembershipIDs(ids...)
-}
-
-// AddContestProblemSnapshotIDs adds the "contest_problem_snapshots" edge to the ContestProblem entity by IDs.
-func (_u *ProblemUpdate) AddContestProblemSnapshotIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.AddContestProblemSnapshotIDs(ids...)
-	return _u
-}
-
-// AddContestProblemSnapshots adds the "contest_problem_snapshots" edges to the ContestProblem entity.
-func (_u *ProblemUpdate) AddContestProblemSnapshots(v ...*ContestProblem) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddContestProblemSnapshotIDs(ids...)
+	return _u.AddContestMembershipIDs(ids...)
 }
 
 // AddSubmissionIDs adds the "submissions" edge to the Submission entity by IDs.
@@ -601,36 +432,6 @@ func (_u *ProblemUpdate) AddSubmissions(v ...*Submission) *ProblemUpdate {
 	return _u.AddSubmissionIDs(ids...)
 }
 
-// AddContestScoringAttemptIDs adds the "contest_scoring_attempts" edge to the ContestScoringAttempt entity by IDs.
-func (_u *ProblemUpdate) AddContestScoringAttemptIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.AddContestScoringAttemptIDs(ids...)
-	return _u
-}
-
-// AddContestScoringAttempts adds the "contest_scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_u *ProblemUpdate) AddContestScoringAttempts(v ...*ContestScoringAttempt) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddContestScoringAttemptIDs(ids...)
-}
-
-// AddContestProblemResultIDs adds the "contest_problem_results" edge to the ContestProblemResult entity by IDs.
-func (_u *ProblemUpdate) AddContestProblemResultIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.AddContestProblemResultIDs(ids...)
-	return _u
-}
-
-// AddContestProblemResults adds the "contest_problem_results" edges to the ContestProblemResult entity.
-func (_u *ProblemUpdate) AddContestProblemResults(v ...*ContestProblemResult) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddContestProblemResultIDs(ids...)
-}
-
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
 func (_u *ProblemUpdate) AddTagIDs(ids ...uuid.UUID) *ProblemUpdate {
 	_u.mutation.AddTagIDs(ids...)
@@ -644,21 +445,6 @@ func (_u *ProblemUpdate) AddTags(v ...*Tag) *ProblemUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.AddTagIDs(ids...)
-}
-
-// AddSolverIDs adds the "solvers" edge to the UserSolvedProblem entity by IDs.
-func (_u *ProblemUpdate) AddSolverIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.AddSolverIDs(ids...)
-	return _u
-}
-
-// AddSolvers adds the "solvers" edges to the UserSolvedProblem entity.
-func (_u *ProblemUpdate) AddSolvers(v ...*UserSolvedProblem) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddSolverIDs(ids...)
 }
 
 // Mutation returns the ProblemMutation object of the builder.
@@ -678,109 +464,58 @@ func (_u *ProblemUpdate) ClearDifficulty() *ProblemUpdate {
 	return _u
 }
 
-// ClearTestCases clears all "test_cases" edges to the TestCase entity.
-func (_u *ProblemUpdate) ClearTestCases() *ProblemUpdate {
-	_u.mutation.ClearTestCases()
+// ClearVersions clears all "versions" edges to the ProblemVersion entity.
+func (_u *ProblemUpdate) ClearVersions() *ProblemUpdate {
+	_u.mutation.ClearVersions()
 	return _u
 }
 
-// RemoveTestCaseIDs removes the "test_cases" edge to TestCase entities by IDs.
-func (_u *ProblemUpdate) RemoveTestCaseIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.RemoveTestCaseIDs(ids...)
+// RemoveVersionIDs removes the "versions" edge to ProblemVersion entities by IDs.
+func (_u *ProblemUpdate) RemoveVersionIDs(ids ...uuid.UUID) *ProblemUpdate {
+	_u.mutation.RemoveVersionIDs(ids...)
 	return _u
 }
 
-// RemoveTestCases removes "test_cases" edges to TestCase entities.
-func (_u *ProblemUpdate) RemoveTestCases(v ...*TestCase) *ProblemUpdate {
+// RemoveVersions removes "versions" edges to ProblemVersion entities.
+func (_u *ProblemUpdate) RemoveVersions(v ...*ProblemVersion) *ProblemUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveTestCaseIDs(ids...)
+	return _u.RemoveVersionIDs(ids...)
 }
 
-// ClearRevisions clears all "revisions" edges to the ProblemRevision entity.
-func (_u *ProblemUpdate) ClearRevisions() *ProblemUpdate {
-	_u.mutation.ClearRevisions()
+// ClearStatusEntry clears the "status_entry" edge to the Status entity.
+func (_u *ProblemUpdate) ClearStatusEntry() *ProblemUpdate {
+	_u.mutation.ClearStatusEntry()
 	return _u
 }
 
-// RemoveRevisionIDs removes the "revisions" edge to ProblemRevision entities by IDs.
-func (_u *ProblemUpdate) RemoveRevisionIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.RemoveRevisionIDs(ids...)
+// ClearStats clears the "stats" edge to the ProblemStats entity.
+func (_u *ProblemUpdate) ClearStats() *ProblemUpdate {
+	_u.mutation.ClearStats()
 	return _u
 }
 
-// RemoveRevisions removes "revisions" edges to ProblemRevision entities.
-func (_u *ProblemUpdate) RemoveRevisions(v ...*ProblemRevision) *ProblemUpdate {
+// ClearContestMemberships clears all "contest_memberships" edges to the ContestProblem entity.
+func (_u *ProblemUpdate) ClearContestMemberships() *ProblemUpdate {
+	_u.mutation.ClearContestMemberships()
+	return _u
+}
+
+// RemoveContestMembershipIDs removes the "contest_memberships" edge to ContestProblem entities by IDs.
+func (_u *ProblemUpdate) RemoveContestMembershipIDs(ids ...uuid.UUID) *ProblemUpdate {
+	_u.mutation.RemoveContestMembershipIDs(ids...)
+	return _u
+}
+
+// RemoveContestMemberships removes "contest_memberships" edges to ContestProblem entities.
+func (_u *ProblemUpdate) RemoveContestMemberships(v ...*ContestProblem) *ProblemUpdate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveRevisionIDs(ids...)
-}
-
-// ClearTestsetRevisions clears all "testset_revisions" edges to the TestsetRevision entity.
-func (_u *ProblemUpdate) ClearTestsetRevisions() *ProblemUpdate {
-	_u.mutation.ClearTestsetRevisions()
-	return _u
-}
-
-// RemoveTestsetRevisionIDs removes the "testset_revisions" edge to TestsetRevision entities by IDs.
-func (_u *ProblemUpdate) RemoveTestsetRevisionIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.RemoveTestsetRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveTestsetRevisions removes "testset_revisions" edges to TestsetRevision entities.
-func (_u *ProblemUpdate) RemoveTestsetRevisions(v ...*TestsetRevision) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveTestsetRevisionIDs(ids...)
-}
-
-// ClearContestDraftMemberships clears all "contest_draft_memberships" edges to the ContestDraftProblem entity.
-func (_u *ProblemUpdate) ClearContestDraftMemberships() *ProblemUpdate {
-	_u.mutation.ClearContestDraftMemberships()
-	return _u
-}
-
-// RemoveContestDraftMembershipIDs removes the "contest_draft_memberships" edge to ContestDraftProblem entities by IDs.
-func (_u *ProblemUpdate) RemoveContestDraftMembershipIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.RemoveContestDraftMembershipIDs(ids...)
-	return _u
-}
-
-// RemoveContestDraftMemberships removes "contest_draft_memberships" edges to ContestDraftProblem entities.
-func (_u *ProblemUpdate) RemoveContestDraftMemberships(v ...*ContestDraftProblem) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveContestDraftMembershipIDs(ids...)
-}
-
-// ClearContestProblemSnapshots clears all "contest_problem_snapshots" edges to the ContestProblem entity.
-func (_u *ProblemUpdate) ClearContestProblemSnapshots() *ProblemUpdate {
-	_u.mutation.ClearContestProblemSnapshots()
-	return _u
-}
-
-// RemoveContestProblemSnapshotIDs removes the "contest_problem_snapshots" edge to ContestProblem entities by IDs.
-func (_u *ProblemUpdate) RemoveContestProblemSnapshotIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.RemoveContestProblemSnapshotIDs(ids...)
-	return _u
-}
-
-// RemoveContestProblemSnapshots removes "contest_problem_snapshots" edges to ContestProblem entities.
-func (_u *ProblemUpdate) RemoveContestProblemSnapshots(v ...*ContestProblem) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveContestProblemSnapshotIDs(ids...)
+	return _u.RemoveContestMembershipIDs(ids...)
 }
 
 // ClearSubmissions clears all "submissions" edges to the Submission entity.
@@ -804,48 +539,6 @@ func (_u *ProblemUpdate) RemoveSubmissions(v ...*Submission) *ProblemUpdate {
 	return _u.RemoveSubmissionIDs(ids...)
 }
 
-// ClearContestScoringAttempts clears all "contest_scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_u *ProblemUpdate) ClearContestScoringAttempts() *ProblemUpdate {
-	_u.mutation.ClearContestScoringAttempts()
-	return _u
-}
-
-// RemoveContestScoringAttemptIDs removes the "contest_scoring_attempts" edge to ContestScoringAttempt entities by IDs.
-func (_u *ProblemUpdate) RemoveContestScoringAttemptIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.RemoveContestScoringAttemptIDs(ids...)
-	return _u
-}
-
-// RemoveContestScoringAttempts removes "contest_scoring_attempts" edges to ContestScoringAttempt entities.
-func (_u *ProblemUpdate) RemoveContestScoringAttempts(v ...*ContestScoringAttempt) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveContestScoringAttemptIDs(ids...)
-}
-
-// ClearContestProblemResults clears all "contest_problem_results" edges to the ContestProblemResult entity.
-func (_u *ProblemUpdate) ClearContestProblemResults() *ProblemUpdate {
-	_u.mutation.ClearContestProblemResults()
-	return _u
-}
-
-// RemoveContestProblemResultIDs removes the "contest_problem_results" edge to ContestProblemResult entities by IDs.
-func (_u *ProblemUpdate) RemoveContestProblemResultIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.RemoveContestProblemResultIDs(ids...)
-	return _u
-}
-
-// RemoveContestProblemResults removes "contest_problem_results" edges to ContestProblemResult entities.
-func (_u *ProblemUpdate) RemoveContestProblemResults(v ...*ContestProblemResult) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveContestProblemResultIDs(ids...)
-}
-
 // ClearTags clears all "tags" edges to the Tag entity.
 func (_u *ProblemUpdate) ClearTags() *ProblemUpdate {
 	_u.mutation.ClearTags()
@@ -865,27 +558,6 @@ func (_u *ProblemUpdate) RemoveTags(v ...*Tag) *ProblemUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveTagIDs(ids...)
-}
-
-// ClearSolvers clears all "solvers" edges to the UserSolvedProblem entity.
-func (_u *ProblemUpdate) ClearSolvers() *ProblemUpdate {
-	_u.mutation.ClearSolvers()
-	return _u
-}
-
-// RemoveSolverIDs removes the "solvers" edge to UserSolvedProblem entities by IDs.
-func (_u *ProblemUpdate) RemoveSolverIDs(ids ...uuid.UUID) *ProblemUpdate {
-	_u.mutation.RemoveSolverIDs(ids...)
-	return _u
-}
-
-// RemoveSolvers removes "solvers" edges to UserSolvedProblem entities.
-func (_u *ProblemUpdate) RemoveSolvers(v ...*UserSolvedProblem) *ProblemUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveSolverIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -932,24 +604,9 @@ func (_u *ProblemUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ProblemUpdate) check() error {
-	if v, ok := _u.mutation.Lifecycle(); ok {
-		if err := problem.LifecycleValidator(v); err != nil {
-			return &ValidationError{Name: "lifecycle", err: fmt.Errorf(`generate: validator failed for field "Problem.lifecycle": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := problem.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Problem.version": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.DraftRenderSourceKind(); ok {
-		if err := problem.DraftRenderSourceKindValidator(v); err != nil {
-			return &ValidationError{Name: "draft_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "Problem.draft_render_source_kind": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.PublishedRenderSourceKind(); ok {
-		if err := problem.PublishedRenderSourceKindValidator(v); err != nil {
-			return &ValidationError{Name: "published_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "Problem.published_render_source_kind": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Title(); ok {
@@ -962,11 +619,59 @@ func (_u *ProblemUpdate) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Problem.description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.StatusID(); ok {
+		if err := problem.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "Problem.status_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CPUTimeLimitMs(); ok {
+		if err := problem.CPUTimeLimitMsValidator(v); err != nil {
+			return &ValidationError{Name: "cpu_time_limit_ms", err: fmt.Errorf(`generate: validator failed for field "Problem.cpu_time_limit_ms": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.WallTimeLimitMs(); ok {
+		if err := problem.WallTimeLimitMsValidator(v); err != nil {
+			return &ValidationError{Name: "wall_time_limit_ms", err: fmt.Errorf(`generate: validator failed for field "Problem.wall_time_limit_ms": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MemoryLimitKB(); ok {
+		if err := problem.MemoryLimitKBValidator(v); err != nil {
+			return &ValidationError{Name: "memory_limit_kb", err: fmt.Errorf(`generate: validator failed for field "Problem.memory_limit_kb": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OutputLimitBytes(); ok {
+		if err := problem.OutputLimitBytesValidator(v); err != nil {
+			return &ValidationError{Name: "output_limit_bytes", err: fmt.Errorf(`generate: validator failed for field "Problem.output_limit_bytes": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProcessLimit(); ok {
+		if err := problem.ProcessLimitValidator(v); err != nil {
+			return &ValidationError{Name: "process_limit", err: fmt.Errorf(`generate: validator failed for field "Problem.process_limit": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CheckerKey(); ok {
+		if err := problem.CheckerKeyValidator(v); err != nil {
+			return &ValidationError{Name: "checker_key", err: fmt.Errorf(`generate: validator failed for field "Problem.checker_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CheckerVersion(); ok {
+		if err := problem.CheckerVersionValidator(v); err != nil {
+			return &ValidationError{Name: "checker_version", err: fmt.Errorf(`generate: validator failed for field "Problem.checker_version": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TestCount(); ok {
+		if err := problem.TestCountValidator(v); err != nil {
+			return &ValidationError{Name: "test_count", err: fmt.Errorf(`generate: validator failed for field "Problem.test_count": %w`, err)}
+		}
+	}
 	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Problem.author"`)
 	}
 	if _u.mutation.DifficultyCleared() && len(_u.mutation.DifficultyIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Problem.difficulty"`)
+	}
+	if _u.mutation.StatusEntryCleared() && len(_u.mutation.StatusEntryIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "Problem.status_entry"`)
 	}
 	return nil
 }
@@ -992,98 +697,11 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(problem.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.DeletedAt(); ok {
-		_spec.SetField(problem.FieldDeletedAt, field.TypeTime, value)
-	}
-	if _u.mutation.DeletedAtCleared() {
-		_spec.ClearField(problem.FieldDeletedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(problem.FieldDeletedBy, field.TypeString, value)
-	}
-	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(problem.FieldDeletedBy, field.TypeString)
-	}
-	if value, ok := _u.mutation.Lifecycle(); ok {
-		_spec.SetField(problem.FieldLifecycle, field.TypeEnum, value)
-	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(problem.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedVersion(); ok {
 		_spec.AddField(problem.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.DraftRevisionID(); ok {
-		_spec.SetField(problem.FieldDraftRevisionID, field.TypeUUID, value)
-	}
-	if _u.mutation.DraftRevisionIDCleared() {
-		_spec.ClearField(problem.FieldDraftRevisionID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.DraftRenderSourceID(); ok {
-		_spec.SetField(problem.FieldDraftRenderSourceID, field.TypeUUID, value)
-	}
-	if _u.mutation.DraftRenderSourceIDCleared() {
-		_spec.ClearField(problem.FieldDraftRenderSourceID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.DraftRenderSourceKind(); ok {
-		_spec.SetField(problem.FieldDraftRenderSourceKind, field.TypeEnum, value)
-	}
-	if _u.mutation.DraftRenderSourceKindCleared() {
-		_spec.ClearField(problem.FieldDraftRenderSourceKind, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.DraftRenderSourceChecksum(); ok {
-		_spec.SetField(problem.FieldDraftRenderSourceChecksum, field.TypeBytes, value)
-	}
-	if _u.mutation.DraftRenderSourceChecksumCleared() {
-		_spec.ClearField(problem.FieldDraftRenderSourceChecksum, field.TypeBytes)
-	}
-	if value, ok := _u.mutation.DraftRenderArtifactID(); ok {
-		_spec.SetField(problem.FieldDraftRenderArtifactID, field.TypeUUID, value)
-	}
-	if _u.mutation.DraftRenderArtifactIDCleared() {
-		_spec.ClearField(problem.FieldDraftRenderArtifactID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.PublishedRevisionID(); ok {
-		_spec.SetField(problem.FieldPublishedRevisionID, field.TypeUUID, value)
-	}
-	if _u.mutation.PublishedRevisionIDCleared() {
-		_spec.ClearField(problem.FieldPublishedRevisionID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.PublishedRenderSourceID(); ok {
-		_spec.SetField(problem.FieldPublishedRenderSourceID, field.TypeUUID, value)
-	}
-	if _u.mutation.PublishedRenderSourceIDCleared() {
-		_spec.ClearField(problem.FieldPublishedRenderSourceID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.PublishedRenderSourceKind(); ok {
-		_spec.SetField(problem.FieldPublishedRenderSourceKind, field.TypeEnum, value)
-	}
-	if _u.mutation.PublishedRenderSourceKindCleared() {
-		_spec.ClearField(problem.FieldPublishedRenderSourceKind, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.PublishedRenderSourceChecksum(); ok {
-		_spec.SetField(problem.FieldPublishedRenderSourceChecksum, field.TypeBytes, value)
-	}
-	if _u.mutation.PublishedRenderSourceChecksumCleared() {
-		_spec.ClearField(problem.FieldPublishedRenderSourceChecksum, field.TypeBytes)
-	}
-	if value, ok := _u.mutation.PublishedRenderArtifactID(); ok {
-		_spec.SetField(problem.FieldPublishedRenderArtifactID, field.TypeUUID, value)
-	}
-	if _u.mutation.PublishedRenderArtifactIDCleared() {
-		_spec.ClearField(problem.FieldPublishedRenderArtifactID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.PublishedAt(); ok {
-		_spec.SetField(problem.FieldPublishedAt, field.TypeTime, value)
-	}
-	if _u.mutation.PublishedAtCleared() {
-		_spec.ClearField(problem.FieldPublishedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.ArchivedAt(); ok {
-		_spec.SetField(problem.FieldArchivedAt, field.TypeTime, value)
-	}
-	if _u.mutation.ArchivedAtCleared() {
-		_spec.ClearField(problem.FieldArchivedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(problem.FieldTitle, field.TypeString, value)
@@ -1091,11 +709,17 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(problem.FieldDescription, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.TimeLimitMs(); ok {
-		_spec.SetField(problem.FieldTimeLimitMs, field.TypeInt, value)
+	if value, ok := _u.mutation.CPUTimeLimitMs(); ok {
+		_spec.SetField(problem.FieldCPUTimeLimitMs, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedTimeLimitMs(); ok {
-		_spec.AddField(problem.FieldTimeLimitMs, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedCPUTimeLimitMs(); ok {
+		_spec.AddField(problem.FieldCPUTimeLimitMs, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.WallTimeLimitMs(); ok {
+		_spec.SetField(problem.FieldWallTimeLimitMs, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWallTimeLimitMs(); ok {
+		_spec.AddField(problem.FieldWallTimeLimitMs, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.MemoryLimitKB(); ok {
 		_spec.SetField(problem.FieldMemoryLimitKB, field.TypeInt, value)
@@ -1103,20 +727,57 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AddedMemoryLimitKB(); ok {
 		_spec.AddField(problem.FieldMemoryLimitKB, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.IsPublished(); ok {
-		_spec.SetField(problem.FieldIsPublished, field.TypeBool, value)
+	if value, ok := _u.mutation.OutputLimitBytes(); ok {
+		_spec.SetField(problem.FieldOutputLimitBytes, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.SubmissionCount(); ok {
-		_spec.SetField(problem.FieldSubmissionCount, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedOutputLimitBytes(); ok {
+		_spec.AddField(problem.FieldOutputLimitBytes, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedSubmissionCount(); ok {
-		_spec.AddField(problem.FieldSubmissionCount, field.TypeInt, value)
+	if value, ok := _u.mutation.ProcessLimit(); ok {
+		_spec.SetField(problem.FieldProcessLimit, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AcceptedCount(); ok {
-		_spec.SetField(problem.FieldAcceptedCount, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedProcessLimit(); ok {
+		_spec.AddField(problem.FieldProcessLimit, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedAcceptedCount(); ok {
-		_spec.AddField(problem.FieldAcceptedCount, field.TypeInt, value)
+	if value, ok := _u.mutation.CheckerKey(); ok {
+		_spec.SetField(problem.FieldCheckerKey, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CheckerVersion(); ok {
+		_spec.SetField(problem.FieldCheckerVersion, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CheckerConfig(); ok {
+		_spec.SetField(problem.FieldCheckerConfig, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedCheckerConfig(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, problem.FieldCheckerConfig, value)
+		})
+	}
+	if value, ok := _u.mutation.AllowedRuntimeKeys(); ok {
+		_spec.SetField(problem.FieldAllowedRuntimeKeys, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAllowedRuntimeKeys(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, problem.FieldAllowedRuntimeKeys, value)
+		})
+	}
+	if value, ok := _u.mutation.TestPackageSha256(); ok {
+		_spec.SetField(problem.FieldTestPackageSha256, field.TypeBytes, value)
+	}
+	if _u.mutation.TestPackageSha256Cleared() {
+		_spec.ClearField(problem.FieldTestPackageSha256, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.TestCount(); ok {
+		_spec.SetField(problem.FieldTestCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedTestCount(); ok {
+		_spec.AddField(problem.FieldTestCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RenderArtifactID(); ok {
+		_spec.SetField(problem.FieldRenderArtifactID, field.TypeUUID, value)
+	}
+	if _u.mutation.RenderArtifactIDCleared() {
+		_spec.ClearField(problem.FieldRenderArtifactID, field.TypeUUID)
 	}
 	if _u.mutation.AuthorCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1176,28 +837,28 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.TestCasesCleared() {
+	if _u.mutation.VersionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.TestCasesTable,
-			Columns: []string{problem.TestCasesColumn},
+			Table:   problem.VersionsTable,
+			Columns: []string{problem.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testcase.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemversion.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedTestCasesIDs(); len(nodes) > 0 && !_u.mutation.TestCasesCleared() {
+	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.TestCasesTable,
-			Columns: []string{problem.TestCasesColumn},
+			Table:   problem.VersionsTable,
+			Columns: []string{problem.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testcase.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1205,60 +866,15 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.TestCasesIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.TestCasesTable,
-			Columns: []string{problem.TestCasesColumn},
+			Table:   problem.VersionsTable,
+			Columns: []string{problem.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testcase.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.RevisionsTable,
-			Columns: []string{problem.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problemrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.RevisionsTable,
-			Columns: []string{problem.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problemrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.RevisionsTable,
-			Columns: []string{problem.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problemrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1266,44 +882,28 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.TestsetRevisionsCleared() {
+	if _u.mutation.StatusEntryCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.TestsetRevisionsTable,
-			Columns: []string{problem.TestsetRevisionsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   problem.StatusEntryTable,
+			Columns: []string{problem.StatusEntryColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testsetrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedTestsetRevisionsIDs(); len(nodes) > 0 && !_u.mutation.TestsetRevisionsCleared() {
+	if nodes := _u.mutation.StatusEntryIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.TestsetRevisionsTable,
-			Columns: []string{problem.TestsetRevisionsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   problem.StatusEntryTable,
+			Columns: []string{problem.StatusEntryColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testsetrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TestsetRevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.TestsetRevisionsTable,
-			Columns: []string{problem.TestsetRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testsetrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -1311,44 +911,28 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ContestDraftMembershipsCleared() {
+	if _u.mutation.StatsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   problem.ContestDraftMembershipsTable,
-			Columns: []string{problem.ContestDraftMembershipsColumn},
+			Table:   problem.StatsTable,
+			Columns: []string{problem.StatsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemstats.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedContestDraftMembershipsIDs(); len(nodes) > 0 && !_u.mutation.ContestDraftMembershipsCleared() {
+	if nodes := _u.mutation.StatsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   problem.ContestDraftMembershipsTable,
-			Columns: []string{problem.ContestDraftMembershipsColumn},
+			Table:   problem.StatsTable,
+			Columns: []string{problem.StatsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ContestDraftMembershipsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestDraftMembershipsTable,
-			Columns: []string{problem.ContestDraftMembershipsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemstats.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -1356,12 +940,12 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ContestProblemSnapshotsCleared() {
+	if _u.mutation.ContestMembershipsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.ContestProblemSnapshotsTable,
-			Columns: []string{problem.ContestProblemSnapshotsColumn},
+			Table:   problem.ContestMembershipsTable,
+			Columns: []string{problem.ContestMembershipsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
@@ -1369,12 +953,12 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedContestProblemSnapshotsIDs(); len(nodes) > 0 && !_u.mutation.ContestProblemSnapshotsCleared() {
+	if nodes := _u.mutation.RemovedContestMembershipsIDs(); len(nodes) > 0 && !_u.mutation.ContestMembershipsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.ContestProblemSnapshotsTable,
-			Columns: []string{problem.ContestProblemSnapshotsColumn},
+			Table:   problem.ContestMembershipsTable,
+			Columns: []string{problem.ContestMembershipsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
@@ -1385,12 +969,12 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ContestProblemSnapshotsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.ContestMembershipsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.ContestProblemSnapshotsTable,
-			Columns: []string{problem.ContestProblemSnapshotsColumn},
+			Table:   problem.ContestMembershipsTable,
+			Columns: []string{problem.ContestMembershipsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
@@ -1446,96 +1030,6 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ContestScoringAttemptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestScoringAttemptsTable,
-			Columns: []string{problem.ContestScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedContestScoringAttemptsIDs(); len(nodes) > 0 && !_u.mutation.ContestScoringAttemptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestScoringAttemptsTable,
-			Columns: []string{problem.ContestScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ContestScoringAttemptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestScoringAttemptsTable,
-			Columns: []string{problem.ContestScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ContestProblemResultsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestProblemResultsTable,
-			Columns: []string{problem.ContestProblemResultsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedContestProblemResultsIDs(); len(nodes) > 0 && !_u.mutation.ContestProblemResultsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestProblemResultsTable,
-			Columns: []string{problem.ContestProblemResultsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ContestProblemResultsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestProblemResultsTable,
-			Columns: []string{problem.ContestProblemResultsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _u.mutation.TagsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -1581,51 +1075,6 @@ func (_u *ProblemUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.SolversCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.SolversTable,
-			Columns: []string{problem.SolversColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(usersolvedproblem.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedSolversIDs(); len(nodes) > 0 && !_u.mutation.SolversCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.SolversTable,
-			Columns: []string{problem.SolversColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(usersolvedproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.SolversIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.SolversTable,
-			Columns: []string{problem.SolversColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(usersolvedproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -1654,60 +1103,6 @@ func (_u *ProblemUpdateOne) SetUpdatedAt(v time.Time) *ProblemUpdateOne {
 	return _u
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (_u *ProblemUpdateOne) SetDeletedAt(v time.Time) *ProblemUpdateOne {
-	_u.mutation.SetDeletedAt(v)
-	return _u
-}
-
-// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableDeletedAt(v *time.Time) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetDeletedAt(*v)
-	}
-	return _u
-}
-
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (_u *ProblemUpdateOne) ClearDeletedAt() *ProblemUpdateOne {
-	_u.mutation.ClearDeletedAt()
-	return _u
-}
-
-// SetDeletedBy sets the "deleted_by" field.
-func (_u *ProblemUpdateOne) SetDeletedBy(v string) *ProblemUpdateOne {
-	_u.mutation.SetDeletedBy(v)
-	return _u
-}
-
-// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableDeletedBy(v *string) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetDeletedBy(*v)
-	}
-	return _u
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (_u *ProblemUpdateOne) ClearDeletedBy() *ProblemUpdateOne {
-	_u.mutation.ClearDeletedBy()
-	return _u
-}
-
-// SetLifecycle sets the "lifecycle" field.
-func (_u *ProblemUpdateOne) SetLifecycle(v problem.Lifecycle) *ProblemUpdateOne {
-	_u.mutation.SetLifecycle(v)
-	return _u
-}
-
-// SetNillableLifecycle sets the "lifecycle" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableLifecycle(v *problem.Lifecycle) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetLifecycle(*v)
-	}
-	return _u
-}
-
 // SetVersion sets the "version" field.
 func (_u *ProblemUpdateOne) SetVersion(v int64) *ProblemUpdateOne {
 	_u.mutation.ResetVersion()
@@ -1729,227 +1124,17 @@ func (_u *ProblemUpdateOne) AddVersion(v int64) *ProblemUpdateOne {
 	return _u
 }
 
-// SetDraftRevisionID sets the "draft_revision_id" field.
-func (_u *ProblemUpdateOne) SetDraftRevisionID(v uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.SetDraftRevisionID(v)
+// SetAuthorID sets the "author_id" field.
+func (_u *ProblemUpdateOne) SetAuthorID(v uuid.UUID) *ProblemUpdateOne {
+	_u.mutation.SetAuthorID(v)
 	return _u
 }
 
-// SetNillableDraftRevisionID sets the "draft_revision_id" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableDraftRevisionID(v *uuid.UUID) *ProblemUpdateOne {
+// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableAuthorID(v *uuid.UUID) *ProblemUpdateOne {
 	if v != nil {
-		_u.SetDraftRevisionID(*v)
+		_u.SetAuthorID(*v)
 	}
-	return _u
-}
-
-// ClearDraftRevisionID clears the value of the "draft_revision_id" field.
-func (_u *ProblemUpdateOne) ClearDraftRevisionID() *ProblemUpdateOne {
-	_u.mutation.ClearDraftRevisionID()
-	return _u
-}
-
-// SetDraftRenderSourceID sets the "draft_render_source_id" field.
-func (_u *ProblemUpdateOne) SetDraftRenderSourceID(v uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.SetDraftRenderSourceID(v)
-	return _u
-}
-
-// SetNillableDraftRenderSourceID sets the "draft_render_source_id" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableDraftRenderSourceID(v *uuid.UUID) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetDraftRenderSourceID(*v)
-	}
-	return _u
-}
-
-// ClearDraftRenderSourceID clears the value of the "draft_render_source_id" field.
-func (_u *ProblemUpdateOne) ClearDraftRenderSourceID() *ProblemUpdateOne {
-	_u.mutation.ClearDraftRenderSourceID()
-	return _u
-}
-
-// SetDraftRenderSourceKind sets the "draft_render_source_kind" field.
-func (_u *ProblemUpdateOne) SetDraftRenderSourceKind(v problem.DraftRenderSourceKind) *ProblemUpdateOne {
-	_u.mutation.SetDraftRenderSourceKind(v)
-	return _u
-}
-
-// SetNillableDraftRenderSourceKind sets the "draft_render_source_kind" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableDraftRenderSourceKind(v *problem.DraftRenderSourceKind) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetDraftRenderSourceKind(*v)
-	}
-	return _u
-}
-
-// ClearDraftRenderSourceKind clears the value of the "draft_render_source_kind" field.
-func (_u *ProblemUpdateOne) ClearDraftRenderSourceKind() *ProblemUpdateOne {
-	_u.mutation.ClearDraftRenderSourceKind()
-	return _u
-}
-
-// SetDraftRenderSourceChecksum sets the "draft_render_source_checksum" field.
-func (_u *ProblemUpdateOne) SetDraftRenderSourceChecksum(v []byte) *ProblemUpdateOne {
-	_u.mutation.SetDraftRenderSourceChecksum(v)
-	return _u
-}
-
-// ClearDraftRenderSourceChecksum clears the value of the "draft_render_source_checksum" field.
-func (_u *ProblemUpdateOne) ClearDraftRenderSourceChecksum() *ProblemUpdateOne {
-	_u.mutation.ClearDraftRenderSourceChecksum()
-	return _u
-}
-
-// SetDraftRenderArtifactID sets the "draft_render_artifact_id" field.
-func (_u *ProblemUpdateOne) SetDraftRenderArtifactID(v uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.SetDraftRenderArtifactID(v)
-	return _u
-}
-
-// SetNillableDraftRenderArtifactID sets the "draft_render_artifact_id" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableDraftRenderArtifactID(v *uuid.UUID) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetDraftRenderArtifactID(*v)
-	}
-	return _u
-}
-
-// ClearDraftRenderArtifactID clears the value of the "draft_render_artifact_id" field.
-func (_u *ProblemUpdateOne) ClearDraftRenderArtifactID() *ProblemUpdateOne {
-	_u.mutation.ClearDraftRenderArtifactID()
-	return _u
-}
-
-// SetPublishedRevisionID sets the "published_revision_id" field.
-func (_u *ProblemUpdateOne) SetPublishedRevisionID(v uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.SetPublishedRevisionID(v)
-	return _u
-}
-
-// SetNillablePublishedRevisionID sets the "published_revision_id" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillablePublishedRevisionID(v *uuid.UUID) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetPublishedRevisionID(*v)
-	}
-	return _u
-}
-
-// ClearPublishedRevisionID clears the value of the "published_revision_id" field.
-func (_u *ProblemUpdateOne) ClearPublishedRevisionID() *ProblemUpdateOne {
-	_u.mutation.ClearPublishedRevisionID()
-	return _u
-}
-
-// SetPublishedRenderSourceID sets the "published_render_source_id" field.
-func (_u *ProblemUpdateOne) SetPublishedRenderSourceID(v uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.SetPublishedRenderSourceID(v)
-	return _u
-}
-
-// SetNillablePublishedRenderSourceID sets the "published_render_source_id" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillablePublishedRenderSourceID(v *uuid.UUID) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetPublishedRenderSourceID(*v)
-	}
-	return _u
-}
-
-// ClearPublishedRenderSourceID clears the value of the "published_render_source_id" field.
-func (_u *ProblemUpdateOne) ClearPublishedRenderSourceID() *ProblemUpdateOne {
-	_u.mutation.ClearPublishedRenderSourceID()
-	return _u
-}
-
-// SetPublishedRenderSourceKind sets the "published_render_source_kind" field.
-func (_u *ProblemUpdateOne) SetPublishedRenderSourceKind(v problem.PublishedRenderSourceKind) *ProblemUpdateOne {
-	_u.mutation.SetPublishedRenderSourceKind(v)
-	return _u
-}
-
-// SetNillablePublishedRenderSourceKind sets the "published_render_source_kind" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillablePublishedRenderSourceKind(v *problem.PublishedRenderSourceKind) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetPublishedRenderSourceKind(*v)
-	}
-	return _u
-}
-
-// ClearPublishedRenderSourceKind clears the value of the "published_render_source_kind" field.
-func (_u *ProblemUpdateOne) ClearPublishedRenderSourceKind() *ProblemUpdateOne {
-	_u.mutation.ClearPublishedRenderSourceKind()
-	return _u
-}
-
-// SetPublishedRenderSourceChecksum sets the "published_render_source_checksum" field.
-func (_u *ProblemUpdateOne) SetPublishedRenderSourceChecksum(v []byte) *ProblemUpdateOne {
-	_u.mutation.SetPublishedRenderSourceChecksum(v)
-	return _u
-}
-
-// ClearPublishedRenderSourceChecksum clears the value of the "published_render_source_checksum" field.
-func (_u *ProblemUpdateOne) ClearPublishedRenderSourceChecksum() *ProblemUpdateOne {
-	_u.mutation.ClearPublishedRenderSourceChecksum()
-	return _u
-}
-
-// SetPublishedRenderArtifactID sets the "published_render_artifact_id" field.
-func (_u *ProblemUpdateOne) SetPublishedRenderArtifactID(v uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.SetPublishedRenderArtifactID(v)
-	return _u
-}
-
-// SetNillablePublishedRenderArtifactID sets the "published_render_artifact_id" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillablePublishedRenderArtifactID(v *uuid.UUID) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetPublishedRenderArtifactID(*v)
-	}
-	return _u
-}
-
-// ClearPublishedRenderArtifactID clears the value of the "published_render_artifact_id" field.
-func (_u *ProblemUpdateOne) ClearPublishedRenderArtifactID() *ProblemUpdateOne {
-	_u.mutation.ClearPublishedRenderArtifactID()
-	return _u
-}
-
-// SetPublishedAt sets the "published_at" field.
-func (_u *ProblemUpdateOne) SetPublishedAt(v time.Time) *ProblemUpdateOne {
-	_u.mutation.SetPublishedAt(v)
-	return _u
-}
-
-// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillablePublishedAt(v *time.Time) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetPublishedAt(*v)
-	}
-	return _u
-}
-
-// ClearPublishedAt clears the value of the "published_at" field.
-func (_u *ProblemUpdateOne) ClearPublishedAt() *ProblemUpdateOne {
-	_u.mutation.ClearPublishedAt()
-	return _u
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (_u *ProblemUpdateOne) SetArchivedAt(v time.Time) *ProblemUpdateOne {
-	_u.mutation.SetArchivedAt(v)
-	return _u
-}
-
-// SetNillableArchivedAt sets the "archived_at" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableArchivedAt(v *time.Time) *ProblemUpdateOne {
-	if v != nil {
-		_u.SetArchivedAt(*v)
-	}
-	return _u
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (_u *ProblemUpdateOne) ClearArchivedAt() *ProblemUpdateOne {
-	_u.mutation.ClearArchivedAt()
 	return _u
 }
 
@@ -1995,24 +1180,59 @@ func (_u *ProblemUpdateOne) SetNillableDifficultyID(v *uuid.UUID) *ProblemUpdate
 	return _u
 }
 
-// SetTimeLimitMs sets the "time_limit_ms" field.
-func (_u *ProblemUpdateOne) SetTimeLimitMs(v int) *ProblemUpdateOne {
-	_u.mutation.ResetTimeLimitMs()
-	_u.mutation.SetTimeLimitMs(v)
+// SetStatusID sets the "status_id" field.
+func (_u *ProblemUpdateOne) SetStatusID(v int) *ProblemUpdateOne {
+	_u.mutation.SetStatusID(v)
 	return _u
 }
 
-// SetNillableTimeLimitMs sets the "time_limit_ms" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableTimeLimitMs(v *int) *ProblemUpdateOne {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableStatusID(v *int) *ProblemUpdateOne {
 	if v != nil {
-		_u.SetTimeLimitMs(*v)
+		_u.SetStatusID(*v)
 	}
 	return _u
 }
 
-// AddTimeLimitMs adds value to the "time_limit_ms" field.
-func (_u *ProblemUpdateOne) AddTimeLimitMs(v int) *ProblemUpdateOne {
-	_u.mutation.AddTimeLimitMs(v)
+// SetCPUTimeLimitMs sets the "cpu_time_limit_ms" field.
+func (_u *ProblemUpdateOne) SetCPUTimeLimitMs(v int) *ProblemUpdateOne {
+	_u.mutation.ResetCPUTimeLimitMs()
+	_u.mutation.SetCPUTimeLimitMs(v)
+	return _u
+}
+
+// SetNillableCPUTimeLimitMs sets the "cpu_time_limit_ms" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableCPUTimeLimitMs(v *int) *ProblemUpdateOne {
+	if v != nil {
+		_u.SetCPUTimeLimitMs(*v)
+	}
+	return _u
+}
+
+// AddCPUTimeLimitMs adds value to the "cpu_time_limit_ms" field.
+func (_u *ProblemUpdateOne) AddCPUTimeLimitMs(v int) *ProblemUpdateOne {
+	_u.mutation.AddCPUTimeLimitMs(v)
+	return _u
+}
+
+// SetWallTimeLimitMs sets the "wall_time_limit_ms" field.
+func (_u *ProblemUpdateOne) SetWallTimeLimitMs(v int) *ProblemUpdateOne {
+	_u.mutation.ResetWallTimeLimitMs()
+	_u.mutation.SetWallTimeLimitMs(v)
+	return _u
+}
+
+// SetNillableWallTimeLimitMs sets the "wall_time_limit_ms" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableWallTimeLimitMs(v *int) *ProblemUpdateOne {
+	if v != nil {
+		_u.SetWallTimeLimitMs(*v)
+	}
+	return _u
+}
+
+// AddWallTimeLimitMs adds value to the "wall_time_limit_ms" field.
+func (_u *ProblemUpdateOne) AddWallTimeLimitMs(v int) *ProblemUpdateOne {
+	_u.mutation.AddWallTimeLimitMs(v)
 	return _u
 }
 
@@ -2037,73 +1257,150 @@ func (_u *ProblemUpdateOne) AddMemoryLimitKB(v int) *ProblemUpdateOne {
 	return _u
 }
 
-// SetAuthorID sets the "author_id" field.
-func (_u *ProblemUpdateOne) SetAuthorID(v uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.SetAuthorID(v)
+// SetOutputLimitBytes sets the "output_limit_bytes" field.
+func (_u *ProblemUpdateOne) SetOutputLimitBytes(v int) *ProblemUpdateOne {
+	_u.mutation.ResetOutputLimitBytes()
+	_u.mutation.SetOutputLimitBytes(v)
 	return _u
 }
 
-// SetNillableAuthorID sets the "author_id" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableAuthorID(v *uuid.UUID) *ProblemUpdateOne {
+// SetNillableOutputLimitBytes sets the "output_limit_bytes" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableOutputLimitBytes(v *int) *ProblemUpdateOne {
 	if v != nil {
-		_u.SetAuthorID(*v)
+		_u.SetOutputLimitBytes(*v)
 	}
 	return _u
 }
 
-// SetIsPublished sets the "is_published" field.
-func (_u *ProblemUpdateOne) SetIsPublished(v bool) *ProblemUpdateOne {
-	_u.mutation.SetIsPublished(v)
+// AddOutputLimitBytes adds value to the "output_limit_bytes" field.
+func (_u *ProblemUpdateOne) AddOutputLimitBytes(v int) *ProblemUpdateOne {
+	_u.mutation.AddOutputLimitBytes(v)
 	return _u
 }
 
-// SetNillableIsPublished sets the "is_published" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableIsPublished(v *bool) *ProblemUpdateOne {
+// SetProcessLimit sets the "process_limit" field.
+func (_u *ProblemUpdateOne) SetProcessLimit(v int) *ProblemUpdateOne {
+	_u.mutation.ResetProcessLimit()
+	_u.mutation.SetProcessLimit(v)
+	return _u
+}
+
+// SetNillableProcessLimit sets the "process_limit" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableProcessLimit(v *int) *ProblemUpdateOne {
 	if v != nil {
-		_u.SetIsPublished(*v)
+		_u.SetProcessLimit(*v)
 	}
 	return _u
 }
 
-// SetSubmissionCount sets the "submission_count" field.
-func (_u *ProblemUpdateOne) SetSubmissionCount(v int) *ProblemUpdateOne {
-	_u.mutation.ResetSubmissionCount()
-	_u.mutation.SetSubmissionCount(v)
+// AddProcessLimit adds value to the "process_limit" field.
+func (_u *ProblemUpdateOne) AddProcessLimit(v int) *ProblemUpdateOne {
+	_u.mutation.AddProcessLimit(v)
 	return _u
 }
 
-// SetNillableSubmissionCount sets the "submission_count" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableSubmissionCount(v *int) *ProblemUpdateOne {
+// SetCheckerKey sets the "checker_key" field.
+func (_u *ProblemUpdateOne) SetCheckerKey(v string) *ProblemUpdateOne {
+	_u.mutation.SetCheckerKey(v)
+	return _u
+}
+
+// SetNillableCheckerKey sets the "checker_key" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableCheckerKey(v *string) *ProblemUpdateOne {
 	if v != nil {
-		_u.SetSubmissionCount(*v)
+		_u.SetCheckerKey(*v)
 	}
 	return _u
 }
 
-// AddSubmissionCount adds value to the "submission_count" field.
-func (_u *ProblemUpdateOne) AddSubmissionCount(v int) *ProblemUpdateOne {
-	_u.mutation.AddSubmissionCount(v)
+// SetCheckerVersion sets the "checker_version" field.
+func (_u *ProblemUpdateOne) SetCheckerVersion(v string) *ProblemUpdateOne {
+	_u.mutation.SetCheckerVersion(v)
 	return _u
 }
 
-// SetAcceptedCount sets the "accepted_count" field.
-func (_u *ProblemUpdateOne) SetAcceptedCount(v int) *ProblemUpdateOne {
-	_u.mutation.ResetAcceptedCount()
-	_u.mutation.SetAcceptedCount(v)
-	return _u
-}
-
-// SetNillableAcceptedCount sets the "accepted_count" field if the given value is not nil.
-func (_u *ProblemUpdateOne) SetNillableAcceptedCount(v *int) *ProblemUpdateOne {
+// SetNillableCheckerVersion sets the "checker_version" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableCheckerVersion(v *string) *ProblemUpdateOne {
 	if v != nil {
-		_u.SetAcceptedCount(*v)
+		_u.SetCheckerVersion(*v)
 	}
 	return _u
 }
 
-// AddAcceptedCount adds value to the "accepted_count" field.
-func (_u *ProblemUpdateOne) AddAcceptedCount(v int) *ProblemUpdateOne {
-	_u.mutation.AddAcceptedCount(v)
+// SetCheckerConfig sets the "checker_config" field.
+func (_u *ProblemUpdateOne) SetCheckerConfig(v jsontext.Value) *ProblemUpdateOne {
+	_u.mutation.SetCheckerConfig(v)
+	return _u
+}
+
+// AppendCheckerConfig appends value to the "checker_config" field.
+func (_u *ProblemUpdateOne) AppendCheckerConfig(v jsontext.Value) *ProblemUpdateOne {
+	_u.mutation.AppendCheckerConfig(v)
+	return _u
+}
+
+// SetAllowedRuntimeKeys sets the "allowed_runtime_keys" field.
+func (_u *ProblemUpdateOne) SetAllowedRuntimeKeys(v []string) *ProblemUpdateOne {
+	_u.mutation.SetAllowedRuntimeKeys(v)
+	return _u
+}
+
+// AppendAllowedRuntimeKeys appends value to the "allowed_runtime_keys" field.
+func (_u *ProblemUpdateOne) AppendAllowedRuntimeKeys(v []string) *ProblemUpdateOne {
+	_u.mutation.AppendAllowedRuntimeKeys(v)
+	return _u
+}
+
+// SetTestPackageSha256 sets the "test_package_sha256" field.
+func (_u *ProblemUpdateOne) SetTestPackageSha256(v []byte) *ProblemUpdateOne {
+	_u.mutation.SetTestPackageSha256(v)
+	return _u
+}
+
+// ClearTestPackageSha256 clears the value of the "test_package_sha256" field.
+func (_u *ProblemUpdateOne) ClearTestPackageSha256() *ProblemUpdateOne {
+	_u.mutation.ClearTestPackageSha256()
+	return _u
+}
+
+// SetTestCount sets the "test_count" field.
+func (_u *ProblemUpdateOne) SetTestCount(v int) *ProblemUpdateOne {
+	_u.mutation.ResetTestCount()
+	_u.mutation.SetTestCount(v)
+	return _u
+}
+
+// SetNillableTestCount sets the "test_count" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableTestCount(v *int) *ProblemUpdateOne {
+	if v != nil {
+		_u.SetTestCount(*v)
+	}
+	return _u
+}
+
+// AddTestCount adds value to the "test_count" field.
+func (_u *ProblemUpdateOne) AddTestCount(v int) *ProblemUpdateOne {
+	_u.mutation.AddTestCount(v)
+	return _u
+}
+
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (_u *ProblemUpdateOne) SetRenderArtifactID(v uuid.UUID) *ProblemUpdateOne {
+	_u.mutation.SetRenderArtifactID(v)
+	return _u
+}
+
+// SetNillableRenderArtifactID sets the "render_artifact_id" field if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableRenderArtifactID(v *uuid.UUID) *ProblemUpdateOne {
+	if v != nil {
+		_u.SetRenderArtifactID(*v)
+	}
+	return _u
+}
+
+// ClearRenderArtifactID clears the value of the "render_artifact_id" field.
+func (_u *ProblemUpdateOne) ClearRenderArtifactID() *ProblemUpdateOne {
+	_u.mutation.ClearRenderArtifactID()
 	return _u
 }
 
@@ -2117,79 +1414,64 @@ func (_u *ProblemUpdateOne) SetDifficulty(v *Difficulty) *ProblemUpdateOne {
 	return _u.SetDifficultyID(v.ID)
 }
 
-// AddTestCaseIDs adds the "test_cases" edge to the TestCase entity by IDs.
-func (_u *ProblemUpdateOne) AddTestCaseIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.AddTestCaseIDs(ids...)
+// AddVersionIDs adds the "versions" edge to the ProblemVersion entity by IDs.
+func (_u *ProblemUpdateOne) AddVersionIDs(ids ...uuid.UUID) *ProblemUpdateOne {
+	_u.mutation.AddVersionIDs(ids...)
 	return _u
 }
 
-// AddTestCases adds the "test_cases" edges to the TestCase entity.
-func (_u *ProblemUpdateOne) AddTestCases(v ...*TestCase) *ProblemUpdateOne {
+// AddVersions adds the "versions" edges to the ProblemVersion entity.
+func (_u *ProblemUpdateOne) AddVersions(v ...*ProblemVersion) *ProblemUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddTestCaseIDs(ids...)
+	return _u.AddVersionIDs(ids...)
 }
 
-// AddRevisionIDs adds the "revisions" edge to the ProblemRevision entity by IDs.
-func (_u *ProblemUpdateOne) AddRevisionIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.AddRevisionIDs(ids...)
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_u *ProblemUpdateOne) SetStatusEntryID(id int) *ProblemUpdateOne {
+	_u.mutation.SetStatusEntryID(id)
 	return _u
 }
 
-// AddRevisions adds the "revisions" edges to the ProblemRevision entity.
-func (_u *ProblemUpdateOne) AddRevisions(v ...*ProblemRevision) *ProblemUpdateOne {
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_u *ProblemUpdateOne) SetStatusEntry(v *Status) *ProblemUpdateOne {
+	return _u.SetStatusEntryID(v.ID)
+}
+
+// SetStatsID sets the "stats" edge to the ProblemStats entity by ID.
+func (_u *ProblemUpdateOne) SetStatsID(id uuid.UUID) *ProblemUpdateOne {
+	_u.mutation.SetStatsID(id)
+	return _u
+}
+
+// SetNillableStatsID sets the "stats" edge to the ProblemStats entity by ID if the given value is not nil.
+func (_u *ProblemUpdateOne) SetNillableStatsID(id *uuid.UUID) *ProblemUpdateOne {
+	if id != nil {
+		_u = _u.SetStatsID(*id)
+	}
+	return _u
+}
+
+// SetStats sets the "stats" edge to the ProblemStats entity.
+func (_u *ProblemUpdateOne) SetStats(v *ProblemStats) *ProblemUpdateOne {
+	return _u.SetStatsID(v.ID)
+}
+
+// AddContestMembershipIDs adds the "contest_memberships" edge to the ContestProblem entity by IDs.
+func (_u *ProblemUpdateOne) AddContestMembershipIDs(ids ...uuid.UUID) *ProblemUpdateOne {
+	_u.mutation.AddContestMembershipIDs(ids...)
+	return _u
+}
+
+// AddContestMemberships adds the "contest_memberships" edges to the ContestProblem entity.
+func (_u *ProblemUpdateOne) AddContestMemberships(v ...*ContestProblem) *ProblemUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.AddRevisionIDs(ids...)
-}
-
-// AddTestsetRevisionIDs adds the "testset_revisions" edge to the TestsetRevision entity by IDs.
-func (_u *ProblemUpdateOne) AddTestsetRevisionIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.AddTestsetRevisionIDs(ids...)
-	return _u
-}
-
-// AddTestsetRevisions adds the "testset_revisions" edges to the TestsetRevision entity.
-func (_u *ProblemUpdateOne) AddTestsetRevisions(v ...*TestsetRevision) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddTestsetRevisionIDs(ids...)
-}
-
-// AddContestDraftMembershipIDs adds the "contest_draft_memberships" edge to the ContestDraftProblem entity by IDs.
-func (_u *ProblemUpdateOne) AddContestDraftMembershipIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.AddContestDraftMembershipIDs(ids...)
-	return _u
-}
-
-// AddContestDraftMemberships adds the "contest_draft_memberships" edges to the ContestDraftProblem entity.
-func (_u *ProblemUpdateOne) AddContestDraftMemberships(v ...*ContestDraftProblem) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddContestDraftMembershipIDs(ids...)
-}
-
-// AddContestProblemSnapshotIDs adds the "contest_problem_snapshots" edge to the ContestProblem entity by IDs.
-func (_u *ProblemUpdateOne) AddContestProblemSnapshotIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.AddContestProblemSnapshotIDs(ids...)
-	return _u
-}
-
-// AddContestProblemSnapshots adds the "contest_problem_snapshots" edges to the ContestProblem entity.
-func (_u *ProblemUpdateOne) AddContestProblemSnapshots(v ...*ContestProblem) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddContestProblemSnapshotIDs(ids...)
+	return _u.AddContestMembershipIDs(ids...)
 }
 
 // AddSubmissionIDs adds the "submissions" edge to the Submission entity by IDs.
@@ -2207,36 +1489,6 @@ func (_u *ProblemUpdateOne) AddSubmissions(v ...*Submission) *ProblemUpdateOne {
 	return _u.AddSubmissionIDs(ids...)
 }
 
-// AddContestScoringAttemptIDs adds the "contest_scoring_attempts" edge to the ContestScoringAttempt entity by IDs.
-func (_u *ProblemUpdateOne) AddContestScoringAttemptIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.AddContestScoringAttemptIDs(ids...)
-	return _u
-}
-
-// AddContestScoringAttempts adds the "contest_scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_u *ProblemUpdateOne) AddContestScoringAttempts(v ...*ContestScoringAttempt) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddContestScoringAttemptIDs(ids...)
-}
-
-// AddContestProblemResultIDs adds the "contest_problem_results" edge to the ContestProblemResult entity by IDs.
-func (_u *ProblemUpdateOne) AddContestProblemResultIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.AddContestProblemResultIDs(ids...)
-	return _u
-}
-
-// AddContestProblemResults adds the "contest_problem_results" edges to the ContestProblemResult entity.
-func (_u *ProblemUpdateOne) AddContestProblemResults(v ...*ContestProblemResult) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddContestProblemResultIDs(ids...)
-}
-
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
 func (_u *ProblemUpdateOne) AddTagIDs(ids ...uuid.UUID) *ProblemUpdateOne {
 	_u.mutation.AddTagIDs(ids...)
@@ -2250,21 +1502,6 @@ func (_u *ProblemUpdateOne) AddTags(v ...*Tag) *ProblemUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.AddTagIDs(ids...)
-}
-
-// AddSolverIDs adds the "solvers" edge to the UserSolvedProblem entity by IDs.
-func (_u *ProblemUpdateOne) AddSolverIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.AddSolverIDs(ids...)
-	return _u
-}
-
-// AddSolvers adds the "solvers" edges to the UserSolvedProblem entity.
-func (_u *ProblemUpdateOne) AddSolvers(v ...*UserSolvedProblem) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddSolverIDs(ids...)
 }
 
 // Mutation returns the ProblemMutation object of the builder.
@@ -2284,109 +1521,58 @@ func (_u *ProblemUpdateOne) ClearDifficulty() *ProblemUpdateOne {
 	return _u
 }
 
-// ClearTestCases clears all "test_cases" edges to the TestCase entity.
-func (_u *ProblemUpdateOne) ClearTestCases() *ProblemUpdateOne {
-	_u.mutation.ClearTestCases()
+// ClearVersions clears all "versions" edges to the ProblemVersion entity.
+func (_u *ProblemUpdateOne) ClearVersions() *ProblemUpdateOne {
+	_u.mutation.ClearVersions()
 	return _u
 }
 
-// RemoveTestCaseIDs removes the "test_cases" edge to TestCase entities by IDs.
-func (_u *ProblemUpdateOne) RemoveTestCaseIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.RemoveTestCaseIDs(ids...)
+// RemoveVersionIDs removes the "versions" edge to ProblemVersion entities by IDs.
+func (_u *ProblemUpdateOne) RemoveVersionIDs(ids ...uuid.UUID) *ProblemUpdateOne {
+	_u.mutation.RemoveVersionIDs(ids...)
 	return _u
 }
 
-// RemoveTestCases removes "test_cases" edges to TestCase entities.
-func (_u *ProblemUpdateOne) RemoveTestCases(v ...*TestCase) *ProblemUpdateOne {
+// RemoveVersions removes "versions" edges to ProblemVersion entities.
+func (_u *ProblemUpdateOne) RemoveVersions(v ...*ProblemVersion) *ProblemUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveTestCaseIDs(ids...)
+	return _u.RemoveVersionIDs(ids...)
 }
 
-// ClearRevisions clears all "revisions" edges to the ProblemRevision entity.
-func (_u *ProblemUpdateOne) ClearRevisions() *ProblemUpdateOne {
-	_u.mutation.ClearRevisions()
+// ClearStatusEntry clears the "status_entry" edge to the Status entity.
+func (_u *ProblemUpdateOne) ClearStatusEntry() *ProblemUpdateOne {
+	_u.mutation.ClearStatusEntry()
 	return _u
 }
 
-// RemoveRevisionIDs removes the "revisions" edge to ProblemRevision entities by IDs.
-func (_u *ProblemUpdateOne) RemoveRevisionIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.RemoveRevisionIDs(ids...)
+// ClearStats clears the "stats" edge to the ProblemStats entity.
+func (_u *ProblemUpdateOne) ClearStats() *ProblemUpdateOne {
+	_u.mutation.ClearStats()
 	return _u
 }
 
-// RemoveRevisions removes "revisions" edges to ProblemRevision entities.
-func (_u *ProblemUpdateOne) RemoveRevisions(v ...*ProblemRevision) *ProblemUpdateOne {
+// ClearContestMemberships clears all "contest_memberships" edges to the ContestProblem entity.
+func (_u *ProblemUpdateOne) ClearContestMemberships() *ProblemUpdateOne {
+	_u.mutation.ClearContestMemberships()
+	return _u
+}
+
+// RemoveContestMembershipIDs removes the "contest_memberships" edge to ContestProblem entities by IDs.
+func (_u *ProblemUpdateOne) RemoveContestMembershipIDs(ids ...uuid.UUID) *ProblemUpdateOne {
+	_u.mutation.RemoveContestMembershipIDs(ids...)
+	return _u
+}
+
+// RemoveContestMemberships removes "contest_memberships" edges to ContestProblem entities.
+func (_u *ProblemUpdateOne) RemoveContestMemberships(v ...*ContestProblem) *ProblemUpdateOne {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _u.RemoveRevisionIDs(ids...)
-}
-
-// ClearTestsetRevisions clears all "testset_revisions" edges to the TestsetRevision entity.
-func (_u *ProblemUpdateOne) ClearTestsetRevisions() *ProblemUpdateOne {
-	_u.mutation.ClearTestsetRevisions()
-	return _u
-}
-
-// RemoveTestsetRevisionIDs removes the "testset_revisions" edge to TestsetRevision entities by IDs.
-func (_u *ProblemUpdateOne) RemoveTestsetRevisionIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.RemoveTestsetRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveTestsetRevisions removes "testset_revisions" edges to TestsetRevision entities.
-func (_u *ProblemUpdateOne) RemoveTestsetRevisions(v ...*TestsetRevision) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveTestsetRevisionIDs(ids...)
-}
-
-// ClearContestDraftMemberships clears all "contest_draft_memberships" edges to the ContestDraftProblem entity.
-func (_u *ProblemUpdateOne) ClearContestDraftMemberships() *ProblemUpdateOne {
-	_u.mutation.ClearContestDraftMemberships()
-	return _u
-}
-
-// RemoveContestDraftMembershipIDs removes the "contest_draft_memberships" edge to ContestDraftProblem entities by IDs.
-func (_u *ProblemUpdateOne) RemoveContestDraftMembershipIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.RemoveContestDraftMembershipIDs(ids...)
-	return _u
-}
-
-// RemoveContestDraftMemberships removes "contest_draft_memberships" edges to ContestDraftProblem entities.
-func (_u *ProblemUpdateOne) RemoveContestDraftMemberships(v ...*ContestDraftProblem) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveContestDraftMembershipIDs(ids...)
-}
-
-// ClearContestProblemSnapshots clears all "contest_problem_snapshots" edges to the ContestProblem entity.
-func (_u *ProblemUpdateOne) ClearContestProblemSnapshots() *ProblemUpdateOne {
-	_u.mutation.ClearContestProblemSnapshots()
-	return _u
-}
-
-// RemoveContestProblemSnapshotIDs removes the "contest_problem_snapshots" edge to ContestProblem entities by IDs.
-func (_u *ProblemUpdateOne) RemoveContestProblemSnapshotIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.RemoveContestProblemSnapshotIDs(ids...)
-	return _u
-}
-
-// RemoveContestProblemSnapshots removes "contest_problem_snapshots" edges to ContestProblem entities.
-func (_u *ProblemUpdateOne) RemoveContestProblemSnapshots(v ...*ContestProblem) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveContestProblemSnapshotIDs(ids...)
+	return _u.RemoveContestMembershipIDs(ids...)
 }
 
 // ClearSubmissions clears all "submissions" edges to the Submission entity.
@@ -2410,48 +1596,6 @@ func (_u *ProblemUpdateOne) RemoveSubmissions(v ...*Submission) *ProblemUpdateOn
 	return _u.RemoveSubmissionIDs(ids...)
 }
 
-// ClearContestScoringAttempts clears all "contest_scoring_attempts" edges to the ContestScoringAttempt entity.
-func (_u *ProblemUpdateOne) ClearContestScoringAttempts() *ProblemUpdateOne {
-	_u.mutation.ClearContestScoringAttempts()
-	return _u
-}
-
-// RemoveContestScoringAttemptIDs removes the "contest_scoring_attempts" edge to ContestScoringAttempt entities by IDs.
-func (_u *ProblemUpdateOne) RemoveContestScoringAttemptIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.RemoveContestScoringAttemptIDs(ids...)
-	return _u
-}
-
-// RemoveContestScoringAttempts removes "contest_scoring_attempts" edges to ContestScoringAttempt entities.
-func (_u *ProblemUpdateOne) RemoveContestScoringAttempts(v ...*ContestScoringAttempt) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveContestScoringAttemptIDs(ids...)
-}
-
-// ClearContestProblemResults clears all "contest_problem_results" edges to the ContestProblemResult entity.
-func (_u *ProblemUpdateOne) ClearContestProblemResults() *ProblemUpdateOne {
-	_u.mutation.ClearContestProblemResults()
-	return _u
-}
-
-// RemoveContestProblemResultIDs removes the "contest_problem_results" edge to ContestProblemResult entities by IDs.
-func (_u *ProblemUpdateOne) RemoveContestProblemResultIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.RemoveContestProblemResultIDs(ids...)
-	return _u
-}
-
-// RemoveContestProblemResults removes "contest_problem_results" edges to ContestProblemResult entities.
-func (_u *ProblemUpdateOne) RemoveContestProblemResults(v ...*ContestProblemResult) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveContestProblemResultIDs(ids...)
-}
-
 // ClearTags clears all "tags" edges to the Tag entity.
 func (_u *ProblemUpdateOne) ClearTags() *ProblemUpdateOne {
 	_u.mutation.ClearTags()
@@ -2471,27 +1615,6 @@ func (_u *ProblemUpdateOne) RemoveTags(v ...*Tag) *ProblemUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveTagIDs(ids...)
-}
-
-// ClearSolvers clears all "solvers" edges to the UserSolvedProblem entity.
-func (_u *ProblemUpdateOne) ClearSolvers() *ProblemUpdateOne {
-	_u.mutation.ClearSolvers()
-	return _u
-}
-
-// RemoveSolverIDs removes the "solvers" edge to UserSolvedProblem entities by IDs.
-func (_u *ProblemUpdateOne) RemoveSolverIDs(ids ...uuid.UUID) *ProblemUpdateOne {
-	_u.mutation.RemoveSolverIDs(ids...)
-	return _u
-}
-
-// RemoveSolvers removes "solvers" edges to UserSolvedProblem entities.
-func (_u *ProblemUpdateOne) RemoveSolvers(v ...*UserSolvedProblem) *ProblemUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveSolverIDs(ids...)
 }
 
 // Where appends a list predicates to the ProblemUpdate builder.
@@ -2551,24 +1674,9 @@ func (_u *ProblemUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ProblemUpdateOne) check() error {
-	if v, ok := _u.mutation.Lifecycle(); ok {
-		if err := problem.LifecycleValidator(v); err != nil {
-			return &ValidationError{Name: "lifecycle", err: fmt.Errorf(`generate: validator failed for field "Problem.lifecycle": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := problem.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Problem.version": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.DraftRenderSourceKind(); ok {
-		if err := problem.DraftRenderSourceKindValidator(v); err != nil {
-			return &ValidationError{Name: "draft_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "Problem.draft_render_source_kind": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.PublishedRenderSourceKind(); ok {
-		if err := problem.PublishedRenderSourceKindValidator(v); err != nil {
-			return &ValidationError{Name: "published_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "Problem.published_render_source_kind": %w`, err)}
 		}
 	}
 	if v, ok := _u.mutation.Title(); ok {
@@ -2581,11 +1689,59 @@ func (_u *ProblemUpdateOne) check() error {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Problem.description": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.StatusID(); ok {
+		if err := problem.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "Problem.status_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CPUTimeLimitMs(); ok {
+		if err := problem.CPUTimeLimitMsValidator(v); err != nil {
+			return &ValidationError{Name: "cpu_time_limit_ms", err: fmt.Errorf(`generate: validator failed for field "Problem.cpu_time_limit_ms": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.WallTimeLimitMs(); ok {
+		if err := problem.WallTimeLimitMsValidator(v); err != nil {
+			return &ValidationError{Name: "wall_time_limit_ms", err: fmt.Errorf(`generate: validator failed for field "Problem.wall_time_limit_ms": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.MemoryLimitKB(); ok {
+		if err := problem.MemoryLimitKBValidator(v); err != nil {
+			return &ValidationError{Name: "memory_limit_kb", err: fmt.Errorf(`generate: validator failed for field "Problem.memory_limit_kb": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.OutputLimitBytes(); ok {
+		if err := problem.OutputLimitBytesValidator(v); err != nil {
+			return &ValidationError{Name: "output_limit_bytes", err: fmt.Errorf(`generate: validator failed for field "Problem.output_limit_bytes": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.ProcessLimit(); ok {
+		if err := problem.ProcessLimitValidator(v); err != nil {
+			return &ValidationError{Name: "process_limit", err: fmt.Errorf(`generate: validator failed for field "Problem.process_limit": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CheckerKey(); ok {
+		if err := problem.CheckerKeyValidator(v); err != nil {
+			return &ValidationError{Name: "checker_key", err: fmt.Errorf(`generate: validator failed for field "Problem.checker_key": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.CheckerVersion(); ok {
+		if err := problem.CheckerVersionValidator(v); err != nil {
+			return &ValidationError{Name: "checker_version", err: fmt.Errorf(`generate: validator failed for field "Problem.checker_version": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.TestCount(); ok {
+		if err := problem.TestCountValidator(v); err != nil {
+			return &ValidationError{Name: "test_count", err: fmt.Errorf(`generate: validator failed for field "Problem.test_count": %w`, err)}
+		}
+	}
 	if _u.mutation.AuthorCleared() && len(_u.mutation.AuthorIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Problem.author"`)
 	}
 	if _u.mutation.DifficultyCleared() && len(_u.mutation.DifficultyIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "Problem.difficulty"`)
+	}
+	if _u.mutation.StatusEntryCleared() && len(_u.mutation.StatusEntryIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "Problem.status_entry"`)
 	}
 	return nil
 }
@@ -2628,98 +1784,11 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(problem.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if value, ok := _u.mutation.DeletedAt(); ok {
-		_spec.SetField(problem.FieldDeletedAt, field.TypeTime, value)
-	}
-	if _u.mutation.DeletedAtCleared() {
-		_spec.ClearField(problem.FieldDeletedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.DeletedBy(); ok {
-		_spec.SetField(problem.FieldDeletedBy, field.TypeString, value)
-	}
-	if _u.mutation.DeletedByCleared() {
-		_spec.ClearField(problem.FieldDeletedBy, field.TypeString)
-	}
-	if value, ok := _u.mutation.Lifecycle(); ok {
-		_spec.SetField(problem.FieldLifecycle, field.TypeEnum, value)
-	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(problem.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AddedVersion(); ok {
 		_spec.AddField(problem.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.DraftRevisionID(); ok {
-		_spec.SetField(problem.FieldDraftRevisionID, field.TypeUUID, value)
-	}
-	if _u.mutation.DraftRevisionIDCleared() {
-		_spec.ClearField(problem.FieldDraftRevisionID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.DraftRenderSourceID(); ok {
-		_spec.SetField(problem.FieldDraftRenderSourceID, field.TypeUUID, value)
-	}
-	if _u.mutation.DraftRenderSourceIDCleared() {
-		_spec.ClearField(problem.FieldDraftRenderSourceID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.DraftRenderSourceKind(); ok {
-		_spec.SetField(problem.FieldDraftRenderSourceKind, field.TypeEnum, value)
-	}
-	if _u.mutation.DraftRenderSourceKindCleared() {
-		_spec.ClearField(problem.FieldDraftRenderSourceKind, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.DraftRenderSourceChecksum(); ok {
-		_spec.SetField(problem.FieldDraftRenderSourceChecksum, field.TypeBytes, value)
-	}
-	if _u.mutation.DraftRenderSourceChecksumCleared() {
-		_spec.ClearField(problem.FieldDraftRenderSourceChecksum, field.TypeBytes)
-	}
-	if value, ok := _u.mutation.DraftRenderArtifactID(); ok {
-		_spec.SetField(problem.FieldDraftRenderArtifactID, field.TypeUUID, value)
-	}
-	if _u.mutation.DraftRenderArtifactIDCleared() {
-		_spec.ClearField(problem.FieldDraftRenderArtifactID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.PublishedRevisionID(); ok {
-		_spec.SetField(problem.FieldPublishedRevisionID, field.TypeUUID, value)
-	}
-	if _u.mutation.PublishedRevisionIDCleared() {
-		_spec.ClearField(problem.FieldPublishedRevisionID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.PublishedRenderSourceID(); ok {
-		_spec.SetField(problem.FieldPublishedRenderSourceID, field.TypeUUID, value)
-	}
-	if _u.mutation.PublishedRenderSourceIDCleared() {
-		_spec.ClearField(problem.FieldPublishedRenderSourceID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.PublishedRenderSourceKind(); ok {
-		_spec.SetField(problem.FieldPublishedRenderSourceKind, field.TypeEnum, value)
-	}
-	if _u.mutation.PublishedRenderSourceKindCleared() {
-		_spec.ClearField(problem.FieldPublishedRenderSourceKind, field.TypeEnum)
-	}
-	if value, ok := _u.mutation.PublishedRenderSourceChecksum(); ok {
-		_spec.SetField(problem.FieldPublishedRenderSourceChecksum, field.TypeBytes, value)
-	}
-	if _u.mutation.PublishedRenderSourceChecksumCleared() {
-		_spec.ClearField(problem.FieldPublishedRenderSourceChecksum, field.TypeBytes)
-	}
-	if value, ok := _u.mutation.PublishedRenderArtifactID(); ok {
-		_spec.SetField(problem.FieldPublishedRenderArtifactID, field.TypeUUID, value)
-	}
-	if _u.mutation.PublishedRenderArtifactIDCleared() {
-		_spec.ClearField(problem.FieldPublishedRenderArtifactID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.PublishedAt(); ok {
-		_spec.SetField(problem.FieldPublishedAt, field.TypeTime, value)
-	}
-	if _u.mutation.PublishedAtCleared() {
-		_spec.ClearField(problem.FieldPublishedAt, field.TypeTime)
-	}
-	if value, ok := _u.mutation.ArchivedAt(); ok {
-		_spec.SetField(problem.FieldArchivedAt, field.TypeTime, value)
-	}
-	if _u.mutation.ArchivedAtCleared() {
-		_spec.ClearField(problem.FieldArchivedAt, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Title(); ok {
 		_spec.SetField(problem.FieldTitle, field.TypeString, value)
@@ -2727,11 +1796,17 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(problem.FieldDescription, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.TimeLimitMs(); ok {
-		_spec.SetField(problem.FieldTimeLimitMs, field.TypeInt, value)
+	if value, ok := _u.mutation.CPUTimeLimitMs(); ok {
+		_spec.SetField(problem.FieldCPUTimeLimitMs, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedTimeLimitMs(); ok {
-		_spec.AddField(problem.FieldTimeLimitMs, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedCPUTimeLimitMs(); ok {
+		_spec.AddField(problem.FieldCPUTimeLimitMs, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.WallTimeLimitMs(); ok {
+		_spec.SetField(problem.FieldWallTimeLimitMs, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedWallTimeLimitMs(); ok {
+		_spec.AddField(problem.FieldWallTimeLimitMs, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.MemoryLimitKB(); ok {
 		_spec.SetField(problem.FieldMemoryLimitKB, field.TypeInt, value)
@@ -2739,20 +1814,57 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 	if value, ok := _u.mutation.AddedMemoryLimitKB(); ok {
 		_spec.AddField(problem.FieldMemoryLimitKB, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.IsPublished(); ok {
-		_spec.SetField(problem.FieldIsPublished, field.TypeBool, value)
+	if value, ok := _u.mutation.OutputLimitBytes(); ok {
+		_spec.SetField(problem.FieldOutputLimitBytes, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.SubmissionCount(); ok {
-		_spec.SetField(problem.FieldSubmissionCount, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedOutputLimitBytes(); ok {
+		_spec.AddField(problem.FieldOutputLimitBytes, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedSubmissionCount(); ok {
-		_spec.AddField(problem.FieldSubmissionCount, field.TypeInt, value)
+	if value, ok := _u.mutation.ProcessLimit(); ok {
+		_spec.SetField(problem.FieldProcessLimit, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AcceptedCount(); ok {
-		_spec.SetField(problem.FieldAcceptedCount, field.TypeInt, value)
+	if value, ok := _u.mutation.AddedProcessLimit(); ok {
+		_spec.AddField(problem.FieldProcessLimit, field.TypeInt, value)
 	}
-	if value, ok := _u.mutation.AddedAcceptedCount(); ok {
-		_spec.AddField(problem.FieldAcceptedCount, field.TypeInt, value)
+	if value, ok := _u.mutation.CheckerKey(); ok {
+		_spec.SetField(problem.FieldCheckerKey, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CheckerVersion(); ok {
+		_spec.SetField(problem.FieldCheckerVersion, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.CheckerConfig(); ok {
+		_spec.SetField(problem.FieldCheckerConfig, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedCheckerConfig(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, problem.FieldCheckerConfig, value)
+		})
+	}
+	if value, ok := _u.mutation.AllowedRuntimeKeys(); ok {
+		_spec.SetField(problem.FieldAllowedRuntimeKeys, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAllowedRuntimeKeys(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, problem.FieldAllowedRuntimeKeys, value)
+		})
+	}
+	if value, ok := _u.mutation.TestPackageSha256(); ok {
+		_spec.SetField(problem.FieldTestPackageSha256, field.TypeBytes, value)
+	}
+	if _u.mutation.TestPackageSha256Cleared() {
+		_spec.ClearField(problem.FieldTestPackageSha256, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.TestCount(); ok {
+		_spec.SetField(problem.FieldTestCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedTestCount(); ok {
+		_spec.AddField(problem.FieldTestCount, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RenderArtifactID(); ok {
+		_spec.SetField(problem.FieldRenderArtifactID, field.TypeUUID, value)
+	}
+	if _u.mutation.RenderArtifactIDCleared() {
+		_spec.ClearField(problem.FieldRenderArtifactID, field.TypeUUID)
 	}
 	if _u.mutation.AuthorCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -2812,28 +1924,28 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.TestCasesCleared() {
+	if _u.mutation.VersionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.TestCasesTable,
-			Columns: []string{problem.TestCasesColumn},
+			Table:   problem.VersionsTable,
+			Columns: []string{problem.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testcase.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemversion.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedTestCasesIDs(); len(nodes) > 0 && !_u.mutation.TestCasesCleared() {
+	if nodes := _u.mutation.RemovedVersionsIDs(); len(nodes) > 0 && !_u.mutation.VersionsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.TestCasesTable,
-			Columns: []string{problem.TestCasesColumn},
+			Table:   problem.VersionsTable,
+			Columns: []string{problem.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testcase.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -2841,60 +1953,15 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.TestCasesIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.VersionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.TestCasesTable,
-			Columns: []string{problem.TestCasesColumn},
+			Table:   problem.VersionsTable,
+			Columns: []string{problem.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testcase.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.RevisionsTable,
-			Columns: []string{problem.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problemrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.RevisionsTable,
-			Columns: []string{problem.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problemrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.RevisionsTable,
-			Columns: []string{problem.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(problemrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -2902,44 +1969,28 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.TestsetRevisionsCleared() {
+	if _u.mutation.StatusEntryCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.TestsetRevisionsTable,
-			Columns: []string{problem.TestsetRevisionsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   problem.StatusEntryTable,
+			Columns: []string{problem.StatusEntryColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testsetrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedTestsetRevisionsIDs(); len(nodes) > 0 && !_u.mutation.TestsetRevisionsCleared() {
+	if nodes := _u.mutation.StatusEntryIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.TestsetRevisionsTable,
-			Columns: []string{problem.TestsetRevisionsColumn},
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   problem.StatusEntryTable,
+			Columns: []string{problem.StatusEntryColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testsetrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.TestsetRevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.TestsetRevisionsTable,
-			Columns: []string{problem.TestsetRevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(testsetrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {
@@ -2947,44 +1998,28 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ContestDraftMembershipsCleared() {
+	if _u.mutation.StatsCleared() {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   problem.ContestDraftMembershipsTable,
-			Columns: []string{problem.ContestDraftMembershipsColumn},
+			Table:   problem.StatsTable,
+			Columns: []string{problem.StatsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemstats.FieldID, field.TypeUUID),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedContestDraftMembershipsIDs(); len(nodes) > 0 && !_u.mutation.ContestDraftMembershipsCleared() {
+	if nodes := _u.mutation.StatsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   problem.ContestDraftMembershipsTable,
-			Columns: []string{problem.ContestDraftMembershipsColumn},
+			Table:   problem.StatsTable,
+			Columns: []string{problem.StatsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ContestDraftMembershipsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestDraftMembershipsTable,
-			Columns: []string{problem.ContestDraftMembershipsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestdraftproblem.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(problemstats.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -2992,12 +2027,12 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ContestProblemSnapshotsCleared() {
+	if _u.mutation.ContestMembershipsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.ContestProblemSnapshotsTable,
-			Columns: []string{problem.ContestProblemSnapshotsColumn},
+			Table:   problem.ContestMembershipsTable,
+			Columns: []string{problem.ContestMembershipsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
@@ -3005,12 +2040,12 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.RemovedContestProblemSnapshotsIDs(); len(nodes) > 0 && !_u.mutation.ContestProblemSnapshotsCleared() {
+	if nodes := _u.mutation.RemovedContestMembershipsIDs(); len(nodes) > 0 && !_u.mutation.ContestMembershipsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.ContestProblemSnapshotsTable,
-			Columns: []string{problem.ContestProblemSnapshotsColumn},
+			Table:   problem.ContestMembershipsTable,
+			Columns: []string{problem.ContestMembershipsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
@@ -3021,12 +2056,12 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.ContestProblemSnapshotsIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.ContestMembershipsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   problem.ContestProblemSnapshotsTable,
-			Columns: []string{problem.ContestProblemSnapshotsColumn},
+			Table:   problem.ContestMembershipsTable,
+			Columns: []string{problem.ContestMembershipsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(contestproblem.FieldID, field.TypeUUID),
@@ -3082,96 +2117,6 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.ContestScoringAttemptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestScoringAttemptsTable,
-			Columns: []string{problem.ContestScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedContestScoringAttemptsIDs(); len(nodes) > 0 && !_u.mutation.ContestScoringAttemptsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestScoringAttemptsTable,
-			Columns: []string{problem.ContestScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ContestScoringAttemptsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestScoringAttemptsTable,
-			Columns: []string{problem.ContestScoringAttemptsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestscoringattempt.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ContestProblemResultsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestProblemResultsTable,
-			Columns: []string{problem.ContestProblemResultsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedContestProblemResultsIDs(); len(nodes) > 0 && !_u.mutation.ContestProblemResultsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestProblemResultsTable,
-			Columns: []string{problem.ContestProblemResultsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ContestProblemResultsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.ContestProblemResultsTable,
-			Columns: []string{problem.ContestProblemResultsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(contestproblemresult.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _u.mutation.TagsCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2M,
@@ -3210,51 +2155,6 @@ func (_u *ProblemUpdateOne) sqlSave(ctx context.Context) (_node *Problem, err er
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(tag.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.SolversCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.SolversTable,
-			Columns: []string{problem.SolversColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(usersolvedproblem.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedSolversIDs(); len(nodes) > 0 && !_u.mutation.SolversCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.SolversTable,
-			Columns: []string{problem.SolversColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(usersolvedproblem.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.SolversIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   problem.SolversTable,
-			Columns: []string{problem.SolversColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(usersolvedproblem.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

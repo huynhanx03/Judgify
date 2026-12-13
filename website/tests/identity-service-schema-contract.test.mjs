@@ -19,8 +19,7 @@ test("identity admin services validate server-owned role and user projections", 
   assert.match(roles, /authorizationCatalogSchema/);
   assert.match(roles, /rolePolicySchema/);
   assert.match(users, /adminUserPageSchema/);
-  assert.match(users, /userInvitationPreviewResponseSchema/);
-  assert.match(users, /userInvitationReceiptSchema/);
+  assert.match(users, /userRolePreviewResponseSchema/);
   assert.match(users, /userRoleMutationReceiptSchema/);
   assert.match(users, /userLifecyclePreviewResponseSchema/);
   assert.match(users, /userLifecycleReceiptSchema/);

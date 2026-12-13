@@ -33,8 +33,8 @@ type ActivatedJudgeCapability struct {
 	AuditID uuid.UUID `json:"audit_id,omitempty"`
 	// Reason holds the value of the "reason" field.
 	Reason string `json:"reason,omitempty"`
-	// JudgeSpecProtocol holds the value of the "judge_spec_protocol" field.
-	JudgeSpecProtocol string `json:"judge_spec_protocol,omitempty"`
+	// RunExecutionProtocol holds the value of the "run_execution_protocol" field.
+	RunExecutionProtocol string `json:"run_execution_protocol,omitempty"`
 	// RuntimeKey holds the value of the "runtime_key" field.
 	RuntimeKey string `json:"runtime_key,omitempty"`
 	// RuntimeProfileVersion holds the value of the "runtime_profile_version" field.
@@ -95,9 +95,11 @@ type ActivatedJudgeCapability struct {
 type ActivatedJudgeCapabilityEdges struct {
 	// ProofEvidence holds the value of the proof_evidence edge.
 	ProofEvidence *JudgeWorkerCapability `json:"proof_evidence,omitempty"`
+	// SubmissionRuns holds the value of the submission_runs edge.
+	SubmissionRuns []*SubmissionRun `json:"submission_runs,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [1]bool
+	loadedTypes [2]bool
 }
 
 // ProofEvidenceOrErr returns the ProofEvidence value or an error if the edge
@@ -111,6 +113,15 @@ func (e ActivatedJudgeCapabilityEdges) ProofEvidenceOrErr() (*JudgeWorkerCapabil
 	return nil, &NotLoadedError{edge: "proof_evidence"}
 }
 
+// SubmissionRunsOrErr returns the SubmissionRuns value or an error if the edge
+// was not loaded in eager-loading.
+func (e ActivatedJudgeCapabilityEdges) SubmissionRunsOrErr() ([]*SubmissionRun, error) {
+	if e.loadedTypes[1] {
+		return e.SubmissionRuns, nil
+	}
+	return nil, &NotLoadedError{edge: "submission_runs"}
+}
+
 // scanValues returns the types for scanning values from sql.Rows.
 func (*ActivatedJudgeCapability) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
@@ -118,7 +129,7 @@ func (*ActivatedJudgeCapability) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case activatedjudgecapability.FieldRetiredBy, activatedjudgecapability.FieldRetirementAuditID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case activatedjudgecapability.FieldReleaseID, activatedjudgecapability.FieldApprovedReleaseManifestChecksum, activatedjudgecapability.FieldReason, activatedjudgecapability.FieldJudgeSpecProtocol, activatedjudgecapability.FieldRuntimeKey, activatedjudgecapability.FieldRuntimeProfileVersion, activatedjudgecapability.FieldCompilerVersion, activatedjudgecapability.FieldRuntimeBootstrapVersion, activatedjudgecapability.FieldCompileCommandID, activatedjudgecapability.FieldRunCommandID, activatedjudgecapability.FieldImageDigest, activatedjudgecapability.FieldManifestVersion, activatedjudgecapability.FieldManifestChecksum, activatedjudgecapability.FieldSupervisorProtocol, activatedjudgecapability.FieldCheckerKey, activatedjudgecapability.FieldCheckerVersion, activatedjudgecapability.FieldCapabilityProfileHash, activatedjudgecapability.FieldCheckerImplementationChecksum, activatedjudgecapability.FieldSmokeChecksum, activatedjudgecapability.FieldGoldenChecksum, activatedjudgecapability.FieldState, activatedjudgecapability.FieldRetirementReason:
+		case activatedjudgecapability.FieldReleaseID, activatedjudgecapability.FieldApprovedReleaseManifestChecksum, activatedjudgecapability.FieldReason, activatedjudgecapability.FieldRunExecutionProtocol, activatedjudgecapability.FieldRuntimeKey, activatedjudgecapability.FieldRuntimeProfileVersion, activatedjudgecapability.FieldCompilerVersion, activatedjudgecapability.FieldRuntimeBootstrapVersion, activatedjudgecapability.FieldCompileCommandID, activatedjudgecapability.FieldRunCommandID, activatedjudgecapability.FieldImageDigest, activatedjudgecapability.FieldManifestVersion, activatedjudgecapability.FieldManifestChecksum, activatedjudgecapability.FieldSupervisorProtocol, activatedjudgecapability.FieldCheckerKey, activatedjudgecapability.FieldCheckerVersion, activatedjudgecapability.FieldCapabilityProfileHash, activatedjudgecapability.FieldCheckerImplementationChecksum, activatedjudgecapability.FieldSmokeChecksum, activatedjudgecapability.FieldGoldenChecksum, activatedjudgecapability.FieldState, activatedjudgecapability.FieldRetirementReason:
 			values[i] = new(sql.NullString)
 		case activatedjudgecapability.FieldCreatedAt, activatedjudgecapability.FieldUpdatedAt, activatedjudgecapability.FieldActivatedAt, activatedjudgecapability.FieldRetiredAt:
 			values[i] = new(sql.NullTime)
@@ -187,11 +198,11 @@ func (_m *ActivatedJudgeCapability) assignValues(columns []string, values []any)
 			} else if value.Valid {
 				_m.Reason = value.String
 			}
-		case activatedjudgecapability.FieldJudgeSpecProtocol:
+		case activatedjudgecapability.FieldRunExecutionProtocol:
 			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field judge_spec_protocol", values[i])
+				return fmt.Errorf("unexpected type %T for field run_execution_protocol", values[i])
 			} else if value.Valid {
-				_m.JudgeSpecProtocol = value.String
+				_m.RunExecutionProtocol = value.String
 			}
 		case activatedjudgecapability.FieldRuntimeKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -365,6 +376,11 @@ func (_m *ActivatedJudgeCapability) QueryProofEvidence() *JudgeWorkerCapabilityQ
 	return NewActivatedJudgeCapabilityClient(_m.config).QueryProofEvidence(_m)
 }
 
+// QuerySubmissionRuns queries the "submission_runs" edge of the ActivatedJudgeCapability entity.
+func (_m *ActivatedJudgeCapability) QuerySubmissionRuns() *SubmissionRunQuery {
+	return NewActivatedJudgeCapabilityClient(_m.config).QuerySubmissionRuns(_m)
+}
+
 // Update returns a builder for updating this ActivatedJudgeCapability.
 // Note that you need to call ActivatedJudgeCapability.Unwrap() before calling this method if this ActivatedJudgeCapability
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -409,8 +425,8 @@ func (_m *ActivatedJudgeCapability) String() string {
 	builder.WriteString("reason=")
 	builder.WriteString(_m.Reason)
 	builder.WriteString(", ")
-	builder.WriteString("judge_spec_protocol=")
-	builder.WriteString(_m.JudgeSpecProtocol)
+	builder.WriteString("run_execution_protocol=")
+	builder.WriteString(_m.RunExecutionProtocol)
 	builder.WriteString(", ")
 	builder.WriteString("runtime_key=")
 	builder.WriteString(_m.RuntimeKey)

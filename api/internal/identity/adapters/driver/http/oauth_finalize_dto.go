@@ -13,8 +13,6 @@ type onboardingTraitOfferSelectionRequest struct {
 }
 
 type oauthOnboardingRequest struct {
-	onboardingTraitOfferSelectionRequest
-	ProfileSchemaRevision int64                         `json:"profile_schema_revision" validate:"required,gt=0"`
 	ProfileSchemaChecksum string                        `json:"profile_schema_checksum" validate:"required,len=64,hexadecimal"`
 	ProfileValues         []registerProfileValueRequest `json:"profile_values" validate:"required,min=1,max=128,dive"`
 }

@@ -42,19 +42,12 @@ export function TenantSelector({ mobile = false }: { mobile?: boolean }) {
   const [members, setMembers] = useState<TenantMember[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [now, setNow] = useState(Date.now());
   const current = tenants.find((tenant) => tenant.id === selectedTenantId);
   const nextNameChangeAt = current?.next_name_change_at;
   const remaining = useMemo(
-    () => nextNameChangeAt ? remainingLabel(nextNameChangeAt, now) : "",
-    [nextNameChangeAt, now],
+    () => nextNameChangeAt ? remainingLabel(nextNameChangeAt, Date.now()) : "",
+    [nextNameChangeAt],
   );
-
-  useEffect(() => {
-    if (!nextNameChangeAt) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [nextNameChangeAt]);
 
   useEffect(() => {
     const controller = new AbortController();

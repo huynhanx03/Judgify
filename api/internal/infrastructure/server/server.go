@@ -71,7 +71,7 @@ func NewHTTPServer(
 		container.Notification == nil ||
 		container.NotificationCampaign == nil ||
 		container.Operation == nil || container.OperationHTTP == nil ||
-		container.OperationRunner == nil || container.Judge == nil ||
+		container.Judge == nil ||
 		container.DebugLevel == nil || container.DebugWindow == nil || container.I18nHandler == nil ||
 		logger == nil {
 		return nil, fmt.Errorf("http server: invalid container")

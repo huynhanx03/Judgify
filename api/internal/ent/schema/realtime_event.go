@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"entgo.io/ent"
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
@@ -29,7 +28,7 @@ func (RealtimeEvent) Fields() []ent.Field {
 		field.Int64("aggregate_version").Min(0).Immutable(),
 		field.Time("occurred_at").Immutable(),
 		field.JSON("data", json.RawMessage{}).
-			SchemaType(map[string]string{dialect.Postgres: "jsonb", dialect.SQLite: "json"}).
+			SchemaType(postgresJSONBType()).
 			Immutable(),
 		field.Enum("delivery_class").
 			Values("latest_state", "ephemeral", "critical").Immutable(),

@@ -360,14 +360,6 @@ export function AdminContestOverview({
             value={formatDateTime(contest.end_time)}
           />
           <Fact
-            label={ADMIN_TEXT.CONTESTS.OVERVIEW_FREEZE}
-            value={
-              contest.freeze_standings_at
-                ? formatDateTime(contest.freeze_standings_at)
-                : ADMIN_TEXT.CONTESTS.OVERVIEW_NO_FREEZE
-            }
-          />
-          <Fact
             label={ADMIN_TEXT.CONTESTS.OVERVIEW_ALGORITHM}
             value={contest.rating_algorithm_version}
           />

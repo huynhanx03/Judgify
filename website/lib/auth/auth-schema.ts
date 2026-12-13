@@ -1,5 +1,5 @@
 import {
-	arraySchema,
+  arraySchema,
   booleanSchema,
   enumSchema,
   integerSchema,
@@ -8,9 +8,10 @@ import {
 	optionalSchema,
   strictObjectSchema,
   stringSchema,
+	recordAt,
   type Schema,
 } from "@/lib/api/schema";
-import { isoDateTimeSchema } from "@/lib/api/contracts";
+import { entityIDSchema, isoDateTimeSchema } from "@/lib/api/contracts";
 import { profileValueSuggestionsSchema } from "@/lib/auth/onboarding-profile-schema";
 import {
 	OAUTH_PROVIDERS,
@@ -22,7 +23,6 @@ import {
   RECOVERY_CONTACT_VERIFICATION_STATUS,
 } from "@/constants/identity";
 import type {
-  ActivateUserInvitationResponse,
   ForgotPasswordResponse,
   ChangePasswordResponse,
   LoginResponse,
@@ -34,6 +34,10 @@ import type {
   RegisterResponse,
   ResetPasswordResponse,
   VerifyRecoveryContactResponse,
+  MFAChallengeResponse,
+  TOTPStatusResponse,
+  TOTPSetupResponse,
+  TOTPConfirmResponse,
 } from "@/types/auth";
 
 const maskedAddressSchema = stringSchema({
@@ -49,13 +53,24 @@ const versionSchema = integerSchema({
 export const commandSuccessSchema = strictObjectSchema({
   success: literalSchema(true),
 }) as Schema<
-  LoginResponse & RegisterResponse & ResetPasswordResponse & ChangePasswordResponse
+  RegisterResponse & ResetPasswordResponse & ChangePasswordResponse
 >;
 
-/** Public invitation activation is fail-closed against response drift. */
-export const activateUserInvitationResponseSchema = strictObjectSchema({
-  success: literalSchema(true),
-}) as Schema<ActivateUserInvitationResponse>;
+export const mfaChallengeResponseSchema: Schema<MFAChallengeResponse> = strictObjectSchema({
+	status: literalSchema("mfa_required"),
+	challenge_id: entityIDSchema,
+	expires_at: isoDateTimeSchema,
+});
+
+export const loginResponseSchema: Schema<LoginResponse> = {
+	parse(value: unknown, path = "$" ): LoginResponse {
+		const source = recordAt(value, path);
+		if (source.status === "mfa_required") {
+			return mfaChallengeResponseSchema.parse(value, path);
+		}
+		return commandSuccessSchema.parse(value, path);
+	},
+};
 
 export const oauthStartSchema: Schema<OAuthStartResponse> = {
   parse(value: unknown, path = "$"): OAuthStartResponse {
@@ -108,7 +123,43 @@ export const oauthIdentityListSchema = strictObjectSchema({
 export const forgotPasswordResponseSchema =
   strictObjectSchema({
     status: literalSchema(PASSWORD_RESET_REQUEST_STATUS.ACCEPTED),
+		challenge_id: optionalSchema(entityIDSchema),
   }) as Schema<ForgotPasswordResponse>;
+
+export const totpStatusResponseSchema: Schema<TOTPStatusResponse> = strictObjectSchema({
+	enabled: booleanSchema,
+	recovery_codes_remaining: integerSchema({ minimum: 0, maximum: 10 }),
+});
+
+export const totpSetupResponseSchema: Schema<TOTPSetupResponse> = strictObjectSchema({
+	setup_id: entityIDSchema,
+	qr_data_url: stringSchema({
+		minimumLength: 1,
+		maximumLength: 65536,
+		pattern: /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/,
+		label: "TOTP QR image",
+	}),
+	setup_key: stringSchema({
+		minimumLength: 32,
+		maximumLength: 64,
+		pattern: /^[A-Z2-7]+=*$/,
+		label: "TOTP setup key",
+	}),
+	expires_at: isoDateTimeSchema,
+});
+
+export const totpConfirmResponseSchema: Schema<TOTPConfirmResponse> = strictObjectSchema({
+	enabled: literalSchema(true),
+	recovery_codes: arraySchema(
+		stringSchema({
+			minimumLength: 35,
+			maximumLength: 35,
+			pattern: /^[A-F0-9]{8}(?:-[A-F0-9]{8}){3}$/,
+			label: "TOTP recovery code",
+		}),
+		{ minimumLength: 10, maximumLength: 10, unique: true },
+	),
+});
 
 export const verifyRecoveryContactResponseSchema =
   strictObjectSchema({

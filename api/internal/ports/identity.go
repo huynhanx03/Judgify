@@ -6,7 +6,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -75,7 +74,7 @@ type CampaignAudienceParticipant interface {
 // resolves it from the durable offer aggregate and defensively clones slices.
 type AuthorizedTraitOffer struct {
 	OfferID           uuid.UUID
-	PreSessionID      uuid.UUID
+	UserID            uuid.UUID
 	ExpectedSequence  int64
 	CatalogRevisionID uuid.UUID
 	CatalogChecksum   [sha256.Size]byte
@@ -84,13 +83,12 @@ type AuthorizedTraitOffer struct {
 	TalentIDs         []uuid.UUID
 }
 
-// RegistrationLifecycle is the narrow application boundary needed by account
-// registration. Consume and Provision are invoked with the same transaction-
-// scoped context as user/session persistence, so any failure rolls back all
-// participating domains and the replay nonce together.
+// RegistrationLifecycle completes the authenticated user's onboarding inside
+// the caller's transaction. Account creation and trait selection are separate
+// operations so a newly registered account can establish a session first.
 type RegistrationLifecycle interface {
 	Authorize(
-		preSessionID uuid.UUID,
+		userID uuid.UUID,
 		offerID uuid.UUID,
 		expectedSequence int64,
 		catalogRevisionID uuid.UUID,
@@ -104,72 +102,6 @@ type RegistrationLifecycle interface {
 }
 
 var ErrAttributeDefinitionVersionConflict = errors.New("attribute definition version conflict")
-
-type AttributeLifecycleAction string
-
-const (
-	AttributeLifecycleActivate AttributeLifecycleAction = "activate"
-	AttributeLifecycleArchive  AttributeLifecycleAction = "archive"
-)
-
-func (action AttributeLifecycleAction) Valid() bool {
-	return action == AttributeLifecycleActivate || action == AttributeLifecycleArchive
-}
-
-type PreviewAttributeLifecycleCommand struct {
-	Action              AttributeLifecycleAction
-	DefinitionID        uuid.UUID
-	CandidateRevisionID uuid.UUID
-	ExpectedVersion     int64
-}
-
-type ApplyAttributeLifecycleCommand struct {
-	Action              AttributeLifecycleAction
-	DefinitionID        uuid.UUID
-	CandidateRevisionID uuid.UUID
-	ExpectedVersion     int64
-	CommandID           uuid.UUID
-	RequestHash         [sha256.Size]byte
-	ReviewedPreviewHash [sha256.Size]byte
-	Reason              string
-}
-
-type AttributeLifecyclePreview struct {
-	Action            AttributeLifecycleAction
-	DefinitionID      uuid.UUID
-	ExpectedVersion   int64
-	ResultingVersion  int64
-	CurrentRevision   *dto.AttributeDefinitionRevisionResponse
-	CandidateRevision *dto.AttributeDefinitionRevisionResponse
-	SourceValueCount  int64
-	TargetValueCount  int64
-	RequiresMigration bool
-}
-
-// HashAttributeLifecyclePreview creates the stable, domain-separated digest
-// echoed by an apply command. It binds the confirmation to the exact facts an
-// operator reviewed, including affected-value count and migration mode, while
-// remaining reproducible after a lost response from a committed command.
-func HashAttributeLifecyclePreview(preview AttributeLifecyclePreview) ([sha256.Size]byte, error) {
-	if !preview.Action.Valid() || preview.DefinitionID == uuid.Nil ||
-		preview.ExpectedVersion < 1 ||
-		preview.ResultingVersion != preview.ExpectedVersion+1 ||
-		preview.SourceValueCount < 0 || preview.TargetValueCount < 0 {
-		return [sha256.Size]byte{}, fmt.Errorf("invalid attribute lifecycle preview")
-	}
-	payload, err := json.Marshal(preview)
-	if err != nil {
-		return [sha256.Size]byte{}, fmt.Errorf("encode attribute lifecycle preview: %w", err)
-	}
-	if len(payload) == 0 || len(payload) > 64<<10 {
-		return [sha256.Size]byte{}, fmt.Errorf("invalid attribute lifecycle preview encoding")
-	}
-	framed := make([]byte, 0, len(payload)+64)
-	framed = append(framed, "judgify/identity/attribute-lifecycle-preview/v1"...)
-	framed = append(framed, 0)
-	framed = append(framed, payload...)
-	return sha256.Sum256(framed), nil
-}
 
 type AttributeCommandReceipt struct {
 	EventID          uuid.UUID
@@ -185,23 +117,17 @@ type AttributeDefinitionRepository interface {
 	Find(ctx context.Context, opts *d.QueryOptions) (*d.Paginated[*entity.AttributeDefinition], error)
 	FindAll(ctx context.Context) ([]*entity.AttributeDefinition, error)
 	Get(ctx context.Context, id uuid.UUID) (*entity.AttributeDefinition, error)
-	GetByKey(ctx context.Context, key string) (*entity.AttributeDefinition, error)
 	Create(ctx context.Context, e *entity.AttributeDefinition) error
-	GetRevision(ctx context.Context, id uuid.UUID) (*entity.AttributeDefinitionRevision, error)
-	FindRevisions(ctx context.Context, definitionID uuid.UUID, before int64, limit int) ([]*entity.AttributeDefinitionRevision, error)
-	CreateRevision(ctx context.Context, revision *entity.AttributeDefinitionRevision) error
-	SetInitialRevision(ctx context.Context, definitionID, revisionID uuid.UUID) error
-	SetDraftRevision(ctx context.Context, definitionID uuid.UUID, expectedVersion int64, revision *entity.AttributeDefinitionRevision, requiredOnOnboarding *bool) (*entity.AttributeDefinition, error)
-	ActivateRevision(ctx context.Context, definitionID uuid.UUID, expectedVersion int64, sourceRevisionID uuid.UUID, revision *entity.AttributeDefinitionRevision, requireEmptySource bool) (*entity.AttributeDefinition, error)
+	Update(ctx context.Context, definition *entity.AttributeDefinition, expectedVersion int64) error
 	Archive(ctx context.Context, definitionID uuid.UUID, expectedVersion int64) (*entity.AttributeDefinition, error)
-	CountValues(ctx context.Context, definitionID, revisionID uuid.UUID) (int64, error)
+	CountValues(ctx context.Context, definitionID uuid.UUID) (int64, error)
 	LoadCommandReceipt(ctx context.Context, commandID uuid.UUID) (AttributeCommandReceipt, bool, error)
 }
 
 // AttributeDefinitionCache owns L1 lookup caching for profile schema metadata.
 type AttributeDefinitionCache interface {
 	Get(context.Context, uuid.UUID, AttributeDefinitionCacheLoader) (*entity.AttributeDefinition, error)
-	Invalidate(context.Context, uuid.UUID, string) error
+	Invalidate(context.Context, uuid.UUID) error
 }
 
 type AttributeDefinitionCacheLoader func(context.Context) (*entity.AttributeDefinition, error)
@@ -210,16 +136,15 @@ type AttributeDefinitionCacheLoader func(context.Context) (*entity.AttributeDefi
 type AttributeDefinitionService interface {
 	Find(ctx context.Context, opts *d.QueryOptions) (*d.Paginated[*dto.AttributeDefinitionResponse], error)
 	Get(ctx context.Context, id uuid.UUID) (*dto.AttributeDefinitionResponse, error)
-	FindRevisions(ctx context.Context, id uuid.UUID, cursor string, limit int) (*dto.AttributeDefinitionRevisionPage, error)
 	Create(ctx context.Context, req *dto.CreateAttributeDefinitionRequest) (*dto.AttributeDefinitionResponse, error)
 	Update(ctx context.Context, id uuid.UUID, req *dto.UpdateAttributeDefinitionRequest) (*dto.AttributeDefinitionResponse, error)
-	PreviewLifecycle(ctx context.Context, command PreviewAttributeLifecycleCommand) (AttributeLifecyclePreview, error)
-	ApplyLifecycle(ctx context.Context, command ApplyAttributeLifecycleCommand) (*dto.AttributeLifecycleReceipt, error)
+	Archive(ctx context.Context, id uuid.UUID, expectedVersion int64, commandID uuid.UUID, reason string) (*dto.AttributeDefinitionResponse, error)
 }
 
 // AuthenticationService defines the authentication business logic interface.
 type AuthenticationService interface {
 	Register(ctx context.Context, req *dto.RegisterRequest) (*dto.RegisterResponse, error)
+	CompleteOnboarding(ctx context.Context, userID uuid.UUID, req *dto.CompleteOnboardingRequest) error
 	Login(ctx context.Context, req *dto.LoginRequest) (*dto.LoginResponse, error)
 	ChangePassword(ctx context.Context, userID uuid.UUID, req *dto.ChangePasswordRequest) (*dto.ChangePasswordResponse, error)
 	RefreshToken(ctx context.Context, req *dto.RefreshTokenRequest) (*dto.RefreshTokenResponse, error)
@@ -259,6 +184,7 @@ type ReplaceUserRolesCommand struct {
 type AuthorizationService interface {
 	authorization.Authorizer
 	SetUserRoles(ctx context.Context, userID uuid.UUID, roles []string) error
+	InitializeDefaultUserRole(ctx context.Context, userID uuid.UUID) error
 	SetUserRolesAtRevision(ctx context.Context, userID uuid.UUID, expectedRevision int64, reason string, roles []string) (*dto.UserRoleSnapshot, error)
 	PreviewUserRoles(ctx context.Context, userID uuid.UUID, expectedRevision int64, roles []string) (*dto.UserRolePreview, error)
 	ApplyUserRoles(ctx context.Context, userID uuid.UUID, command ReplaceUserRolesCommand) (*dto.UserRoleMutationReceipt, error)
@@ -272,10 +198,16 @@ type AuthorizationService interface {
 	DeleteRole(ctx context.Context, roleKey string) error
 }
 
-// AuthorizationCatalogReader exposes the deploy-owned capability catalog
+// AuthorizationCatalogReader exposes the persisted capability catalog
 // without widening the mutation surface consumed by other identity services.
 type AuthorizationCatalogReader interface {
 	Catalog(ctx context.Context) (*dto.AuthorizationCatalogResponse, error)
+}
+
+// AuthorizationCatalogWriter updates the persisted capability catalog under
+// the same revision fence as Casbin policy mutations.
+type AuthorizationCatalogWriter interface {
+	ReplaceCatalog(ctx context.Context, update dto.AuthorizationCatalogUpdate) (*dto.AuthorizationCatalogResponse, error)
 }
 
 // EffectiveCapabilityReader exposes a catalog-bounded principal projection
@@ -346,6 +278,8 @@ type AuthorizationPolicyRepository interface {
 		updatedBy *uuid.UUID,
 	) error
 	ActiveRoleKeys(ctx context.Context, keys []string) (map[string]bool, error)
+	ActiveOrganizationRoleKeys(ctx context.Context, organizationID uuid.UUID, keys []string) (map[string]bool, error)
+	AuthorizationCatalog(ctx context.Context) ([]dto.AuthorizationCatalogResource, error)
 	// AuthorizationEligibleUserIDs accepts every non-deleted account state
 	// whose durable role references must survive, including suspension.
 	AuthorizationEligibleUserIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]bool, error)
@@ -382,6 +316,40 @@ type CredentialRepository interface {
 	RotatePassword(ctx context.Context, rotation PasswordCredentialRotation) (uint64, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	Exists(ctx context.Context, id uuid.UUID) (bool, error)
+}
+
+type TwoFactorService interface {
+	SetupTOTP(context.Context, uuid.UUID, uuid.UUID) (*dto.TOTPSetupResponse, error)
+	ConfirmTOTP(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, string) (*dto.TOTPConfirmResponse, error)
+	DisableTOTP(context.Context, uuid.UUID, uuid.UUID, string, string) error
+	TOTPStatus(context.Context, uuid.UUID) (*dto.TOTPStatusResponse, error)
+	BeginLogin(context.Context, SessionEstablishment) (*dto.MFAChallengeResponse, entity.SessionCredentials, error)
+	FindLoginChallenge(context.Context, MFAChallengeSelector, []byte) (*dto.MFAChallengeResponse, bool, error)
+	CompleteLogin(context.Context, *dto.CompleteMFAChallengeRequest) (entity.SessionCredentials, error)
+}
+
+// MFAChallengeSelector identifies an exact login command for safe retries.
+type MFAChallengeSelector struct {
+	UserID            uuid.UUID
+	Purpose           entity.SessionIssuancePurpose
+	RequestOrTicketID uuid.UUID
+	PreSessionID      uuid.UUID
+	IdempotencyKey    uuid.UUID
+}
+
+// TwoFactorRepository owns transactional MFA state in PostgreSQL. Credential
+// reads lock the row when called inside the service transaction.
+type TwoFactorRepository interface {
+	GetCredentialForUser(context.Context, uuid.UUID) (*entity.Credential, error)
+	CreateCredential(context.Context, *entity.Credential) (bool, error)
+	UpdateCredentialCAS(context.Context, *entity.Credential, int64) error
+	FindChallenge(context.Context, MFAChallengeSelector) (*entity.MFAChallenge, error)
+	GetChallenge(context.Context, uuid.UUID, bool) (*entity.MFAChallenge, error)
+	CreateChallenge(context.Context, *entity.MFAChallenge) (bool, error)
+	ConsumeChallenge(context.Context, uuid.UUID, time.Time) (bool, error)
+	RecordFailedAttempt(context.Context, uuid.UUID, time.Time) (bool, error)
+	InvalidateChallenges(context.Context, uuid.UUID, uuid.UUID, time.Time) error
+	RequireRecentReauthentication(context.Context, uuid.UUID, uuid.UUID, time.Time) error
 }
 
 var (
@@ -475,9 +443,11 @@ type PasswordResetIssue struct {
 	ContactID             uuid.UUID
 	ContactVersion        uint64
 	UserSecurityVersion   uint64
+	ProofFormat           entity.PasswordResetProofFormat
 	Token                 entity.KeyedTokenHash
 	IssuedAt              time.Time
 	ExpiresAt             time.Time
+	ResendCooldown        time.Duration
 	ShortWindowStart      time.Time
 	DailyWindowStart      time.Time
 	MaximumPerShortWindow int
@@ -493,9 +463,17 @@ type PasswordResetRepository interface {
 	Consume(context.Context, *entity.PasswordResetIntent, time.Time) error
 }
 
+type PasswordResetOTPRepository interface {
+	ValidateIssuedByID(context.Context, uuid.UUID, entity.PasswordResetProofFormat, time.Time) error
+	LockIssuedByID(context.Context, uuid.UUID, entity.PasswordResetProofFormat, time.Time) (*entity.PasswordResetIntent, error)
+	RecordFailedAttempt(context.Context, uuid.UUID, entity.PasswordResetProofFormat, time.Time) (bool, error)
+}
+
 type PasswordResetDeliveryMessage struct {
 	Recipient              string
 	Token                  string
+	ChallengeID            uuid.UUID
+	Code                   string
 	ExpiresAt              time.Time
 	ProviderIdempotencyKey string
 }
@@ -503,16 +481,8 @@ type PasswordResetDeliveryMessage struct {
 type RecoveryContactVerificationDeliveryMessage struct {
 	Recipient              string
 	Token                  string
-	ExpiresAt              time.Time
-	ProviderIdempotencyKey string
-}
-
-// AccountInvitationDeliveryMessage is intentionally shape-compatible with
-// the other one-time security messages while remaining a distinct closed
-// purpose at the delivery boundary.
-type AccountInvitationDeliveryMessage struct {
-	Recipient              string
-	Token                  string
+	ChallengeID            uuid.UUID
+	Code                   string
 	ExpiresAt              time.Time
 	ProviderIdempotencyKey string
 }
@@ -528,14 +498,9 @@ type RecoveryContactVerificationDelivery interface {
 	DeliverVerification(context.Context, RecoveryContactVerificationDeliveryMessage) error
 }
 
-type AccountInvitationDelivery interface {
-	DeliverInvitation(context.Context, AccountInvitationDeliveryMessage) error
-}
-
 type SecurityEmailDelivery interface {
 	PasswordResetDelivery
 	RecoveryContactVerificationDelivery
-	AccountInvitationDelivery
 }
 
 // PasswordResetDeliveryFailure lets a provider adapter expose only bounded,
@@ -555,23 +520,20 @@ type PasswordResetLifecycle interface {
 	Consume(context.Context, string, string) error
 }
 
+// PasswordResetOTPLifecycle extends the existing link lifecycle without
+// changing its contract for consumers that still send reset links.
+type PasswordResetOTPLifecycle interface {
+	IssueCode(context.Context, *entity.User, uuid.UUID) error
+	ObscureCode(context.Context, uuid.UUID) error
+	ConsumeCode(context.Context, uuid.UUID, string, string) error
+}
+
 var (
 	ErrProfileSchemaUnavailable = errors.New("identity profile schema unavailable")
 	ErrProfileSchemaConflict    = errors.New("identity profile schema changed")
 )
 
-const ProfileSchemaStateKey = "onboarding"
-
-type ProfileSchemaFence struct {
-	ID       uuid.UUID
-	Revision int64
-}
-
 type ProfileSchemaRepository interface {
-	Ensure(context.Context) error
-	LockShared(context.Context) (ProfileSchemaFence, error)
-	LockExclusive(context.Context) (ProfileSchemaFence, error)
-	Advance(context.Context, ProfileSchemaFence) (ProfileSchemaFence, error)
 	FindRequired(context.Context) ([]*entity.AttributeDefinition, error)
 }
 
@@ -581,14 +543,13 @@ type ProfileSchemaService interface {
 		context.Context,
 		uuid.UUID,
 		dto.ProfileSchemaEvidence,
-	) ([]RevisionedUserAttributeValueMutation, error)
+	) ([]UserAttributeValueMutation, error)
 }
 
 var (
 	ErrInvalidPublicProfile          = errors.New("identity: invalid public profile")
 	ErrPublicProfileNotFound         = errors.New("identity: public profile not found")
 	ErrInvalidProfilePrivacyCommand  = errors.New("identity: invalid profile privacy command")
-	ErrProfilePrivacyVersionConflict = errors.New("identity: profile privacy version conflict")
 	ErrProfilePrivacyReceiptMismatch = errors.New("identity: profile privacy receipt mismatch")
 )
 
@@ -598,12 +559,12 @@ var (
 type PublicProfileRepository interface {
 	GetPublicByUsername(ctx context.Context, username string) (*entity.PublicProfile, error)
 	GetPrivacy(ctx context.Context, userID uuid.UUID) (*entity.ProfilePrivacyState, error)
-	UpdatePrivacyCAS(
+	SetPrivacy(
 		ctx context.Context,
 		userID uuid.UUID,
-		expectedVersion int64,
-		visibility entity.ProfileVisibility,
-	) (*entity.ProfilePrivacyState, error)
+		public bool,
+	) (*entity.ProfilePrivacyChange, error)
+	NextPrivacyVersion(ctx context.Context, userID uuid.UUID) (int64, error)
 	LoadPrivacyCommandReceipt(
 		ctx context.Context,
 		commandID uuid.UUID,
@@ -611,12 +572,11 @@ type PublicProfileRepository interface {
 }
 
 type UpdateProfilePrivacyCommand struct {
-	UserID          uuid.UUID
-	ActorID         uuid.UUID
-	ActorSessionID  uuid.UUID
-	CommandID       uuid.UUID
-	Visibility      entity.ProfileVisibility
-	ExpectedVersion int64
+	UserID         uuid.UUID
+	ActorID        uuid.UUID
+	ActorSessionID uuid.UUID
+	CommandID      uuid.UUID
+	Public         bool
 }
 
 type ProfilePrivacyCommandReceipt struct {
@@ -641,7 +601,7 @@ type PublicProfileService interface {
 const (
 	// MinimumReceiptCleanupBatchSize gives every cleanup category at least one
 	// row per sweep. MaximumReceiptCleanupBatchSize bounds lock footprint.
-	MinimumReceiptCleanupBatchSize = 13
+	MinimumReceiptCleanupBatchSize = 11
 	MaximumReceiptCleanupBatchSize = 10_000
 )
 
@@ -657,20 +617,18 @@ type ReceiptCleanupRequest struct {
 // ReceiptCleanupResult contains only low-cardinality operational counts. The
 // cleanup boundary never returns receipt, session, user, or credential IDs.
 type ReceiptCleanupResult struct {
-	SessionIssuanceErased                  int
-	RefreshRotationErased                  int
-	RecoveryCommandReceiptsDeleted         int
-	SessionCommandReceiptsDeleted          int
-	VerificationTokensExpired              int
-	PasswordResetTokensExpired             int
-	SecurityEmailDeliveriesCancelled       int
-	PendingRecoveryContactsRevoked         int
-	RevokedRecoveryContactsErased          int
-	TerminalSecurityEmailDeliveriesDeleted int
-	TerminalVerificationTokensDeleted      int
-	TerminalPasswordResetTokensDeleted     int
-	TerminalRecoveryContactsDeleted        int
-	MayHaveMore                            bool
+	SessionIssuanceErased              int
+	RefreshRotationErased              int
+	RecoveryCommandReceiptsDeleted     int
+	SessionCommandReceiptsDeleted      int
+	AuthChallengesExpired              int
+	SecurityEmailEventsCancelled       int
+	PendingRecoveryContactsRevoked     int
+	RevokedRecoveryContactsErased      int
+	TerminalSecurityEmailEventsDeleted int
+	TerminalAuthChallengesDeleted      int
+	TerminalRecoveryContactsDeleted    int
+	MayHaveMore                        bool
 }
 
 func (result ReceiptCleanupResult) Total() int {
@@ -678,14 +636,12 @@ func (result ReceiptCleanupResult) Total() int {
 		result.RefreshRotationErased +
 		result.RecoveryCommandReceiptsDeleted +
 		result.SessionCommandReceiptsDeleted +
-		result.VerificationTokensExpired +
-		result.PasswordResetTokensExpired +
-		result.SecurityEmailDeliveriesCancelled +
+		result.AuthChallengesExpired +
+		result.SecurityEmailEventsCancelled +
 		result.PendingRecoveryContactsRevoked +
 		result.RevokedRecoveryContactsErased +
-		result.TerminalSecurityEmailDeliveriesDeleted +
-		result.TerminalVerificationTokensDeleted +
-		result.TerminalPasswordResetTokensDeleted +
+		result.TerminalSecurityEmailEventsDeleted +
+		result.TerminalAuthChallengesDeleted +
 		result.TerminalRecoveryContactsDeleted
 }
 
@@ -698,14 +654,12 @@ func (result *ReceiptCleanupResult) Add(batch ReceiptCleanupResult) {
 	result.RefreshRotationErased += batch.RefreshRotationErased
 	result.RecoveryCommandReceiptsDeleted += batch.RecoveryCommandReceiptsDeleted
 	result.SessionCommandReceiptsDeleted += batch.SessionCommandReceiptsDeleted
-	result.VerificationTokensExpired += batch.VerificationTokensExpired
-	result.PasswordResetTokensExpired += batch.PasswordResetTokensExpired
-	result.SecurityEmailDeliveriesCancelled += batch.SecurityEmailDeliveriesCancelled
+	result.AuthChallengesExpired += batch.AuthChallengesExpired
+	result.SecurityEmailEventsCancelled += batch.SecurityEmailEventsCancelled
 	result.PendingRecoveryContactsRevoked += batch.PendingRecoveryContactsRevoked
 	result.RevokedRecoveryContactsErased += batch.RevokedRecoveryContactsErased
-	result.TerminalSecurityEmailDeliveriesDeleted += batch.TerminalSecurityEmailDeliveriesDeleted
-	result.TerminalVerificationTokensDeleted += batch.TerminalVerificationTokensDeleted
-	result.TerminalPasswordResetTokensDeleted += batch.TerminalPasswordResetTokensDeleted
+	result.TerminalSecurityEmailEventsDeleted += batch.TerminalSecurityEmailEventsDeleted
+	result.TerminalAuthChallengesDeleted += batch.TerminalAuthChallengesDeleted
 	result.TerminalRecoveryContactsDeleted += batch.TerminalRecoveryContactsDeleted
 	result.MayHaveMore = result.MayHaveMore || batch.MayHaveMore
 }
@@ -725,8 +679,6 @@ var (
 	ErrRecoveryContactIdempotencyConflict          = errors.New("identity: recovery contact idempotency conflict")
 	ErrRecoveryContactRateLimited                  = errors.New("identity: recovery contact rate limited")
 	ErrRecoveryContactRemovalRejected              = errors.New("identity: recovery contact removal rejected")
-	ErrAccountInvitationRejected                   = errors.New("identity: account invitation rejected")
-	ErrAccountInvitationConflict                   = errors.New("identity: account invitation state conflict")
 )
 
 // RecoveryContactIssue is the transaction-bound persistence command for a
@@ -738,6 +690,7 @@ type RecoveryContactIssue struct {
 	FingerprintHash []byte
 	TokenID         uuid.UUID
 	Token           entity.KeyedTokenHash
+	ProofFormat     entity.RecoveryContactProofFormat
 	IssuedAt        time.Time
 	ExpiresAt       time.Time
 }
@@ -769,74 +722,10 @@ type RecoveryContactRepository interface {
 	) (*entity.RecoveryContactVerificationResult, error)
 }
 
-// AccountInvitationAuthority is a row-locked, secret-free projection of one
-// invitation token and its exact account/contact fence. Accepted indicates an
-// idempotent replay candidate and still requires password verification.
-type AccountInvitationAuthority struct {
-	TokenID             uuid.UUID
-	ContactID           uuid.UUID
-	UserID              uuid.UUID
-	ContactVersion      uint64
-	UserSecurityVersion uint64
-	Accepted            bool
-}
-
-type AccountInvitationResendState struct {
-	UserID              uuid.UUID
-	Username            string
-	UserSecurityVersion uint64
-	Contact             entity.RecoveryContact
-	LastTokenID         uuid.UUID
-	LastIssuedAt        time.Time
-	ExpiresAt           time.Time
-	DeliveryState       entity.RecoveryContactDeliveryState
-}
-
-type PreparedAccountInvitationResend struct {
-	Contact           entity.RecoveryContact
-	TokenID           uuid.UUID
-	Token             entity.KeyedTokenHash
-	IssuedAt          time.Time
-	ExpiresAt         time.Time
-	HourlyWindowStart time.Time
-	DailyWindowStart  time.Time
-	MaximumPerHour    int
-	MaximumPerDay     int
-	Cooldown          time.Duration
-	Delivery          SecurityEmailDeliveryIntent
-}
-
-type AccountInvitationResendCommand struct {
-	UserID                      uuid.UUID
-	ExpectedUserSecurityVersion uint64
-	ExpectedContactVersion      uint64
-	ExpectedTokenID             uuid.UUID
-	Prepared                    PreparedAccountInvitationResend
-}
-
-// AccountInvitationRepository reuses recovery-contact storage while preserving
-// a distinct activation state machine and token domain. Mutations require the
-// caller's transaction; GetInvitationResendState is a bounded read snapshot.
-type AccountInvitationRepository interface {
-	GetInvitationResendState(
-		context.Context,
-		uuid.UUID,
-	) (*AccountInvitationResendState, error)
-	RotateInvitation(
-		context.Context,
-		AccountInvitationResendCommand,
-	) error
-	LockInvitation(
-		context.Context,
-		[]entity.KeyedTokenHash,
-		time.Time,
-	) (*AccountInvitationAuthority, error)
-	AcceptInvitation(
-		context.Context,
-		AccountInvitationAuthority,
-		time.Time,
-	) (*entity.User, error)
-	RevokeInvitation(context.Context, uuid.UUID, time.Time) error
+type RecoveryContactOTPRepository interface {
+	VerificationCodeProof(context.Context, uuid.UUID, time.Time) (entity.KeyedTokenHash, error)
+	VerifyIssuedCode(context.Context, uuid.UUID, entity.KeyedTokenHash, time.Time) (*entity.RecoveryContactVerificationResult, error)
+	RecordVerificationCodeFailure(context.Context, uuid.UUID, time.Time) (bool, error)
 }
 
 // RecoveryContactState is an internal protected snapshot. It may contain
@@ -899,6 +788,7 @@ type RecoveryContactResendCommand struct {
 	ExpectedPendingVersion uint64
 	TokenID                uuid.UUID
 	Token                  entity.KeyedTokenHash
+	ProofFormat            entity.RecoveryContactProofFormat
 	IssuedAt               time.Time
 	ExpiresAt              time.Time
 	HourlyWindowStart      time.Time
@@ -962,17 +852,6 @@ type OAuthRecoveryContactLifecycle interface {
 	PrepareOAuthVerifiedContact(uuid.UUID, uuid.UUID, string, bool) (*PreparedOAuthRecoveryContact, error)
 	PersistOAuthVerifiedContact(context.Context, *PreparedOAuthRecoveryContact) error
 	RevokeOAuthRecoveryContact(context.Context, uuid.UUID, uuid.UUID, time.Time) error
-}
-
-// AccountInvitationLifecycle is the narrower preparation boundary consumed by
-// administrative invitations. Keeping it separate prevents registration and
-// public verification consumers from depending on invitation-only behavior.
-type AccountInvitationLifecycle interface {
-	PrepareInvitation(uuid.UUID, string) (*PreparedRecoveryContactRegistration, error)
-	PersistInvitation(context.Context, *PreparedRecoveryContactRegistration) error
-	PrepareInvitationResend(
-		AccountInvitationResendState,
-	) (*PreparedAccountInvitationResend, error)
 }
 
 type RecoveryContactManagement interface {
@@ -1048,27 +927,25 @@ type RoleCommandReceipt struct {
 }
 
 // SecurityEmailKind is persisted as a closed, low-cardinality discriminator.
-// Secret-bearing message fields are never persisted outside encrypted payloads.
+// Secret-bearing message fields are stored as short-lived JSON in the outbox.
 type SecurityEmailKind string
+
+const MinimumSecurityEmailResendCooldown = 5 * time.Minute
 
 const (
 	SecurityEmailKindRecoveryContactVerification SecurityEmailKind = "recovery_contact_verification"
 	SecurityEmailKindPasswordReset               SecurityEmailKind = "password_reset"
-	SecurityEmailKindAccountInvitation           SecurityEmailKind = "account_invitation"
 )
 
 var ErrSecurityEmailLeaseLost = errors.New("identity: security email lease lost")
 
-// SecurityEmailDeliveryIntent contains only encrypted or non-secret fields.
-// Enqueue must join the caller's active transaction.
+// SecurityEmailDeliveryIntent is enqueued with its challenge in one transaction.
 type SecurityEmailDeliveryIntent struct {
 	ID                     uuid.UUID
 	Kind                   SecurityEmailKind
-	VerificationTokenID    uuid.UUID
-	PasswordResetTokenID   uuid.UUID
+	ChallengeID            uuid.UUID
 	ProviderIdempotencyKey string
-	PayloadCiphertext      []byte
-	KeyID                  string
+	Payload                []byte
 	PayloadExpiresAt       time.Time
 	AvailableAt            time.Time
 }
@@ -1086,16 +963,13 @@ type SecurityEmailClaim struct {
 	Limit         int
 }
 
-// SecurityEmailLease contains ciphertext until the dispatcher opens it in
-// memory. It must never be formatted or logged as a whole value.
+// SecurityEmailLease contains secret-bearing JSON and must never be logged.
 type SecurityEmailLease struct {
 	ID                     uuid.UUID
 	Kind                   SecurityEmailKind
-	VerificationTokenID    uuid.UUID
-	PasswordResetTokenID   uuid.UUID
+	ChallengeID            uuid.UUID
 	ProviderIdempotencyKey string
-	PayloadCiphertext      []byte
-	KeyID                  string
+	Payload                []byte
 	PayloadExpiresAt       time.Time
 	Attempt                uint32
 	Owner                  string
@@ -1114,15 +988,15 @@ type SecurityEmailLeaseOutcome struct {
 }
 
 // SecurityEmailPrepareCommand is the final lease fence checked immediately
-// before ciphertext is opened and provider I/O begins.
+// before the payload is decoded and provider I/O begins.
 type SecurityEmailPrepareCommand struct {
-	ID           uuid.UUID
-	Kind         SecurityEmailKind
-	CredentialID uuid.UUID
-	Owner        string
-	LeaseToken   uuid.UUID
-	Attempt      uint32
-	Now          time.Time
+	ID          uuid.UUID
+	Kind        SecurityEmailKind
+	ChallengeID uuid.UUID
+	Owner       string
+	LeaseToken  uuid.UUID
+	Attempt     uint32
+	Now         time.Time
 }
 
 type SecurityEmailDeliveryRepository interface {
@@ -1373,6 +1247,13 @@ type TokenLifecycle interface {
 	RevokeAll(context.Context, uuid.UUID, string) error
 }
 
+// SessionIssuanceRecovery reads an exact durable receipt without creating a
+// new session when the receipt is missing. MFA retries use this after their
+// challenge has committed as consumed.
+type SessionIssuanceRecovery interface {
+	RecoverEstablishment(context.Context, SessionEstablishment) (entity.SessionCredentials, bool, error)
+}
+
 // OAuthIssuanceRecovery is the narrow exact-retry capability used only after
 // a durable completion ticket reports Fresh=false. It can open an existing
 // OAuth login/registration receipt but can never establish a new session.
@@ -1486,38 +1367,26 @@ type UserCommandReceipt struct {
 var (
 	// ErrUserAttributeValueConflict is returned when a caller attempts to
 	// overwrite an attribute value from an obsolete source version.
-	ErrUserAttributeValueConflict = errors.New("user attribute value version conflict")
-	// ErrUserAttributeValueWriterUnavailable is fail-closed: revisioned values
-	// must never fall back to the legacy, unversioned write methods.
-	ErrUserAttributeValueWriterUnavailable = errors.New("user attribute value revisioned writer unavailable")
-	ErrInvalidUserAttributeValue           = errors.New("invalid revisioned user attribute value")
-	// ErrUserAttributeDefinitionRevisionConflict is returned when the active
-	// definition pointer no longer matches the schema revision reviewed by the
-	// caller. Callers must reload the active schema instead of coercing data.
-	ErrUserAttributeDefinitionRevisionConflict = errors.New("user attribute definition revision conflict")
-	// ErrUserAttributeMigrationActive keeps destructive value removal
-	// fail-closed while a candidate shadow set is being built.
-	ErrUserAttributeMigrationActive   = errors.New("user attribute migration active")
-	ErrUserAttributeMigrationConflict = errors.New("user attribute migration value conflict")
+	ErrUserAttributeValueConflict          = errors.New("user attribute value version conflict")
+	ErrUserAttributeValueWriterUnavailable = errors.New("user attribute value writer unavailable")
+	ErrInvalidUserAttributeValue           = errors.New("invalid user attribute value")
+	ErrUserAttributeDefinitionConflict     = errors.New("user attribute definition changed")
 )
 
 // UserAttributeValueRepository defines the interface for user attribute value persistence.
 type UserAttributeValueRepository interface {
 	ActiveProfileAttributeValueReader
-	RevisionedUserAttributeValueWriter
+	UserAttributeValueWriter
 }
 
-// RevisionedUserAttributeValueWriter is the sole production write boundary
-// for typed identity values. It fences the active definition pointer, applies
-// optimistic value versions and maintains candidate shadows. Every caller
-// must present the exact immutable schema revision it reviewed.
-type RevisionedUserAttributeValueMutation struct {
-	UserID                       uuid.UUID
-	DefinitionID                 uuid.UUID
-	ExpectedDefinitionRevisionID uuid.UUID
-	ExpectedValueVersion         int64
-	CanonicalValue               json.RawMessage
-	Unset                        bool
+// UserAttributeValueMutation is the write boundary for typed profile values.
+type UserAttributeValueMutation struct {
+	UserID                    uuid.UUID
+	DefinitionID              uuid.UUID
+	ExpectedDefinitionVersion int64
+	ExpectedValueVersion      int64
+	Value                     json.RawMessage
+	Unset                     bool
 }
 
 // ActiveProfileAttributeValue is the active-schema projection used by
@@ -1525,27 +1394,24 @@ type RevisionedUserAttributeValueMutation struct {
 // part of this projection. A missing value is represented by HasValue=false
 // and ValueVersion=0; JSON false, zero and the empty string remain real values.
 type ActiveProfileAttributeValue struct {
-	DefinitionID         uuid.UUID
-	DefinitionRevisionID uuid.UUID
-	Key                  string
-	Kind                 string
-	RequiredOnOnboarding bool
-	DataType             entity.AttributeValueType
-	Label                string
-	Description          string
-	Visibility           entity.AttributeVisibility
-	UserEditable         bool
-	DisplayOrder         int
-	Validation           json.RawMessage
-	HasValue             bool
-	CanonicalValue       json.RawMessage
-	ValueVersion         int64
+	DefinitionID      uuid.UUID
+	DefinitionVersion int64
+	Kind              string
+	Required          bool
+	DataType          entity.AttributeValueType
+	Label             string
+	Description       string
+	Visibility        entity.AttributeVisibility
+	UserEditable      bool
+	DisplayOrder      int
+	Validation        json.RawMessage
+	HasValue          bool
+	Value             json.RawMessage
+	ValueVersion      int64
 }
 
-// ActiveProfileAttributeValueReader returns one row per currently active,
-// non-admin definition, including definitions for which the user has no row.
-// Implementations must enforce the active definition/revision relationship in
-// the database query rather than filtering a stale superset in memory.
+// ActiveProfileAttributeValueReader returns one row per active, non-admin
+// definition, including definitions for which the user has no value.
 type ActiveProfileAttributeValueReader interface {
 	FindActiveProfileAttributes(
 		ctx context.Context,
@@ -1553,39 +1419,9 @@ type ActiveProfileAttributeValueReader interface {
 	) ([]ActiveProfileAttributeValue, error)
 }
 
-type RevisionedUserAttributeValueWriter interface {
+type UserAttributeValueWriter interface {
 	ApplyActiveMutation(
 		ctx context.Context,
-		mutation RevisionedUserAttributeValueMutation,
+		mutation UserAttributeValueMutation,
 	) (*entity.UserAttributeValue, error)
-}
-
-var (
-	ErrInvalidUserInvitation  = errors.New("identity: invalid user invitation")
-	ErrUserInvitationConflict = errors.New("identity: user invitation conflict")
-)
-
-type UserInvitationService interface {
-	PreviewInvitation(
-		context.Context,
-		*dto.UserInvitationCommandRequest,
-	) (*dto.UserInvitationPreview, error)
-	ApplyInvitation(
-		context.Context,
-		*dto.UserInvitationCommandRequest,
-		[sha256.Size]byte,
-	) (*dto.UserInvitationReceipt, error)
-	PreviewInvitationResend(
-		context.Context,
-		*dto.UserInvitationResendCommandRequest,
-	) (*dto.UserInvitationResendPreview, error)
-	ApplyInvitationResend(
-		context.Context,
-		*dto.UserInvitationResendCommandRequest,
-		[sha256.Size]byte,
-	) (*dto.UserInvitationResendReceipt, error)
-	ActivateInvitation(
-		context.Context,
-		*dto.ActivateUserInvitationRequest,
-	) (*dto.ActivateUserInvitationResponse, error)
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/problem"
+	"github.com/huynhanx03/judgify/internal/ent/generate/problemstats"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
 )
 
@@ -26,12 +27,13 @@ var (
 		problem.FieldUpdatedAt,
 		problem.FieldTitle,
 		problem.FieldDifficultyID,
-		problem.FieldTimeLimitMs,
+		problem.FieldCPUTimeLimitMs,
+		problem.FieldWallTimeLimitMs,
 		problem.FieldMemoryLimitKB,
+		problem.FieldOutputLimitBytes,
+		problem.FieldProcessLimit,
 		problem.FieldAuthorID,
-		problem.FieldIsPublished,
-		problem.FieldSubmissionCount,
-		problem.FieldAcceptedCount,
+		problem.FieldStatusID,
 	}
 	tagQueryColumns = []string{
 		tag.FieldID,
@@ -64,36 +66,49 @@ func applyProblemQueryWindow(
 		return
 	}
 
-	accepted := selector.C(problem.FieldAcceptedCount)
-	submitted := selector.C(problem.FieldSubmissionCount)
+	accepted := problemStatsColumn(problemstats.FieldAcceptedCount)
+	submitted := problemStatsColumn(problemstats.FieldSubmissionCount)
+	acceptedExpr := entsql.ExprFunc(accepted)
+	submittedExpr := entsql.ExprFunc(submitted)
 	ratio := entsql.ExprFunc(func(builder *entsql.Builder) {
-		builder.
-			WriteString("CASE WHEN ").
-			Ident(submitted).
-			WriteString(" = 0 THEN 0::double precision ELSE ").
-			Ident(accepted).
-			WriteString("::double precision / NULLIF(").
-			Ident(submitted).
-			WriteString(", 0) END")
+		builder.WriteString("CASE WHEN ")
+		accepted(builder)
+		builder.WriteString(" = 0 THEN 0::double precision ELSE ")
+		accepted(builder)
+		builder.WriteString("::double precision / NULLIF(")
+		submitted(builder)
+		builder.WriteString(", 0) END")
 	})
 	if options.Sort[0].Order == -1 {
 		selector.
-			OrderExpr(entsql.DescExpr(ratio)).
-			OrderBy(
-				entsql.Desc(problem.FieldAcceptedCount),
-				entsql.Desc(problem.FieldSubmissionCount),
-				entsql.Desc(problem.FieldID),
-			)
+			OrderExpr(entsql.DescExpr(ratio), entsql.DescExpr(acceptedExpr), entsql.DescExpr(submittedExpr)).
+			OrderBy(entsql.Desc(problem.FieldID))
 	} else {
 		selector.
-			OrderExpr(ratio).
-			OrderBy(
-				entsql.Asc(problem.FieldAcceptedCount),
-				entsql.Asc(problem.FieldSubmissionCount),
-				entsql.Asc(problem.FieldID),
-			)
+			OrderExpr(ratio, acceptedExpr, submittedExpr).
+			OrderBy(entsql.Asc(problem.FieldID))
 	}
 	commonent.ApplyPagination(options.Pagination, selector)
+}
+
+func problemStatsColumn(column string) func(*entsql.Builder) {
+	return func(builder *entsql.Builder) {
+		builder.WriteString("COALESCE((SELECT ")
+		builder.Ident(problemstats.Table)
+		builder.WriteByte('.')
+		builder.Ident(column)
+		builder.WriteString(" FROM ")
+		builder.Ident(problemstats.Table)
+		builder.WriteString(" WHERE ")
+		builder.Ident(problemstats.Table)
+		builder.WriteByte('.')
+		builder.Ident(problemstats.FieldProblemID)
+		builder.WriteString(" = ")
+		builder.Ident(problem.Table)
+		builder.WriteByte('.')
+		builder.Ident(problem.FieldID)
+		builder.WriteString("), 0)")
+	}
 }
 
 func problemRelationPredicates(opts *commondto.QueryOptions) []predicate.Problem {

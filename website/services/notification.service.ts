@@ -8,7 +8,6 @@ import { api } from "@/lib/api/client";
 import { entityIDSchema } from "@/lib/api/contracts";
 import {
   notificationListResponseSchema,
-  notificationCampaignContentSchema,
   notificationMutationResponseSchema,
   notificationPreferenceListSchema,
   notificationPreferenceSchema,
@@ -17,7 +16,6 @@ import {
 import type {
   NotificationListQuery,
   NotificationListResponse,
-  NotificationCampaignContent,
   NotificationMutationResponse,
   NotificationPreference,
   NotificationUnreadResponse,
@@ -46,7 +44,6 @@ function findEndpoint(query: NotificationListQuery): string {
     }
     params.set("cursor", cursor);
   }
-  if (query.includeArchived) params.set("include_archived", "true");
   return `${NOTIFICATION_API.LIST}?${params.toString()}`;
 }
 
@@ -78,21 +75,6 @@ export const notificationService = {
     });
   },
 
-  campaignContent(
-    id: string,
-    signal?: AbortSignal,
-  ): Promise<NotificationCampaignContent> {
-    const notificationID = entityIDSchema.parse(id.trim());
-    return api<NotificationCampaignContent, never>(
-      NOTIFICATION_API.CAMPAIGN_CONTENT(notificationID),
-      {
-        method: "GET",
-        signal,
-        schema: notificationCampaignContentSchema,
-      },
-    );
-  },
-
   markRead(id: string): Promise<NotificationMutationResponse> {
     const notificationID = entityIDSchema.parse(id.trim());
     return api<NotificationMutationResponse, never>(
@@ -110,18 +92,6 @@ export const notificationService = {
       NOTIFICATION_API.MARK_ALL_READ,
       {
         method: "POST",
-        idempotencyKey: crypto.randomUUID(),
-        schema: notificationMutationResponseSchema,
-      },
-    );
-  },
-
-  archive(id: string): Promise<NotificationMutationResponse> {
-    const notificationID = entityIDSchema.parse(id.trim());
-    return api<NotificationMutationResponse, never>(
-      NOTIFICATION_API.ARCHIVE(notificationID),
-      {
-        method: "DELETE",
         idempotencyKey: crypto.randomUUID(),
         schema: notificationMutationResponseSchema,
       },

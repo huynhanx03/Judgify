@@ -29,6 +29,7 @@ type RatingSequenceSlotQuery struct {
 	predicates  []predicate.RatingSequenceSlot
 	withContest *ContestQuery
 	withRuns    *ContestRatingRunQuery
+	withFKs     bool
 	modifiers   []func(*sql.Selector)
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
@@ -410,12 +411,16 @@ func (_q *RatingSequenceSlotQuery) prepareQuery(ctx context.Context) error {
 func (_q *RatingSequenceSlotQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*RatingSequenceSlot, error) {
 	var (
 		nodes       = []*RatingSequenceSlot{}
+		withFKs     = _q.withFKs
 		_spec       = _q.querySpec()
 		loadedTypes = [2]bool{
 			_q.withContest != nil,
 			_q.withRuns != nil,
 		}
 	)
+	if withFKs {
+		_spec.Node.Columns = append(_spec.Node.Columns, ratingsequenceslot.ForeignKeys...)
+	}
 	_spec.ScanValues = func(columns []string) ([]any, error) {
 		return (*RatingSequenceSlot).scanValues(nil, columns)
 	}

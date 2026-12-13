@@ -8,7 +8,6 @@ import (
 	"github.com/google/uuid"
 
 	"entgo.io/ent"
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	entschema "entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -33,10 +32,10 @@ func (CultivationCatalogRevision) Fields() []ent.Field {
 		field.String("algorithm_version").NotEmpty().MaxLen(64).Immutable(),
 		field.Bytes("catalog_checksum").NotEmpty().Immutable(),
 		field.JSON("root_pool", json.RawMessage{}).
-			SchemaType(map[string]string{dialect.Postgres: "jsonb", dialect.SQLite: "json"}).
+			SchemaType(postgresJSONBType()).
 			Immutable().Sensitive(),
 		field.JSON("talent_pool", json.RawMessage{}).
-			SchemaType(map[string]string{dialect.Postgres: "jsonb", dialect.SQLite: "json"}).
+			SchemaType(postgresJSONBType()).
 			Immutable().Sensitive(),
 		field.Int("maximum_offers").Min(1).Max(10).Immutable(),
 		field.Int64("offer_ttl_seconds").Min(60).Max(24 * 60 * 60).Immutable(),

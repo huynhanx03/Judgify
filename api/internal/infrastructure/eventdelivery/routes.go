@@ -7,16 +7,19 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"go.uber.org/zap"
+	temporalclient "go.temporal.io/sdk/client"
 
 	commonjson "github.com/huynhanx03/go-common/pkg/encoding/json"
 	commonoutbox "github.com/huynhanx03/go-common/pkg/mq/outbox"
+	notificationcampaign "github.com/huynhanx03/judgify/internal/application/workflow/notificationcampaign"
+	contract "github.com/huynhanx03/judgify/internal/notification/contract"
 	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	"github.com/huynhanx03/judgify/internal/platform/logging"
 
 	internalent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/infrastructure/composition"
-	materialentity "github.com/huynhanx03/judgify/internal/material/domain"
+	operationworkflow "github.com/huynhanx03/judgify/internal/application/workflow/operation"
+	platformoperation "github.com/huynhanx03/judgify/internal/platform/operation"
 	platformdelivery "github.com/huynhanx03/judgify/internal/platform/eventdelivery"
 	"github.com/huynhanx03/judgify/internal/platform/tracing"
 	"github.com/huynhanx03/judgify/internal/tenantctx"
@@ -47,44 +50,22 @@ type eventErrorClassifier func(error) error
 func eventDeliveryRoutes(
 	container *composition.Container,
 	database *internalent.EntClient,
+	temporal temporalclient.Client,
 ) ([]commonoutbox.Route, []platformdelivery.Reconciler, error) {
 	if container == nil || container.Notification == nil ||
-		container.Notification.Consumer == nil || container.Material == nil ||
-		container.Material.ViewProjection == nil || container.Realtime == nil ||
+		container.Notification.Consumer == nil || container.Realtime == nil ||
 		container.Realtime.Publisher == nil || container.Identity == nil || container.Contest == nil ||
 		container.Contest.RatingService == nil || database == nil {
 		return nil, nil, ErrInvalidEventDelivery
 	}
-	routes := []commonoutbox.Route{
-		strictJSONRoute(
-			materialentity.MaterialViewRecordedV1,
-			"material.daily-view-projection",
-			4<<10,
-			validateMaterialViewEvent,
-			func(
-				ctx context.Context,
-				event materialentity.DailyViewRecorded,
-			) error {
-				applied, err := container.Material.ViewProjection.ApplyDailyViewProjection(
-					ctx,
-					event.ReceiptID,
-					event.MaterialID,
-				)
-				if err != nil {
-					return err
-				}
-				logger.FromContext(ctx).Debug(
-					"material daily view projection processed",
-					zap.String("receipt_id", event.ReceiptID.String()),
-					zap.String("material_id", event.MaterialID.String()),
-					zap.Bool("projection_applied", applied),
-				)
-				return nil
-			},
-			func(err error) error {
-				return retryableEventFailure("material_projection_failed", err)
-			},
-		),
+	routes := make([]commonoutbox.Route, 0, 12)
+	if temporal != nil {
+		routes = append(routes,
+			campaignScheduleRoute(temporal),
+			campaignInteractionStatsRoute(temporal),
+			operationWorkflowRoute(temporal),
+			contestLifecycleWorkflowRoute(temporal),
+		)
 	}
 	var authorizationReconciler authorizationRuntimeReconciler
 	if candidate, ok := container.Identity.AuthorizationRuntime.(authorizationRuntimeReconciler); ok {
@@ -164,13 +145,141 @@ func eventDeliveryRoutes(
 			return handle(ctx, message)
 		}
 	}
-	reconcilers := []platformdelivery.Reconciler{
-		{
-			Name:      "material.daily-view",
-			Reconcile: container.Material.ViewProjection.ReconcileDailyViewProjection,
+	return routes, nil, nil
+}
+
+func operationWorkflowRoute(temporal temporalclient.Client) commonoutbox.Route {
+	return strictJSONRoute(
+		platformoperation.EventChangedV1,
+		"temporal.operation",
+		4<<10,
+		func(message commonoutbox.Message, event platformoperation.ChangedV1) error {
+			if event.EventID == uuid.Nil || event.OperationID == uuid.Nil || event.Version < 1 {
+				return ErrInvalidEventDelivery
+			}
+			messageID, err := canonicalMessageUUID(message.ID)
+			if err != nil {
+				return ErrInvalidEventDelivery
+			}
+			return validateEventEnvelope(message, eventEnvelopeExpectation{
+				EventID: messageID, Destination: platformoperation.EventChangedV1,
+				AggregateType: platformoperation.AggregateType,
+				AggregateID: event.OperationID, AggregateVersion: event.Version,
+			})
 		},
-	}
-	return routes, reconcilers, nil
+		func(ctx context.Context, event platformoperation.ChangedV1) error {
+			input := operationworkflow.Input{OperationID: event.OperationID}
+			if tenantID, err := tenantctx.RequireTenant(ctx); err == nil {
+				input.TenantID = &tenantID
+			} else if _, scoped := tenantctx.FromContext(ctx); scoped {
+				return ErrInvalidEventDelivery
+			}
+			workflowID := "operation/" + event.OperationID.String()
+			_, err := temporal.SignalWithStartWorkflow(
+				ctx, workflowID, operationworkflow.ChangedSignal, event,
+				temporalclient.StartWorkflowOptions{ID: workflowID, TaskQueue: operationworkflow.TaskQueue},
+				operationworkflow.WorkflowName, input,
+			)
+			return err
+		},
+		func(err error) error {
+			return retryableEventFailure("operation_workflow_signal_failed", err)
+		},
+	)
+}
+
+func campaignScheduleRoute(temporal temporalclient.Client) commonoutbox.Route {
+	return strictJSONRoute(
+		contract.EventCampaignChanged,
+		"temporal.notification-campaign-schedule",
+		4<<10,
+		func(message commonoutbox.Message, event contract.CampaignChanged) error {
+			if event.Validate() != nil {
+				return ErrInvalidEventDelivery
+			}
+			messageID, err := canonicalMessageUUID(message.ID)
+			if err != nil {
+				return ErrInvalidEventDelivery
+			}
+			return validateEventEnvelope(message, eventEnvelopeExpectation{
+				EventID:          messageID,
+				Destination:      contract.EventCampaignChanged,
+				AggregateType:    contract.CampaignAggregateType,
+				AggregateID:      event.CampaignID,
+				AggregateVersion: event.Version,
+			})
+		},
+		func(ctx context.Context, event contract.CampaignChanged) error {
+			workflowID := "notification-campaign/" + event.CampaignID.String()
+			_, err := temporal.SignalWithStartWorkflow(
+				ctx,
+				workflowID,
+				notificationcampaign.ScheduleChangedSignal,
+				event,
+				temporalclient.StartWorkflowOptions{
+					ID:        workflowID,
+					TaskQueue: notificationcampaign.TaskQueue,
+				},
+				notificationcampaign.WorkflowName,
+				notificationcampaign.Schedule{
+					TenantID:   event.TenantID,
+					CampaignID: event.CampaignID,
+					Version:    event.Version,
+				},
+			)
+			return err
+		},
+		func(err error) error {
+			return retryableEventFailure("campaign_schedule_signal_failed", err)
+		},
+	)
+}
+
+func campaignInteractionStatsRoute(temporal temporalclient.Client) commonoutbox.Route {
+	return strictJSONRoute(
+		contract.EventCampaignInteractionRecorded,
+		"temporal.notification-campaign-stats",
+		4<<10,
+		func(message commonoutbox.Message, event contract.CampaignInteractionRecorded) error {
+			if event.Validate() != nil {
+				return ErrInvalidEventDelivery
+			}
+			eventID, err := canonicalMessageUUID(message.ID)
+			if err != nil {
+				return ErrInvalidEventDelivery
+			}
+			return validateEventEnvelope(message, eventEnvelopeExpectation{
+				EventID:          eventID,
+				Destination:      contract.EventCampaignInteractionRecorded,
+				AggregateType:    contract.CampaignInteractionAggregateType,
+				AggregateID:      eventID,
+				AggregateVersion: 1,
+			})
+		},
+		func(ctx context.Context, event contract.CampaignInteractionRecorded) error {
+			tenantID, err := tenantctx.RequireTenant(ctx)
+			if err != nil || tenantID != event.TenantID {
+				return ErrInvalidEventDelivery
+			}
+			request := notificationcampaign.StatsRefresh{TenantID: tenantID, CampaignID: event.CampaignID}
+			workflowID := "notification-campaign-stats/" + event.CampaignID.String()
+			_, err = temporal.SignalWithStartWorkflow(
+				ctx,
+				workflowID,
+				notificationcampaign.CampaignStatsSignal,
+				request,
+				temporalclient.StartWorkflowOptions{
+					ID: workflowID, TaskQueue: notificationcampaign.TaskQueue,
+				},
+				notificationcampaign.CampaignStatsWorkflowName,
+				request,
+			)
+			return err
+		},
+		func(err error) error {
+			return retryableEventFailure("campaign_stats_signal_failed", err)
+		},
+	)
 }
 
 func strictJSONRoute[Event any](
@@ -215,28 +324,6 @@ func strictJSONRoute[Event any](
 			return nil
 		},
 	}
-}
-
-func validateMaterialViewEvent(
-	message commonoutbox.Message,
-	event materialentity.DailyViewRecorded,
-) error {
-	if event.ReceiptID == uuid.Nil || event.MaterialID == uuid.Nil ||
-		event.ViewDay.IsZero() ||
-		!event.ViewDay.Equal(event.ViewDay.UTC().Truncate(24*time.Hour)) {
-		return ErrInvalidEventDelivery
-	}
-	eventID := uuid.NewSHA1(
-		uuid.NameSpaceURL,
-		[]byte(materialentity.MaterialViewRecordedV1+"\x00"+event.ReceiptID.String()),
-	)
-	return validateEventEnvelope(message, eventEnvelopeExpectation{
-		EventID:          eventID,
-		Destination:      materialentity.MaterialViewRecordedV1,
-		AggregateType:    "material_view",
-		AggregateID:      event.ReceiptID,
-		AggregateVersion: 1,
-	})
 }
 
 func validateEventEnvelope(

@@ -77,6 +77,29 @@ func TestCheckAcceptsConfiguredAccessCookie(t *testing.T) {
 	}
 }
 
+func TestCheckAppliesInternalRoutePoliciesToGatewayAPIPrefix(t *testing.T) {
+	server := NewCheckServer(DefaultPolicies(), nil, nil, "judgify_access")
+	for _, test := range []struct {
+		name   string
+		method string
+		path   string
+		want   int32
+	}{
+		{name: "public daily ranking", method: "POST", path: "/api/rankings/find", want: 0},
+		{name: "protected route still requires a session", method: "GET", path: "/api/profile", want: 401},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			response, err := server.Check(context.Background(), checkRequest(test.method, test.path, ""))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if response.GetStatus().GetCode() != test.want {
+				t.Fatalf("status = %d, want %d", response.GetStatus().GetCode(), test.want)
+			}
+		})
+	}
+}
+
 func checkRequest(method, path, credential string) *authv3.CheckRequest {
 	headers := map[string]string{"x-request-id": "019f6abb-8dd5-7581-8449-2b9ad77873e5"}
 	if credential != "" {

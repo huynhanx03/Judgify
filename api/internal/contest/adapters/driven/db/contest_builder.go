@@ -17,7 +17,7 @@ func BuildCreateContest(
 		SetDescription(value.Description).
 		SetStartTime(value.StartTime).
 		SetEndTime(value.EndTime).
-		SetStatus(contest.Status(value.EffectiveState())).
+		SetStatusID(contestStateID(value.EffectiveState())).
 		SetVersion(value.Version).
 		SetAuthorID(value.AuthorID).
 		SetRegistrationMode(
@@ -31,8 +31,7 @@ func BuildCreateContest(
 		SetScoringPolicyVersion(value.ScoringPolicyVersion).
 		SetStandingsProjectionVersion(value.StandingsProjectionVersion).
 		SetRated(value.Rated).
-		SetRatingAlgorithmVersion(value.RatingAlgorithmVersion).
-		SetNillableFreezeStandingsAt(value.FreezeStandingsAt)
+		SetRatingAlgorithmVersion(value.RatingAlgorithmVersion)
 }
 
 // BuildUpdateContest builds the complete mutable policy replacement. Callers
@@ -42,15 +41,11 @@ func BuildUpdateContest(
 	value *entity.Contest,
 ) *generate.ContestUpdateOne {
 	update := client.Contest.UpdateOneID(value.ID).
-		Where(
-			contest.StatusEQ(contest.StatusDraft),
-			contest.VersionEQ(value.Version-1),
-		).
+		Where(contest.StatusIDEQ(contestStateID(entity.ContestDraft))).
 		SetTitle(value.Title).
 		SetDescription(value.Description).
 		SetStartTime(value.StartTime).
 		SetEndTime(value.EndTime).
-		SetVersion(value.Version).
 		SetRegistrationMode(
 			contest.RegistrationMode(value.RegistrationMode),
 		).
@@ -73,11 +68,6 @@ func BuildUpdateContest(
 		update.ClearMaxParticipants()
 	} else {
 		update.SetMaxParticipants(*value.ParticipantLimit)
-	}
-	if value.FreezeStandingsAt == nil {
-		update.ClearFreezeStandingsAt()
-	} else {
-		update.SetFreezeStandingsAt(*value.FreezeStandingsAt)
 	}
 	return update
 }

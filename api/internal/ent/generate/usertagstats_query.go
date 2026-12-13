@@ -338,12 +338,12 @@ func (_q *UserTagStatsQuery) WithTag(opts ...func(*TagQuery)) *UserTagStatsQuery
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		UserID uuid.UUID `json:"user_id,omitempty"`
 //		Count int `json:"count,omitempty"`
 //	}
 //
 //	client.UserTagStats.Query().
-//		GroupBy(usertagstats.FieldTenantID).
+//		GroupBy(usertagstats.FieldUserID).
 //		Aggregate(generate.Count()).
 //		Scan(ctx, &v)
 func (_q *UserTagStatsQuery) GroupBy(field string, fields ...string) *UserTagStatsGroupBy {
@@ -361,11 +361,11 @@ func (_q *UserTagStatsQuery) GroupBy(field string, fields ...string) *UserTagSta
 // Example:
 //
 //	var v []struct {
-//		TenantID uuid.UUID `json:"tenant_id,omitempty"`
+//		UserID uuid.UUID `json:"user_id,omitempty"`
 //	}
 //
 //	client.UserTagStats.Query().
-//		Select(usertagstats.FieldTenantID).
+//		Select(usertagstats.FieldUserID).
 //		Scan(ctx, &v)
 func (_q *UserTagStatsQuery) Select(fields ...string) *UserTagStatsSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)

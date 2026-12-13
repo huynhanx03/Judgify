@@ -42,7 +42,6 @@ import {
   CircleHelp,
   CircleAlert,
   Loader2,
-  LockKeyhole,
 } from "lucide-react";
 import { tryEntityID } from "@/lib/api/contracts";
 import {
@@ -89,8 +88,6 @@ export default function ContestDetailPage({
 
   const {
     standings,
-    view: standingsView,
-    frozenAt: standingsFrozenAt,
     myStanding,
     hasSelfError: standingsSelfError,
     hasLoaded: standingsHasLoaded,
@@ -472,26 +469,6 @@ export default function ContestDetailPage({
                     </Button>
                   </div>
                 ) : null}
-                {standingsView === "frozen" && standingsFrozenAt ? (
-                  <div
-                    className="flex items-start gap-3 rounded-xl border border-warning/25 bg-warning/8 px-4 py-3"
-                    role="status"
-                  >
-                    <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/12 text-warning">
-                      <LockKeyhole className="size-4" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold">
-                        {TEXT.CONTEST.STANDINGS_FROZEN_LABEL}
-                      </p>
-                      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                        {TEXT.CONTEST.STANDINGS_FROZEN_DESCRIPTION(
-                          formatDateTimeMinute(standingsFrozenAt),
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                ) : null}
                 {myStanding ? (
                   <section className="overflow-hidden rounded-2xl border border-primary/20 bg-primary/[0.04]">
                     <div className="flex items-start gap-3 border-b border-primary/10 px-4 py-3 sm:px-5">
@@ -510,9 +487,8 @@ export default function ContestDetailPage({
                     <dl className="grid grid-cols-2 divide-x divide-primary/10 sm:grid-cols-4">
                       {[
                         [TEXT.CONTEST.RANK, myStanding.rank],
-                        [TEXT.CONTEST.SOLVED, myStanding.solved_count],
-                        [TEXT.CONTEST.PENALTY, myStanding.penalty],
-                        [TEXT.CONTEST.STANDINGS_PENDING, myStanding.pending_attempts],
+                        [TEXT.CONTEST.SCORE, myStanding.score],
+                        [TEXT.CONTEST.PENALTY, myStanding.penalty_seconds],
                       ].map(([label, value]) => (
                         <div key={String(label)} className="px-4 py-3 sm:px-5">
                           <dt className="text-[0.7rem] font-semibold tracking-wide text-muted-foreground uppercase">

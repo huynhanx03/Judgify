@@ -61,11 +61,11 @@ func (h *ProblemHandlerGroup) RegisterProtected(r *gin.RouterGroup, permChecker 
 	problems := r.Group("/problems")
 	{
 		problems.POST("", permChecker.RequirePermission(permissions.ResourceKeyProblem, permissions.PermissionScopeCreate), handler.Wrap(h.ProblemHandler.Create))
-		// Testcase content belongs exclusively to an immutable draft revision;
-		// there is no independent mutable testcase command surface.
-		problems.POST("/:id/drafts", permChecker.RequirePermission(permissions.ResourceKeyProblem, permissions.PermissionScopeUpdate), handler.Wrap(h.ProblemHandler.SaveDraft))
-		problems.POST("/:id/publish", permChecker.RequirePermission(permissions.ResourceKeyProblem, permissions.PermissionScopeUpdate), handler.Wrap(h.ProblemHandler.Publish))
+		// Saving replaces the current published state and appends an immutable version.
+		problems.PUT("/:id", permChecker.RequirePermission(permissions.ResourceKeyProblem, permissions.PermissionScopeUpdate), handler.Wrap(h.ProblemHandler.Save))
 		problems.POST("/:id/archive", permChecker.RequirePermission(permissions.ResourceKeyProblem, permissions.PermissionScopeUpdate), handler.Wrap(h.ProblemHandler.Archive))
+		problems.POST("/:id/restore", permChecker.RequirePermission(permissions.ResourceKeyProblem, permissions.PermissionScopeUpdate), handler.Wrap(h.ProblemHandler.Restore))
+		problems.POST("/:id/rollback", permChecker.RequirePermission(permissions.ResourceKeyProblem, permissions.PermissionScopeUpdate), handler.Wrap(h.ProblemHandler.Rollback))
 	}
 
 	// Tags

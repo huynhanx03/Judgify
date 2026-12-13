@@ -64,16 +64,16 @@ func (repository *CampaignAudienceRepository) SnapshotCampaignAudience(
 			SELECT account.id, account.username
 			FROM users account
 			JOIN requested ON requested.id = account.id
-			WHERE account.status = 'active'
+			WHERE account.status_id = 31
 				AND account.deleted_at IS NULL
 			ORDER BY account.id
 			LIMIT $2`, encodedIDs, limit+1)
 	case campaignAudienceRole:
 		rows, err = executor.QueryContext(ctx, `
 			WITH RECURSIVE selected_role(subject) AS (
-				SELECT 'role:' || key
-				FROM roles
-				WHERE id = $1 AND deleted_at IS NULL
+				SELECT 'role:' || rd.key
+				FROM roles rd
+				WHERE rd.id = $1 AND rd.type = 1 AND rd.deleted_at IS NULL
 			),
 			member_roles(subject) AS (
 				SELECT subject FROM selected_role
@@ -90,14 +90,14 @@ func (repository *CampaignAudienceRepository) SnapshotCampaignAudience(
 				AND membership.v0 = 'user:' || account.id::text
 				AND membership.v2 = $2
 			JOIN member_roles allowed ON allowed.subject = membership.v1
-			WHERE account.status = 'active' AND account.deleted_at IS NULL
+			WHERE account.status_id = 31 AND account.deleted_at IS NULL
 			ORDER BY account.id
 			LIMIT $3`, *selector.RoleID, commoncasbin.SystemScope().Key(), limit+1)
 	case campaignAudienceAll:
 		rows, err = executor.QueryContext(ctx, `
 			SELECT id, username
 			FROM users
-			WHERE status = 'active' AND deleted_at IS NULL
+			WHERE status_id = 31 AND deleted_at IS NULL
 			ORDER BY id
 			LIMIT $1`, limit+1)
 	default:
@@ -122,7 +122,7 @@ func (repository *CampaignAudienceRepository) SnapshotCampaignAudience(
 		var exists bool
 		existsRows, err := executor.QueryContext(ctx, `
 			SELECT EXISTS (
-				SELECT 1 FROM roles WHERE id = $1 AND deleted_at IS NULL
+				SELECT 1 FROM roles WHERE id = $1 AND type = 1 AND deleted_at IS NULL
 			)`, *selector.RoleID)
 		if err != nil {
 			return ports.CampaignAudienceSnapshot{}, fmt.Errorf("verify campaign role: %w", err)
@@ -214,8 +214,8 @@ func (repository *CampaignAudienceRepository) CheckCampaignRecipient(
 		var eligible bool
 		rows, err := executor.QueryContext(ctx, `
 			WITH RECURSIVE selected_role(subject) AS (
-				SELECT 'role:' || key FROM roles
-				WHERE id = $3 AND deleted_at IS NULL
+				SELECT 'role:' || rd.key FROM roles rd
+				WHERE rd.id = $3 AND rd.type = 1 AND rd.deleted_at IS NULL
 			),
 			member_roles(subject) AS (
 				SELECT subject FROM selected_role
@@ -275,7 +275,7 @@ func (repository *CampaignAudienceRepository) RequireRecentReauthentication(
 		FROM auth_sessions
 		WHERE id = $1
 			AND user_id = $2
-			AND status = 'active'
+			AND status_id = 31
 			AND idle_expires_at > clock_timestamp()
 			AND absolute_expires_at > clock_timestamp()
 		FOR UPDATE`, sessionID, userID)

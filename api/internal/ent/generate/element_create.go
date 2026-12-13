@@ -14,9 +14,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/element"
-	"github.com/huynhanx03/judgify/internal/ent/generate/elementrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tagrevisionelement"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userelementexp"
 )
 
@@ -52,6 +50,20 @@ func (_c *ElementCreate) SetUpdatedAt(v time.Time) *ElementCreate {
 func (_c *ElementCreate) SetNillableUpdatedAt(v *time.Time) *ElementCreate {
 	if v != nil {
 		_c.SetUpdatedAt(*v)
+	}
+	return _c
+}
+
+// SetVersion sets the "version" field.
+func (_c *ElementCreate) SetVersion(v int64) *ElementCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *ElementCreate) SetNillableVersion(v *int64) *ElementCreate {
+	if v != nil {
+		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -110,20 +122,6 @@ func (_c *ElementCreate) SetNillableDescription(v *string) *ElementCreate {
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *ElementCreate) SetVersion(v int64) *ElementCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *ElementCreate) SetNillableVersion(v *int64) *ElementCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetID sets the "id" field.
 func (_c *ElementCreate) SetID(v uuid.UUID) *ElementCreate {
 	_c.mutation.SetID(v)
@@ -136,36 +134,6 @@ func (_c *ElementCreate) SetNillableID(v *uuid.UUID) *ElementCreate {
 		_c.SetID(*v)
 	}
 	return _c
-}
-
-// AddRevisionIDs adds the "revisions" edge to the ElementRevision entity by IDs.
-func (_c *ElementCreate) AddRevisionIDs(ids ...uuid.UUID) *ElementCreate {
-	_c.mutation.AddRevisionIDs(ids...)
-	return _c
-}
-
-// AddRevisions adds the "revisions" edges to the ElementRevision entity.
-func (_c *ElementCreate) AddRevisions(v ...*ElementRevision) *ElementCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddRevisionIDs(ids...)
-}
-
-// AddTagRevisionElementIDs adds the "tag_revision_elements" edge to the TagRevisionElement entity by IDs.
-func (_c *ElementCreate) AddTagRevisionElementIDs(ids ...uuid.UUID) *ElementCreate {
-	_c.mutation.AddTagRevisionElementIDs(ids...)
-	return _c
-}
-
-// AddTagRevisionElements adds the "tag_revision_elements" edges to the TagRevisionElement entity.
-func (_c *ElementCreate) AddTagRevisionElements(v ...*TagRevisionElement) *ElementCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddTagRevisionElementIDs(ids...)
 }
 
 // AddTagIDs adds the "tags" edge to the Tag entity by IDs.
@@ -271,6 +239,14 @@ func (_c *ElementCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Element.updated_at"`)}
 	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Element.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := element.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Element.version": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.Name(); !ok {
 		return &ValidationError{Name: "name", err: errors.New(`generate: missing required field "Element.name"`)}
 	}
@@ -290,14 +266,6 @@ func (_c *ElementCreate) check() error {
 	if v, ok := _c.mutation.Description(); ok {
 		if err := element.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Element.description": %w`, err)}
-		}
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Element.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := element.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Element.version": %w`, err)}
 		}
 	}
 	return nil
@@ -344,6 +312,10 @@ func (_c *ElementCreate) createSpec() (*Element, *sqlgraph.CreateSpec) {
 		_spec.SetField(element.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(element.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
+	}
 	if value, ok := _c.mutation.DeletedAt(); ok {
 		_spec.SetField(element.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
@@ -363,42 +335,6 @@ func (_c *ElementCreate) createSpec() (*Element, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(element.FieldDescription, field.TypeString, value)
 		_node.Description = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(element.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
-	}
-	if nodes := _c.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.RevisionsTable,
-			Columns: []string{element.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(elementrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.TagRevisionElementsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   element.TagRevisionElementsTable,
-			Columns: []string{element.TagRevisionElementsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tagrevisionelement.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.TagsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -496,6 +432,24 @@ func (u *ElementUpsert) UpdateUpdatedAt() *ElementUpsert {
 	return u
 }
 
+// SetVersion sets the "version" field.
+func (u *ElementUpsert) SetVersion(v int64) *ElementUpsert {
+	u.Set(element.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ElementUpsert) UpdateVersion() *ElementUpsert {
+	u.SetExcluded(element.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ElementUpsert) AddVersion(v int64) *ElementUpsert {
+	u.Add(element.FieldVersion, v)
+	return u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *ElementUpsert) SetDeletedAt(v time.Time) *ElementUpsert {
 	u.Set(element.FieldDeletedAt, v)
@@ -532,18 +486,6 @@ func (u *ElementUpsert) ClearDeletedBy() *ElementUpsert {
 	return u
 }
 
-// SetName sets the "name" field.
-func (u *ElementUpsert) SetName(v string) *ElementUpsert {
-	u.Set(element.FieldName, v)
-	return u
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *ElementUpsert) UpdateName() *ElementUpsert {
-	u.SetExcluded(element.FieldName)
-	return u
-}
-
 // SetCode sets the "code" field.
 func (u *ElementUpsert) SetCode(v string) *ElementUpsert {
 	u.Set(element.FieldCode, v)
@@ -553,42 +495,6 @@ func (u *ElementUpsert) SetCode(v string) *ElementUpsert {
 // UpdateCode sets the "code" field to the value that was provided on create.
 func (u *ElementUpsert) UpdateCode() *ElementUpsert {
 	u.SetExcluded(element.FieldCode)
-	return u
-}
-
-// SetDescription sets the "description" field.
-func (u *ElementUpsert) SetDescription(v string) *ElementUpsert {
-	u.Set(element.FieldDescription, v)
-	return u
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *ElementUpsert) UpdateDescription() *ElementUpsert {
-	u.SetExcluded(element.FieldDescription)
-	return u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *ElementUpsert) ClearDescription() *ElementUpsert {
-	u.SetNull(element.FieldDescription)
-	return u
-}
-
-// SetVersion sets the "version" field.
-func (u *ElementUpsert) SetVersion(v int64) *ElementUpsert {
-	u.Set(element.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ElementUpsert) UpdateVersion() *ElementUpsert {
-	u.SetExcluded(element.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ElementUpsert) AddVersion(v int64) *ElementUpsert {
-	u.Add(element.FieldVersion, v)
 	return u
 }
 
@@ -611,6 +517,12 @@ func (u *ElementUpsertOne) UpdateNewValues() *ElementUpsertOne {
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(element.FieldCreatedAt)
+		}
+		if _, exists := u.create.mutation.Name(); exists {
+			s.SetIgnore(element.FieldName)
+		}
+		if _, exists := u.create.mutation.Description(); exists {
+			s.SetIgnore(element.FieldDescription)
 		}
 	}))
 	return u
@@ -657,6 +569,27 @@ func (u *ElementUpsertOne) UpdateUpdatedAt() *ElementUpsertOne {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *ElementUpsertOne) SetVersion(v int64) *ElementUpsertOne {
+	return u.Update(func(s *ElementUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ElementUpsertOne) AddVersion(v int64) *ElementUpsertOne {
+	return u.Update(func(s *ElementUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ElementUpsertOne) UpdateVersion() *ElementUpsertOne {
+	return u.Update(func(s *ElementUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *ElementUpsertOne) SetDeletedAt(v time.Time) *ElementUpsertOne {
 	return u.Update(func(s *ElementUpsert) {
@@ -699,20 +632,6 @@ func (u *ElementUpsertOne) ClearDeletedBy() *ElementUpsertOne {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *ElementUpsertOne) SetName(v string) *ElementUpsertOne {
-	return u.Update(func(s *ElementUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *ElementUpsertOne) UpdateName() *ElementUpsertOne {
-	return u.Update(func(s *ElementUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetCode sets the "code" field.
 func (u *ElementUpsertOne) SetCode(v string) *ElementUpsertOne {
 	return u.Update(func(s *ElementUpsert) {
@@ -724,48 +643,6 @@ func (u *ElementUpsertOne) SetCode(v string) *ElementUpsertOne {
 func (u *ElementUpsertOne) UpdateCode() *ElementUpsertOne {
 	return u.Update(func(s *ElementUpsert) {
 		s.UpdateCode()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *ElementUpsertOne) SetDescription(v string) *ElementUpsertOne {
-	return u.Update(func(s *ElementUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *ElementUpsertOne) UpdateDescription() *ElementUpsertOne {
-	return u.Update(func(s *ElementUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *ElementUpsertOne) ClearDescription() *ElementUpsertOne {
-	return u.Update(func(s *ElementUpsert) {
-		s.ClearDescription()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *ElementUpsertOne) SetVersion(v int64) *ElementUpsertOne {
-	return u.Update(func(s *ElementUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ElementUpsertOne) AddVersion(v int64) *ElementUpsertOne {
-	return u.Update(func(s *ElementUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ElementUpsertOne) UpdateVersion() *ElementUpsertOne {
-	return u.Update(func(s *ElementUpsert) {
-		s.UpdateVersion()
 	})
 }
 
@@ -955,6 +832,12 @@ func (u *ElementUpsertBulk) UpdateNewValues() *ElementUpsertBulk {
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(element.FieldCreatedAt)
 			}
+			if _, exists := b.mutation.Name(); exists {
+				s.SetIgnore(element.FieldName)
+			}
+			if _, exists := b.mutation.Description(); exists {
+				s.SetIgnore(element.FieldDescription)
+			}
 		}
 	}))
 	return u
@@ -1001,6 +884,27 @@ func (u *ElementUpsertBulk) UpdateUpdatedAt() *ElementUpsertBulk {
 	})
 }
 
+// SetVersion sets the "version" field.
+func (u *ElementUpsertBulk) SetVersion(v int64) *ElementUpsertBulk {
+	return u.Update(func(s *ElementUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ElementUpsertBulk) AddVersion(v int64) *ElementUpsertBulk {
+	return u.Update(func(s *ElementUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ElementUpsertBulk) UpdateVersion() *ElementUpsertBulk {
+	return u.Update(func(s *ElementUpsert) {
+		s.UpdateVersion()
+	})
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (u *ElementUpsertBulk) SetDeletedAt(v time.Time) *ElementUpsertBulk {
 	return u.Update(func(s *ElementUpsert) {
@@ -1043,20 +947,6 @@ func (u *ElementUpsertBulk) ClearDeletedBy() *ElementUpsertBulk {
 	})
 }
 
-// SetName sets the "name" field.
-func (u *ElementUpsertBulk) SetName(v string) *ElementUpsertBulk {
-	return u.Update(func(s *ElementUpsert) {
-		s.SetName(v)
-	})
-}
-
-// UpdateName sets the "name" field to the value that was provided on create.
-func (u *ElementUpsertBulk) UpdateName() *ElementUpsertBulk {
-	return u.Update(func(s *ElementUpsert) {
-		s.UpdateName()
-	})
-}
-
 // SetCode sets the "code" field.
 func (u *ElementUpsertBulk) SetCode(v string) *ElementUpsertBulk {
 	return u.Update(func(s *ElementUpsert) {
@@ -1068,48 +958,6 @@ func (u *ElementUpsertBulk) SetCode(v string) *ElementUpsertBulk {
 func (u *ElementUpsertBulk) UpdateCode() *ElementUpsertBulk {
 	return u.Update(func(s *ElementUpsert) {
 		s.UpdateCode()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *ElementUpsertBulk) SetDescription(v string) *ElementUpsertBulk {
-	return u.Update(func(s *ElementUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *ElementUpsertBulk) UpdateDescription() *ElementUpsertBulk {
-	return u.Update(func(s *ElementUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *ElementUpsertBulk) ClearDescription() *ElementUpsertBulk {
-	return u.Update(func(s *ElementUpsert) {
-		s.ClearDescription()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *ElementUpsertBulk) SetVersion(v int64) *ElementUpsertBulk {
-	return u.Update(func(s *ElementUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ElementUpsertBulk) AddVersion(v int64) *ElementUpsertBulk {
-	return u.Update(func(s *ElementUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ElementUpsertBulk) UpdateVersion() *ElementUpsertBulk {
-	return u.Update(func(s *ElementUpsert) {
-		s.UpdateVersion()
 	})
 }
 

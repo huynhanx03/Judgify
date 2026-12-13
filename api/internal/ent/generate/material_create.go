@@ -15,10 +15,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/difficulty"
 	"github.com/huynhanx03/judgify/internal/ent/generate/material"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialcategory"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialslug"
-	"github.com/huynhanx03/judgify/internal/ent/generate/materialviewdaily"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialstats"
+	"github.com/huynhanx03/judgify/internal/ent/generate/materialversion"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/tag"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -59,30 +58,16 @@ func (_c *MaterialCreate) SetNillableUpdatedAt(v *time.Time) *MaterialCreate {
 	return _c
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (_c *MaterialCreate) SetDeletedAt(v time.Time) *MaterialCreate {
-	_c.mutation.SetDeletedAt(v)
+// SetVersion sets the "version" field.
+func (_c *MaterialCreate) SetVersion(v int64) *MaterialCreate {
+	_c.mutation.SetVersion(v)
 	return _c
 }
 
-// SetNillableDeletedAt sets the "deleted_at" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableDeletedAt(v *time.Time) *MaterialCreate {
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *MaterialCreate) SetNillableVersion(v *int64) *MaterialCreate {
 	if v != nil {
-		_c.SetDeletedAt(*v)
-	}
-	return _c
-}
-
-// SetDeletedBy sets the "deleted_by" field.
-func (_c *MaterialCreate) SetDeletedBy(v string) *MaterialCreate {
-	_c.mutation.SetDeletedBy(v)
-	return _c
-}
-
-// SetNillableDeletedBy sets the "deleted_by" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableDeletedBy(v *string) *MaterialCreate {
-	if v != nil {
-		_c.SetDeletedBy(*v)
+		_c.SetVersion(*v)
 	}
 	return _c
 }
@@ -93,17 +78,15 @@ func (_c *MaterialCreate) SetTenantID(v uuid.UUID) *MaterialCreate {
 	return _c
 }
 
-// SetTitle sets the "title" field.
-func (_c *MaterialCreate) SetTitle(v string) *MaterialCreate {
-	_c.mutation.SetTitle(v)
+// SetAuthorID sets the "author_id" field.
+func (_c *MaterialCreate) SetAuthorID(v uuid.UUID) *MaterialCreate {
+	_c.mutation.SetAuthorID(v)
 	return _c
 }
 
-// SetNillableTitle sets the "title" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableTitle(v *string) *MaterialCreate {
-	if v != nil {
-		_c.SetTitle(*v)
-	}
+// SetTitle sets the "title" field.
+func (_c *MaterialCreate) SetTitle(v string) *MaterialCreate {
+	_c.mutation.SetTitle(v)
 	return _c
 }
 
@@ -113,25 +96,9 @@ func (_c *MaterialCreate) SetDescription(v string) *MaterialCreate {
 	return _c
 }
 
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableDescription(v *string) *MaterialCreate {
-	if v != nil {
-		_c.SetDescription(*v)
-	}
-	return _c
-}
-
 // SetContent sets the "content" field.
 func (_c *MaterialCreate) SetContent(v string) *MaterialCreate {
 	_c.mutation.SetContent(v)
-	return _c
-}
-
-// SetNillableContent sets the "content" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableContent(v *string) *MaterialCreate {
-	if v != nil {
-		_c.SetContent(*v)
-	}
 	return _c
 }
 
@@ -141,100 +108,16 @@ func (_c *MaterialCreate) SetDifficultyID(v uuid.UUID) *MaterialCreate {
 	return _c
 }
 
-// SetNillableDifficultyID sets the "difficulty_id" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableDifficultyID(v *uuid.UUID) *MaterialCreate {
+// SetStatusID sets the "status_id" field.
+func (_c *MaterialCreate) SetStatusID(v int) *MaterialCreate {
+	_c.mutation.SetStatusID(v)
+	return _c
+}
+
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_c *MaterialCreate) SetNillableStatusID(v *int) *MaterialCreate {
 	if v != nil {
-		_c.SetDifficultyID(*v)
-	}
-	return _c
-}
-
-// SetCategoryID sets the "category_id" field.
-func (_c *MaterialCreate) SetCategoryID(v uuid.UUID) *MaterialCreate {
-	_c.mutation.SetCategoryID(v)
-	return _c
-}
-
-// SetNillableCategoryID sets the "category_id" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableCategoryID(v *uuid.UUID) *MaterialCreate {
-	if v != nil {
-		_c.SetCategoryID(*v)
-	}
-	return _c
-}
-
-// SetGroupID sets the "group_id" field.
-func (_c *MaterialCreate) SetGroupID(v int) *MaterialCreate {
-	_c.mutation.SetGroupID(v)
-	return _c
-}
-
-// SetNillableGroupID sets the "group_id" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableGroupID(v *int) *MaterialCreate {
-	if v != nil {
-		_c.SetGroupID(*v)
-	}
-	return _c
-}
-
-// SetEstimatedReadTime sets the "estimated_read_time" field.
-func (_c *MaterialCreate) SetEstimatedReadTime(v int) *MaterialCreate {
-	_c.mutation.SetEstimatedReadTime(v)
-	return _c
-}
-
-// SetNillableEstimatedReadTime sets the "estimated_read_time" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableEstimatedReadTime(v *int) *MaterialCreate {
-	if v != nil {
-		_c.SetEstimatedReadTime(*v)
-	}
-	return _c
-}
-
-// SetCurrentSlugID sets the "current_slug_id" field.
-func (_c *MaterialCreate) SetCurrentSlugID(v uuid.UUID) *MaterialCreate {
-	_c.mutation.SetCurrentSlugID(v)
-	return _c
-}
-
-// SetNillableCurrentSlugID sets the "current_slug_id" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableCurrentSlugID(v *uuid.UUID) *MaterialCreate {
-	if v != nil {
-		_c.SetCurrentSlugID(*v)
-	}
-	return _c
-}
-
-// SetCurrentSlugState sets the "current_slug_state" field.
-func (_c *MaterialCreate) SetCurrentSlugState(v material.CurrentSlugState) *MaterialCreate {
-	_c.mutation.SetCurrentSlugState(v)
-	return _c
-}
-
-// SetNillableCurrentSlugState sets the "current_slug_state" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableCurrentSlugState(v *material.CurrentSlugState) *MaterialCreate {
-	if v != nil {
-		_c.SetCurrentSlugState(*v)
-	}
-	return _c
-}
-
-// SetAuthorID sets the "author_id" field.
-func (_c *MaterialCreate) SetAuthorID(v uuid.UUID) *MaterialCreate {
-	_c.mutation.SetAuthorID(v)
-	return _c
-}
-
-// SetStatus sets the "status" field.
-func (_c *MaterialCreate) SetStatus(v material.Status) *MaterialCreate {
-	_c.mutation.SetStatus(v)
-	return _c
-}
-
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableStatus(v *material.Status) *MaterialCreate {
-	if v != nil {
-		_c.SetStatus(*v)
+		_c.SetStatusID(*v)
 	}
 	return _c
 }
@@ -253,135 +136,33 @@ func (_c *MaterialCreate) SetNillableVisibility(v *material.Visibility) *Materia
 	return _c
 }
 
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (_c *MaterialCreate) SetCurrentDraftRevisionID(v uuid.UUID) *MaterialCreate {
-	_c.mutation.SetCurrentDraftRevisionID(v)
+// SetEstimatedReadMinutes sets the "estimated_read_minutes" field.
+func (_c *MaterialCreate) SetEstimatedReadMinutes(v int) *MaterialCreate {
+	_c.mutation.SetEstimatedReadMinutes(v)
 	return _c
 }
 
-// SetNillableCurrentDraftRevisionID sets the "current_draft_revision_id" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableCurrentDraftRevisionID(v *uuid.UUID) *MaterialCreate {
-	if v != nil {
-		_c.SetCurrentDraftRevisionID(*v)
-	}
+// SetRenderSourceID sets the "render_source_id" field.
+func (_c *MaterialCreate) SetRenderSourceID(v uuid.UUID) *MaterialCreate {
+	_c.mutation.SetRenderSourceID(v)
 	return _c
 }
 
-// SetPublishedRevisionID sets the "published_revision_id" field.
-func (_c *MaterialCreate) SetPublishedRevisionID(v uuid.UUID) *MaterialCreate {
-	_c.mutation.SetPublishedRevisionID(v)
+// SetRenderSourceKind sets the "render_source_kind" field.
+func (_c *MaterialCreate) SetRenderSourceKind(v material.RenderSourceKind) *MaterialCreate {
+	_c.mutation.SetRenderSourceKind(v)
 	return _c
 }
 
-// SetNillablePublishedRevisionID sets the "published_revision_id" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillablePublishedRevisionID(v *uuid.UUID) *MaterialCreate {
-	if v != nil {
-		_c.SetPublishedRevisionID(*v)
-	}
+// SetSourceChecksum sets the "source_checksum" field.
+func (_c *MaterialCreate) SetSourceChecksum(v []byte) *MaterialCreate {
+	_c.mutation.SetSourceChecksum(v)
 	return _c
 }
 
-// SetPublishedRenderSourceID sets the "published_render_source_id" field.
-func (_c *MaterialCreate) SetPublishedRenderSourceID(v uuid.UUID) *MaterialCreate {
-	_c.mutation.SetPublishedRenderSourceID(v)
-	return _c
-}
-
-// SetNillablePublishedRenderSourceID sets the "published_render_source_id" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillablePublishedRenderSourceID(v *uuid.UUID) *MaterialCreate {
-	if v != nil {
-		_c.SetPublishedRenderSourceID(*v)
-	}
-	return _c
-}
-
-// SetPublishedRenderArtifactID sets the "published_render_artifact_id" field.
-func (_c *MaterialCreate) SetPublishedRenderArtifactID(v uuid.UUID) *MaterialCreate {
-	_c.mutation.SetPublishedRenderArtifactID(v)
-	return _c
-}
-
-// SetNillablePublishedRenderArtifactID sets the "published_render_artifact_id" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillablePublishedRenderArtifactID(v *uuid.UUID) *MaterialCreate {
-	if v != nil {
-		_c.SetPublishedRenderArtifactID(*v)
-	}
-	return _c
-}
-
-// SetPublishedRenderSourceKind sets the "published_render_source_kind" field.
-func (_c *MaterialCreate) SetPublishedRenderSourceKind(v material.PublishedRenderSourceKind) *MaterialCreate {
-	_c.mutation.SetPublishedRenderSourceKind(v)
-	return _c
-}
-
-// SetNillablePublishedRenderSourceKind sets the "published_render_source_kind" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillablePublishedRenderSourceKind(v *material.PublishedRenderSourceKind) *MaterialCreate {
-	if v != nil {
-		_c.SetPublishedRenderSourceKind(*v)
-	}
-	return _c
-}
-
-// SetPublishedSourceChecksum sets the "published_source_checksum" field.
-func (_c *MaterialCreate) SetPublishedSourceChecksum(v []byte) *MaterialCreate {
-	_c.mutation.SetPublishedSourceChecksum(v)
-	return _c
-}
-
-// SetPublishedAt sets the "published_at" field.
-func (_c *MaterialCreate) SetPublishedAt(v time.Time) *MaterialCreate {
-	_c.mutation.SetPublishedAt(v)
-	return _c
-}
-
-// SetNillablePublishedAt sets the "published_at" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillablePublishedAt(v *time.Time) *MaterialCreate {
-	if v != nil {
-		_c.SetPublishedAt(*v)
-	}
-	return _c
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (_c *MaterialCreate) SetArchivedAt(v time.Time) *MaterialCreate {
-	_c.mutation.SetArchivedAt(v)
-	return _c
-}
-
-// SetNillableArchivedAt sets the "archived_at" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableArchivedAt(v *time.Time) *MaterialCreate {
-	if v != nil {
-		_c.SetArchivedAt(*v)
-	}
-	return _c
-}
-
-// SetViewCount sets the "view_count" field.
-func (_c *MaterialCreate) SetViewCount(v int64) *MaterialCreate {
-	_c.mutation.SetViewCount(v)
-	return _c
-}
-
-// SetNillableViewCount sets the "view_count" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableViewCount(v *int64) *MaterialCreate {
-	if v != nil {
-		_c.SetViewCount(*v)
-	}
-	return _c
-}
-
-// SetVersion sets the "version" field.
-func (_c *MaterialCreate) SetVersion(v int64) *MaterialCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *MaterialCreate) SetNillableVersion(v *int64) *MaterialCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (_c *MaterialCreate) SetRenderArtifactID(v uuid.UUID) *MaterialCreate {
+	_c.mutation.SetRenderArtifactID(v)
 	return _c
 }
 
@@ -399,14 +180,20 @@ func (_c *MaterialCreate) SetNillableID(v *uuid.UUID) *MaterialCreate {
 	return _c
 }
 
+// SetStatusEntryID sets the "status_entry" edge to the Status entity by ID.
+func (_c *MaterialCreate) SetStatusEntryID(id int) *MaterialCreate {
+	_c.mutation.SetStatusEntryID(id)
+	return _c
+}
+
+// SetStatusEntry sets the "status_entry" edge to the Status entity.
+func (_c *MaterialCreate) SetStatusEntry(v *Status) *MaterialCreate {
+	return _c.SetStatusEntryID(v.ID)
+}
+
 // SetAuthor sets the "author" edge to the User entity.
 func (_c *MaterialCreate) SetAuthor(v *User) *MaterialCreate {
 	return _c.SetAuthorID(v.ID)
-}
-
-// SetCategory sets the "category" edge to the MaterialCategory entity.
-func (_c *MaterialCreate) SetCategory(v *MaterialCategory) *MaterialCreate {
-	return _c.SetCategoryID(v.ID)
 }
 
 // SetDifficulty sets the "difficulty" edge to the Difficulty entity.
@@ -429,49 +216,38 @@ func (_c *MaterialCreate) AddTags(v ...*Tag) *MaterialCreate {
 	return _c.AddTagIDs(ids...)
 }
 
-// AddRevisionIDs adds the "revisions" edge to the MaterialRevision entity by IDs.
-func (_c *MaterialCreate) AddRevisionIDs(ids ...uuid.UUID) *MaterialCreate {
-	_c.mutation.AddRevisionIDs(ids...)
+// AddVersionIDs adds the "versions" edge to the MaterialVersion entity by IDs.
+func (_c *MaterialCreate) AddVersionIDs(ids ...uuid.UUID) *MaterialCreate {
+	_c.mutation.AddVersionIDs(ids...)
 	return _c
 }
 
-// AddRevisions adds the "revisions" edges to the MaterialRevision entity.
-func (_c *MaterialCreate) AddRevisions(v ...*MaterialRevision) *MaterialCreate {
+// AddVersions adds the "versions" edges to the MaterialVersion entity.
+func (_c *MaterialCreate) AddVersions(v ...*MaterialVersion) *MaterialCreate {
 	ids := make([]uuid.UUID, len(v))
 	for i := range v {
 		ids[i] = v[i].ID
 	}
-	return _c.AddRevisionIDs(ids...)
+	return _c.AddVersionIDs(ids...)
 }
 
-// AddSlugIDs adds the "slugs" edge to the MaterialSlug entity by IDs.
-func (_c *MaterialCreate) AddSlugIDs(ids ...uuid.UUID) *MaterialCreate {
-	_c.mutation.AddSlugIDs(ids...)
+// SetStatsID sets the "stats" edge to the MaterialStats entity by ID.
+func (_c *MaterialCreate) SetStatsID(id uuid.UUID) *MaterialCreate {
+	_c.mutation.SetStatsID(id)
 	return _c
 }
 
-// AddSlugs adds the "slugs" edges to the MaterialSlug entity.
-func (_c *MaterialCreate) AddSlugs(v ...*MaterialSlug) *MaterialCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
+// SetNillableStatsID sets the "stats" edge to the MaterialStats entity by ID if the given value is not nil.
+func (_c *MaterialCreate) SetNillableStatsID(id *uuid.UUID) *MaterialCreate {
+	if id != nil {
+		_c = _c.SetStatsID(*id)
 	}
-	return _c.AddSlugIDs(ids...)
-}
-
-// AddDailyViewIDs adds the "daily_views" edge to the MaterialViewDaily entity by IDs.
-func (_c *MaterialCreate) AddDailyViewIDs(ids ...uuid.UUID) *MaterialCreate {
-	_c.mutation.AddDailyViewIDs(ids...)
 	return _c
 }
 
-// AddDailyViews adds the "daily_views" edges to the MaterialViewDaily entity.
-func (_c *MaterialCreate) AddDailyViews(v ...*MaterialViewDaily) *MaterialCreate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddDailyViewIDs(ids...)
+// SetStats sets the "stats" edge to the MaterialStats entity.
+func (_c *MaterialCreate) SetStats(v *MaterialStats) *MaterialCreate {
+	return _c.SetStatsID(v.ID)
 }
 
 // Mutation returns the MaterialMutation object of the builder.
@@ -525,29 +301,17 @@ func (_c *MaterialCreate) defaults() error {
 		v := material.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
 	}
-	if _, ok := _c.mutation.EstimatedReadTime(); !ok {
-		v := material.DefaultEstimatedReadTime
-		_c.mutation.SetEstimatedReadTime(v)
+	if _, ok := _c.mutation.Version(); !ok {
+		v := material.DefaultVersion
+		_c.mutation.SetVersion(v)
 	}
-	if _, ok := _c.mutation.CurrentSlugState(); !ok {
-		v := material.DefaultCurrentSlugState
-		_c.mutation.SetCurrentSlugState(v)
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		v := material.DefaultStatus
-		_c.mutation.SetStatus(v)
+	if _, ok := _c.mutation.StatusID(); !ok {
+		v := material.DefaultStatusID
+		_c.mutation.SetStatusID(v)
 	}
 	if _, ok := _c.mutation.Visibility(); !ok {
 		v := material.DefaultVisibility
 		_c.mutation.SetVisibility(v)
-	}
-	if _, ok := _c.mutation.ViewCount(); !ok {
-		v := material.DefaultViewCount
-		_c.mutation.SetViewCount(v)
-	}
-	if _, ok := _c.mutation.Version(); !ok {
-		v := material.DefaultVersion
-		_c.mutation.SetVersion(v)
 	}
 	if _, ok := _c.mutation.ID(); !ok {
 		if material.DefaultID == nil {
@@ -567,44 +331,53 @@ func (_c *MaterialCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "Material.updated_at"`)}
 	}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Material.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := material.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Material.version": %w`, err)}
+		}
+	}
 	if _, ok := _c.mutation.TenantID(); !ok {
 		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "Material.tenant_id"`)}
+	}
+	if _, ok := _c.mutation.AuthorID(); !ok {
+		return &ValidationError{Name: "author_id", err: errors.New(`generate: missing required field "Material.author_id"`)}
+	}
+	if _, ok := _c.mutation.Title(); !ok {
+		return &ValidationError{Name: "title", err: errors.New(`generate: missing required field "Material.title"`)}
 	}
 	if v, ok := _c.mutation.Title(); ok {
 		if err := material.TitleValidator(v); err != nil {
 			return &ValidationError{Name: "title", err: fmt.Errorf(`generate: validator failed for field "Material.title": %w`, err)}
 		}
 	}
+	if _, ok := _c.mutation.Description(); !ok {
+		return &ValidationError{Name: "description", err: errors.New(`generate: missing required field "Material.description"`)}
+	}
 	if v, ok := _c.mutation.Description(); ok {
 		if err := material.DescriptionValidator(v); err != nil {
 			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Material.description": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.EstimatedReadTime(); !ok {
-		return &ValidationError{Name: "estimated_read_time", err: errors.New(`generate: missing required field "Material.estimated_read_time"`)}
+	if _, ok := _c.mutation.Content(); !ok {
+		return &ValidationError{Name: "content", err: errors.New(`generate: missing required field "Material.content"`)}
 	}
-	if v, ok := _c.mutation.EstimatedReadTime(); ok {
-		if err := material.EstimatedReadTimeValidator(v); err != nil {
-			return &ValidationError{Name: "estimated_read_time", err: fmt.Errorf(`generate: validator failed for field "Material.estimated_read_time": %w`, err)}
+	if v, ok := _c.mutation.Content(); ok {
+		if err := material.ContentValidator(v); err != nil {
+			return &ValidationError{Name: "content", err: fmt.Errorf(`generate: validator failed for field "Material.content": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.CurrentSlugState(); !ok {
-		return &ValidationError{Name: "current_slug_state", err: errors.New(`generate: missing required field "Material.current_slug_state"`)}
+	if _, ok := _c.mutation.DifficultyID(); !ok {
+		return &ValidationError{Name: "difficulty_id", err: errors.New(`generate: missing required field "Material.difficulty_id"`)}
 	}
-	if v, ok := _c.mutation.CurrentSlugState(); ok {
-		if err := material.CurrentSlugStateValidator(v); err != nil {
-			return &ValidationError{Name: "current_slug_state", err: fmt.Errorf(`generate: validator failed for field "Material.current_slug_state": %w`, err)}
-		}
+	if _, ok := _c.mutation.StatusID(); !ok {
+		return &ValidationError{Name: "status_id", err: errors.New(`generate: missing required field "Material.status_id"`)}
 	}
-	if _, ok := _c.mutation.AuthorID(); !ok {
-		return &ValidationError{Name: "author_id", err: errors.New(`generate: missing required field "Material.author_id"`)}
-	}
-	if _, ok := _c.mutation.Status(); !ok {
-		return &ValidationError{Name: "status", err: errors.New(`generate: missing required field "Material.status"`)}
-	}
-	if v, ok := _c.mutation.Status(); ok {
-		if err := material.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Material.status": %w`, err)}
+	if v, ok := _c.mutation.StatusID(); ok {
+		if err := material.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "Material.status_id": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.Visibility(); !ok {
@@ -615,29 +388,44 @@ func (_c *MaterialCreate) check() error {
 			return &ValidationError{Name: "visibility", err: fmt.Errorf(`generate: validator failed for field "Material.visibility": %w`, err)}
 		}
 	}
-	if v, ok := _c.mutation.PublishedRenderSourceKind(); ok {
-		if err := material.PublishedRenderSourceKindValidator(v); err != nil {
-			return &ValidationError{Name: "published_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "Material.published_render_source_kind": %w`, err)}
+	if _, ok := _c.mutation.EstimatedReadMinutes(); !ok {
+		return &ValidationError{Name: "estimated_read_minutes", err: errors.New(`generate: missing required field "Material.estimated_read_minutes"`)}
+	}
+	if v, ok := _c.mutation.EstimatedReadMinutes(); ok {
+		if err := material.EstimatedReadMinutesValidator(v); err != nil {
+			return &ValidationError{Name: "estimated_read_minutes", err: fmt.Errorf(`generate: validator failed for field "Material.estimated_read_minutes": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.ViewCount(); !ok {
-		return &ValidationError{Name: "view_count", err: errors.New(`generate: missing required field "Material.view_count"`)}
+	if _, ok := _c.mutation.RenderSourceID(); !ok {
+		return &ValidationError{Name: "render_source_id", err: errors.New(`generate: missing required field "Material.render_source_id"`)}
 	}
-	if v, ok := _c.mutation.ViewCount(); ok {
-		if err := material.ViewCountValidator(v); err != nil {
-			return &ValidationError{Name: "view_count", err: fmt.Errorf(`generate: validator failed for field "Material.view_count": %w`, err)}
+	if _, ok := _c.mutation.RenderSourceKind(); !ok {
+		return &ValidationError{Name: "render_source_kind", err: errors.New(`generate: missing required field "Material.render_source_kind"`)}
+	}
+	if v, ok := _c.mutation.RenderSourceKind(); ok {
+		if err := material.RenderSourceKindValidator(v); err != nil {
+			return &ValidationError{Name: "render_source_kind", err: fmt.Errorf(`generate: validator failed for field "Material.render_source_kind": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "Material.version"`)}
+	if _, ok := _c.mutation.SourceChecksum(); !ok {
+		return &ValidationError{Name: "source_checksum", err: errors.New(`generate: missing required field "Material.source_checksum"`)}
 	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := material.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Material.version": %w`, err)}
+	if v, ok := _c.mutation.SourceChecksum(); ok {
+		if err := material.SourceChecksumValidator(v); err != nil {
+			return &ValidationError{Name: "source_checksum", err: fmt.Errorf(`generate: validator failed for field "Material.source_checksum": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.RenderArtifactID(); !ok {
+		return &ValidationError{Name: "render_artifact_id", err: errors.New(`generate: missing required field "Material.render_artifact_id"`)}
+	}
+	if len(_c.mutation.StatusEntryIDs()) == 0 {
+		return &ValidationError{Name: "status_entry", err: errors.New(`generate: missing required edge "Material.status_entry"`)}
 	}
 	if len(_c.mutation.AuthorIDs()) == 0 {
 		return &ValidationError{Name: "author", err: errors.New(`generate: missing required edge "Material.author"`)}
+	}
+	if len(_c.mutation.DifficultyIDs()) == 0 {
+		return &ValidationError{Name: "difficulty", err: errors.New(`generate: missing required edge "Material.difficulty"`)}
 	}
 	return nil
 }
@@ -683,13 +471,9 @@ func (_c *MaterialCreate) createSpec() (*Material, *sqlgraph.CreateSpec) {
 		_spec.SetField(material.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.DeletedAt(); ok {
-		_spec.SetField(material.FieldDeletedAt, field.TypeTime, value)
-		_node.DeletedAt = &value
-	}
-	if value, ok := _c.mutation.DeletedBy(); ok {
-		_spec.SetField(material.FieldDeletedBy, field.TypeString, value)
-		_node.DeletedBy = &value
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(material.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
 	}
 	if value, ok := _c.mutation.TenantID(); ok {
 		_spec.SetField(material.FieldTenantID, field.TypeUUID, value)
@@ -707,69 +491,46 @@ func (_c *MaterialCreate) createSpec() (*Material, *sqlgraph.CreateSpec) {
 		_spec.SetField(material.FieldContent, field.TypeString, value)
 		_node.Content = value
 	}
-	if value, ok := _c.mutation.GroupID(); ok {
-		_spec.SetField(material.FieldGroupID, field.TypeInt, value)
-		_node.GroupID = &value
-	}
-	if value, ok := _c.mutation.EstimatedReadTime(); ok {
-		_spec.SetField(material.FieldEstimatedReadTime, field.TypeInt, value)
-		_node.EstimatedReadTime = value
-	}
-	if value, ok := _c.mutation.CurrentSlugID(); ok {
-		_spec.SetField(material.FieldCurrentSlugID, field.TypeUUID, value)
-		_node.CurrentSlugID = &value
-	}
-	if value, ok := _c.mutation.CurrentSlugState(); ok {
-		_spec.SetField(material.FieldCurrentSlugState, field.TypeEnum, value)
-		_node.CurrentSlugState = value
-	}
-	if value, ok := _c.mutation.Status(); ok {
-		_spec.SetField(material.FieldStatus, field.TypeEnum, value)
-		_node.Status = value
-	}
 	if value, ok := _c.mutation.Visibility(); ok {
 		_spec.SetField(material.FieldVisibility, field.TypeEnum, value)
 		_node.Visibility = value
 	}
-	if value, ok := _c.mutation.CurrentDraftRevisionID(); ok {
-		_spec.SetField(material.FieldCurrentDraftRevisionID, field.TypeUUID, value)
-		_node.CurrentDraftRevisionID = &value
+	if value, ok := _c.mutation.EstimatedReadMinutes(); ok {
+		_spec.SetField(material.FieldEstimatedReadMinutes, field.TypeInt, value)
+		_node.EstimatedReadMinutes = value
 	}
-	if value, ok := _c.mutation.PublishedRevisionID(); ok {
-		_spec.SetField(material.FieldPublishedRevisionID, field.TypeUUID, value)
-		_node.PublishedRevisionID = &value
+	if value, ok := _c.mutation.RenderSourceID(); ok {
+		_spec.SetField(material.FieldRenderSourceID, field.TypeUUID, value)
+		_node.RenderSourceID = value
 	}
-	if value, ok := _c.mutation.PublishedRenderSourceID(); ok {
-		_spec.SetField(material.FieldPublishedRenderSourceID, field.TypeUUID, value)
-		_node.PublishedRenderSourceID = &value
+	if value, ok := _c.mutation.RenderSourceKind(); ok {
+		_spec.SetField(material.FieldRenderSourceKind, field.TypeEnum, value)
+		_node.RenderSourceKind = value
 	}
-	if value, ok := _c.mutation.PublishedRenderArtifactID(); ok {
-		_spec.SetField(material.FieldPublishedRenderArtifactID, field.TypeUUID, value)
-		_node.PublishedRenderArtifactID = &value
+	if value, ok := _c.mutation.SourceChecksum(); ok {
+		_spec.SetField(material.FieldSourceChecksum, field.TypeBytes, value)
+		_node.SourceChecksum = value
 	}
-	if value, ok := _c.mutation.PublishedRenderSourceKind(); ok {
-		_spec.SetField(material.FieldPublishedRenderSourceKind, field.TypeEnum, value)
-		_node.PublishedRenderSourceKind = &value
+	if value, ok := _c.mutation.RenderArtifactID(); ok {
+		_spec.SetField(material.FieldRenderArtifactID, field.TypeUUID, value)
+		_node.RenderArtifactID = value
 	}
-	if value, ok := _c.mutation.PublishedSourceChecksum(); ok {
-		_spec.SetField(material.FieldPublishedSourceChecksum, field.TypeBytes, value)
-		_node.PublishedSourceChecksum = &value
-	}
-	if value, ok := _c.mutation.PublishedAt(); ok {
-		_spec.SetField(material.FieldPublishedAt, field.TypeTime, value)
-		_node.PublishedAt = &value
-	}
-	if value, ok := _c.mutation.ArchivedAt(); ok {
-		_spec.SetField(material.FieldArchivedAt, field.TypeTime, value)
-		_node.ArchivedAt = &value
-	}
-	if value, ok := _c.mutation.ViewCount(); ok {
-		_spec.SetField(material.FieldViewCount, field.TypeInt64, value)
-		_node.ViewCount = value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(material.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
+	if nodes := _c.mutation.StatusEntryIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   material.StatusEntryTable,
+			Columns: []string{material.StatusEntryColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.StatusID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.AuthorIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -786,23 +547,6 @@ func (_c *MaterialCreate) createSpec() (*Material, *sqlgraph.CreateSpec) {
 			edge.Target.Nodes = append(edge.Target.Nodes, k)
 		}
 		_node.AuthorID = nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.CategoryIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   material.CategoryTable,
-			Columns: []string{material.CategoryColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialcategory.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.CategoryID = nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := _c.mutation.DifficultyIDs(); len(nodes) > 0 {
@@ -838,15 +582,15 @@ func (_c *MaterialCreate) createSpec() (*Material, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.RevisionsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.VersionsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
 			Inverse: false,
-			Table:   material.RevisionsTable,
-			Columns: []string{material.RevisionsColumn},
+			Table:   material.VersionsTable,
+			Columns: []string{material.VersionsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialrevision.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(materialversion.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -854,31 +598,15 @@ func (_c *MaterialCreate) createSpec() (*Material, *sqlgraph.CreateSpec) {
 		}
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.SlugsIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.StatsIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
+			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   material.SlugsTable,
-			Columns: []string{material.SlugsColumn},
+			Table:   material.StatsTable,
+			Columns: []string{material.StatsColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialslug.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.DailyViewsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   material.DailyViewsTable,
-			Columns: []string{material.DailyViewsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(materialviewdaily.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(materialstats.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -950,402 +678,6 @@ func (u *MaterialUpsert) UpdateUpdatedAt() *MaterialUpsert {
 	return u
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (u *MaterialUpsert) SetDeletedAt(v time.Time) *MaterialUpsert {
-	u.Set(material.FieldDeletedAt, v)
-	return u
-}
-
-// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateDeletedAt() *MaterialUpsert {
-	u.SetExcluded(material.FieldDeletedAt)
-	return u
-}
-
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (u *MaterialUpsert) ClearDeletedAt() *MaterialUpsert {
-	u.SetNull(material.FieldDeletedAt)
-	return u
-}
-
-// SetDeletedBy sets the "deleted_by" field.
-func (u *MaterialUpsert) SetDeletedBy(v string) *MaterialUpsert {
-	u.Set(material.FieldDeletedBy, v)
-	return u
-}
-
-// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateDeletedBy() *MaterialUpsert {
-	u.SetExcluded(material.FieldDeletedBy)
-	return u
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (u *MaterialUpsert) ClearDeletedBy() *MaterialUpsert {
-	u.SetNull(material.FieldDeletedBy)
-	return u
-}
-
-// SetTitle sets the "title" field.
-func (u *MaterialUpsert) SetTitle(v string) *MaterialUpsert {
-	u.Set(material.FieldTitle, v)
-	return u
-}
-
-// UpdateTitle sets the "title" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateTitle() *MaterialUpsert {
-	u.SetExcluded(material.FieldTitle)
-	return u
-}
-
-// ClearTitle clears the value of the "title" field.
-func (u *MaterialUpsert) ClearTitle() *MaterialUpsert {
-	u.SetNull(material.FieldTitle)
-	return u
-}
-
-// SetDescription sets the "description" field.
-func (u *MaterialUpsert) SetDescription(v string) *MaterialUpsert {
-	u.Set(material.FieldDescription, v)
-	return u
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateDescription() *MaterialUpsert {
-	u.SetExcluded(material.FieldDescription)
-	return u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *MaterialUpsert) ClearDescription() *MaterialUpsert {
-	u.SetNull(material.FieldDescription)
-	return u
-}
-
-// SetContent sets the "content" field.
-func (u *MaterialUpsert) SetContent(v string) *MaterialUpsert {
-	u.Set(material.FieldContent, v)
-	return u
-}
-
-// UpdateContent sets the "content" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateContent() *MaterialUpsert {
-	u.SetExcluded(material.FieldContent)
-	return u
-}
-
-// ClearContent clears the value of the "content" field.
-func (u *MaterialUpsert) ClearContent() *MaterialUpsert {
-	u.SetNull(material.FieldContent)
-	return u
-}
-
-// SetDifficultyID sets the "difficulty_id" field.
-func (u *MaterialUpsert) SetDifficultyID(v uuid.UUID) *MaterialUpsert {
-	u.Set(material.FieldDifficultyID, v)
-	return u
-}
-
-// UpdateDifficultyID sets the "difficulty_id" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateDifficultyID() *MaterialUpsert {
-	u.SetExcluded(material.FieldDifficultyID)
-	return u
-}
-
-// ClearDifficultyID clears the value of the "difficulty_id" field.
-func (u *MaterialUpsert) ClearDifficultyID() *MaterialUpsert {
-	u.SetNull(material.FieldDifficultyID)
-	return u
-}
-
-// SetCategoryID sets the "category_id" field.
-func (u *MaterialUpsert) SetCategoryID(v uuid.UUID) *MaterialUpsert {
-	u.Set(material.FieldCategoryID, v)
-	return u
-}
-
-// UpdateCategoryID sets the "category_id" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateCategoryID() *MaterialUpsert {
-	u.SetExcluded(material.FieldCategoryID)
-	return u
-}
-
-// ClearCategoryID clears the value of the "category_id" field.
-func (u *MaterialUpsert) ClearCategoryID() *MaterialUpsert {
-	u.SetNull(material.FieldCategoryID)
-	return u
-}
-
-// SetGroupID sets the "group_id" field.
-func (u *MaterialUpsert) SetGroupID(v int) *MaterialUpsert {
-	u.Set(material.FieldGroupID, v)
-	return u
-}
-
-// UpdateGroupID sets the "group_id" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateGroupID() *MaterialUpsert {
-	u.SetExcluded(material.FieldGroupID)
-	return u
-}
-
-// AddGroupID adds v to the "group_id" field.
-func (u *MaterialUpsert) AddGroupID(v int) *MaterialUpsert {
-	u.Add(material.FieldGroupID, v)
-	return u
-}
-
-// ClearGroupID clears the value of the "group_id" field.
-func (u *MaterialUpsert) ClearGroupID() *MaterialUpsert {
-	u.SetNull(material.FieldGroupID)
-	return u
-}
-
-// SetEstimatedReadTime sets the "estimated_read_time" field.
-func (u *MaterialUpsert) SetEstimatedReadTime(v int) *MaterialUpsert {
-	u.Set(material.FieldEstimatedReadTime, v)
-	return u
-}
-
-// UpdateEstimatedReadTime sets the "estimated_read_time" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateEstimatedReadTime() *MaterialUpsert {
-	u.SetExcluded(material.FieldEstimatedReadTime)
-	return u
-}
-
-// AddEstimatedReadTime adds v to the "estimated_read_time" field.
-func (u *MaterialUpsert) AddEstimatedReadTime(v int) *MaterialUpsert {
-	u.Add(material.FieldEstimatedReadTime, v)
-	return u
-}
-
-// SetCurrentSlugID sets the "current_slug_id" field.
-func (u *MaterialUpsert) SetCurrentSlugID(v uuid.UUID) *MaterialUpsert {
-	u.Set(material.FieldCurrentSlugID, v)
-	return u
-}
-
-// UpdateCurrentSlugID sets the "current_slug_id" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateCurrentSlugID() *MaterialUpsert {
-	u.SetExcluded(material.FieldCurrentSlugID)
-	return u
-}
-
-// ClearCurrentSlugID clears the value of the "current_slug_id" field.
-func (u *MaterialUpsert) ClearCurrentSlugID() *MaterialUpsert {
-	u.SetNull(material.FieldCurrentSlugID)
-	return u
-}
-
-// SetCurrentSlugState sets the "current_slug_state" field.
-func (u *MaterialUpsert) SetCurrentSlugState(v material.CurrentSlugState) *MaterialUpsert {
-	u.Set(material.FieldCurrentSlugState, v)
-	return u
-}
-
-// UpdateCurrentSlugState sets the "current_slug_state" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateCurrentSlugState() *MaterialUpsert {
-	u.SetExcluded(material.FieldCurrentSlugState)
-	return u
-}
-
-// SetAuthorID sets the "author_id" field.
-func (u *MaterialUpsert) SetAuthorID(v uuid.UUID) *MaterialUpsert {
-	u.Set(material.FieldAuthorID, v)
-	return u
-}
-
-// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateAuthorID() *MaterialUpsert {
-	u.SetExcluded(material.FieldAuthorID)
-	return u
-}
-
-// SetStatus sets the "status" field.
-func (u *MaterialUpsert) SetStatus(v material.Status) *MaterialUpsert {
-	u.Set(material.FieldStatus, v)
-	return u
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateStatus() *MaterialUpsert {
-	u.SetExcluded(material.FieldStatus)
-	return u
-}
-
-// SetVisibility sets the "visibility" field.
-func (u *MaterialUpsert) SetVisibility(v material.Visibility) *MaterialUpsert {
-	u.Set(material.FieldVisibility, v)
-	return u
-}
-
-// UpdateVisibility sets the "visibility" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateVisibility() *MaterialUpsert {
-	u.SetExcluded(material.FieldVisibility)
-	return u
-}
-
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (u *MaterialUpsert) SetCurrentDraftRevisionID(v uuid.UUID) *MaterialUpsert {
-	u.Set(material.FieldCurrentDraftRevisionID, v)
-	return u
-}
-
-// UpdateCurrentDraftRevisionID sets the "current_draft_revision_id" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateCurrentDraftRevisionID() *MaterialUpsert {
-	u.SetExcluded(material.FieldCurrentDraftRevisionID)
-	return u
-}
-
-// ClearCurrentDraftRevisionID clears the value of the "current_draft_revision_id" field.
-func (u *MaterialUpsert) ClearCurrentDraftRevisionID() *MaterialUpsert {
-	u.SetNull(material.FieldCurrentDraftRevisionID)
-	return u
-}
-
-// SetPublishedRevisionID sets the "published_revision_id" field.
-func (u *MaterialUpsert) SetPublishedRevisionID(v uuid.UUID) *MaterialUpsert {
-	u.Set(material.FieldPublishedRevisionID, v)
-	return u
-}
-
-// UpdatePublishedRevisionID sets the "published_revision_id" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdatePublishedRevisionID() *MaterialUpsert {
-	u.SetExcluded(material.FieldPublishedRevisionID)
-	return u
-}
-
-// ClearPublishedRevisionID clears the value of the "published_revision_id" field.
-func (u *MaterialUpsert) ClearPublishedRevisionID() *MaterialUpsert {
-	u.SetNull(material.FieldPublishedRevisionID)
-	return u
-}
-
-// SetPublishedRenderSourceID sets the "published_render_source_id" field.
-func (u *MaterialUpsert) SetPublishedRenderSourceID(v uuid.UUID) *MaterialUpsert {
-	u.Set(material.FieldPublishedRenderSourceID, v)
-	return u
-}
-
-// UpdatePublishedRenderSourceID sets the "published_render_source_id" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdatePublishedRenderSourceID() *MaterialUpsert {
-	u.SetExcluded(material.FieldPublishedRenderSourceID)
-	return u
-}
-
-// ClearPublishedRenderSourceID clears the value of the "published_render_source_id" field.
-func (u *MaterialUpsert) ClearPublishedRenderSourceID() *MaterialUpsert {
-	u.SetNull(material.FieldPublishedRenderSourceID)
-	return u
-}
-
-// SetPublishedRenderArtifactID sets the "published_render_artifact_id" field.
-func (u *MaterialUpsert) SetPublishedRenderArtifactID(v uuid.UUID) *MaterialUpsert {
-	u.Set(material.FieldPublishedRenderArtifactID, v)
-	return u
-}
-
-// UpdatePublishedRenderArtifactID sets the "published_render_artifact_id" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdatePublishedRenderArtifactID() *MaterialUpsert {
-	u.SetExcluded(material.FieldPublishedRenderArtifactID)
-	return u
-}
-
-// ClearPublishedRenderArtifactID clears the value of the "published_render_artifact_id" field.
-func (u *MaterialUpsert) ClearPublishedRenderArtifactID() *MaterialUpsert {
-	u.SetNull(material.FieldPublishedRenderArtifactID)
-	return u
-}
-
-// SetPublishedRenderSourceKind sets the "published_render_source_kind" field.
-func (u *MaterialUpsert) SetPublishedRenderSourceKind(v material.PublishedRenderSourceKind) *MaterialUpsert {
-	u.Set(material.FieldPublishedRenderSourceKind, v)
-	return u
-}
-
-// UpdatePublishedRenderSourceKind sets the "published_render_source_kind" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdatePublishedRenderSourceKind() *MaterialUpsert {
-	u.SetExcluded(material.FieldPublishedRenderSourceKind)
-	return u
-}
-
-// ClearPublishedRenderSourceKind clears the value of the "published_render_source_kind" field.
-func (u *MaterialUpsert) ClearPublishedRenderSourceKind() *MaterialUpsert {
-	u.SetNull(material.FieldPublishedRenderSourceKind)
-	return u
-}
-
-// SetPublishedSourceChecksum sets the "published_source_checksum" field.
-func (u *MaterialUpsert) SetPublishedSourceChecksum(v []byte) *MaterialUpsert {
-	u.Set(material.FieldPublishedSourceChecksum, v)
-	return u
-}
-
-// UpdatePublishedSourceChecksum sets the "published_source_checksum" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdatePublishedSourceChecksum() *MaterialUpsert {
-	u.SetExcluded(material.FieldPublishedSourceChecksum)
-	return u
-}
-
-// ClearPublishedSourceChecksum clears the value of the "published_source_checksum" field.
-func (u *MaterialUpsert) ClearPublishedSourceChecksum() *MaterialUpsert {
-	u.SetNull(material.FieldPublishedSourceChecksum)
-	return u
-}
-
-// SetPublishedAt sets the "published_at" field.
-func (u *MaterialUpsert) SetPublishedAt(v time.Time) *MaterialUpsert {
-	u.Set(material.FieldPublishedAt, v)
-	return u
-}
-
-// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdatePublishedAt() *MaterialUpsert {
-	u.SetExcluded(material.FieldPublishedAt)
-	return u
-}
-
-// ClearPublishedAt clears the value of the "published_at" field.
-func (u *MaterialUpsert) ClearPublishedAt() *MaterialUpsert {
-	u.SetNull(material.FieldPublishedAt)
-	return u
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (u *MaterialUpsert) SetArchivedAt(v time.Time) *MaterialUpsert {
-	u.Set(material.FieldArchivedAt, v)
-	return u
-}
-
-// UpdateArchivedAt sets the "archived_at" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateArchivedAt() *MaterialUpsert {
-	u.SetExcluded(material.FieldArchivedAt)
-	return u
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (u *MaterialUpsert) ClearArchivedAt() *MaterialUpsert {
-	u.SetNull(material.FieldArchivedAt)
-	return u
-}
-
-// SetViewCount sets the "view_count" field.
-func (u *MaterialUpsert) SetViewCount(v int64) *MaterialUpsert {
-	u.Set(material.FieldViewCount, v)
-	return u
-}
-
-// UpdateViewCount sets the "view_count" field to the value that was provided on create.
-func (u *MaterialUpsert) UpdateViewCount() *MaterialUpsert {
-	u.SetExcluded(material.FieldViewCount)
-	return u
-}
-
-// AddViewCount adds v to the "view_count" field.
-func (u *MaterialUpsert) AddViewCount(v int64) *MaterialUpsert {
-	u.Add(material.FieldViewCount, v)
-	return u
-}
-
 // SetVersion sets the "version" field.
 func (u *MaterialUpsert) SetVersion(v int64) *MaterialUpsert {
 	u.Set(material.FieldVersion, v)
@@ -1361,6 +693,156 @@ func (u *MaterialUpsert) UpdateVersion() *MaterialUpsert {
 // AddVersion adds v to the "version" field.
 func (u *MaterialUpsert) AddVersion(v int64) *MaterialUpsert {
 	u.Add(material.FieldVersion, v)
+	return u
+}
+
+// SetAuthorID sets the "author_id" field.
+func (u *MaterialUpsert) SetAuthorID(v uuid.UUID) *MaterialUpsert {
+	u.Set(material.FieldAuthorID, v)
+	return u
+}
+
+// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateAuthorID() *MaterialUpsert {
+	u.SetExcluded(material.FieldAuthorID)
+	return u
+}
+
+// SetTitle sets the "title" field.
+func (u *MaterialUpsert) SetTitle(v string) *MaterialUpsert {
+	u.Set(material.FieldTitle, v)
+	return u
+}
+
+// UpdateTitle sets the "title" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateTitle() *MaterialUpsert {
+	u.SetExcluded(material.FieldTitle)
+	return u
+}
+
+// SetDescription sets the "description" field.
+func (u *MaterialUpsert) SetDescription(v string) *MaterialUpsert {
+	u.Set(material.FieldDescription, v)
+	return u
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateDescription() *MaterialUpsert {
+	u.SetExcluded(material.FieldDescription)
+	return u
+}
+
+// SetContent sets the "content" field.
+func (u *MaterialUpsert) SetContent(v string) *MaterialUpsert {
+	u.Set(material.FieldContent, v)
+	return u
+}
+
+// UpdateContent sets the "content" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateContent() *MaterialUpsert {
+	u.SetExcluded(material.FieldContent)
+	return u
+}
+
+// SetDifficultyID sets the "difficulty_id" field.
+func (u *MaterialUpsert) SetDifficultyID(v uuid.UUID) *MaterialUpsert {
+	u.Set(material.FieldDifficultyID, v)
+	return u
+}
+
+// UpdateDifficultyID sets the "difficulty_id" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateDifficultyID() *MaterialUpsert {
+	u.SetExcluded(material.FieldDifficultyID)
+	return u
+}
+
+// SetStatusID sets the "status_id" field.
+func (u *MaterialUpsert) SetStatusID(v int) *MaterialUpsert {
+	u.Set(material.FieldStatusID, v)
+	return u
+}
+
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateStatusID() *MaterialUpsert {
+	u.SetExcluded(material.FieldStatusID)
+	return u
+}
+
+// SetVisibility sets the "visibility" field.
+func (u *MaterialUpsert) SetVisibility(v material.Visibility) *MaterialUpsert {
+	u.Set(material.FieldVisibility, v)
+	return u
+}
+
+// UpdateVisibility sets the "visibility" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateVisibility() *MaterialUpsert {
+	u.SetExcluded(material.FieldVisibility)
+	return u
+}
+
+// SetEstimatedReadMinutes sets the "estimated_read_minutes" field.
+func (u *MaterialUpsert) SetEstimatedReadMinutes(v int) *MaterialUpsert {
+	u.Set(material.FieldEstimatedReadMinutes, v)
+	return u
+}
+
+// UpdateEstimatedReadMinutes sets the "estimated_read_minutes" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateEstimatedReadMinutes() *MaterialUpsert {
+	u.SetExcluded(material.FieldEstimatedReadMinutes)
+	return u
+}
+
+// AddEstimatedReadMinutes adds v to the "estimated_read_minutes" field.
+func (u *MaterialUpsert) AddEstimatedReadMinutes(v int) *MaterialUpsert {
+	u.Add(material.FieldEstimatedReadMinutes, v)
+	return u
+}
+
+// SetRenderSourceID sets the "render_source_id" field.
+func (u *MaterialUpsert) SetRenderSourceID(v uuid.UUID) *MaterialUpsert {
+	u.Set(material.FieldRenderSourceID, v)
+	return u
+}
+
+// UpdateRenderSourceID sets the "render_source_id" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateRenderSourceID() *MaterialUpsert {
+	u.SetExcluded(material.FieldRenderSourceID)
+	return u
+}
+
+// SetRenderSourceKind sets the "render_source_kind" field.
+func (u *MaterialUpsert) SetRenderSourceKind(v material.RenderSourceKind) *MaterialUpsert {
+	u.Set(material.FieldRenderSourceKind, v)
+	return u
+}
+
+// UpdateRenderSourceKind sets the "render_source_kind" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateRenderSourceKind() *MaterialUpsert {
+	u.SetExcluded(material.FieldRenderSourceKind)
+	return u
+}
+
+// SetSourceChecksum sets the "source_checksum" field.
+func (u *MaterialUpsert) SetSourceChecksum(v []byte) *MaterialUpsert {
+	u.Set(material.FieldSourceChecksum, v)
+	return u
+}
+
+// UpdateSourceChecksum sets the "source_checksum" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateSourceChecksum() *MaterialUpsert {
+	u.SetExcluded(material.FieldSourceChecksum)
+	return u
+}
+
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (u *MaterialUpsert) SetRenderArtifactID(v uuid.UUID) *MaterialUpsert {
+	u.Set(material.FieldRenderArtifactID, v)
+	return u
+}
+
+// UpdateRenderArtifactID sets the "render_artifact_id" field to the value that was provided on create.
+func (u *MaterialUpsert) UpdateRenderArtifactID() *MaterialUpsert {
+	u.SetExcluded(material.FieldRenderArtifactID)
 	return u
 }
 
@@ -1432,468 +914,6 @@ func (u *MaterialUpsertOne) UpdateUpdatedAt() *MaterialUpsertOne {
 	})
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (u *MaterialUpsertOne) SetDeletedAt(v time.Time) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetDeletedAt(v)
-	})
-}
-
-// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateDeletedAt() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateDeletedAt()
-	})
-}
-
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (u *MaterialUpsertOne) ClearDeletedAt() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearDeletedAt()
-	})
-}
-
-// SetDeletedBy sets the "deleted_by" field.
-func (u *MaterialUpsertOne) SetDeletedBy(v string) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetDeletedBy(v)
-	})
-}
-
-// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateDeletedBy() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateDeletedBy()
-	})
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (u *MaterialUpsertOne) ClearDeletedBy() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearDeletedBy()
-	})
-}
-
-// SetTitle sets the "title" field.
-func (u *MaterialUpsertOne) SetTitle(v string) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetTitle(v)
-	})
-}
-
-// UpdateTitle sets the "title" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateTitle() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateTitle()
-	})
-}
-
-// ClearTitle clears the value of the "title" field.
-func (u *MaterialUpsertOne) ClearTitle() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearTitle()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *MaterialUpsertOne) SetDescription(v string) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateDescription() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *MaterialUpsertOne) ClearDescription() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearDescription()
-	})
-}
-
-// SetContent sets the "content" field.
-func (u *MaterialUpsertOne) SetContent(v string) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetContent(v)
-	})
-}
-
-// UpdateContent sets the "content" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateContent() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateContent()
-	})
-}
-
-// ClearContent clears the value of the "content" field.
-func (u *MaterialUpsertOne) ClearContent() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearContent()
-	})
-}
-
-// SetDifficultyID sets the "difficulty_id" field.
-func (u *MaterialUpsertOne) SetDifficultyID(v uuid.UUID) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetDifficultyID(v)
-	})
-}
-
-// UpdateDifficultyID sets the "difficulty_id" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateDifficultyID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateDifficultyID()
-	})
-}
-
-// ClearDifficultyID clears the value of the "difficulty_id" field.
-func (u *MaterialUpsertOne) ClearDifficultyID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearDifficultyID()
-	})
-}
-
-// SetCategoryID sets the "category_id" field.
-func (u *MaterialUpsertOne) SetCategoryID(v uuid.UUID) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetCategoryID(v)
-	})
-}
-
-// UpdateCategoryID sets the "category_id" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateCategoryID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateCategoryID()
-	})
-}
-
-// ClearCategoryID clears the value of the "category_id" field.
-func (u *MaterialUpsertOne) ClearCategoryID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearCategoryID()
-	})
-}
-
-// SetGroupID sets the "group_id" field.
-func (u *MaterialUpsertOne) SetGroupID(v int) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetGroupID(v)
-	})
-}
-
-// AddGroupID adds v to the "group_id" field.
-func (u *MaterialUpsertOne) AddGroupID(v int) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.AddGroupID(v)
-	})
-}
-
-// UpdateGroupID sets the "group_id" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateGroupID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateGroupID()
-	})
-}
-
-// ClearGroupID clears the value of the "group_id" field.
-func (u *MaterialUpsertOne) ClearGroupID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearGroupID()
-	})
-}
-
-// SetEstimatedReadTime sets the "estimated_read_time" field.
-func (u *MaterialUpsertOne) SetEstimatedReadTime(v int) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetEstimatedReadTime(v)
-	})
-}
-
-// AddEstimatedReadTime adds v to the "estimated_read_time" field.
-func (u *MaterialUpsertOne) AddEstimatedReadTime(v int) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.AddEstimatedReadTime(v)
-	})
-}
-
-// UpdateEstimatedReadTime sets the "estimated_read_time" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateEstimatedReadTime() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateEstimatedReadTime()
-	})
-}
-
-// SetCurrentSlugID sets the "current_slug_id" field.
-func (u *MaterialUpsertOne) SetCurrentSlugID(v uuid.UUID) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetCurrentSlugID(v)
-	})
-}
-
-// UpdateCurrentSlugID sets the "current_slug_id" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateCurrentSlugID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateCurrentSlugID()
-	})
-}
-
-// ClearCurrentSlugID clears the value of the "current_slug_id" field.
-func (u *MaterialUpsertOne) ClearCurrentSlugID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearCurrentSlugID()
-	})
-}
-
-// SetCurrentSlugState sets the "current_slug_state" field.
-func (u *MaterialUpsertOne) SetCurrentSlugState(v material.CurrentSlugState) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetCurrentSlugState(v)
-	})
-}
-
-// UpdateCurrentSlugState sets the "current_slug_state" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateCurrentSlugState() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateCurrentSlugState()
-	})
-}
-
-// SetAuthorID sets the "author_id" field.
-func (u *MaterialUpsertOne) SetAuthorID(v uuid.UUID) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetAuthorID(v)
-	})
-}
-
-// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateAuthorID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateAuthorID()
-	})
-}
-
-// SetStatus sets the "status" field.
-func (u *MaterialUpsertOne) SetStatus(v material.Status) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetStatus(v)
-	})
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateStatus() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetVisibility sets the "visibility" field.
-func (u *MaterialUpsertOne) SetVisibility(v material.Visibility) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetVisibility(v)
-	})
-}
-
-// UpdateVisibility sets the "visibility" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateVisibility() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateVisibility()
-	})
-}
-
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (u *MaterialUpsertOne) SetCurrentDraftRevisionID(v uuid.UUID) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetCurrentDraftRevisionID(v)
-	})
-}
-
-// UpdateCurrentDraftRevisionID sets the "current_draft_revision_id" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateCurrentDraftRevisionID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateCurrentDraftRevisionID()
-	})
-}
-
-// ClearCurrentDraftRevisionID clears the value of the "current_draft_revision_id" field.
-func (u *MaterialUpsertOne) ClearCurrentDraftRevisionID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearCurrentDraftRevisionID()
-	})
-}
-
-// SetPublishedRevisionID sets the "published_revision_id" field.
-func (u *MaterialUpsertOne) SetPublishedRevisionID(v uuid.UUID) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedRevisionID(v)
-	})
-}
-
-// UpdatePublishedRevisionID sets the "published_revision_id" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdatePublishedRevisionID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedRevisionID()
-	})
-}
-
-// ClearPublishedRevisionID clears the value of the "published_revision_id" field.
-func (u *MaterialUpsertOne) ClearPublishedRevisionID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedRevisionID()
-	})
-}
-
-// SetPublishedRenderSourceID sets the "published_render_source_id" field.
-func (u *MaterialUpsertOne) SetPublishedRenderSourceID(v uuid.UUID) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedRenderSourceID(v)
-	})
-}
-
-// UpdatePublishedRenderSourceID sets the "published_render_source_id" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdatePublishedRenderSourceID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedRenderSourceID()
-	})
-}
-
-// ClearPublishedRenderSourceID clears the value of the "published_render_source_id" field.
-func (u *MaterialUpsertOne) ClearPublishedRenderSourceID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedRenderSourceID()
-	})
-}
-
-// SetPublishedRenderArtifactID sets the "published_render_artifact_id" field.
-func (u *MaterialUpsertOne) SetPublishedRenderArtifactID(v uuid.UUID) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedRenderArtifactID(v)
-	})
-}
-
-// UpdatePublishedRenderArtifactID sets the "published_render_artifact_id" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdatePublishedRenderArtifactID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedRenderArtifactID()
-	})
-}
-
-// ClearPublishedRenderArtifactID clears the value of the "published_render_artifact_id" field.
-func (u *MaterialUpsertOne) ClearPublishedRenderArtifactID() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedRenderArtifactID()
-	})
-}
-
-// SetPublishedRenderSourceKind sets the "published_render_source_kind" field.
-func (u *MaterialUpsertOne) SetPublishedRenderSourceKind(v material.PublishedRenderSourceKind) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedRenderSourceKind(v)
-	})
-}
-
-// UpdatePublishedRenderSourceKind sets the "published_render_source_kind" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdatePublishedRenderSourceKind() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedRenderSourceKind()
-	})
-}
-
-// ClearPublishedRenderSourceKind clears the value of the "published_render_source_kind" field.
-func (u *MaterialUpsertOne) ClearPublishedRenderSourceKind() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedRenderSourceKind()
-	})
-}
-
-// SetPublishedSourceChecksum sets the "published_source_checksum" field.
-func (u *MaterialUpsertOne) SetPublishedSourceChecksum(v []byte) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedSourceChecksum(v)
-	})
-}
-
-// UpdatePublishedSourceChecksum sets the "published_source_checksum" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdatePublishedSourceChecksum() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedSourceChecksum()
-	})
-}
-
-// ClearPublishedSourceChecksum clears the value of the "published_source_checksum" field.
-func (u *MaterialUpsertOne) ClearPublishedSourceChecksum() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedSourceChecksum()
-	})
-}
-
-// SetPublishedAt sets the "published_at" field.
-func (u *MaterialUpsertOne) SetPublishedAt(v time.Time) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedAt(v)
-	})
-}
-
-// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdatePublishedAt() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedAt()
-	})
-}
-
-// ClearPublishedAt clears the value of the "published_at" field.
-func (u *MaterialUpsertOne) ClearPublishedAt() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedAt()
-	})
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (u *MaterialUpsertOne) SetArchivedAt(v time.Time) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetArchivedAt(v)
-	})
-}
-
-// UpdateArchivedAt sets the "archived_at" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateArchivedAt() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateArchivedAt()
-	})
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (u *MaterialUpsertOne) ClearArchivedAt() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearArchivedAt()
-	})
-}
-
-// SetViewCount sets the "view_count" field.
-func (u *MaterialUpsertOne) SetViewCount(v int64) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetViewCount(v)
-	})
-}
-
-// AddViewCount adds v to the "view_count" field.
-func (u *MaterialUpsertOne) AddViewCount(v int64) *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.AddViewCount(v)
-	})
-}
-
-// UpdateViewCount sets the "view_count" field to the value that was provided on create.
-func (u *MaterialUpsertOne) UpdateViewCount() *MaterialUpsertOne {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateViewCount()
-	})
-}
-
 // SetVersion sets the "version" field.
 func (u *MaterialUpsertOne) SetVersion(v int64) *MaterialUpsertOne {
 	return u.Update(func(s *MaterialUpsert) {
@@ -1912,6 +932,181 @@ func (u *MaterialUpsertOne) AddVersion(v int64) *MaterialUpsertOne {
 func (u *MaterialUpsertOne) UpdateVersion() *MaterialUpsertOne {
 	return u.Update(func(s *MaterialUpsert) {
 		s.UpdateVersion()
+	})
+}
+
+// SetAuthorID sets the "author_id" field.
+func (u *MaterialUpsertOne) SetAuthorID(v uuid.UUID) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetAuthorID(v)
+	})
+}
+
+// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateAuthorID() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateAuthorID()
+	})
+}
+
+// SetTitle sets the "title" field.
+func (u *MaterialUpsertOne) SetTitle(v string) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetTitle(v)
+	})
+}
+
+// UpdateTitle sets the "title" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateTitle() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateTitle()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *MaterialUpsertOne) SetDescription(v string) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateDescription() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// SetContent sets the "content" field.
+func (u *MaterialUpsertOne) SetContent(v string) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetContent(v)
+	})
+}
+
+// UpdateContent sets the "content" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateContent() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateContent()
+	})
+}
+
+// SetDifficultyID sets the "difficulty_id" field.
+func (u *MaterialUpsertOne) SetDifficultyID(v uuid.UUID) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetDifficultyID(v)
+	})
+}
+
+// UpdateDifficultyID sets the "difficulty_id" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateDifficultyID() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateDifficultyID()
+	})
+}
+
+// SetStatusID sets the "status_id" field.
+func (u *MaterialUpsertOne) SetStatusID(v int) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetStatusID(v)
+	})
+}
+
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateStatusID() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateStatusID()
+	})
+}
+
+// SetVisibility sets the "visibility" field.
+func (u *MaterialUpsertOne) SetVisibility(v material.Visibility) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetVisibility(v)
+	})
+}
+
+// UpdateVisibility sets the "visibility" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateVisibility() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateVisibility()
+	})
+}
+
+// SetEstimatedReadMinutes sets the "estimated_read_minutes" field.
+func (u *MaterialUpsertOne) SetEstimatedReadMinutes(v int) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetEstimatedReadMinutes(v)
+	})
+}
+
+// AddEstimatedReadMinutes adds v to the "estimated_read_minutes" field.
+func (u *MaterialUpsertOne) AddEstimatedReadMinutes(v int) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.AddEstimatedReadMinutes(v)
+	})
+}
+
+// UpdateEstimatedReadMinutes sets the "estimated_read_minutes" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateEstimatedReadMinutes() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateEstimatedReadMinutes()
+	})
+}
+
+// SetRenderSourceID sets the "render_source_id" field.
+func (u *MaterialUpsertOne) SetRenderSourceID(v uuid.UUID) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetRenderSourceID(v)
+	})
+}
+
+// UpdateRenderSourceID sets the "render_source_id" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateRenderSourceID() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateRenderSourceID()
+	})
+}
+
+// SetRenderSourceKind sets the "render_source_kind" field.
+func (u *MaterialUpsertOne) SetRenderSourceKind(v material.RenderSourceKind) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetRenderSourceKind(v)
+	})
+}
+
+// UpdateRenderSourceKind sets the "render_source_kind" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateRenderSourceKind() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateRenderSourceKind()
+	})
+}
+
+// SetSourceChecksum sets the "source_checksum" field.
+func (u *MaterialUpsertOne) SetSourceChecksum(v []byte) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetSourceChecksum(v)
+	})
+}
+
+// UpdateSourceChecksum sets the "source_checksum" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateSourceChecksum() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateSourceChecksum()
+	})
+}
+
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (u *MaterialUpsertOne) SetRenderArtifactID(v uuid.UUID) *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetRenderArtifactID(v)
+	})
+}
+
+// UpdateRenderArtifactID sets the "render_artifact_id" field to the value that was provided on create.
+func (u *MaterialUpsertOne) UpdateRenderArtifactID() *MaterialUpsertOne {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateRenderArtifactID()
 	})
 }
 
@@ -2150,468 +1345,6 @@ func (u *MaterialUpsertBulk) UpdateUpdatedAt() *MaterialUpsertBulk {
 	})
 }
 
-// SetDeletedAt sets the "deleted_at" field.
-func (u *MaterialUpsertBulk) SetDeletedAt(v time.Time) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetDeletedAt(v)
-	})
-}
-
-// UpdateDeletedAt sets the "deleted_at" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateDeletedAt() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateDeletedAt()
-	})
-}
-
-// ClearDeletedAt clears the value of the "deleted_at" field.
-func (u *MaterialUpsertBulk) ClearDeletedAt() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearDeletedAt()
-	})
-}
-
-// SetDeletedBy sets the "deleted_by" field.
-func (u *MaterialUpsertBulk) SetDeletedBy(v string) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetDeletedBy(v)
-	})
-}
-
-// UpdateDeletedBy sets the "deleted_by" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateDeletedBy() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateDeletedBy()
-	})
-}
-
-// ClearDeletedBy clears the value of the "deleted_by" field.
-func (u *MaterialUpsertBulk) ClearDeletedBy() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearDeletedBy()
-	})
-}
-
-// SetTitle sets the "title" field.
-func (u *MaterialUpsertBulk) SetTitle(v string) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetTitle(v)
-	})
-}
-
-// UpdateTitle sets the "title" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateTitle() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateTitle()
-	})
-}
-
-// ClearTitle clears the value of the "title" field.
-func (u *MaterialUpsertBulk) ClearTitle() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearTitle()
-	})
-}
-
-// SetDescription sets the "description" field.
-func (u *MaterialUpsertBulk) SetDescription(v string) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetDescription(v)
-	})
-}
-
-// UpdateDescription sets the "description" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateDescription() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateDescription()
-	})
-}
-
-// ClearDescription clears the value of the "description" field.
-func (u *MaterialUpsertBulk) ClearDescription() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearDescription()
-	})
-}
-
-// SetContent sets the "content" field.
-func (u *MaterialUpsertBulk) SetContent(v string) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetContent(v)
-	})
-}
-
-// UpdateContent sets the "content" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateContent() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateContent()
-	})
-}
-
-// ClearContent clears the value of the "content" field.
-func (u *MaterialUpsertBulk) ClearContent() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearContent()
-	})
-}
-
-// SetDifficultyID sets the "difficulty_id" field.
-func (u *MaterialUpsertBulk) SetDifficultyID(v uuid.UUID) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetDifficultyID(v)
-	})
-}
-
-// UpdateDifficultyID sets the "difficulty_id" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateDifficultyID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateDifficultyID()
-	})
-}
-
-// ClearDifficultyID clears the value of the "difficulty_id" field.
-func (u *MaterialUpsertBulk) ClearDifficultyID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearDifficultyID()
-	})
-}
-
-// SetCategoryID sets the "category_id" field.
-func (u *MaterialUpsertBulk) SetCategoryID(v uuid.UUID) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetCategoryID(v)
-	})
-}
-
-// UpdateCategoryID sets the "category_id" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateCategoryID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateCategoryID()
-	})
-}
-
-// ClearCategoryID clears the value of the "category_id" field.
-func (u *MaterialUpsertBulk) ClearCategoryID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearCategoryID()
-	})
-}
-
-// SetGroupID sets the "group_id" field.
-func (u *MaterialUpsertBulk) SetGroupID(v int) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetGroupID(v)
-	})
-}
-
-// AddGroupID adds v to the "group_id" field.
-func (u *MaterialUpsertBulk) AddGroupID(v int) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.AddGroupID(v)
-	})
-}
-
-// UpdateGroupID sets the "group_id" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateGroupID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateGroupID()
-	})
-}
-
-// ClearGroupID clears the value of the "group_id" field.
-func (u *MaterialUpsertBulk) ClearGroupID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearGroupID()
-	})
-}
-
-// SetEstimatedReadTime sets the "estimated_read_time" field.
-func (u *MaterialUpsertBulk) SetEstimatedReadTime(v int) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetEstimatedReadTime(v)
-	})
-}
-
-// AddEstimatedReadTime adds v to the "estimated_read_time" field.
-func (u *MaterialUpsertBulk) AddEstimatedReadTime(v int) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.AddEstimatedReadTime(v)
-	})
-}
-
-// UpdateEstimatedReadTime sets the "estimated_read_time" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateEstimatedReadTime() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateEstimatedReadTime()
-	})
-}
-
-// SetCurrentSlugID sets the "current_slug_id" field.
-func (u *MaterialUpsertBulk) SetCurrentSlugID(v uuid.UUID) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetCurrentSlugID(v)
-	})
-}
-
-// UpdateCurrentSlugID sets the "current_slug_id" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateCurrentSlugID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateCurrentSlugID()
-	})
-}
-
-// ClearCurrentSlugID clears the value of the "current_slug_id" field.
-func (u *MaterialUpsertBulk) ClearCurrentSlugID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearCurrentSlugID()
-	})
-}
-
-// SetCurrentSlugState sets the "current_slug_state" field.
-func (u *MaterialUpsertBulk) SetCurrentSlugState(v material.CurrentSlugState) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetCurrentSlugState(v)
-	})
-}
-
-// UpdateCurrentSlugState sets the "current_slug_state" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateCurrentSlugState() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateCurrentSlugState()
-	})
-}
-
-// SetAuthorID sets the "author_id" field.
-func (u *MaterialUpsertBulk) SetAuthorID(v uuid.UUID) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetAuthorID(v)
-	})
-}
-
-// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateAuthorID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateAuthorID()
-	})
-}
-
-// SetStatus sets the "status" field.
-func (u *MaterialUpsertBulk) SetStatus(v material.Status) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetStatus(v)
-	})
-}
-
-// UpdateStatus sets the "status" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateStatus() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateStatus()
-	})
-}
-
-// SetVisibility sets the "visibility" field.
-func (u *MaterialUpsertBulk) SetVisibility(v material.Visibility) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetVisibility(v)
-	})
-}
-
-// UpdateVisibility sets the "visibility" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateVisibility() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateVisibility()
-	})
-}
-
-// SetCurrentDraftRevisionID sets the "current_draft_revision_id" field.
-func (u *MaterialUpsertBulk) SetCurrentDraftRevisionID(v uuid.UUID) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetCurrentDraftRevisionID(v)
-	})
-}
-
-// UpdateCurrentDraftRevisionID sets the "current_draft_revision_id" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateCurrentDraftRevisionID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateCurrentDraftRevisionID()
-	})
-}
-
-// ClearCurrentDraftRevisionID clears the value of the "current_draft_revision_id" field.
-func (u *MaterialUpsertBulk) ClearCurrentDraftRevisionID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearCurrentDraftRevisionID()
-	})
-}
-
-// SetPublishedRevisionID sets the "published_revision_id" field.
-func (u *MaterialUpsertBulk) SetPublishedRevisionID(v uuid.UUID) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedRevisionID(v)
-	})
-}
-
-// UpdatePublishedRevisionID sets the "published_revision_id" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdatePublishedRevisionID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedRevisionID()
-	})
-}
-
-// ClearPublishedRevisionID clears the value of the "published_revision_id" field.
-func (u *MaterialUpsertBulk) ClearPublishedRevisionID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedRevisionID()
-	})
-}
-
-// SetPublishedRenderSourceID sets the "published_render_source_id" field.
-func (u *MaterialUpsertBulk) SetPublishedRenderSourceID(v uuid.UUID) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedRenderSourceID(v)
-	})
-}
-
-// UpdatePublishedRenderSourceID sets the "published_render_source_id" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdatePublishedRenderSourceID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedRenderSourceID()
-	})
-}
-
-// ClearPublishedRenderSourceID clears the value of the "published_render_source_id" field.
-func (u *MaterialUpsertBulk) ClearPublishedRenderSourceID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedRenderSourceID()
-	})
-}
-
-// SetPublishedRenderArtifactID sets the "published_render_artifact_id" field.
-func (u *MaterialUpsertBulk) SetPublishedRenderArtifactID(v uuid.UUID) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedRenderArtifactID(v)
-	})
-}
-
-// UpdatePublishedRenderArtifactID sets the "published_render_artifact_id" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdatePublishedRenderArtifactID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedRenderArtifactID()
-	})
-}
-
-// ClearPublishedRenderArtifactID clears the value of the "published_render_artifact_id" field.
-func (u *MaterialUpsertBulk) ClearPublishedRenderArtifactID() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedRenderArtifactID()
-	})
-}
-
-// SetPublishedRenderSourceKind sets the "published_render_source_kind" field.
-func (u *MaterialUpsertBulk) SetPublishedRenderSourceKind(v material.PublishedRenderSourceKind) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedRenderSourceKind(v)
-	})
-}
-
-// UpdatePublishedRenderSourceKind sets the "published_render_source_kind" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdatePublishedRenderSourceKind() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedRenderSourceKind()
-	})
-}
-
-// ClearPublishedRenderSourceKind clears the value of the "published_render_source_kind" field.
-func (u *MaterialUpsertBulk) ClearPublishedRenderSourceKind() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedRenderSourceKind()
-	})
-}
-
-// SetPublishedSourceChecksum sets the "published_source_checksum" field.
-func (u *MaterialUpsertBulk) SetPublishedSourceChecksum(v []byte) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedSourceChecksum(v)
-	})
-}
-
-// UpdatePublishedSourceChecksum sets the "published_source_checksum" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdatePublishedSourceChecksum() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedSourceChecksum()
-	})
-}
-
-// ClearPublishedSourceChecksum clears the value of the "published_source_checksum" field.
-func (u *MaterialUpsertBulk) ClearPublishedSourceChecksum() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedSourceChecksum()
-	})
-}
-
-// SetPublishedAt sets the "published_at" field.
-func (u *MaterialUpsertBulk) SetPublishedAt(v time.Time) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetPublishedAt(v)
-	})
-}
-
-// UpdatePublishedAt sets the "published_at" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdatePublishedAt() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdatePublishedAt()
-	})
-}
-
-// ClearPublishedAt clears the value of the "published_at" field.
-func (u *MaterialUpsertBulk) ClearPublishedAt() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearPublishedAt()
-	})
-}
-
-// SetArchivedAt sets the "archived_at" field.
-func (u *MaterialUpsertBulk) SetArchivedAt(v time.Time) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetArchivedAt(v)
-	})
-}
-
-// UpdateArchivedAt sets the "archived_at" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateArchivedAt() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateArchivedAt()
-	})
-}
-
-// ClearArchivedAt clears the value of the "archived_at" field.
-func (u *MaterialUpsertBulk) ClearArchivedAt() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.ClearArchivedAt()
-	})
-}
-
-// SetViewCount sets the "view_count" field.
-func (u *MaterialUpsertBulk) SetViewCount(v int64) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.SetViewCount(v)
-	})
-}
-
-// AddViewCount adds v to the "view_count" field.
-func (u *MaterialUpsertBulk) AddViewCount(v int64) *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.AddViewCount(v)
-	})
-}
-
-// UpdateViewCount sets the "view_count" field to the value that was provided on create.
-func (u *MaterialUpsertBulk) UpdateViewCount() *MaterialUpsertBulk {
-	return u.Update(func(s *MaterialUpsert) {
-		s.UpdateViewCount()
-	})
-}
-
 // SetVersion sets the "version" field.
 func (u *MaterialUpsertBulk) SetVersion(v int64) *MaterialUpsertBulk {
 	return u.Update(func(s *MaterialUpsert) {
@@ -2630,6 +1363,181 @@ func (u *MaterialUpsertBulk) AddVersion(v int64) *MaterialUpsertBulk {
 func (u *MaterialUpsertBulk) UpdateVersion() *MaterialUpsertBulk {
 	return u.Update(func(s *MaterialUpsert) {
 		s.UpdateVersion()
+	})
+}
+
+// SetAuthorID sets the "author_id" field.
+func (u *MaterialUpsertBulk) SetAuthorID(v uuid.UUID) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetAuthorID(v)
+	})
+}
+
+// UpdateAuthorID sets the "author_id" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateAuthorID() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateAuthorID()
+	})
+}
+
+// SetTitle sets the "title" field.
+func (u *MaterialUpsertBulk) SetTitle(v string) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetTitle(v)
+	})
+}
+
+// UpdateTitle sets the "title" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateTitle() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateTitle()
+	})
+}
+
+// SetDescription sets the "description" field.
+func (u *MaterialUpsertBulk) SetDescription(v string) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetDescription(v)
+	})
+}
+
+// UpdateDescription sets the "description" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateDescription() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateDescription()
+	})
+}
+
+// SetContent sets the "content" field.
+func (u *MaterialUpsertBulk) SetContent(v string) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetContent(v)
+	})
+}
+
+// UpdateContent sets the "content" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateContent() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateContent()
+	})
+}
+
+// SetDifficultyID sets the "difficulty_id" field.
+func (u *MaterialUpsertBulk) SetDifficultyID(v uuid.UUID) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetDifficultyID(v)
+	})
+}
+
+// UpdateDifficultyID sets the "difficulty_id" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateDifficultyID() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateDifficultyID()
+	})
+}
+
+// SetStatusID sets the "status_id" field.
+func (u *MaterialUpsertBulk) SetStatusID(v int) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetStatusID(v)
+	})
+}
+
+// UpdateStatusID sets the "status_id" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateStatusID() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateStatusID()
+	})
+}
+
+// SetVisibility sets the "visibility" field.
+func (u *MaterialUpsertBulk) SetVisibility(v material.Visibility) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetVisibility(v)
+	})
+}
+
+// UpdateVisibility sets the "visibility" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateVisibility() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateVisibility()
+	})
+}
+
+// SetEstimatedReadMinutes sets the "estimated_read_minutes" field.
+func (u *MaterialUpsertBulk) SetEstimatedReadMinutes(v int) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetEstimatedReadMinutes(v)
+	})
+}
+
+// AddEstimatedReadMinutes adds v to the "estimated_read_minutes" field.
+func (u *MaterialUpsertBulk) AddEstimatedReadMinutes(v int) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.AddEstimatedReadMinutes(v)
+	})
+}
+
+// UpdateEstimatedReadMinutes sets the "estimated_read_minutes" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateEstimatedReadMinutes() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateEstimatedReadMinutes()
+	})
+}
+
+// SetRenderSourceID sets the "render_source_id" field.
+func (u *MaterialUpsertBulk) SetRenderSourceID(v uuid.UUID) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetRenderSourceID(v)
+	})
+}
+
+// UpdateRenderSourceID sets the "render_source_id" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateRenderSourceID() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateRenderSourceID()
+	})
+}
+
+// SetRenderSourceKind sets the "render_source_kind" field.
+func (u *MaterialUpsertBulk) SetRenderSourceKind(v material.RenderSourceKind) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetRenderSourceKind(v)
+	})
+}
+
+// UpdateRenderSourceKind sets the "render_source_kind" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateRenderSourceKind() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateRenderSourceKind()
+	})
+}
+
+// SetSourceChecksum sets the "source_checksum" field.
+func (u *MaterialUpsertBulk) SetSourceChecksum(v []byte) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetSourceChecksum(v)
+	})
+}
+
+// UpdateSourceChecksum sets the "source_checksum" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateSourceChecksum() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateSourceChecksum()
+	})
+}
+
+// SetRenderArtifactID sets the "render_artifact_id" field.
+func (u *MaterialUpsertBulk) SetRenderArtifactID(v uuid.UUID) *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.SetRenderArtifactID(v)
+	})
+}
+
+// UpdateRenderArtifactID sets the "render_artifact_id" field to the value that was provided on create.
+func (u *MaterialUpsertBulk) UpdateRenderArtifactID() *MaterialUpsertBulk {
+	return u.Update(func(s *MaterialUpsert) {
+		s.UpdateRenderArtifactID()
 	})
 }
 

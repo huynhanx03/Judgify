@@ -13,8 +13,6 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/notification"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrecipient"
-	"github.com/huynhanx03/judgify/internal/ent/generate/notificationcampaignrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
 
@@ -23,38 +21,28 @@ type Notification struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID uuid.UUID `json:"id,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// Type holds the value of the "type" field.
 	Type string `json:"type,omitempty"`
 	// Category holds the value of the "category" field.
 	Category notification.Category `json:"category,omitempty"`
-	// ContentKind holds the value of the "content_kind" field.
-	ContentKind notification.ContentKind `json:"content_kind,omitempty"`
 	// TitleKey holds the value of the "title_key" field.
-	TitleKey *string `json:"title_key,omitempty"`
+	TitleKey string `json:"title_key,omitempty"`
 	// BodyKey holds the value of the "body_key" field.
-	BodyKey *string `json:"body_key,omitempty"`
+	BodyKey string `json:"body_key,omitempty"`
 	// Params holds the value of the "params" field.
 	Params jsontext.Value `json:"params,omitempty"`
-	// CampaignRevisionID holds the value of the "campaign_revision_id" field.
-	CampaignRevisionID *uuid.UUID `json:"campaign_revision_id,omitempty"`
 	// ActionPath holds the value of the "action_path" field.
 	ActionPath *string `json:"action_path,omitempty"`
 	// SourceEventID holds the value of the "source_event_id" field.
 	SourceEventID uuid.UUID `json:"source_event_id,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// ReadAt holds the value of the "read_at" field.
 	ReadAt *time.Time `json:"read_at,omitempty"`
-	// ArchivedAt holds the value of the "archived_at" field.
-	ArchivedAt *time.Time `json:"archived_at,omitempty"`
-	// ExpiresAt holds the value of the "expires_at" field.
-	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the NotificationQuery when eager-loading is set.
 	Edges        NotificationEdges `json:"edges"`
@@ -65,13 +53,9 @@ type Notification struct {
 type NotificationEdges struct {
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
-	// CampaignRevision holds the value of the campaign_revision edge.
-	CampaignRevision *NotificationCampaignRevision `json:"campaign_revision,omitempty"`
-	// CampaignDelivery holds the value of the campaign_delivery edge.
-	CampaignDelivery *NotificationCampaignRecipient `json:"campaign_delivery,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [1]bool
 }
 
 // UserOrErr returns the User value or an error if the edge
@@ -85,44 +69,20 @@ func (e NotificationEdges) UserOrErr() (*User, error) {
 	return nil, &NotLoadedError{edge: "user"}
 }
 
-// CampaignRevisionOrErr returns the CampaignRevision value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e NotificationEdges) CampaignRevisionOrErr() (*NotificationCampaignRevision, error) {
-	if e.CampaignRevision != nil {
-		return e.CampaignRevision, nil
-	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: notificationcampaignrevision.Label}
-	}
-	return nil, &NotLoadedError{edge: "campaign_revision"}
-}
-
-// CampaignDeliveryOrErr returns the CampaignDelivery value or an error if the edge
-// was not loaded in eager-loading, or loaded but was not found.
-func (e NotificationEdges) CampaignDeliveryOrErr() (*NotificationCampaignRecipient, error) {
-	if e.CampaignDelivery != nil {
-		return e.CampaignDelivery, nil
-	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: notificationcampaignrecipient.Label}
-	}
-	return nil, &NotLoadedError{edge: "campaign_delivery"}
-}
-
 // scanValues returns the types for scanning values from sql.Rows.
 func (*Notification) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case notification.FieldCampaignRevisionID:
-			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
 		case notification.FieldParams:
 			values[i] = new([]byte)
 		case notification.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case notification.FieldType, notification.FieldCategory, notification.FieldContentKind, notification.FieldTitleKey, notification.FieldBodyKey, notification.FieldActionPath:
+		case notification.FieldType, notification.FieldCategory, notification.FieldTitleKey, notification.FieldBodyKey, notification.FieldActionPath:
 			values[i] = new(sql.NullString)
-		case notification.FieldCreatedAt, notification.FieldReadAt, notification.FieldArchivedAt, notification.FieldExpiresAt:
+		case notification.FieldCreatedAt, notification.FieldReadAt:
 			values[i] = new(sql.NullTime)
-		case notification.FieldID, notification.FieldTenantID, notification.FieldUserID, notification.FieldSourceEventID:
+		case notification.FieldID, notification.FieldUserID, notification.FieldSourceEventID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -145,11 +105,11 @@ func (_m *Notification) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.ID = *value
 			}
-		case notification.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
+		case notification.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
 			}
 		case notification.FieldUserID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -169,25 +129,17 @@ func (_m *Notification) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Category = notification.Category(value.String)
 			}
-		case notification.FieldContentKind:
-			if value, ok := values[i].(*sql.NullString); !ok {
-				return fmt.Errorf("unexpected type %T for field content_kind", values[i])
-			} else if value.Valid {
-				_m.ContentKind = notification.ContentKind(value.String)
-			}
 		case notification.FieldTitleKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field title_key", values[i])
 			} else if value.Valid {
-				_m.TitleKey = new(string)
-				*_m.TitleKey = value.String
+				_m.TitleKey = value.String
 			}
 		case notification.FieldBodyKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field body_key", values[i])
 			} else if value.Valid {
-				_m.BodyKey = new(string)
-				*_m.BodyKey = value.String
+				_m.BodyKey = value.String
 			}
 		case notification.FieldParams:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -196,13 +148,6 @@ func (_m *Notification) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.Params); err != nil {
 					return fmt.Errorf("unmarshal field params: %w", err)
 				}
-			}
-		case notification.FieldCampaignRevisionID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field campaign_revision_id", values[i])
-			} else if value.Valid {
-				_m.CampaignRevisionID = new(uuid.UUID)
-				*_m.CampaignRevisionID = *value.S.(*uuid.UUID)
 			}
 		case notification.FieldActionPath:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -217,12 +162,6 @@ func (_m *Notification) assignValues(columns []string, values []any) error {
 			} else if value != nil {
 				_m.SourceEventID = *value
 			}
-		case notification.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		case notification.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
@@ -235,20 +174,6 @@ func (_m *Notification) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.ReadAt = new(time.Time)
 				*_m.ReadAt = value.Time
-			}
-		case notification.FieldArchivedAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field archived_at", values[i])
-			} else if value.Valid {
-				_m.ArchivedAt = new(time.Time)
-				*_m.ArchivedAt = value.Time
-			}
-		case notification.FieldExpiresAt:
-			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field expires_at", values[i])
-			} else if value.Valid {
-				_m.ExpiresAt = new(time.Time)
-				*_m.ExpiresAt = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -266,16 +191,6 @@ func (_m *Notification) Value(name string) (ent.Value, error) {
 // QueryUser queries the "user" edge of the Notification entity.
 func (_m *Notification) QueryUser() *UserQuery {
 	return NewNotificationClient(_m.config).QueryUser(_m)
-}
-
-// QueryCampaignRevision queries the "campaign_revision" edge of the Notification entity.
-func (_m *Notification) QueryCampaignRevision() *NotificationCampaignRevisionQuery {
-	return NewNotificationClient(_m.config).QueryCampaignRevision(_m)
-}
-
-// QueryCampaignDelivery queries the "campaign_delivery" edge of the Notification entity.
-func (_m *Notification) QueryCampaignDelivery() *NotificationCampaignRecipientQuery {
-	return NewNotificationClient(_m.config).QueryCampaignDelivery(_m)
 }
 
 // Update returns a builder for updating this Notification.
@@ -301,8 +216,8 @@ func (_m *Notification) String() string {
 	var builder strings.Builder
 	builder.WriteString("Notification(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
@@ -313,26 +228,14 @@ func (_m *Notification) String() string {
 	builder.WriteString("category=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Category))
 	builder.WriteString(", ")
-	builder.WriteString("content_kind=")
-	builder.WriteString(fmt.Sprintf("%v", _m.ContentKind))
+	builder.WriteString("title_key=")
+	builder.WriteString(_m.TitleKey)
 	builder.WriteString(", ")
-	if v := _m.TitleKey; v != nil {
-		builder.WriteString("title_key=")
-		builder.WriteString(*v)
-	}
-	builder.WriteString(", ")
-	if v := _m.BodyKey; v != nil {
-		builder.WriteString("body_key=")
-		builder.WriteString(*v)
-	}
+	builder.WriteString("body_key=")
+	builder.WriteString(_m.BodyKey)
 	builder.WriteString(", ")
 	builder.WriteString("params=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Params))
-	builder.WriteString(", ")
-	if v := _m.CampaignRevisionID; v != nil {
-		builder.WriteString("campaign_revision_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
 	builder.WriteString(", ")
 	if v := _m.ActionPath; v != nil {
 		builder.WriteString("action_path=")
@@ -342,24 +245,11 @@ func (_m *Notification) String() string {
 	builder.WriteString("source_event_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SourceEventID))
 	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
-	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
 	if v := _m.ReadAt; v != nil {
 		builder.WriteString("read_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.ArchivedAt; v != nil {
-		builder.WriteString("archived_at=")
-		builder.WriteString(v.Format(time.ANSIC))
-	}
-	builder.WriteString(", ")
-	if v := _m.ExpiresAt; v != nil {
-		builder.WriteString("expires_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteByte(')')

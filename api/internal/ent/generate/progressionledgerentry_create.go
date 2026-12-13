@@ -16,7 +16,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/progressionledgerentry"
 	"github.com/huynhanx03/judgify/internal/ent/generate/rewardrulerevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofilerevision"
 )
 
 // ProgressionLedgerEntryCreate is the builder for creating a ProgressionLedgerEntry entity.
@@ -25,12 +24,6 @@ type ProgressionLedgerEntryCreate struct {
 	mutation *ProgressionLedgerEntryMutation
 	hooks    []Hook
 	conflict []sql.ConflictOption
-}
-
-// SetTenantID sets the "tenant_id" field.
-func (_c *ProgressionLedgerEntryCreate) SetTenantID(v uuid.UUID) *ProgressionLedgerEntryCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
 }
 
 // SetUserID sets the "user_id" field.
@@ -60,12 +53,6 @@ func (_c *ProgressionLedgerEntryCreate) SetSourceAggregateID(v uuid.UUID) *Progr
 // SetSourceAggregateVersion sets the "source_aggregate_version" field.
 func (_c *ProgressionLedgerEntryCreate) SetSourceAggregateVersion(v int64) *ProgressionLedgerEntryCreate {
 	_c.mutation.SetSourceAggregateVersion(v)
-	return _c
-}
-
-// SetSourceTransitionID sets the "source_transition_id" field.
-func (_c *ProgressionLedgerEntryCreate) SetSourceTransitionID(v uuid.UUID) *ProgressionLedgerEntryCreate {
-	_c.mutation.SetSourceTransitionID(v)
 	return _c
 }
 
@@ -99,20 +86,6 @@ func (_c *ProgressionLedgerEntryCreate) SetRewardRuleRevisionID(v uuid.UUID) *Pr
 func (_c *ProgressionLedgerEntryCreate) SetNillableRewardRuleRevisionID(v *uuid.UUID) *ProgressionLedgerEntryCreate {
 	if v != nil {
 		_c.SetRewardRuleRevisionID(*v)
-	}
-	return _c
-}
-
-// SetRewardProfileRevisionID sets the "reward_profile_revision_id" field.
-func (_c *ProgressionLedgerEntryCreate) SetRewardProfileRevisionID(v uuid.UUID) *ProgressionLedgerEntryCreate {
-	_c.mutation.SetRewardProfileRevisionID(v)
-	return _c
-}
-
-// SetNillableRewardProfileRevisionID sets the "reward_profile_revision_id" field if the given value is not nil.
-func (_c *ProgressionLedgerEntryCreate) SetNillableRewardProfileRevisionID(v *uuid.UUID) *ProgressionLedgerEntryCreate {
-	if v != nil {
-		_c.SetRewardProfileRevisionID(*v)
 	}
 	return _c
 }
@@ -240,11 +213,6 @@ func (_c *ProgressionLedgerEntryCreate) SetRewardRuleRevision(v *RewardRuleRevis
 	return _c.SetRewardRuleRevisionID(v.ID)
 }
 
-// SetRewardProfileRevision sets the "reward_profile_revision" edge to the UserRewardProfileRevision entity.
-func (_c *ProgressionLedgerEntryCreate) SetRewardProfileRevision(v *UserRewardProfileRevision) *ProgressionLedgerEntryCreate {
-	return _c.SetRewardProfileRevisionID(v.ID)
-}
-
 // Mutation returns the ProgressionLedgerEntryMutation object of the builder.
 func (_c *ProgressionLedgerEntryCreate) Mutation() *ProgressionLedgerEntryMutation {
 	return _c.mutation
@@ -301,9 +269,6 @@ func (_c *ProgressionLedgerEntryCreate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *ProgressionLedgerEntryCreate) check() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "ProgressionLedgerEntry.tenant_id"`)}
-	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "ProgressionLedgerEntry.user_id"`)}
 	}
@@ -333,9 +298,6 @@ func (_c *ProgressionLedgerEntryCreate) check() error {
 		if err := progressionledgerentry.SourceAggregateVersionValidator(v); err != nil {
 			return &ValidationError{Name: "source_aggregate_version", err: fmt.Errorf(`generate: validator failed for field "ProgressionLedgerEntry.source_aggregate_version": %w`, err)}
 		}
-	}
-	if _, ok := _c.mutation.SourceTransitionID(); !ok {
-		return &ValidationError{Name: "source_transition_id", err: errors.New(`generate: missing required field "ProgressionLedgerEntry.source_transition_id"`)}
 	}
 	if _, ok := _c.mutation.SourceEventID(); !ok {
 		return &ValidationError{Name: "source_event_id", err: errors.New(`generate: missing required field "ProgressionLedgerEntry.source_event_id"`)}
@@ -432,10 +394,6 @@ func (_c *ProgressionLedgerEntryCreate) createSpec() (*ProgressionLedgerEntry, *
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(progressionledgerentry.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
-	}
 	if value, ok := _c.mutation.UserID(); ok {
 		_spec.SetField(progressionledgerentry.FieldUserID, field.TypeUUID, value)
 		_node.UserID = value
@@ -455,10 +413,6 @@ func (_c *ProgressionLedgerEntryCreate) createSpec() (*ProgressionLedgerEntry, *
 	if value, ok := _c.mutation.SourceAggregateVersion(); ok {
 		_spec.SetField(progressionledgerentry.FieldSourceAggregateVersion, field.TypeInt64, value)
 		_node.SourceAggregateVersion = value
-	}
-	if value, ok := _c.mutation.SourceTransitionID(); ok {
-		_spec.SetField(progressionledgerentry.FieldSourceTransitionID, field.TypeUUID, value)
-		_node.SourceTransitionID = value
 	}
 	if value, ok := _c.mutation.SourceEventID(); ok {
 		_spec.SetField(progressionledgerentry.FieldSourceEventID, field.TypeUUID, value)
@@ -562,23 +516,6 @@ func (_c *ProgressionLedgerEntryCreate) createSpec() (*ProgressionLedgerEntry, *
 		_node.RewardRuleRevisionID = &nodes[0]
 		_spec.Edges = append(_spec.Edges, edge)
 	}
-	if nodes := _c.mutation.RewardProfileRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: true,
-			Table:   progressionledgerentry.RewardProfileRevisionTable,
-			Columns: []string{progressionledgerentry.RewardProfileRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofilerevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_node.RewardProfileRevisionID = &nodes[0]
-		_spec.Edges = append(_spec.Edges, edge)
-	}
 	return _node, _spec
 }
 
@@ -586,7 +523,7 @@ func (_c *ProgressionLedgerEntryCreate) createSpec() (*ProgressionLedgerEntry, *
 // of the `INSERT` statement. For example:
 //
 //	client.ProgressionLedgerEntry.Create().
-//		SetTenantID(v).
+//		SetUserID(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -595,7 +532,7 @@ func (_c *ProgressionLedgerEntryCreate) createSpec() (*ProgressionLedgerEntry, *
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.ProgressionLedgerEntryUpsert) {
-//			SetTenantID(v+v).
+//			SetUserID(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *ProgressionLedgerEntryCreate) OnConflict(opts ...sql.ConflictOption) *ProgressionLedgerEntryUpsertOne {
@@ -648,9 +585,6 @@ func (u *ProgressionLedgerEntryUpsertOne) UpdateNewValues() *ProgressionLedgerEn
 		if _, exists := u.create.mutation.ID(); exists {
 			s.SetIgnore(progressionledgerentry.FieldID)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(progressionledgerentry.FieldTenantID)
-		}
 		if _, exists := u.create.mutation.UserID(); exists {
 			s.SetIgnore(progressionledgerentry.FieldUserID)
 		}
@@ -666,9 +600,6 @@ func (u *ProgressionLedgerEntryUpsertOne) UpdateNewValues() *ProgressionLedgerEn
 		if _, exists := u.create.mutation.SourceAggregateVersion(); exists {
 			s.SetIgnore(progressionledgerentry.FieldSourceAggregateVersion)
 		}
-		if _, exists := u.create.mutation.SourceTransitionID(); exists {
-			s.SetIgnore(progressionledgerentry.FieldSourceTransitionID)
-		}
 		if _, exists := u.create.mutation.SourceEventID(); exists {
 			s.SetIgnore(progressionledgerentry.FieldSourceEventID)
 		}
@@ -677,9 +608,6 @@ func (u *ProgressionLedgerEntryUpsertOne) UpdateNewValues() *ProgressionLedgerEn
 		}
 		if _, exists := u.create.mutation.RewardRuleRevisionID(); exists {
 			s.SetIgnore(progressionledgerentry.FieldRewardRuleRevisionID)
-		}
-		if _, exists := u.create.mutation.RewardProfileRevisionID(); exists {
-			s.SetIgnore(progressionledgerentry.FieldRewardProfileRevisionID)
 		}
 		if _, exists := u.create.mutation.TotalExpDelta(); exists {
 			s.SetIgnore(progressionledgerentry.FieldTotalExpDelta)
@@ -884,7 +812,7 @@ func (_c *ProgressionLedgerEntryCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.ProgressionLedgerEntryUpsert) {
-//			SetTenantID(v+v).
+//			SetUserID(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *ProgressionLedgerEntryCreateBulk) OnConflict(opts ...sql.ConflictOption) *ProgressionLedgerEntryUpsertBulk {
@@ -931,9 +859,6 @@ func (u *ProgressionLedgerEntryUpsertBulk) UpdateNewValues() *ProgressionLedgerE
 			if _, exists := b.mutation.ID(); exists {
 				s.SetIgnore(progressionledgerentry.FieldID)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(progressionledgerentry.FieldTenantID)
-			}
 			if _, exists := b.mutation.UserID(); exists {
 				s.SetIgnore(progressionledgerentry.FieldUserID)
 			}
@@ -949,9 +874,6 @@ func (u *ProgressionLedgerEntryUpsertBulk) UpdateNewValues() *ProgressionLedgerE
 			if _, exists := b.mutation.SourceAggregateVersion(); exists {
 				s.SetIgnore(progressionledgerentry.FieldSourceAggregateVersion)
 			}
-			if _, exists := b.mutation.SourceTransitionID(); exists {
-				s.SetIgnore(progressionledgerentry.FieldSourceTransitionID)
-			}
 			if _, exists := b.mutation.SourceEventID(); exists {
 				s.SetIgnore(progressionledgerentry.FieldSourceEventID)
 			}
@@ -960,9 +882,6 @@ func (u *ProgressionLedgerEntryUpsertBulk) UpdateNewValues() *ProgressionLedgerE
 			}
 			if _, exists := b.mutation.RewardRuleRevisionID(); exists {
 				s.SetIgnore(progressionledgerentry.FieldRewardRuleRevisionID)
-			}
-			if _, exists := b.mutation.RewardProfileRevisionID(); exists {
-				s.SetIgnore(progressionledgerentry.FieldRewardProfileRevisionID)
 			}
 			if _, exists := b.mutation.TotalExpDelta(); exists {
 				s.SetIgnore(progressionledgerentry.FieldTotalExpDelta)

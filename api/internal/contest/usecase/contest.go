@@ -204,17 +204,16 @@ func (service *contestService) GetProblem(
 	problem, err := service.problems.LoadImmutableProblem(
 		ctx,
 		reference.ProblemID,
-		reference.ProblemRevisionID,
+		reference.ProblemVersionID,
 		reference.TestsetRevisionID,
 	)
 	if err != nil {
 		return nil, invalidContestProblemReadModel(err)
 	}
 	if problem.ProblemID != reference.ProblemID ||
-		problem.ProblemRevisionID != reference.ProblemRevisionID ||
+		problem.ProblemVersionID != reference.ProblemVersionID ||
 		problem.TestsetRevisionID != reference.TestsetRevisionID ||
-		problem.ProblemSlug != reference.ProblemSlug ||
-		problem.RevisionNumber < 1 ||
+		problem.Version < 1 ||
 		problem.SubmissionCount < 0 ||
 		problem.AcceptedCount < 0 ||
 		problem.AcceptedCount > problem.SubmissionCount {
@@ -228,15 +227,15 @@ func (service *contestService) GetProblem(
 		len(problem.Tags),
 	)
 	for index, tag := range problem.Tags {
-		if tag.ID == uuid.Nil || tag.Revision < 1 || tag.Name == "" {
+		if tag.ID == uuid.Nil || tag.Version < 1 || tag.Name == "" {
 			return nil, invalidContestProblemReadModel(
 				problemports.ErrInvalidImmutableProblem,
 			)
 		}
 		tags[index] = contract.ContestProblemTagResponse{
-			ID:       tag.ID,
-			Revision: tag.Revision,
-			Name:     tag.Name,
+			ID:      tag.ID,
+			Version: tag.Version,
+			Name:    tag.Name,
 		}
 	}
 	samples := make(
@@ -260,13 +259,12 @@ func (service *contestService) GetProblem(
 		ContestID:         reference.ContestID,
 		ContestProblemID:  reference.ContestProblemID,
 		ProblemID:         problem.ProblemID,
-		ProblemSlug:       problem.ProblemSlug,
-		RevisionNumber:    problem.RevisionNumber,
+		VersionNumber:     problem.Version,
 		Title:             problem.Title,
 		StatementMarkdown: problem.StatementMarkdown,
 		Difficulty: contract.ContestProblemDifficultyResult{
 			ID:          problem.Difficulty.ID,
-			Revision:    problem.Difficulty.Revision,
+			Version:     problem.Difficulty.Version,
 			Name:        problem.Difficulty.Name,
 			Level:       problem.Difficulty.Level,
 			Description: problem.Difficulty.Description,
@@ -298,7 +296,7 @@ func (service *contestService) GetProblem(
 			contestProblemID.String(),
 		),
 		zap.String("problem_id", problem.ProblemID.String()),
-		zap.Int64("problem_revision", problem.RevisionNumber),
+		zap.Int64("problem_version", problem.Version),
 	)
 	return response, nil
 }
@@ -396,7 +394,6 @@ func (service *contestService) mapContest(
 				contract.ContestProblemResponse{
 					ContestProblemID:   problem.ContestProblemID,
 					ProblemID:          problem.ProblemID,
-					ProblemSlug:        problem.ProblemSlug,
 					ProblemTitle:       problem.ProblemTitle,
 					DisplayOrder:       problem.DisplayOrder,
 					Alias:              problem.Alias,
@@ -718,7 +715,6 @@ func buildContestDraft(
 		ScoringPolicy:              scoringPolicy,
 		ScoringPolicyVersion:       scoringPolicyVersion,
 		StandingsProjectionVersion: 1,
-		FreezeStandingsAt:          utcPointer(request.FreezeStandingsAt),
 		Rated:                      rated,
 		RatingAlgorithmVersion:     RatingAlgorithmVersion,
 		NextSubmissionSequence:     nextSubmissionSequence,

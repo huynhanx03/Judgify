@@ -11,9 +11,11 @@ import (
 
 	"github.com/google/uuid"
 
+	identityconstant "github.com/huynhanx03/judgify/internal/constant"
 	internalent "github.com/huynhanx03/judgify/internal/ent"
 	"github.com/huynhanx03/judgify/internal/ent/generate"
 	"github.com/huynhanx03/judgify/internal/identity/attributevalue"
+	identitycontract "github.com/huynhanx03/judgify/internal/identity/contract"
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
 	"github.com/huynhanx03/judgify/internal/ports"
 )
@@ -38,7 +40,7 @@ func NewPublicProfileRepository(
 var _ ports.PublicProfileRepository = (*PublicProfileRepository)(nil)
 
 // GetPublicByUsername runs inside the caller's read snapshot. The account
-// gate and active-revision value query remain separate so a profile with no
+// gate and current-definition value query remain separate so a profile with no
 // public values is still a valid public profile instead of disappearing in an
 // inner join.
 func (repository *PublicProfileRepository) GetPublicByUsername(
@@ -55,9 +57,9 @@ func (repository *PublicProfileRepository) GetPublicByUsername(
 		SELECT id, username, created_at
 		FROM users
 		WHERE username = $1
-		  AND status = 'active'
-		  AND profile_visibility = 'public'
-		  AND deleted_at IS NULL`, []any{username},
+		  AND status_id = $2
+		  AND profile_public
+		  AND deleted_at IS NULL`, []any{username, identityconstant.UserStatusActiveID},
 		&profile.UserID,
 		&profile.Username,
 		&profile.JoinedAt,
@@ -74,23 +76,19 @@ func (repository *PublicProfileRepository) GetPublicByUsername(
 	}
 
 	rows, err := repository.client.DB(ctx).UserAttributeValue.QueryContext(ctx, `
-		SELECT definition.key, revision.data_type, revision.label,
-		       COALESCE(revision.description, ''), revision.validation,
-		       value.canonical_value
-		FROM user_attribute_values AS value
+		SELECT definition.id, definition.data_type, definition.label,
+		       COALESCE(definition.description, ''), definition.validation,
+	       profile_value."value"
+		FROM user_attribute_values AS profile_value
 		JOIN attribute_definitions AS definition
-		  ON definition.id = value.attribute_id
-		 AND definition.status = 'active'
+		  ON definition.id = profile_value.attribute_id
+		 AND definition.status_id = $2
 		 AND definition.deleted_at IS NULL
-		 AND definition.active_revision_id = value.definition_revision_id
-		JOIN attribute_definition_revisions AS revision
-		  ON revision.id = definition.active_revision_id
-		 AND revision.definition_id = definition.id
-		 AND revision.visibility = 'public'
-		WHERE value.user_id = $1
-		  AND value.deleted_at IS NULL
-		ORDER BY revision.display_order, definition.key, definition.id
-		LIMIT $2`, profile.UserID, entity.MaximumPublicProfileAttributes+1)
+		 AND definition.visibility = 'public'
+		WHERE profile_value.user_id = $1
+		  AND profile_value.deleted_at IS NULL
+		ORDER BY definition.display_order, definition.id
+		LIMIT $3`, profile.UserID, identityconstant.AttributeStatusActiveID, entity.MaximumPublicProfileAttributes+1)
 	if err != nil {
 		return nil, fmt.Errorf("read public profile attributes: %w", err)
 	}
@@ -101,7 +99,7 @@ func (repository *PublicProfileRepository) GetPublicByUsername(
 		var attribute entity.PublicProfileAttribute
 		var validation json.RawMessage
 		if err := rows.Scan(
-			&attribute.Key,
+			&attribute.DefinitionID,
 			&attribute.DataType,
 			&attribute.Label,
 			&attribute.Description,
@@ -116,7 +114,7 @@ func (repository *PublicProfileRepository) GetPublicByUsername(
 		}
 		canonical, err := attributevalue.Canonicalize(
 			attribute.Value,
-			entity.AttributeDefinitionRevision{
+			entity.AttributeDefinition{
 				DataType:    attribute.DataType,
 				Label:       attribute.Label,
 				Description: attribute.Description,
@@ -146,14 +144,12 @@ func (repository *PublicProfileRepository) GetPrivacy(
 	}
 	state := &entity.ProfilePrivacyState{UserID: userID}
 	err := scanSinglePublicProfileRow(ctx, repository.client.DB(ctx).User, `
-		SELECT id, profile_visibility, profile_visibility_version,
-		       profile_visibility_updated_at
+		SELECT id, profile_public
 		FROM users
-		WHERE id = $1 AND status = 'active' AND deleted_at IS NULL`, []any{userID},
+		WHERE id = $1 AND status_id = $2 AND deleted_at IS NULL`,
+		[]any{userID, identityconstant.UserStatusActiveID},
 		&state.UserID,
-		&state.Visibility,
-		&state.Version,
-		&state.UpdatedAt,
+		&state.Public,
 	)
 	if errors.Is(err, stdsql.ErrNoRows) {
 		return nil, ports.ErrPublicProfileNotFound
@@ -161,54 +157,80 @@ func (repository *PublicProfileRepository) GetPrivacy(
 	if err != nil {
 		return nil, fmt.Errorf("read profile privacy: %w", err)
 	}
-	if !state.Valid() || state.UserID != userID {
+	if state.UserID != userID {
 		return nil, ports.ErrInvalidProfilePrivacyCommand
 	}
 	return state, nil
 }
 
-func (repository *PublicProfileRepository) UpdatePrivacyCAS(
+func (repository *PublicProfileRepository) SetPrivacy(
 	ctx context.Context,
 	userID uuid.UUID,
-	expectedVersion int64,
-	visibility entity.ProfileVisibility,
-) (*entity.ProfilePrivacyState, error) {
+	public bool,
+) (*entity.ProfilePrivacyChange, error) {
 	if repository == nil || repository.client == nil || ctx == nil ||
-		ctx.Err() != nil || userID == uuid.Nil || expectedVersion < 1 ||
-		!visibility.Valid() {
+		ctx.Err() != nil || userID == uuid.Nil {
 		return nil, ports.ErrInvalidProfilePrivacyCommand
 	}
-	state := &entity.ProfilePrivacyState{UserID: userID}
+	change := &entity.ProfilePrivacyChange{}
+	change.Before.UserID = userID
 	err := scanSinglePublicProfileRow(ctx, repository.client.DB(ctx).User, `
-		UPDATE users
-		SET profile_visibility = $3,
-		    profile_visibility_version = profile_visibility_version + 1,
-		    profile_visibility_updated_at = CURRENT_TIMESTAMP,
-		    updated_at = CURRENT_TIMESTAMP
-		WHERE id = $1
-		  AND profile_visibility_version = $2
-		  AND profile_visibility <> $3
-		  AND status = 'active'
-		  AND deleted_at IS NULL
-		RETURNING id, profile_visibility, profile_visibility_version,
-		          profile_visibility_updated_at`,
-		[]any{userID, expectedVersion, visibility},
-		&state.UserID,
-		&state.Visibility,
-		&state.Version,
-		&state.UpdatedAt,
+		SELECT id, profile_public
+		FROM users
+		WHERE id = $1 AND status_id = $2 AND deleted_at IS NULL
+		FOR UPDATE`, []any{userID, identityconstant.UserStatusActiveID},
+		&change.Before.UserID,
+		&change.Before.Public,
 	)
 	if errors.Is(err, stdsql.ErrNoRows) {
-		return nil, ports.ErrProfilePrivacyVersionConflict
+		return nil, ports.ErrPublicProfileNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("lock profile privacy: %w", err)
+	}
+	change.After.UserID = userID
+	err = scanSinglePublicProfileRow(ctx, repository.client.DB(ctx).User, `
+		UPDATE users SET profile_public = $2, updated_at = CURRENT_TIMESTAMP
+		WHERE id = $1 AND status_id = $3 AND deleted_at IS NULL
+		RETURNING id, profile_public`,
+		[]any{userID, public, identityconstant.UserStatusActiveID},
+		&change.After.UserID,
+		&change.After.Public,
+	)
+	if errors.Is(err, stdsql.ErrNoRows) {
+		return nil, ports.ErrPublicProfileNotFound
 	}
 	if err != nil {
 		return nil, fmt.Errorf("update profile privacy: %w", err)
 	}
-	if !state.Valid() || state.UserID != userID ||
-		state.Visibility != visibility || state.Version != expectedVersion+1 {
+	if change.Before.UserID != userID || change.After.UserID != userID ||
+		change.After.Public != public {
 		return nil, ports.ErrInvalidProfilePrivacyCommand
 	}
-	return state, nil
+	return change, nil
+}
+
+func (repository *PublicProfileRepository) NextPrivacyVersion(
+	ctx context.Context,
+	userID uuid.UUID,
+) (int64, error) {
+	if repository == nil || repository.client == nil || ctx == nil ||
+		ctx.Err() != nil || userID == uuid.Nil {
+		return 0, ports.ErrInvalidProfilePrivacyCommand
+	}
+	var version int64
+	err := scanSinglePublicProfileRow(ctx, repository.client.DB(ctx).OutboxEvent, `
+		SELECT COALESCE(MAX(aggregate_version), 0) + 1
+		FROM outbox_events
+		WHERE aggregate_type = $1 AND aggregate_id = $2`,
+		[]any{identitycontract.AggregateUserProfilePrivacy, userID}, &version)
+	if err != nil {
+		return 0, fmt.Errorf("read next profile privacy version: %w", err)
+	}
+	if version < 1 {
+		return 0, ports.ErrInvalidProfilePrivacyCommand
+	}
+	return version, nil
 }
 
 func (repository *PublicProfileRepository) LoadPrivacyCommandReceipt(
@@ -247,9 +269,11 @@ func validPublicProfileAttribute(
 	attribute entity.PublicProfileAttribute,
 	validation json.RawMessage,
 ) bool {
-	return attribute.Key != "" && strings.TrimSpace(attribute.Key) == attribute.Key &&
-		len(attribute.Key) <= 64 &&
-		attribute.DataType.Valid() && attribute.Label != "" &&
+	return attribute.DefinitionID != uuid.Nil &&
+		attributevalue.ValidateDefinition(entity.AttributeDefinition{
+			DataType: attribute.DataType, Visibility: entity.AttributeVisibilityPublic,
+			Validation: validation,
+		}) == nil && attribute.Label != "" &&
 		strings.TrimSpace(attribute.Label) == attribute.Label &&
 		len(attribute.Label) <= 128 && len(attribute.Description) <= 1_024 &&
 		len(attribute.Value) > 0 &&

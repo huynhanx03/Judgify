@@ -31,7 +31,7 @@ type TransitionCommand struct {
 	IdempotencyKey  uuid.UUID
 	// System distinguishes a scheduler-owned command from a human operator.
 	// System commands intentionally have no user/session principal; their
-	// command identity remains durable in contest_transitions and audit/outbox.
+	// command identity remains durable in command_receipts and audit/outbox.
 	System         bool
 	ActorUserID    uuid.UUID
 	ActorSessionID *uuid.UUID
@@ -83,6 +83,7 @@ const (
 type RegistrationResult struct {
 	Registration   entity.ContestRegistration
 	ContestVersion int64
+	PreviousStatus string
 	OccurredAt     time.Time
 	CommandID      uuid.UUID
 	ExactReplay    bool
@@ -111,7 +112,7 @@ type ContestSubmissionReservation struct {
 	ContestID                 uuid.UUID
 	ContestProblemID          uuid.UUID
 	ProblemID                 uuid.UUID
-	ProblemRevisionID         uuid.UUID
+	ProblemVersionID          uuid.UUID
 	TestsetRevisionID         uuid.UUID
 	ScoringPolicy             entity.ScoringPolicy
 	ScoringPolicyVersion      int64
@@ -124,9 +125,9 @@ type ContestSubmissionReservation struct {
 	CheckerConfig             json.RawMessage
 	AllowedRuntimeKeys        []string
 	ProblemSnapshotChecksum   [32]byte
-	// ImplicitRegistrationTransition lets the enclosing submission workflow
+	// ImplicitRegistrationChange lets the enclosing submission workflow
 	// append the corresponding safe outbox event in the same UnitOfWork.
-	ImplicitRegistrationTransition *entity.ContestRegistrationTransition
+	ImplicitRegistrationChange *entity.ImplicitRegistrationChange
 }
 
 // ContestSubmissionReserver is deliberately transaction-bound. It never
@@ -353,7 +354,7 @@ type ContentRepository interface {
 	GetOwnClarification(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (ClarificationView, error)
 	FindClarificationsForAdmin(context.Context, ContentListQuery) ([]ClarificationView, *ContentCursor, error)
 	GetAdminClarification(context.Context, uuid.UUID, uuid.UUID) (ClarificationView, error)
-	FindRevisions(context.Context, entity.ContentOwnerType, uuid.UUID) ([]entity.ContentRevision, error)
+	FindRevisions(context.Context, uuid.UUID, entity.ContentOwnerType, uuid.UUID) ([]entity.ContentRevision, error)
 }
 
 type ContentService interface {
@@ -376,7 +377,7 @@ type ContentService interface {
 	GetOwnClarification(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) (*contract.ClarificationResponse, error)
 	FindClarificationsForAdmin(context.Context, *contract.ContestContentListRequest) (*contract.ContestContentPage[contract.ClarificationResponse], error)
 	GetAdminClarification(context.Context, uuid.UUID, uuid.UUID) (*contract.ClarificationResponse, error)
-	FindRevisions(context.Context, entity.ContentOwnerType, uuid.UUID) ([]contract.ContentRevisionResponse, error)
+	FindRevisions(context.Context, uuid.UUID, entity.ContentOwnerType, uuid.UUID) ([]contract.ContentRevisionResponse, error)
 }
 
 // ContestRepository defines the contest data access interface.
@@ -391,7 +392,6 @@ type ContestRepository interface {
 	GetReadModels(ctx context.Context, contestIDs []uuid.UUID, includeDraftProblems bool) (map[uuid.UUID]ContestReadModel, error)
 	GetContestProblemProjections(ctx context.Context, contestID uuid.UUID) ([]ContestProblemProjection, error)
 	GetContestProblemSnapshotRef(ctx context.Context, contestID uuid.UUID, contestProblemID uuid.UUID) (ContestProblemSnapshotRef, error)
-	FindIDsByStatus(ctx context.Context, status string) ([]uuid.UUID, error)
 }
 
 // ContestReadModel batches list/detail enrichments to avoid per-row count and
@@ -408,7 +408,6 @@ type ContestReadModel struct {
 type ContestProblemProjection struct {
 	ContestProblemID   uuid.UUID
 	ProblemID          uuid.UUID
-	ProblemSlug        string
 	ProblemTitle       string
 	DisplayOrder       int
 	Alias              string
@@ -424,9 +423,8 @@ type ContestProblemSnapshotRef struct {
 	ContestID          uuid.UUID
 	ContestProblemID   uuid.UUID
 	ProblemID          uuid.UUID
-	ProblemRevisionID  uuid.UUID
+	ProblemVersionID   uuid.UUID
 	TestsetRevisionID  uuid.UUID
-	ProblemSlug        string
 	State              entity.ContestState
 	StartTime          time.Time
 	EndTime            time.Time
@@ -457,15 +455,6 @@ var (
 	ErrRatingReratingConflict   = errors.New("rating: historical rebuild fence changed")
 	ErrRatingReratingInvariant  = errors.New("rating: historical rebuild invariant failed")
 )
-
-// RatingSettlementRepository owns the durable lifecycle of contest rating
-// settlement. LockPending and Complete must be called inside the same
-// transaction that writes rating histories and user ratings.
-type RatingSettlementRepository interface {
-	FindPending(ctx context.Context, limit int) ([]uuid.UUID, error)
-	LockPending(ctx context.Context, contestID uuid.UUID) (bool, error)
-	Complete(ctx context.Context, contestID uuid.UUID, completedAt time.Time) error
-}
 
 // RatingHistoryRepository defines the rating history data access interface.
 type RatingHistoryRepository interface {

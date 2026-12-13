@@ -9,8 +9,8 @@ database operator owns the schedule, the off-host publisher, encryption and
 signing keys, retention, and restore drills. Product operators may inspect
 freshness metrics but cannot read backup keys.
 
-PostgreSQL is the system of record. Local caches, WebSocket state, and Forge
-files are disposable accelerators. Test assets currently live in PostgreSQL
+PostgreSQL is the system of record. Local caches, WebSocket state, and
+JetStream storage are recoverable delivery state. Test assets currently live in PostgreSQL
 and are covered by the database archive. Introducing filesystem/object-store
 source blobs requires an atomic manifest and a matching off-host backup adapter
 before that storage mode can ship.

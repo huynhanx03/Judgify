@@ -11,8 +11,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
+	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	"github.com/stretchr/testify/require"
 
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -22,10 +22,10 @@ import (
 func TestRejudgeHTTPRequiresStrictIdempotencyAndReturnsSafeAcknowledgement(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	submissionID := uuid.New()
-	jobID := uuid.New()
+	runID := uuid.New()
 	operations := &httpOperationsStub{rejudgeResult: ports.OperationResult{
-		SubmissionID: submissionID, Generation: 2, AggregateVersion: 9,
-		Phase: entity.PhaseQueued, JobID: &jobID,
+		SubmissionID: submissionID, RunNumber: 2, AggregateVersion: 9,
+		Phase: entity.PhaseQueued, RunID: &runID,
 	}}
 	handler := NewSubmissionHandlerWithOperations(nil, nil, operations)
 	router := newOperationRouter(t, handler)
@@ -47,14 +47,14 @@ func TestRejudgeHTTPRequiresStrictIdempotencyAndReturnsSafeAcknowledgement(t *te
 	var envelope struct {
 		Data struct {
 			SubmissionID uuid.UUID  `json:"submission_id"`
-			Generation   int64      `json:"generation"`
-			JobID        *uuid.UUID `json:"job_id"`
+			RunNumber    int64      `json:"run_number"`
+			RunID        *uuid.UUID `json:"run_id"`
 		} `json:"data"`
 	}
 	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &envelope))
 	require.Equal(t, submissionID, envelope.Data.SubmissionID)
-	require.Equal(t, int64(2), envelope.Data.Generation)
-	require.Equal(t, &jobID, envelope.Data.JobID)
+	require.Equal(t, int64(2), envelope.Data.RunNumber)
+	require.Equal(t, &runID, envelope.Data.RunID)
 }
 
 func TestRejudgeHTTPRejectsNonUUIDIdempotencyBeforeOperation(t *testing.T) {

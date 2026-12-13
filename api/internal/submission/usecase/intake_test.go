@@ -22,7 +22,7 @@ func TestSubmissionCommandServiceBuildsServerOwnedRuntimeCommand(t *testing.T) {
 	executor := &submissionIntakeExecutorFake{
 		result: intake.Result{
 			SubmissionID:     uuid.New(),
-			Generation:       1,
+			RunNumber:        1,
 			Phase:            entity.PhaseQueued,
 			AggregateVersion: 1,
 			SubmittedAt:      now,

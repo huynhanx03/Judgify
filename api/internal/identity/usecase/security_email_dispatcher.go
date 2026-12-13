@@ -305,23 +305,15 @@ func (dispatcher *SecurityEmailDispatcher) dispatchLease(
 	if lease.Attempt > dispatcher.config.MaximumAttempts {
 		return dispatcher.markDead(ctx, lease, now, "attempts_exhausted")
 	}
-	var credentialID uuid.UUID
+	if lease.ChallengeID == uuid.Nil {
+		return dispatcher.markDead(ctx, lease, now, "payload_invalid")
+	}
 	switch lease.Kind {
-	case ports.SecurityEmailKindPasswordReset:
-		if lease.PasswordResetTokenID == uuid.Nil || lease.VerificationTokenID != uuid.Nil {
-			return dispatcher.markDead(ctx, lease, now, "payload_invalid")
-		}
-		credentialID = lease.PasswordResetTokenID
-	case ports.SecurityEmailKindRecoveryContactVerification,
-		ports.SecurityEmailKindAccountInvitation:
-		if lease.VerificationTokenID == uuid.Nil || lease.PasswordResetTokenID != uuid.Nil {
-			return dispatcher.markDead(ctx, lease, now, "payload_invalid")
-		}
-		credentialID = lease.VerificationTokenID
+	case ports.SecurityEmailKindPasswordReset, ports.SecurityEmailKindRecoveryContactVerification:
 	default:
 		return dispatcher.markDead(ctx, lease, now, "payload_unsupported")
 	}
-	prepared, err := dispatcher.prepareForSend(ctx, lease, credentialID, now)
+	prepared, err := dispatcher.prepareForSend(ctx, lease, lease.ChallengeID, now)
 	if err != nil {
 		return err
 	}
@@ -338,10 +330,8 @@ func (dispatcher *SecurityEmailDispatcher) dispatchLease(
 	var deliver func(context.Context) error
 	switch lease.Kind {
 	case ports.SecurityEmailKindPasswordReset:
-		metadata.CredentialID = lease.PasswordResetTokenID
-		message, err := dispatcher.codec.OpenPasswordReset(
-			metadata, lease.KeyID, lease.PayloadCiphertext, now,
-		)
+		metadata.ChallengeID = lease.ChallengeID
+		message, err := dispatcher.codec.DecodePasswordReset(metadata, lease.Payload, now)
 		if err != nil {
 			return dispatcher.markDead(ctx, lease, now, securityEmailPayloadErrorClass(err))
 		}
@@ -349,26 +339,13 @@ func (dispatcher *SecurityEmailDispatcher) dispatchLease(
 			return dispatcher.delivery.Deliver(deliveryContext, message)
 		}
 	case ports.SecurityEmailKindRecoveryContactVerification:
-		metadata.CredentialID = lease.VerificationTokenID
-		message, err := dispatcher.codec.OpenRecoveryContactVerification(
-			metadata, lease.KeyID, lease.PayloadCiphertext, now,
-		)
+		metadata.ChallengeID = lease.ChallengeID
+		message, err := dispatcher.codec.DecodeRecoveryContactVerification(metadata, lease.Payload, now)
 		if err != nil {
 			return dispatcher.markDead(ctx, lease, now, securityEmailPayloadErrorClass(err))
 		}
 		deliver = func(deliveryContext context.Context) error {
 			return dispatcher.delivery.DeliverVerification(deliveryContext, message)
-		}
-	case ports.SecurityEmailKindAccountInvitation:
-		metadata.CredentialID = lease.VerificationTokenID
-		message, err := dispatcher.codec.OpenAccountInvitation(
-			metadata, lease.KeyID, lease.PayloadCiphertext, now,
-		)
-		if err != nil {
-			return dispatcher.markDead(ctx, lease, now, securityEmailPayloadErrorClass(err))
-		}
-		deliver = func(deliveryContext context.Context) error {
-			return dispatcher.delivery.DeliverInvitation(deliveryContext, message)
 		}
 	}
 	deliveryCtx, cancel := context.WithTimeout(ctx, dispatcher.config.DeliveryTimeout)
@@ -411,7 +388,7 @@ func (dispatcher *SecurityEmailDispatcher) dispatchLease(
 func (dispatcher *SecurityEmailDispatcher) prepareForSend(
 	ctx context.Context,
 	lease ports.SecurityEmailLease,
-	credentialID uuid.UUID,
+	challengeID uuid.UUID,
 	now time.Time,
 ) (bool, error) {
 	prepareContext, cancel := context.WithTimeout(ctx, dispatcher.config.FinalizeTimeout)
@@ -422,7 +399,7 @@ func (dispatcher *SecurityEmailDispatcher) prepareForSend(
 		prepared, prepareErr = dispatcher.repository.PrepareForSend(
 			transactionContext,
 			ports.SecurityEmailPrepareCommand{
-				ID: lease.ID, Kind: lease.Kind, CredentialID: credentialID,
+				ID: lease.ID, Kind: lease.Kind, ChallengeID: challengeID,
 				Owner: lease.Owner, LeaseToken: lease.LeaseToken,
 				Attempt: lease.Attempt, Now: now,
 			},
@@ -533,10 +510,8 @@ func securityEmailPayloadErrorClass(err error) string {
 	switch {
 	case errors.Is(err, ErrSecurityEmailPayloadExpired):
 		return "payload_expired"
-	case errors.Is(err, ErrSecurityEmailPayloadAuthentication):
-		return "payload_authentication"
-	case errors.Is(err, ErrSecurityEmailPayloadUnsupported):
-		return "payload_unsupported"
+	case errors.Is(err, ErrSecurityEmailPayloadMismatch):
+		return "payload_metadata_mismatch"
 	default:
 		return "payload_invalid"
 	}

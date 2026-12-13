@@ -4,17 +4,19 @@ package generate
 
 import (
 	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinition"
-	"github.com/huynhanx03/judgify/internal/ent/generate/attributedefinitionrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
+	"github.com/huynhanx03/judgify/internal/ent/generate/status"
 	"github.com/huynhanx03/judgify/internal/ent/generate/userattributevalue"
 )
 
@@ -35,6 +37,27 @@ func (_u *AttributeDefinitionUpdate) Where(ps ...predicate.AttributeDefinition) 
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *AttributeDefinitionUpdate) SetUpdatedAt(v time.Time) *AttributeDefinitionUpdate {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *AttributeDefinitionUpdate) SetVersion(v int64) *AttributeDefinitionUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdate) SetNillableVersion(v *int64) *AttributeDefinitionUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *AttributeDefinitionUpdate) AddVersion(v int64) *AttributeDefinitionUpdate {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -78,93 +101,146 @@ func (_u *AttributeDefinitionUpdate) ClearDeletedBy() *AttributeDefinitionUpdate
 	return _u
 }
 
-// SetRequiredOnOnboarding sets the "required_on_onboarding" field.
-func (_u *AttributeDefinitionUpdate) SetRequiredOnOnboarding(v bool) *AttributeDefinitionUpdate {
-	_u.mutation.SetRequiredOnOnboarding(v)
+// SetRequired sets the "required" field.
+func (_u *AttributeDefinitionUpdate) SetRequired(v bool) *AttributeDefinitionUpdate {
+	_u.mutation.SetRequired(v)
 	return _u
 }
 
-// SetNillableRequiredOnOnboarding sets the "required_on_onboarding" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdate) SetNillableRequiredOnOnboarding(v *bool) *AttributeDefinitionUpdate {
+// SetNillableRequired sets the "required" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdate) SetNillableRequired(v *bool) *AttributeDefinitionUpdate {
 	if v != nil {
-		_u.SetRequiredOnOnboarding(*v)
+		_u.SetRequired(*v)
 	}
 	return _u
 }
 
-// SetStatus sets the "status" field.
-func (_u *AttributeDefinitionUpdate) SetStatus(v attributedefinition.Status) *AttributeDefinitionUpdate {
-	_u.mutation.SetStatus(v)
+// SetStatusID sets the "status_id" field.
+func (_u *AttributeDefinitionUpdate) SetStatusID(v int) *AttributeDefinitionUpdate {
+	_u.mutation.SetStatusID(v)
 	return _u
 }
 
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdate) SetNillableStatus(v *attributedefinition.Status) *AttributeDefinitionUpdate {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdate) SetNillableStatusID(v *int) *AttributeDefinitionUpdate {
 	if v != nil {
-		_u.SetStatus(*v)
+		_u.SetStatusID(*v)
 	}
 	return _u
 }
 
-// SetDraftRevisionID sets the "draft_revision_id" field.
-func (_u *AttributeDefinitionUpdate) SetDraftRevisionID(v uuid.UUID) *AttributeDefinitionUpdate {
-	_u.mutation.SetDraftRevisionID(v)
+// SetDataType sets the "data_type" field.
+func (_u *AttributeDefinitionUpdate) SetDataType(v attributedefinition.DataType) *AttributeDefinitionUpdate {
+	_u.mutation.SetDataType(v)
 	return _u
 }
 
-// SetNillableDraftRevisionID sets the "draft_revision_id" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdate) SetNillableDraftRevisionID(v *uuid.UUID) *AttributeDefinitionUpdate {
+// SetNillableDataType sets the "data_type" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdate) SetNillableDataType(v *attributedefinition.DataType) *AttributeDefinitionUpdate {
 	if v != nil {
-		_u.SetDraftRevisionID(*v)
+		_u.SetDataType(*v)
 	}
 	return _u
 }
 
-// ClearDraftRevisionID clears the value of the "draft_revision_id" field.
-func (_u *AttributeDefinitionUpdate) ClearDraftRevisionID() *AttributeDefinitionUpdate {
-	_u.mutation.ClearDraftRevisionID()
+// SetLabel sets the "label" field.
+func (_u *AttributeDefinitionUpdate) SetLabel(v string) *AttributeDefinitionUpdate {
+	_u.mutation.SetLabel(v)
 	return _u
 }
 
-// SetActiveRevisionID sets the "active_revision_id" field.
-func (_u *AttributeDefinitionUpdate) SetActiveRevisionID(v uuid.UUID) *AttributeDefinitionUpdate {
-	_u.mutation.SetActiveRevisionID(v)
-	return _u
-}
-
-// SetNillableActiveRevisionID sets the "active_revision_id" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdate) SetNillableActiveRevisionID(v *uuid.UUID) *AttributeDefinitionUpdate {
+// SetNillableLabel sets the "label" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdate) SetNillableLabel(v *string) *AttributeDefinitionUpdate {
 	if v != nil {
-		_u.SetActiveRevisionID(*v)
+		_u.SetLabel(*v)
 	}
 	return _u
 }
 
-// ClearActiveRevisionID clears the value of the "active_revision_id" field.
-func (_u *AttributeDefinitionUpdate) ClearActiveRevisionID() *AttributeDefinitionUpdate {
-	_u.mutation.ClearActiveRevisionID()
+// SetDescription sets the "description" field.
+func (_u *AttributeDefinitionUpdate) SetDescription(v string) *AttributeDefinitionUpdate {
+	_u.mutation.SetDescription(v)
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *AttributeDefinitionUpdate) SetVersion(v int64) *AttributeDefinitionUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdate) SetNillableVersion(v *int64) *AttributeDefinitionUpdate {
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdate) SetNillableDescription(v *string) *AttributeDefinitionUpdate {
 	if v != nil {
-		_u.SetVersion(*v)
+		_u.SetDescription(*v)
 	}
 	return _u
 }
 
-// AddVersion adds value to the "version" field.
-func (_u *AttributeDefinitionUpdate) AddVersion(v int64) *AttributeDefinitionUpdate {
-	_u.mutation.AddVersion(v)
+// ClearDescription clears the value of the "description" field.
+func (_u *AttributeDefinitionUpdate) ClearDescription() *AttributeDefinitionUpdate {
+	_u.mutation.ClearDescription()
 	return _u
+}
+
+// SetVisibility sets the "visibility" field.
+func (_u *AttributeDefinitionUpdate) SetVisibility(v attributedefinition.Visibility) *AttributeDefinitionUpdate {
+	_u.mutation.SetVisibility(v)
+	return _u
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdate) SetNillableVisibility(v *attributedefinition.Visibility) *AttributeDefinitionUpdate {
+	if v != nil {
+		_u.SetVisibility(*v)
+	}
+	return _u
+}
+
+// SetUserEditable sets the "user_editable" field.
+func (_u *AttributeDefinitionUpdate) SetUserEditable(v bool) *AttributeDefinitionUpdate {
+	_u.mutation.SetUserEditable(v)
+	return _u
+}
+
+// SetNillableUserEditable sets the "user_editable" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdate) SetNillableUserEditable(v *bool) *AttributeDefinitionUpdate {
+	if v != nil {
+		_u.SetUserEditable(*v)
+	}
+	return _u
+}
+
+// SetDisplayOrder sets the "display_order" field.
+func (_u *AttributeDefinitionUpdate) SetDisplayOrder(v int) *AttributeDefinitionUpdate {
+	_u.mutation.ResetDisplayOrder()
+	_u.mutation.SetDisplayOrder(v)
+	return _u
+}
+
+// SetNillableDisplayOrder sets the "display_order" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdate) SetNillableDisplayOrder(v *int) *AttributeDefinitionUpdate {
+	if v != nil {
+		_u.SetDisplayOrder(*v)
+	}
+	return _u
+}
+
+// AddDisplayOrder adds value to the "display_order" field.
+func (_u *AttributeDefinitionUpdate) AddDisplayOrder(v int) *AttributeDefinitionUpdate {
+	_u.mutation.AddDisplayOrder(v)
+	return _u
+}
+
+// SetValidation sets the "validation" field.
+func (_u *AttributeDefinitionUpdate) SetValidation(v jsontext.Value) *AttributeDefinitionUpdate {
+	_u.mutation.SetValidation(v)
+	return _u
+}
+
+// AppendValidation appends value to the "validation" field.
+func (_u *AttributeDefinitionUpdate) AppendValidation(v jsontext.Value) *AttributeDefinitionUpdate {
+	_u.mutation.AppendValidation(v)
+	return _u
+}
+
+// SetStatus sets the "status" edge to the Status entity.
+func (_u *AttributeDefinitionUpdate) SetStatus(v *Status) *AttributeDefinitionUpdate {
+	return _u.SetStatusID(v.ID)
 }
 
 // AddValueIDs adds the "values" edge to the UserAttributeValue entity by IDs.
@@ -182,34 +258,15 @@ func (_u *AttributeDefinitionUpdate) AddValues(v ...*UserAttributeValue) *Attrib
 	return _u.AddValueIDs(ids...)
 }
 
-// AddRevisionIDs adds the "revisions" edge to the AttributeDefinitionRevision entity by IDs.
-func (_u *AttributeDefinitionUpdate) AddRevisionIDs(ids ...uuid.UUID) *AttributeDefinitionUpdate {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdate) AddRevisions(v ...*AttributeDefinitionRevision) *AttributeDefinitionUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRevisionIDs(ids...)
-}
-
-// SetDraftRevision sets the "draft_revision" edge to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdate) SetDraftRevision(v *AttributeDefinitionRevision) *AttributeDefinitionUpdate {
-	return _u.SetDraftRevisionID(v.ID)
-}
-
-// SetActiveRevision sets the "active_revision" edge to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdate) SetActiveRevision(v *AttributeDefinitionRevision) *AttributeDefinitionUpdate {
-	return _u.SetActiveRevisionID(v.ID)
-}
-
 // Mutation returns the AttributeDefinitionMutation object of the builder.
 func (_u *AttributeDefinitionUpdate) Mutation() *AttributeDefinitionMutation {
 	return _u.mutation
+}
+
+// ClearStatus clears the "status" edge to the Status entity.
+func (_u *AttributeDefinitionUpdate) ClearStatus() *AttributeDefinitionUpdate {
+	_u.mutation.ClearStatus()
+	return _u
 }
 
 // ClearValues clears all "values" edges to the UserAttributeValue entity.
@@ -231,39 +288,6 @@ func (_u *AttributeDefinitionUpdate) RemoveValues(v ...*UserAttributeValue) *Att
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveValueIDs(ids...)
-}
-
-// ClearRevisions clears all "revisions" edges to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdate) ClearRevisions() *AttributeDefinitionUpdate {
-	_u.mutation.ClearRevisions()
-	return _u
-}
-
-// RemoveRevisionIDs removes the "revisions" edge to AttributeDefinitionRevision entities by IDs.
-func (_u *AttributeDefinitionUpdate) RemoveRevisionIDs(ids ...uuid.UUID) *AttributeDefinitionUpdate {
-	_u.mutation.RemoveRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveRevisions removes "revisions" edges to AttributeDefinitionRevision entities.
-func (_u *AttributeDefinitionUpdate) RemoveRevisions(v ...*AttributeDefinitionRevision) *AttributeDefinitionUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRevisionIDs(ids...)
-}
-
-// ClearDraftRevision clears the "draft_revision" edge to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdate) ClearDraftRevision() *AttributeDefinitionUpdate {
-	_u.mutation.ClearDraftRevision()
-	return _u
-}
-
-// ClearActiveRevision clears the "active_revision" edge to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdate) ClearActiveRevision() *AttributeDefinitionUpdate {
-	_u.mutation.ClearActiveRevision()
-	return _u
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -310,15 +334,43 @@ func (_u *AttributeDefinitionUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AttributeDefinitionUpdate) check() error {
-	if v, ok := _u.mutation.Status(); ok {
-		if err := attributedefinition.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.status": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := attributedefinition.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.version": %w`, err)}
 		}
+	}
+	if v, ok := _u.mutation.StatusID(); ok {
+		if err := attributedefinition.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.status_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DataType(); ok {
+		if err := attributedefinition.DataTypeValidator(v); err != nil {
+			return &ValidationError{Name: "data_type", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.data_type": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Label(); ok {
+		if err := attributedefinition.LabelValidator(v); err != nil {
+			return &ValidationError{Name: "label", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.label": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Description(); ok {
+		if err := attributedefinition.DescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Visibility(); ok {
+		if err := attributedefinition.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.visibility": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DisplayOrder(); ok {
+		if err := attributedefinition.DisplayOrderValidator(v); err != nil {
+			return &ValidationError{Name: "display_order", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.display_order": %w`, err)}
+		}
+	}
+	if _u.mutation.StatusCleared() && len(_u.mutation.StatusIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "AttributeDefinition.status"`)
 	}
 	return nil
 }
@@ -344,6 +396,12 @@ func (_u *AttributeDefinitionUpdate) sqlSave(ctx context.Context) (_node int, er
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(attributedefinition.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(attributedefinition.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(attributedefinition.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(attributedefinition.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -356,17 +414,69 @@ func (_u *AttributeDefinitionUpdate) sqlSave(ctx context.Context) (_node int, er
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(attributedefinition.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.RequiredOnOnboarding(); ok {
-		_spec.SetField(attributedefinition.FieldRequiredOnOnboarding, field.TypeBool, value)
+	if value, ok := _u.mutation.Required(); ok {
+		_spec.SetField(attributedefinition.FieldRequired, field.TypeBool, value)
 	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(attributedefinition.FieldStatus, field.TypeEnum, value)
+	if value, ok := _u.mutation.DataType(); ok {
+		_spec.SetField(attributedefinition.FieldDataType, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(attributedefinition.FieldVersion, field.TypeInt64, value)
+	if value, ok := _u.mutation.Label(); ok {
+		_spec.SetField(attributedefinition.FieldLabel, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(attributedefinition.FieldVersion, field.TypeInt64, value)
+	if value, ok := _u.mutation.Description(); ok {
+		_spec.SetField(attributedefinition.FieldDescription, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionCleared() {
+		_spec.ClearField(attributedefinition.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.Visibility(); ok {
+		_spec.SetField(attributedefinition.FieldVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.UserEditable(); ok {
+		_spec.SetField(attributedefinition.FieldUserEditable, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DisplayOrder(); ok {
+		_spec.SetField(attributedefinition.FieldDisplayOrder, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedDisplayOrder(); ok {
+		_spec.AddField(attributedefinition.FieldDisplayOrder, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Validation(); ok {
+		_spec.SetField(attributedefinition.FieldValidation, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedValidation(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, attributedefinition.FieldValidation, value)
+		})
+	}
+	if _u.mutation.StatusCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   attributedefinition.StatusTable,
+			Columns: []string{attributedefinition.StatusColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.StatusIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   attributedefinition.StatusTable,
+			Columns: []string{attributedefinition.StatusColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ValuesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -413,109 +523,6 @@ func (_u *AttributeDefinitionUpdate) sqlSave(ctx context.Context) (_node int, er
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   attributedefinition.RevisionsTable,
-			Columns: []string{attributedefinition.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   attributedefinition.RevisionsTable,
-			Columns: []string{attributedefinition.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   attributedefinition.RevisionsTable,
-			Columns: []string{attributedefinition.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.DraftRevisionCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   attributedefinition.DraftRevisionTable,
-			Columns: []string{attributedefinition.DraftRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.DraftRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   attributedefinition.DraftRevisionTable,
-			Columns: []string{attributedefinition.DraftRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ActiveRevisionCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   attributedefinition.ActiveRevisionTable,
-			Columns: []string{attributedefinition.ActiveRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ActiveRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   attributedefinition.ActiveRevisionTable,
-			Columns: []string{attributedefinition.ActiveRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -541,6 +548,27 @@ type AttributeDefinitionUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *AttributeDefinitionUpdateOne) SetUpdatedAt(v time.Time) *AttributeDefinitionUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *AttributeDefinitionUpdateOne) SetVersion(v int64) *AttributeDefinitionUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdateOne) SetNillableVersion(v *int64) *AttributeDefinitionUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *AttributeDefinitionUpdateOne) AddVersion(v int64) *AttributeDefinitionUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -584,93 +612,146 @@ func (_u *AttributeDefinitionUpdateOne) ClearDeletedBy() *AttributeDefinitionUpd
 	return _u
 }
 
-// SetRequiredOnOnboarding sets the "required_on_onboarding" field.
-func (_u *AttributeDefinitionUpdateOne) SetRequiredOnOnboarding(v bool) *AttributeDefinitionUpdateOne {
-	_u.mutation.SetRequiredOnOnboarding(v)
+// SetRequired sets the "required" field.
+func (_u *AttributeDefinitionUpdateOne) SetRequired(v bool) *AttributeDefinitionUpdateOne {
+	_u.mutation.SetRequired(v)
 	return _u
 }
 
-// SetNillableRequiredOnOnboarding sets the "required_on_onboarding" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdateOne) SetNillableRequiredOnOnboarding(v *bool) *AttributeDefinitionUpdateOne {
+// SetNillableRequired sets the "required" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdateOne) SetNillableRequired(v *bool) *AttributeDefinitionUpdateOne {
 	if v != nil {
-		_u.SetRequiredOnOnboarding(*v)
+		_u.SetRequired(*v)
 	}
 	return _u
 }
 
-// SetStatus sets the "status" field.
-func (_u *AttributeDefinitionUpdateOne) SetStatus(v attributedefinition.Status) *AttributeDefinitionUpdateOne {
-	_u.mutation.SetStatus(v)
+// SetStatusID sets the "status_id" field.
+func (_u *AttributeDefinitionUpdateOne) SetStatusID(v int) *AttributeDefinitionUpdateOne {
+	_u.mutation.SetStatusID(v)
 	return _u
 }
 
-// SetNillableStatus sets the "status" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdateOne) SetNillableStatus(v *attributedefinition.Status) *AttributeDefinitionUpdateOne {
+// SetNillableStatusID sets the "status_id" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdateOne) SetNillableStatusID(v *int) *AttributeDefinitionUpdateOne {
 	if v != nil {
-		_u.SetStatus(*v)
+		_u.SetStatusID(*v)
 	}
 	return _u
 }
 
-// SetDraftRevisionID sets the "draft_revision_id" field.
-func (_u *AttributeDefinitionUpdateOne) SetDraftRevisionID(v uuid.UUID) *AttributeDefinitionUpdateOne {
-	_u.mutation.SetDraftRevisionID(v)
+// SetDataType sets the "data_type" field.
+func (_u *AttributeDefinitionUpdateOne) SetDataType(v attributedefinition.DataType) *AttributeDefinitionUpdateOne {
+	_u.mutation.SetDataType(v)
 	return _u
 }
 
-// SetNillableDraftRevisionID sets the "draft_revision_id" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdateOne) SetNillableDraftRevisionID(v *uuid.UUID) *AttributeDefinitionUpdateOne {
+// SetNillableDataType sets the "data_type" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdateOne) SetNillableDataType(v *attributedefinition.DataType) *AttributeDefinitionUpdateOne {
 	if v != nil {
-		_u.SetDraftRevisionID(*v)
+		_u.SetDataType(*v)
 	}
 	return _u
 }
 
-// ClearDraftRevisionID clears the value of the "draft_revision_id" field.
-func (_u *AttributeDefinitionUpdateOne) ClearDraftRevisionID() *AttributeDefinitionUpdateOne {
-	_u.mutation.ClearDraftRevisionID()
+// SetLabel sets the "label" field.
+func (_u *AttributeDefinitionUpdateOne) SetLabel(v string) *AttributeDefinitionUpdateOne {
+	_u.mutation.SetLabel(v)
 	return _u
 }
 
-// SetActiveRevisionID sets the "active_revision_id" field.
-func (_u *AttributeDefinitionUpdateOne) SetActiveRevisionID(v uuid.UUID) *AttributeDefinitionUpdateOne {
-	_u.mutation.SetActiveRevisionID(v)
-	return _u
-}
-
-// SetNillableActiveRevisionID sets the "active_revision_id" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdateOne) SetNillableActiveRevisionID(v *uuid.UUID) *AttributeDefinitionUpdateOne {
+// SetNillableLabel sets the "label" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdateOne) SetNillableLabel(v *string) *AttributeDefinitionUpdateOne {
 	if v != nil {
-		_u.SetActiveRevisionID(*v)
+		_u.SetLabel(*v)
 	}
 	return _u
 }
 
-// ClearActiveRevisionID clears the value of the "active_revision_id" field.
-func (_u *AttributeDefinitionUpdateOne) ClearActiveRevisionID() *AttributeDefinitionUpdateOne {
-	_u.mutation.ClearActiveRevisionID()
+// SetDescription sets the "description" field.
+func (_u *AttributeDefinitionUpdateOne) SetDescription(v string) *AttributeDefinitionUpdateOne {
+	_u.mutation.SetDescription(v)
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *AttributeDefinitionUpdateOne) SetVersion(v int64) *AttributeDefinitionUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *AttributeDefinitionUpdateOne) SetNillableVersion(v *int64) *AttributeDefinitionUpdateOne {
+// SetNillableDescription sets the "description" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdateOne) SetNillableDescription(v *string) *AttributeDefinitionUpdateOne {
 	if v != nil {
-		_u.SetVersion(*v)
+		_u.SetDescription(*v)
 	}
 	return _u
 }
 
-// AddVersion adds value to the "version" field.
-func (_u *AttributeDefinitionUpdateOne) AddVersion(v int64) *AttributeDefinitionUpdateOne {
-	_u.mutation.AddVersion(v)
+// ClearDescription clears the value of the "description" field.
+func (_u *AttributeDefinitionUpdateOne) ClearDescription() *AttributeDefinitionUpdateOne {
+	_u.mutation.ClearDescription()
 	return _u
+}
+
+// SetVisibility sets the "visibility" field.
+func (_u *AttributeDefinitionUpdateOne) SetVisibility(v attributedefinition.Visibility) *AttributeDefinitionUpdateOne {
+	_u.mutation.SetVisibility(v)
+	return _u
+}
+
+// SetNillableVisibility sets the "visibility" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdateOne) SetNillableVisibility(v *attributedefinition.Visibility) *AttributeDefinitionUpdateOne {
+	if v != nil {
+		_u.SetVisibility(*v)
+	}
+	return _u
+}
+
+// SetUserEditable sets the "user_editable" field.
+func (_u *AttributeDefinitionUpdateOne) SetUserEditable(v bool) *AttributeDefinitionUpdateOne {
+	_u.mutation.SetUserEditable(v)
+	return _u
+}
+
+// SetNillableUserEditable sets the "user_editable" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdateOne) SetNillableUserEditable(v *bool) *AttributeDefinitionUpdateOne {
+	if v != nil {
+		_u.SetUserEditable(*v)
+	}
+	return _u
+}
+
+// SetDisplayOrder sets the "display_order" field.
+func (_u *AttributeDefinitionUpdateOne) SetDisplayOrder(v int) *AttributeDefinitionUpdateOne {
+	_u.mutation.ResetDisplayOrder()
+	_u.mutation.SetDisplayOrder(v)
+	return _u
+}
+
+// SetNillableDisplayOrder sets the "display_order" field if the given value is not nil.
+func (_u *AttributeDefinitionUpdateOne) SetNillableDisplayOrder(v *int) *AttributeDefinitionUpdateOne {
+	if v != nil {
+		_u.SetDisplayOrder(*v)
+	}
+	return _u
+}
+
+// AddDisplayOrder adds value to the "display_order" field.
+func (_u *AttributeDefinitionUpdateOne) AddDisplayOrder(v int) *AttributeDefinitionUpdateOne {
+	_u.mutation.AddDisplayOrder(v)
+	return _u
+}
+
+// SetValidation sets the "validation" field.
+func (_u *AttributeDefinitionUpdateOne) SetValidation(v jsontext.Value) *AttributeDefinitionUpdateOne {
+	_u.mutation.SetValidation(v)
+	return _u
+}
+
+// AppendValidation appends value to the "validation" field.
+func (_u *AttributeDefinitionUpdateOne) AppendValidation(v jsontext.Value) *AttributeDefinitionUpdateOne {
+	_u.mutation.AppendValidation(v)
+	return _u
+}
+
+// SetStatus sets the "status" edge to the Status entity.
+func (_u *AttributeDefinitionUpdateOne) SetStatus(v *Status) *AttributeDefinitionUpdateOne {
+	return _u.SetStatusID(v.ID)
 }
 
 // AddValueIDs adds the "values" edge to the UserAttributeValue entity by IDs.
@@ -688,34 +769,15 @@ func (_u *AttributeDefinitionUpdateOne) AddValues(v ...*UserAttributeValue) *Att
 	return _u.AddValueIDs(ids...)
 }
 
-// AddRevisionIDs adds the "revisions" edge to the AttributeDefinitionRevision entity by IDs.
-func (_u *AttributeDefinitionUpdateOne) AddRevisionIDs(ids ...uuid.UUID) *AttributeDefinitionUpdateOne {
-	_u.mutation.AddRevisionIDs(ids...)
-	return _u
-}
-
-// AddRevisions adds the "revisions" edges to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdateOne) AddRevisions(v ...*AttributeDefinitionRevision) *AttributeDefinitionUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddRevisionIDs(ids...)
-}
-
-// SetDraftRevision sets the "draft_revision" edge to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdateOne) SetDraftRevision(v *AttributeDefinitionRevision) *AttributeDefinitionUpdateOne {
-	return _u.SetDraftRevisionID(v.ID)
-}
-
-// SetActiveRevision sets the "active_revision" edge to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdateOne) SetActiveRevision(v *AttributeDefinitionRevision) *AttributeDefinitionUpdateOne {
-	return _u.SetActiveRevisionID(v.ID)
-}
-
 // Mutation returns the AttributeDefinitionMutation object of the builder.
 func (_u *AttributeDefinitionUpdateOne) Mutation() *AttributeDefinitionMutation {
 	return _u.mutation
+}
+
+// ClearStatus clears the "status" edge to the Status entity.
+func (_u *AttributeDefinitionUpdateOne) ClearStatus() *AttributeDefinitionUpdateOne {
+	_u.mutation.ClearStatus()
+	return _u
 }
 
 // ClearValues clears all "values" edges to the UserAttributeValue entity.
@@ -737,39 +799,6 @@ func (_u *AttributeDefinitionUpdateOne) RemoveValues(v ...*UserAttributeValue) *
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveValueIDs(ids...)
-}
-
-// ClearRevisions clears all "revisions" edges to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdateOne) ClearRevisions() *AttributeDefinitionUpdateOne {
-	_u.mutation.ClearRevisions()
-	return _u
-}
-
-// RemoveRevisionIDs removes the "revisions" edge to AttributeDefinitionRevision entities by IDs.
-func (_u *AttributeDefinitionUpdateOne) RemoveRevisionIDs(ids ...uuid.UUID) *AttributeDefinitionUpdateOne {
-	_u.mutation.RemoveRevisionIDs(ids...)
-	return _u
-}
-
-// RemoveRevisions removes "revisions" edges to AttributeDefinitionRevision entities.
-func (_u *AttributeDefinitionUpdateOne) RemoveRevisions(v ...*AttributeDefinitionRevision) *AttributeDefinitionUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveRevisionIDs(ids...)
-}
-
-// ClearDraftRevision clears the "draft_revision" edge to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdateOne) ClearDraftRevision() *AttributeDefinitionUpdateOne {
-	_u.mutation.ClearDraftRevision()
-	return _u
-}
-
-// ClearActiveRevision clears the "active_revision" edge to the AttributeDefinitionRevision entity.
-func (_u *AttributeDefinitionUpdateOne) ClearActiveRevision() *AttributeDefinitionUpdateOne {
-	_u.mutation.ClearActiveRevision()
-	return _u
 }
 
 // Where appends a list predicates to the AttributeDefinitionUpdate builder.
@@ -829,15 +858,43 @@ func (_u *AttributeDefinitionUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *AttributeDefinitionUpdateOne) check() error {
-	if v, ok := _u.mutation.Status(); ok {
-		if err := attributedefinition.StatusValidator(v); err != nil {
-			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.status": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Version(); ok {
 		if err := attributedefinition.VersionValidator(v); err != nil {
 			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.version": %w`, err)}
 		}
+	}
+	if v, ok := _u.mutation.StatusID(); ok {
+		if err := attributedefinition.StatusIDValidator(v); err != nil {
+			return &ValidationError{Name: "status_id", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.status_id": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DataType(); ok {
+		if err := attributedefinition.DataTypeValidator(v); err != nil {
+			return &ValidationError{Name: "data_type", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.data_type": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Label(); ok {
+		if err := attributedefinition.LabelValidator(v); err != nil {
+			return &ValidationError{Name: "label", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.label": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Description(); ok {
+		if err := attributedefinition.DescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.description": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.Visibility(); ok {
+		if err := attributedefinition.VisibilityValidator(v); err != nil {
+			return &ValidationError{Name: "visibility", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.visibility": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.DisplayOrder(); ok {
+		if err := attributedefinition.DisplayOrderValidator(v); err != nil {
+			return &ValidationError{Name: "display_order", err: fmt.Errorf(`generate: validator failed for field "AttributeDefinition.display_order": %w`, err)}
+		}
+	}
+	if _u.mutation.StatusCleared() && len(_u.mutation.StatusIDs()) > 0 {
+		return errors.New(`generate: clearing a required unique edge "AttributeDefinition.status"`)
 	}
 	return nil
 }
@@ -880,6 +937,12 @@ func (_u *AttributeDefinitionUpdateOne) sqlSave(ctx context.Context) (_node *Att
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(attributedefinition.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(attributedefinition.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(attributedefinition.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(attributedefinition.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -892,17 +955,69 @@ func (_u *AttributeDefinitionUpdateOne) sqlSave(ctx context.Context) (_node *Att
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(attributedefinition.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.RequiredOnOnboarding(); ok {
-		_spec.SetField(attributedefinition.FieldRequiredOnOnboarding, field.TypeBool, value)
+	if value, ok := _u.mutation.Required(); ok {
+		_spec.SetField(attributedefinition.FieldRequired, field.TypeBool, value)
 	}
-	if value, ok := _u.mutation.Status(); ok {
-		_spec.SetField(attributedefinition.FieldStatus, field.TypeEnum, value)
+	if value, ok := _u.mutation.DataType(); ok {
+		_spec.SetField(attributedefinition.FieldDataType, field.TypeEnum, value)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(attributedefinition.FieldVersion, field.TypeInt64, value)
+	if value, ok := _u.mutation.Label(); ok {
+		_spec.SetField(attributedefinition.FieldLabel, field.TypeString, value)
 	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(attributedefinition.FieldVersion, field.TypeInt64, value)
+	if value, ok := _u.mutation.Description(); ok {
+		_spec.SetField(attributedefinition.FieldDescription, field.TypeString, value)
+	}
+	if _u.mutation.DescriptionCleared() {
+		_spec.ClearField(attributedefinition.FieldDescription, field.TypeString)
+	}
+	if value, ok := _u.mutation.Visibility(); ok {
+		_spec.SetField(attributedefinition.FieldVisibility, field.TypeEnum, value)
+	}
+	if value, ok := _u.mutation.UserEditable(); ok {
+		_spec.SetField(attributedefinition.FieldUserEditable, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.DisplayOrder(); ok {
+		_spec.SetField(attributedefinition.FieldDisplayOrder, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedDisplayOrder(); ok {
+		_spec.AddField(attributedefinition.FieldDisplayOrder, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Validation(); ok {
+		_spec.SetField(attributedefinition.FieldValidation, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedValidation(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, attributedefinition.FieldValidation, value)
+		})
+	}
+	if _u.mutation.StatusCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   attributedefinition.StatusTable,
+			Columns: []string{attributedefinition.StatusColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.StatusIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   attributedefinition.StatusTable,
+			Columns: []string{attributedefinition.StatusColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(status.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if _u.mutation.ValuesCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -942,109 +1057,6 @@ func (_u *AttributeDefinitionUpdateOne) sqlSave(ctx context.Context) (_node *Att
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(userattributevalue.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   attributedefinition.RevisionsTable,
-			Columns: []string{attributedefinition.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedRevisionsIDs(); len(nodes) > 0 && !_u.mutation.RevisionsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   attributedefinition.RevisionsTable,
-			Columns: []string{attributedefinition.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RevisionsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   attributedefinition.RevisionsTable,
-			Columns: []string{attributedefinition.RevisionsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.DraftRevisionCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   attributedefinition.DraftRevisionTable,
-			Columns: []string{attributedefinition.DraftRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.DraftRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   attributedefinition.DraftRevisionTable,
-			Columns: []string{attributedefinition.DraftRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.ActiveRevisionCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   attributedefinition.ActiveRevisionTable,
-			Columns: []string{attributedefinition.ActiveRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ActiveRevisionIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.M2O,
-			Inverse: false,
-			Table:   attributedefinition.ActiveRevisionTable,
-			Columns: []string{attributedefinition.ActiveRevisionColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(attributedefinitionrevision.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {

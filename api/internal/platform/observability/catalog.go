@@ -24,43 +24,41 @@ import (
 type Metric string
 
 const (
-	MetricBuildInfo                   Metric = "judgify_build_info"
-	MetricHTTPRequests                Metric = "judgify_http_requests_total"
-	MetricHTTPRequestDuration         Metric = "judgify_http_request_duration_seconds"
-	MetricDatabasePoolConnections     Metric = "judgify_database_pool_connections"
-	MetricDatabaseQueryDuration       Metric = "judgify_database_query_duration_seconds"
-	MetricJudgeJobs                   Metric = "judgify_judge_jobs"
-	MetricJudgeOldestReady            Metric = "judgify_judge_oldest_ready_job_seconds"
-	MetricJudgeWorkerCapacity         Metric = "judgify_judge_worker_capacity"
-	MetricJudgeLeaseEvents            Metric = "judgify_judge_lease_events_total"
-	MetricJudgeFinalizations          Metric = "judgify_judge_finalizations_total"
-	MetricSolveRewardForgeStorage     Metric = "judgify_solve_reward_forge_storage_bytes"
-	MetricSolveRewardForgeSegments    Metric = "judgify_solve_reward_forge_segments"
-	MetricSolveRewardForgeConsumerLag Metric = "judgify_solve_reward_forge_consumer_lag"
-	MetricSolveRewardForgeDLQRecords  Metric = "judgify_solve_reward_forge_dlq_records"
-	MetricOutboxEvents                Metric = "judgify_outbox_events"
-	MetricOutboxOldestPending         Metric = "judgify_outbox_oldest_pending_seconds"
-	MetricOutboxReplayLag             Metric = "judgify_outbox_replay_lag_seconds"
-	MetricWebSocketConnections        Metric = "judgify_websocket_connections"
-	MetricWebSocketMessages           Metric = "judgify_websocket_messages_total"
-	MetricWebSocketCloses             Metric = "judgify_websocket_closes_total"
-	MetricSecurityEmailJobs           Metric = "judgify_security_email_jobs"
-	MetricSecurityEmailOldestPending  Metric = "judgify_security_email_oldest_pending_seconds"
-	MetricCampaignOperations          Metric = "judgify_notification_campaign_operations"
-	MetricOperations                  Metric = "judgify_operations"
-	MetricContestProjectionLag        Metric = "judgify_contest_projection_lag_seconds"
-	MetricContestRatingLag            Metric = "judgify_contest_rating_lag_seconds"
-	MetricAuthorizationRevision       Metric = "judgify_authorization_revision"
-	MetricHealthChecks                Metric = "judgify_health_checks_total"
-	MetricHostDiskAvailable           Metric = "judgify_host_disk_available_bytes"
-	MetricSandboxCgroupEvents         Metric = "judgify_sandbox_cgroup_events_total"
-	MetricSandboxMemoryCurrent        Metric = "judgify_sandbox_memory_current_bytes"
-	MetricSandboxCPU                  Metric = "judgify_sandbox_cpu_seconds_total"
-	MetricProcessUptime               Metric = "judgify_process_uptime_seconds"
-	MetricProcessResidentMemory       Metric = "judgify_process_resident_memory_bytes"
-	MetricProcessHeap                 Metric = "judgify_process_heap_bytes"
-	MetricProcessGoroutines           Metric = "judgify_process_goroutines"
-	MetricProcessOpenFDs              Metric = "judgify_process_open_fds"
+	MetricBuildInfo                  Metric = "judgify_build_info"
+	MetricHTTPRequests               Metric = "judgify_http_requests_total"
+	MetricHTTPRequestDuration        Metric = "judgify_http_request_duration_seconds"
+	MetricDatabasePoolConnections    Metric = "judgify_database_pool_connections"
+	MetricDatabaseQueryDuration      Metric = "judgify_database_query_duration_seconds"
+	MetricJudgeDispatches            Metric = "judgify_judge_dispatches"
+	MetricJudgeOldestPending         Metric = "judgify_judge_oldest_pending_seconds"
+	MetricJudgeWorkerCapacity        Metric = "judgify_judge_worker_capacity"
+	MetricJudgeLeaseEvents           Metric = "judgify_judge_lease_events_total"
+	MetricJudgeFinalizations         Metric = "judgify_judge_finalizations_total"
+	MetricJetStreamConsumerMessages  Metric = "judgify_jetstream_consumer_messages"
+	MetricJetStreamStreamStats       Metric = "judgify_jetstream_stream_stats"
+	MetricOutboxEvents               Metric = "judgify_outbox_events"
+	MetricOutboxOldestPending        Metric = "judgify_outbox_oldest_pending_seconds"
+	MetricOutboxReplayLag            Metric = "judgify_outbox_replay_lag_seconds"
+	MetricWebSocketConnections       Metric = "judgify_websocket_connections"
+	MetricWebSocketMessages          Metric = "judgify_websocket_messages_total"
+	MetricWebSocketCloses            Metric = "judgify_websocket_closes_total"
+	MetricSecurityEmailJobs          Metric = "judgify_security_email_jobs"
+	MetricSecurityEmailOldestPending Metric = "judgify_security_email_oldest_pending_seconds"
+	MetricCampaignOperations         Metric = "judgify_notification_campaign_operations"
+	MetricOperations                 Metric = "judgify_operations"
+	MetricContestProjectionLag       Metric = "judgify_contest_projection_lag_seconds"
+	MetricContestRatingLag           Metric = "judgify_contest_rating_lag_seconds"
+	MetricAuthorizationRevision      Metric = "judgify_authorization_revision"
+	MetricHealthChecks               Metric = "judgify_health_checks_total"
+	MetricHostDiskAvailable          Metric = "judgify_host_disk_available_bytes"
+	MetricSandboxCgroupEvents        Metric = "judgify_sandbox_cgroup_events_total"
+	MetricSandboxMemoryCurrent       Metric = "judgify_sandbox_memory_current_bytes"
+	MetricSandboxCPU                 Metric = "judgify_sandbox_cpu_seconds_total"
+	MetricProcessUptime              Metric = "judgify_process_uptime_seconds"
+	MetricProcessResidentMemory      Metric = "judgify_process_resident_memory_bytes"
+	MetricProcessHeap                Metric = "judgify_process_heap_bytes"
+	MetricProcessGoroutines          Metric = "judgify_process_goroutines"
+	MetricProcessOpenFDs             Metric = "judgify_process_open_fds"
 )
 
 var ErrInvalidMetrics = errors.New("judgify observability: invalid metrics")
@@ -322,18 +320,18 @@ func catalog() []commonmetrics.Descriptor {
 		histogram(MetricDatabaseQueryDuration, "Database query latency by code-owned query class.", 256,
 			enum("query_class", "read", "write", "transaction", "other"),
 			enum("outcome", "success", "timeout", "cancelled", "error")),
-		gauge(MetricJudgeJobs, "Durable judge jobs by state.", 8, states),
-		gauge(MetricJudgeOldestReady, "Age of the oldest claimable judge job.", 1),
+		gauge(MetricJudgeDispatches, "Durable judge dispatches by execution state.", 8, states),
+		gauge(MetricJudgeOldestPending, "Age of the oldest pending judge dispatch.", 1),
 		gauge(MetricJudgeWorkerCapacity, "Judge worker capacity by kind.", 8,
 			enum("kind", "total", "free", "running", "claims_enabled")),
 		counter(MetricJudgeLeaseEvents, "Judge lease transitions.", 16, outcomes),
 		counter(MetricJudgeFinalizations, "Judge terminal finalization attempts.", 16, outcomes),
-		gauge(MetricSolveRewardForgeStorage, "Worker-owned solve-reward Forge storage by fixed queue and bound.", 8,
-			enum("queue", "main", "dlq"), enum("kind", "used", "limit")),
-		gauge(MetricSolveRewardForgeSegments, "Worker-owned solve-reward Forge segments by fixed queue.", 2,
-			enum("queue", "main", "dlq")),
-		gauge(MetricSolveRewardForgeConsumerLag, "Durable solve-reward Forge consumer lag.", 1),
-		gauge(MetricSolveRewardForgeDLQRecords, "Retained solve-reward Forge dead-letter records.", 1),
+		gauge(MetricJetStreamConsumerMessages, "JetStream durable consumer message counts.", 6,
+			enum("consumer", "judge_dispatch", "solve_reward"),
+			enum("state", "pending", "ack_pending", "redelivered")),
+		gauge(MetricJetStreamStreamStats, "JetStream stream storage by bounded kind.", 3,
+			enum("stream", "parking"),
+			enum("kind", "messages", "bytes", "consumers")),
 		gauge(MetricOutboxEvents, "Durable outbox events by state.", 8,
 			enum("state", "pending", "leased", "published", "dead")),
 		gauge(MetricOutboxOldestPending, "Age of the oldest deliverable outbox event.", 1),

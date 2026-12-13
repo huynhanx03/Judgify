@@ -13,46 +13,36 @@ import (
 	"entgo.io/ent/entc"
 	"entgo.io/ent/entc/gen"
 
+	"github.com/huynhanx03/judgify/internal/constant"
 	"github.com/huynhanx03/judgify/internal/ent/schemaextras"
 )
 
 const (
 	entSchemaPath = "./internal/ent/schema"
 
-	contentRenderSourcesTable           = "content_render_sources"
-	contentRenderArtifactsTable         = "content_render_artifacts"
-	materialsTable                      = "materials"
-	materialRevisionsTable              = "material_revisions"
-	materialSlugsTable                  = "material_slugs"
-	difficultyRevisionsTable            = "difficulty_revisions"
-	elementRevisionsTable               = "element_revisions"
-	problemsTable                       = "problems"
-	usersTable                          = "users"
-	attributeDefinitionRevisionsTable   = "attribute_definition_revisions"
-	userAttributeValuesTable            = "user_attribute_values"
-	contestProblemsTable                = "contest_problems"
-	contestAnnouncementsTable           = "contest_announcements"
-	contestClarificationsTable          = "contest_clarifications"
-	contestContentRevisionsTable        = "contest_content_revisions"
-	contestRegistrationsTable           = "contest_registrations"
-	contestRegistrationTransitionsTable = "contest_registration_transitions"
-	problemRevisionsTable               = "problem_revisions"
-	tagRevisionElementsTable            = "tag_revision_elements"
-	testCasesTable                      = "test_cases"
-	testsetRevisionsTable               = "testset_revisions"
-	testcaseGroupsTable                 = "testcase_groups"
-	testcaseRevisionsTable              = "testcase_revisions"
-	judgeWorkerInstancesTable           = "judge_worker_instances"
-	judgeWorkerEvidenceTable            = "judge_worker_capabilities"
-	activatedCapabilityTable            = "activated_judge_capabilities"
-	submissionsTable                    = "submissions"
-	judgeSpecsTable                     = "judge_specs"
-	judgeJobsTable                      = "judge_jobs"
-	judgeAttemptsTable                  = "judge_attempts"
-	submissionJudgementsTable           = "submission_judgements"
-	judgeTestResultsTable               = "judge_test_results"
-	userProblemSolvesTable              = "user_problem_solves"
-	solveTransitionsTable               = "user_problem_solve_transitions"
+	contentRenderSourcesTable         = "content_render_sources"
+	contentRenderArtifactsTable       = "content_render_artifacts"
+	materialsTable                    = "materials"
+	materialVersionsTable             = "material_versions"
+	problemsTable                     = "problems"
+	problemVersionsTable              = "problem_versions"
+	usersTable                        = "users"
+	userAttributeValuesTable          = "user_attribute_values"
+	rankingEntriesTable               = "ranking_entries"
+	contestProblemsTable              = "contest_problems"
+	contestAnnouncementsTable         = "contest_announcements"
+	contestClarificationsTable        = "contest_clarifications"
+	contestContentRevisionsTable      = "contest_content_revisions"
+	contestRegistrationsTable         = "contest_registrations"
+	judgeWorkerInstancesTable         = "judge_worker_instances"
+	judgeWorkerEvidenceTable          = "judge_worker_capabilities"
+	activatedCapabilityTable          = "activated_judge_capabilities"
+	submissionsTable                  = "submissions"
+	submissionRunsTable               = "submission_runs"
+	userProblemSolvesTable            = "user_problem_solves"
+	notificationCampaignsTable        = "notification_campaigns"
+	notificationCampaignVersionsTable = "notification_campaign_versions"
+	notificationInboxStatesTable      = "notification_inbox_states"
 
 	renderSourceIdentityForeignKey  = "content_render_artifacts_render_source_identity_fkey"
 	workerBootIdentityForeignKey    = "judge_worker_capabilities_worker_boot_fkey"
@@ -122,22 +112,19 @@ func Load(ctx context.Context) (*State, error) {
 	if err := extendMaterialIdentity(tables); err != nil {
 		return nil, fmt.Errorf("desired schema: %w", err)
 	}
-	if err := extendProfileAttributeValueProvenance(tables); err != nil {
-		return nil, fmt.Errorf("desired schema: %w", err)
-	}
 	if err := extendContestContentIdentity(tables); err != nil {
 		return nil, fmt.Errorf("desired schema: %w", err)
 	}
 	if err := extendProblemIdentity(tables); err != nil {
 		return nil, fmt.Errorf("desired schema: %w", err)
 	}
-	if err := extendSubmissionJudgeIdentity(tables); err != nil {
-		return nil, fmt.Errorf("desired schema: %w", err)
-	}
 	if err := extendContestProblemIdentity(tables); err != nil {
 		return nil, fmt.Errorf("desired schema: %w", err)
 	}
-	if err := extendContestRegistrationTransitionIdentity(tables); err != nil {
+	if err := extendSubmissionJudgeIdentity(tables); err != nil {
+		return nil, fmt.Errorf("desired schema: %w", err)
+	}
+	if err := extendRankingEntryIdentity(tables); err != nil {
 		return nil, fmt.Errorf("desired schema: %w", err)
 	}
 	if err := extendJudgeWorkerCapabilityIdentity(tables); err != nil {
@@ -146,7 +133,154 @@ func Load(ctx context.Context) (*State, error) {
 	if err := extendActivationEvidenceIdentity(tables); err != nil {
 		return nil, fmt.Errorf("desired schema: %w", err)
 	}
+	if err := extendNotificationCampaignIdentity(tables); err != nil {
+		return nil, fmt.Errorf("desired schema: %w", err)
+	}
+	if err := extendNotificationCampaignVersionIdentity(tables); err != nil {
+		return nil, fmt.Errorf("desired schema: %w", err)
+	}
+	if err := extendNotificationInboxIdentity(tables); err != nil {
+		return nil, fmt.Errorf("desired schema: %w", err)
+	}
 	return &State{tables: tables}, nil
+}
+
+// extendNotificationInboxIdentity keeps the inbox's user_id primary key as its
+// only identity column while enforcing that it belongs to an existing account.
+func extendNotificationInboxIdentity(tables []*entschema.Table) error {
+	inbox, err := exactTable(tables, notificationInboxStatesTable)
+	if err != nil {
+		return err
+	}
+	users, err := exactTable(tables, usersTable)
+	if err != nil {
+		return err
+	}
+	inboxUserID, err := exactColumns(inbox, []string{"user_id"})
+	if err != nil {
+		return err
+	}
+	userID, err := exactColumns(users, []string{"id"})
+	if err != nil {
+		return err
+	}
+	for _, foreignKey := range inbox.ForeignKeys {
+		if foreignKey == nil {
+			return fmt.Errorf("table %q contains a nil foreign key", inbox.Name)
+		}
+		if foreignKey.Symbol == "notification_inbox_states_user_id_fkey" ||
+			(foreignKey.RefTable == users && equalColumnNames(foreignKey.Columns, []string{"user_id"})) {
+			return fmt.Errorf("notification inbox user foreign key already exists")
+		}
+	}
+	inbox.AddForeignKey(&entschema.ForeignKey{
+		Symbol:     "notification_inbox_states_user_id_fkey",
+		Columns:    inboxUserID,
+		RefTable:   users,
+		RefColumns: userID,
+		OnUpdate:   entschema.NoAction,
+		OnDelete:   entschema.NoAction,
+	})
+	return nil
+}
+
+// extendNotificationCampaignVersionIdentity binds each immutable campaign
+// version to its exact render source and artifact, including the source owner
+// and checksum so a version cannot mix content from another campaign version.
+func extendNotificationCampaignVersionIdentity(tables []*entschema.Table) error {
+	return addCompositeForeignKeys(tables, []compositeForeignKey{
+		{
+			symbol:     "notification_campaign_versions_render_source_identity_fkey",
+			table:      notificationCampaignVersionsTable,
+			columns:    []string{"render_source_id", "id", "render_source_kind", "normalized_source_checksum"},
+			refTable:   contentRenderSourcesTable,
+			refColumns: []string{"id", "owner_content_id", "source_kind", "source_checksum"},
+		},
+		{
+			symbol:     "notification_campaign_versions_render_artifact_identity_fkey",
+			table:      notificationCampaignVersionsTable,
+			columns:    []string{"render_artifact_id", "render_source_id", "render_source_kind", "normalized_source_checksum"},
+			refTable:   contentRenderArtifactsTable,
+			refColumns: []string{"id", "render_source_id", "render_source_kind", "source_checksum"},
+		},
+	})
+}
+
+// extendNotificationCampaignIdentity prevents a campaign from pointing at a
+// version owned by another campaign. Ent's edge models only the version ID;
+// the composite key binds that pointer to the same parent row.
+func extendNotificationCampaignIdentity(tables []*entschema.Table) error {
+	campaigns, err := exactTable(tables, notificationCampaignsTable)
+	if err != nil {
+		return err
+	}
+	versions, err := exactTable(tables, notificationCampaignVersionsTable)
+	if err != nil {
+		return err
+	}
+	localColumns, err := exactColumns(campaigns, []string{"current_version_id", "id"})
+	if err != nil {
+		return err
+	}
+	versionColumns, err := exactColumns(versions, []string{"id", "campaign_id"})
+	if err != nil {
+		return err
+	}
+	if err := validateExactUniqueIndex(versions, []string{"id", "campaign_id"}); err != nil {
+		return err
+	}
+	var entForeignKey *entschema.ForeignKey
+	for _, foreignKey := range campaigns.ForeignKeys {
+		if foreignKey == nil {
+			return fmt.Errorf("table %q contains a nil foreign key", campaigns.Name)
+		}
+		if foreignKey.RefTable != versions {
+			continue
+		}
+		if !equalColumnNames(foreignKey.Columns, []string{"current_version_id"}) ||
+			!equalColumnNames(foreignKey.RefColumns, []string{"id"}) || entForeignKey != nil {
+			return fmt.Errorf("unexpected current campaign version foreign key")
+		}
+		entForeignKey = foreignKey
+	}
+	if entForeignKey != nil {
+		foreignKeys := campaigns.ForeignKeys[:0]
+		for _, foreignKey := range campaigns.ForeignKeys {
+			if foreignKey != entForeignKey {
+				foreignKeys = append(foreignKeys, foreignKey)
+			}
+		}
+		campaigns.ForeignKeys = foreignKeys
+	}
+	campaigns.AddForeignKey(&entschema.ForeignKey{
+		Symbol:     "notification_campaigns_current_version_owner_fkey",
+		Columns:    localColumns,
+		RefTable:   versions,
+		RefColumns: versionColumns,
+		OnUpdate:   entschema.NoAction,
+		OnDelete:   entschema.NoAction,
+	})
+	stats, err := exactTable(tables, "notification_campaign_stats")
+	if err != nil {
+		return err
+	}
+	statsCampaignID, err := exactColumns(stats, []string{"campaign_id"})
+	if err != nil {
+		return err
+	}
+	campaignID, err := exactColumns(campaigns, []string{"id"})
+	if err != nil {
+		return err
+	}
+	stats.AddForeignKey(&entschema.ForeignKey{
+		Symbol:     "notification_campaign_stats_campaign_id_fkey",
+		Columns:    statsCampaignID,
+		RefTable:   campaigns,
+		RefColumns: campaignID,
+		OnUpdate:   entschema.NoAction,
+		OnDelete:   entschema.NoAction,
+	})
+	return nil
 }
 
 func extendActivationEvidenceIdentity(tables []*entschema.Table) error {
@@ -160,7 +294,7 @@ func extendActivationEvidenceIdentity(tables []*entschema.Table) error {
 	}
 	localNames := []string{
 		"proof_evidence_id", "proof_worker_instance_id", "proof_boot_id",
-		"judge_spec_protocol", "runtime_key", "runtime_profile_version",
+		"run_execution_protocol", "runtime_key", "runtime_profile_version",
 		"compiler_version", "runtime_bootstrap_version", "compile_command_id", "run_command_id",
 		"image_digest", "manifest_version", "manifest_checksum", "supervisor_protocol",
 		"checker_key", "checker_version", "capability_profile_hash",
@@ -168,7 +302,7 @@ func extendActivationEvidenceIdentity(tables []*entschema.Table) error {
 	}
 	targetNames := []string{
 		"id", "worker_instance_id", "boot_id",
-		"judge_spec_protocol", "runtime_key", "runtime_profile_version",
+		"run_execution_protocol", "runtime_key", "runtime_profile_version",
 		"compiler_version", "runtime_bootstrap_version", "compile_command_id", "run_command_id",
 		"image_digest", "manifest_version", "manifest_checksum", "supervisor_protocol",
 		"checker_key", "checker_version", "capability_profile_hash",
@@ -321,14 +455,59 @@ func (state *State) RelationalDDL(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("desired schema: emit PostgreSQL %s DDL: %w", postgresVersion, err)
 	}
-	deferredDDL, err := deferredCompositeForeignKeyDDL(
-		state.tables,
-		deferredSubmissionJudgeForeignKeys(),
-	)
+	ddl = strings.TrimSpace(stripAtlasPositionDirectives(ddl))
+	return ddl + "\n\n" + rankingSourceIndexesDDL + "\n\n" + rankingEntryDeferredUniquenessDDL + "\n", nil
+}
+
+const rankingSourceIndexesDDL = `CREATE INDEX "user_stats_total_exp_ranking_idx" ON "user_stats" ("total_exp" DESC, "user_id") WHERE "deleted_at" IS NULL;
+CREATE INDEX "user_stats_rating_ranking_idx" ON "user_stats" ("rating" DESC, "user_id") WHERE "deleted_at" IS NULL;
+CREATE INDEX "user_element_exps_ranking_idx" ON "user_element_exps" ("element_id", "exp" DESC, "user_id") WHERE "deleted_at" IS NULL;`
+
+const rankingEntryDeferredUniquenessDDL = `ALTER TABLE "ranking_entries"
+  ADD CONSTRAINT "ranking_entries_board_user_key"
+  UNIQUE ("board", "user_id") DEFERRABLE INITIALLY DEFERRED;`
+
+// extendRankingEntryIdentity gives each displayed slot its actual relational
+// identity. Ent still uses the UUID as its entity lookup key, so retain a
+// unique index on id while PostgreSQL owns the board/position primary key.
+// The board/user uniqueness is emitted separately as a deferred constraint:
+// a refresh can then exchange two users' positions in one transaction.
+func extendRankingEntryIdentity(tables []*entschema.Table) error {
+	table, err := exactTable(tables, rankingEntriesTable)
 	if err != nil {
-		return "", fmt.Errorf("desired schema: emit deferred foreign keys: %w", err)
+		return err
 	}
-	return strings.TrimSpace(stripAtlasPositionDirectives(ddl)) + "\n\n" + deferredDDL + "\n", nil
+	columns, err := exactColumns(table, []string{"id", "board", "position", "user_id"})
+	if err != nil {
+		return err
+	}
+	id, board, position := columns[0], columns[1], columns[2]
+	if !equalColumnNames(table.PrimaryKey, []string{"id"}) {
+		return fmt.Errorf("expected Ent id primary key on %q", rankingEntriesTable)
+	}
+	if id.Key != entschema.PrimaryKey || board.Key != "" || position.Key != "" {
+		return fmt.Errorf("unexpected ranking entry primary-key column state")
+	}
+
+	kept := table.Indexes[:0]
+	for _, index := range table.Indexes {
+		if index == nil {
+			return fmt.Errorf("table %q contains a nil index", table.Name)
+		}
+		if index.Unique && (equalColumnNames(index.Columns, []string{"board", "position"}) ||
+			equalColumnNames(index.Columns, []string{"board", "user_id"})) {
+			continue
+		}
+		kept = append(kept, index)
+	}
+	table.Indexes = kept
+
+	id.Key = ""
+	board.Key = entschema.PrimaryKey
+	position.Key = entschema.PrimaryKey
+	table.PrimaryKey = []*entschema.Column{board, position}
+	table.AddIndex("ranking_entries_id_key", true, []string{"id"})
+	return nil
 }
 
 // DDL emits the complete desired state, including reviewed triggers and role
@@ -340,7 +519,7 @@ func (state *State) DDL(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	footerDDL, err := schemaextras.JudgifyMigrationFooterDDL("")
+	footerDDL, err := schemaextras.JudgifyMigrationFooterDDL("", constant.ContestStatusDraftID)
 	if err != nil {
 		return "", fmt.Errorf("desired schema: build migration footer DDL: %w", err)
 	}
@@ -369,94 +548,37 @@ func extendContentRenderIdentity(tables []*entschema.Table) error {
 	}})
 }
 
-// extendProfileAttributeValueProvenance proves that both the value revision
-// and its source revision belong to the same attribute definition recorded on
-// the row. Ent's individual edge foreign keys cannot express this tuple.
-func extendProfileAttributeValueProvenance(tables []*entschema.Table) error {
-	return addCompositeForeignKeys(tables, []compositeForeignKey{
-		{
-			symbol:     "user_attribute_values_definition_revision_owner_fkey",
-			table:      userAttributeValuesTable,
-			columns:    []string{"definition_revision_id", "attribute_id"},
-			refTable:   attributeDefinitionRevisionsTable,
-			refColumns: []string{"id", "definition_id"},
-		},
-		{
-			symbol:     "user_attribute_values_source_revision_owner_fkey",
-			table:      userAttributeValuesTable,
-			columns:    []string{"source_revision_id", "attribute_id"},
-			refTable:   attributeDefinitionRevisionsTable,
-			refColumns: []string{"id", "definition_id"},
-		},
-	})
-}
-
-// extendMaterialIdentity prevents a stable material pointer or immutable
-// revision from mixing a slug, owner revision, source checksum, or artifact
-// that belongs to another aggregate. Ent cannot express these exact tuples.
+// extendMaterialIdentity binds each current Material row and immutable version
+// to the exact render source and artifact recorded for that content.
 func extendMaterialIdentity(tables []*entschema.Table) error {
 	return addCompositeForeignKeys(tables, materialIdentityForeignKeys())
 }
 
 func materialIdentityForeignKeys() []compositeForeignKey {
-	sourceIdentity := []string{"id", "owner_revision_id", "source_kind", "source_checksum"}
+	sourceIdentity := []string{"id", "owner_content_id", "source_kind", "source_checksum"}
 	artifactIdentity := []string{"id", "render_source_id", "render_source_kind", "source_checksum"}
-	revisionSourceIdentity := []string{
-		"id", "render_source_id", "render_source_kind", "normalized_source_checksum",
-	}
 	return []compositeForeignKey{
 		{
-			symbol: "material_revisions_render_source_identity_fkey",
-			table:  materialRevisionsTable,
+			symbol: "material_versions_render_source_identity_fkey",
+			table:  materialVersionsTable,
 			columns: []string{
-				"render_source_id", "id", "render_source_kind", "normalized_source_checksum",
+				"render_source_id", "id", "render_source_kind", "source_checksum",
 			},
 			refTable: contentRenderSourcesTable, refColumns: sourceIdentity,
 		},
 		{
-			symbol: "material_revisions_render_artifact_identity_fkey",
-			table:  materialRevisionsTable,
+			symbol: "material_versions_render_artifact_identity_fkey",
+			table:  materialVersionsTable,
 			columns: []string{
-				"render_artifact_id", "render_source_id", "render_source_kind", "normalized_source_checksum",
+				"render_artifact_id", "render_source_id", "render_source_kind", "source_checksum",
 			},
 			refTable: contentRenderArtifactsTable, refColumns: artifactIdentity,
 		},
 		{
-			symbol:     "materials_current_slug_owner_fkey",
-			table:      materialsTable,
-			columns:    []string{"current_slug_id", "id", "current_slug_state"},
-			refTable:   materialSlugsTable,
-			refColumns: []string{"id", "material_id", "state"},
-		},
-		{
-			symbol:     "materials_current_draft_owner_fkey",
-			table:      materialsTable,
-			columns:    []string{"current_draft_revision_id", "id"},
-			refTable:   materialRevisionsTable,
-			refColumns: []string{"id", "material_id"},
-		},
-		{
-			symbol:     "materials_published_revision_owner_fkey",
-			table:      materialsTable,
-			columns:    []string{"published_revision_id", "id"},
-			refTable:   materialRevisionsTable,
-			refColumns: []string{"id", "material_id"},
-		},
-		{
-			symbol: "materials_published_revision_source_fkey",
+			symbol: "materials_render_artifact_identity_fkey",
 			table:  materialsTable,
 			columns: []string{
-				"published_revision_id", "published_render_source_id",
-				"published_render_source_kind", "published_source_checksum",
-			},
-			refTable: materialRevisionsTable, refColumns: revisionSourceIdentity,
-		},
-		{
-			symbol: "materials_published_artifact_source_fkey",
-			table:  materialsTable,
-			columns: []string{
-				"published_render_artifact_id", "published_render_source_id",
-				"published_render_source_kind", "published_source_checksum",
+				"render_artifact_id", "render_source_id", "render_source_kind", "source_checksum",
 			},
 			refTable: contentRenderArtifactsTable, refColumns: artifactIdentity,
 		},
@@ -478,7 +600,7 @@ func extendContestContentIdentity(tables []*entschema.Table) error {
 			table:      contestContentRevisionsTable,
 			columns:    []string{"render_source_id", "id", "render_source_kind", "normalized_source_checksum"},
 			refTable:   contentRenderSourcesTable,
-			refColumns: []string{"id", "owner_revision_id", "source_kind", "source_checksum"},
+			refColumns: []string{"id", "owner_content_id", "source_kind", "source_checksum"},
 		},
 		{
 			symbol:     "contest_content_revisions_render_artifact_identity_fkey",
@@ -574,310 +696,35 @@ func extendContestContentIdentity(tables []*entschema.Table) error {
 }
 
 func extendProblemIdentity(tables []*entschema.Table) error {
-	sourceOwnerIdentity := []string{"id", "owner_revision_id", "source_kind", "source_checksum"}
-	revisionSourceIdentity := []string{"id", "render_source_id", "render_source_kind", "render_source_checksum"}
-	revisionOwnerIdentity := []string{"id", "problem_id"}
-	testsetOwnerIdentity := []string{"id", "problem_id"}
-	groupIdentity := []string{"id", "testset_revision_id", "group_index", "stop_on_failure"}
-
-	foreignKeys := []compositeForeignKey{
-		{
-			symbol: "problem_revisions_render_source_identity_fkey",
-			table:  problemRevisionsTable,
-			columns: []string{
-				"render_source_id", "id", "render_source_kind", "render_source_checksum",
-			},
-			refTable: contentRenderSourcesTable, refColumns: sourceOwnerIdentity,
-		},
-		{
-			symbol: "problem_revisions_testset_owner_fkey",
-			table:  problemRevisionsTable, columns: []string{"testset_revision_id", "problem_id"},
-			refTable: testsetRevisionsTable, refColumns: testsetOwnerIdentity,
-		},
-		{
-			symbol:   "tag_revision_elements_element_revision_fkey",
-			table:    tagRevisionElementsTable,
-			columns:  []string{"element_id", "element_revision"},
-			refTable: elementRevisionsTable, refColumns: []string{"element_id", "revision"},
-		},
-		{
-			symbol:   "problem_revisions_difficulty_revision_fkey",
-			table:    problemRevisionsTable,
-			columns:  []string{"difficulty_id", "difficulty_revision"},
-			refTable: difficultyRevisionsTable, refColumns: []string{"difficulty_id", "revision"},
-		},
-		{
-			symbol:   "problem_revisions_tag_mapping_owner_fkey",
-			table:    problemRevisionsTable,
-			columns:  []string{"problem_id", "tag_mapping_id"},
-			refTable: problemsTable, refColumns: []string{"id", "tag_mapping_id"},
-		},
-		{
-			symbol:   "problem_revisions_element_mapping_owner_fkey",
-			table:    problemRevisionsTable,
-			columns:  []string{"problem_id", "element_mapping_id"},
-			refTable: problemsTable, refColumns: []string{"id", "element_mapping_id"},
-		},
-		{
-			symbol: "problems_draft_revision_source_fkey",
-			table:  problemsTable,
-			columns: []string{
-				"draft_revision_id", "draft_render_source_id",
-				"draft_render_source_kind", "draft_render_source_checksum",
-			},
-			refTable: problemRevisionsTable, refColumns: revisionSourceIdentity,
-		},
-		{
-			symbol: "problems_draft_artifact_source_fkey",
-			table:  problemsTable,
-			columns: []string{
-				"draft_render_artifact_id", "draft_render_source_id",
-				"draft_render_source_kind", "draft_render_source_checksum",
-			},
-			refTable:   contentRenderArtifactsTable,
-			refColumns: []string{"id", "render_source_id", "render_source_kind", "source_checksum"},
-		},
-		{
-			symbol: "problems_draft_revision_owner_fkey",
-			table:  problemsTable, columns: []string{"draft_revision_id", "id"},
-			refTable: problemRevisionsTable, refColumns: revisionOwnerIdentity,
-		},
-		{
-			symbol: "problems_published_revision_source_fkey",
-			table:  problemsTable,
-			columns: []string{
-				"published_revision_id", "published_render_source_id",
-				"published_render_source_kind", "published_render_source_checksum",
-			},
-			refTable: problemRevisionsTable, refColumns: revisionSourceIdentity,
-		},
-		{
-			symbol: "problems_published_artifact_source_fkey",
-			table:  problemsTable,
-			columns: []string{
-				"published_render_artifact_id", "published_render_source_id",
-				"published_render_source_kind", "published_render_source_checksum",
-			},
-			refTable:   contentRenderArtifactsTable,
-			refColumns: []string{"id", "render_source_id", "render_source_kind", "source_checksum"},
-		},
-		{
-			symbol: "problems_published_revision_owner_fkey",
-			table:  problemsTable, columns: []string{"published_revision_id", "id"},
-			refTable: problemRevisionsTable, refColumns: revisionOwnerIdentity,
-		},
-		{
-			symbol: "testcase_revisions_test_case_owner_fkey",
-			table:  testcaseRevisionsTable, columns: []string{"test_case_id", "problem_id"},
-			refTable: testCasesTable, refColumns: []string{"id", "problem_id"},
-		},
-		{
-			symbol: "testcase_revisions_testset_owner_fkey",
-			table:  testcaseRevisionsTable, columns: []string{"testset_revision_id", "problem_id"},
-			refTable: testsetRevisionsTable, refColumns: testsetOwnerIdentity,
-		},
-		{
-			symbol: "testcase_revisions_group_identity_fkey",
-			table:  testcaseRevisionsTable,
-			columns: []string{
-				"group_id", "testset_revision_id", "group_index", "stop_on_failure",
-			},
-			refTable: testcaseGroupsTable, refColumns: groupIdentity,
-		},
-	}
-	return addCompositeForeignKeys(tables, foreignKeys)
-}
-
-// extendContestProblemIdentity makes it impossible for a Contest snapshot to
-// pair a revision or testset with a different stable Problem. Ent's individual
-// UUID edges cannot express these ownership tuples.
-func extendContestProblemIdentity(tables []*entschema.Table) error {
-	return addCompositeForeignKeys(tables, []compositeForeignKey{
-		{
-			symbol:     "contest_problems_problem_revision_identity_fkey",
-			table:      contestProblemsTable,
-			columns:    []string{"problem_revision_id", "problem_id", "testset_revision_id"},
-			refTable:   problemRevisionsTable,
-			refColumns: []string{"id", "problem_id", "testset_revision_id"},
-		},
-		{
-			symbol:     "contest_problems_testset_owner_fkey",
-			table:      contestProblemsTable,
-			columns:    []string{"testset_revision_id", "problem_id"},
-			refTable:   testsetRevisionsTable,
-			refColumns: []string{"id", "problem_id"},
-		},
-	})
-}
-
-func extendContestRegistrationTransitionIdentity(tables []*entschema.Table) error {
-	return addCompositeForeignKeys(tables, []compositeForeignKey{{
-		symbol:     "contest_registration_transitions_registration_identity_fkey",
-		table:      contestRegistrationTransitionsTable,
-		columns:    []string{"registration_id", "contest_id", "user_id"},
-		refTable:   contestRegistrationsTable,
-		refColumns: []string{"id", "contest_id", "user_id"},
+	return addPrimaryKeyForeignKeys(tables, []compositeForeignKey{{
+		symbol:     "problems_render_artifact_fkey",
+		table:      problemsTable,
+		columns:    []string{"render_artifact_id"},
+		refTable:   contentRenderArtifactsTable,
+		refColumns: []string{"id"},
 	}})
 }
 
-// extendSubmissionJudgeIdentity turns every duplicated ownership fact in the
-// submission execution model into a database-verified composite identity. It
-// also adds two referenced identities to older immutable authoring tables;
-// Ent cannot express these foreign keys without introducing weaker edges.
-func extendSubmissionJudgeIdentity(tables []*entschema.Table) error {
-	problemRevision, err := exactTable(tables, problemRevisionsTable)
-	if err != nil {
-		return err
-	}
-	ensureExactUniqueIndex(
-		problemRevision,
-		"problem_revisions_submission_spec_identity",
-		[]string{"id", "problem_id", "testset_revision_id"},
-	)
-	testcaseRevision, err := exactTable(tables, testcaseRevisionsTable)
-	if err != nil {
-		return err
-	}
-	ensureExactUniqueIndex(
-		testcaseRevision,
-		"testcase_revisions_judge_result_identity",
-		[]string{
-			"id", "testset_revision_id", "group_id", "group_index", "order_index",
-			"kind", "stop_on_failure",
-		},
-	)
+func extendContestProblemIdentity(tables []*entschema.Table) error {
+	return addCompositeForeignKeys(tables, []compositeForeignKey{{
+		symbol:     "contest_problems_problem_version_owner_fkey",
+		table:      contestProblemsTable,
+		columns:    []string{"problem_version_id", "problem_id"},
+		refTable:   problemVersionsTable,
+		refColumns: []string{"id", "problem_id"},
+	}})
+}
 
+// extendSubmissionJudgeIdentity preserves the cross-row identities used by
+// submission finalization and solve projections.
+func extendSubmissionJudgeIdentity(tables []*entschema.Table) error {
 	foreignKeys := []compositeForeignKey{
-		{
-			symbol:     "judge_specs_submission_owner_fkey",
-			table:      judgeSpecsTable,
-			columns:    []string{"submission_id", "user_id", "problem_id"},
-			refTable:   submissionsTable,
-			refColumns: []string{"id", "user_id", "problem_id"},
-		},
 		{
 			symbol:     "submissions_contest_problem_snapshot_fkey",
 			table:      submissionsTable,
 			columns:    []string{"contest_problem_id", "contest_id", "problem_id"},
 			refTable:   contestProblemsTable,
 			refColumns: []string{"id", "contest_id", "problem_id"},
-		},
-		{
-			symbol:     "judge_specs_problem_revision_identity_fkey",
-			table:      judgeSpecsTable,
-			columns:    []string{"problem_revision_id", "problem_id", "testset_revision_id"},
-			refTable:   problemRevisionsTable,
-			refColumns: []string{"id", "problem_id", "testset_revision_id"},
-		},
-		{
-			symbol:     "judge_specs_testset_owner_fkey",
-			table:      judgeSpecsTable,
-			columns:    []string{"testset_revision_id", "problem_id"},
-			refTable:   testsetRevisionsTable,
-			refColumns: []string{"id", "problem_id"},
-		},
-		{
-			symbol:     "judge_jobs_spec_generation_fkey",
-			table:      judgeJobsTable,
-			columns:    []string{"judge_spec_id", "submission_id", "generation"},
-			refTable:   judgeSpecsTable,
-			refColumns: []string{"id", "submission_id", "generation"},
-		},
-		{
-			symbol:     "judge_attempts_job_generation_spec_fkey",
-			table:      judgeAttemptsTable,
-			columns:    []string{"job_id", "submission_id", "generation", "judge_spec_id"},
-			refTable:   judgeJobsTable,
-			refColumns: []string{"id", "submission_id", "generation", "judge_spec_id"},
-		},
-		{
-			symbol: "judge_attempts_spec_provenance_fkey",
-			table:  judgeAttemptsTable,
-			columns: []string{
-				"judge_spec_id", "runtime_profile_version", "compiler_version",
-				"runtime_bootstrap_version", "supervisor_protocol_version",
-				"sandbox_image_digest", "artifact_manifest_checksum",
-			},
-			refTable: judgeSpecsTable,
-			refColumns: []string{
-				"id", "runtime_profile_version", "compiler_version",
-				"runtime_bootstrap_version", "supervisor_protocol_version",
-				"sandbox_image_digest", "artifact_manifest_checksum",
-			},
-		},
-		{
-			symbol:     "judge_attempts_worker_boot_fkey",
-			table:      judgeAttemptsTable,
-			columns:    []string{"worker_id", "worker_boot_id"},
-			refTable:   judgeWorkerInstancesTable,
-			refColumns: []string{"id", "boot_id"},
-		},
-		{
-			symbol: "submission_judgements_spec_generation_fkey",
-			table:  submissionJudgementsTable,
-			columns: []string{
-				"judge_spec_id", "submission_id", "generation", "testset_revision_id",
-				"problem_revision_id", "judge_spec_checksum", "reward_snapshot_checksum", "runtime_profile_version",
-				"compiler_version", "runtime_bootstrap_version", "supervisor_protocol_version",
-				"sandbox_image_digest", "artifact_manifest_checksum", "release_id",
-				"approved_release_manifest_checksum", "checker_implementation_checksum",
-			},
-			refTable: judgeSpecsTable,
-			refColumns: []string{
-				"id", "submission_id", "generation", "testset_revision_id",
-				"problem_revision_id", "spec_checksum", "reward_snapshot_checksum", "runtime_profile_version",
-				"compiler_version", "runtime_bootstrap_version", "supervisor_protocol_version",
-				"sandbox_image_digest", "artifact_manifest_checksum", "release_id",
-				"approved_release_manifest_checksum", "checker_implementation_checksum",
-			},
-		},
-		{
-			symbol:     "submission_judgements_winning_attempt_fkey",
-			table:      submissionJudgementsTable,
-			columns:    []string{"winning_attempt_id", "submission_id", "generation", "judge_spec_id"},
-			refTable:   judgeAttemptsTable,
-			refColumns: []string{"id", "submission_id", "generation", "judge_spec_id"},
-		},
-		{
-			symbol:     "submissions_active_judgement_fkey",
-			table:      submissionsTable,
-			columns:    []string{"active_judgement_id", "id", "active_judgement_generation", "active_verdict"},
-			refTable:   submissionJudgementsTable,
-			refColumns: []string{"id", "submission_id", "generation", "verdict"},
-		},
-		{
-			symbol:     "judge_test_results_attempt_spec_fkey",
-			table:      judgeTestResultsTable,
-			columns:    []string{"attempt_id", "judge_spec_id"},
-			refTable:   judgeAttemptsTable,
-			refColumns: []string{"id", "judge_spec_id"},
-		},
-		{
-			symbol:     "judge_test_results_spec_testset_fkey",
-			table:      judgeTestResultsTable,
-			columns:    []string{"judge_spec_id", "testset_revision_id"},
-			refTable:   judgeSpecsTable,
-			refColumns: []string{"id", "testset_revision_id"},
-		},
-		{
-			symbol:     "judge_test_results_group_identity_fkey",
-			table:      judgeTestResultsTable,
-			columns:    []string{"group_id", "testset_revision_id", "group_index", "group_stop_on_failure"},
-			refTable:   testcaseGroupsTable,
-			refColumns: []string{"id", "testset_revision_id", "group_index", "stop_on_failure"},
-		},
-		{
-			symbol: "judge_test_results_testcase_identity_fkey",
-			table:  judgeTestResultsTable,
-			columns: []string{
-				"testcase_revision_id", "testset_revision_id", "group_id", "group_index",
-				"case_order", "test_kind", "group_stop_on_failure",
-			},
-			refTable: testcaseRevisionsTable,
-			refColumns: []string{
-				"id", "testset_revision_id", "group_id", "group_index", "order_index",
-				"kind", "stop_on_failure",
-			},
 		},
 		{
 			symbol:     "user_problem_solves_active_submission_fkey",
@@ -887,54 +734,11 @@ func extendSubmissionJudgeIdentity(tables []*entschema.Table) error {
 			refColumns: []string{"id", "user_id", "problem_id"},
 		},
 		{
-			symbol: "user_problem_solves_active_judgement_fkey",
-			table:  userProblemSolvesTable,
-			columns: []string{
-				"active_judgement_id", "active_submission_id", "active_generation",
-				"active_problem_revision_id", "reward_facts_checksum",
-			},
-			refTable: submissionJudgementsTable,
-			refColumns: []string{
-				"id", "submission_id", "generation", "problem_revision_id", "reward_snapshot_checksum",
-			},
-		},
-		{
-			symbol:     "solve_transitions_solve_owner_fkey",
-			table:      solveTransitionsTable,
-			columns:    []string{"solve_id", "user_id", "problem_id"},
-			refTable:   userProblemSolvesTable,
-			refColumns: []string{"id", "user_id", "problem_id"},
-		},
-		{
-			symbol: "solve_transitions_from_judgement_fkey",
-			table:  solveTransitionsTable,
-			columns: []string{
-				"from_judgement_id", "from_submission_id", "from_generation",
-				"from_problem_revision_id", "from_reward_facts_checksum",
-			},
-			refTable: submissionJudgementsTable,
-			refColumns: []string{
-				"id", "submission_id", "generation", "problem_revision_id", "reward_snapshot_checksum",
-			},
-		},
-		{
-			symbol: "solve_transitions_to_judgement_fkey",
-			table:  solveTransitionsTable,
-			columns: []string{
-				"to_judgement_id", "to_submission_id", "to_generation",
-				"to_problem_revision_id", "to_reward_facts_checksum",
-			},
-			refTable: submissionJudgementsTable,
-			refColumns: []string{
-				"id", "submission_id", "generation", "problem_revision_id", "reward_snapshot_checksum",
-			},
-		},
-		{
-			symbol:     "user_problem_solves_active_transition_fkey",
+			symbol:     "user_problem_solves_active_run_fkey",
 			table:      userProblemSolvesTable,
-			columns:    []string{"active_reward_transition_id", "id", "version"},
-			refTable:   solveTransitionsTable,
-			refColumns: []string{"id", "solve_id", "to_version"},
+			columns:    []string{"active_run_id", "active_submission_id"},
+			refTable:   submissionRunsTable,
+			refColumns: []string{"id", "submission_id"},
 		},
 	}
 	if err := addCompositeForeignKeys(tables, foreignKeys); err != nil {
@@ -952,68 +756,6 @@ func extendSubmissionJudgeIdentity(tables []*entschema.Table) error {
 			refTable: problemsTable, refColumns: []string{"id"},
 		},
 	})
-}
-
-// deferredSubmissionJudgeForeignKeys returns self-references whose target is a
-// composite unique index. PostgreSQL cannot create these constraints inline
-// because Ent emits the target index after CREATE TABLE. RelationalDDL appends
-// them as ALTER TABLE statements after every table and index exists.
-func deferredSubmissionJudgeForeignKeys() []compositeForeignKey {
-	return []compositeForeignKey{
-		{
-			symbol:     "solve_transitions_from_reward_grant_fkey",
-			table:      solveTransitionsTable,
-			columns:    []string{"from_reward_grant_source_id", "solve_id"},
-			refTable:   solveTransitionsTable,
-			refColumns: []string{"id", "solve_id"},
-		},
-		{
-			symbol:     "solve_transitions_to_reward_grant_fkey",
-			table:      solveTransitionsTable,
-			columns:    []string{"to_reward_grant_source_id", "solve_id"},
-			refTable:   solveTransitionsTable,
-			refColumns: []string{"id", "solve_id"},
-		},
-	}
-}
-
-func deferredCompositeForeignKeyDDL(tables []*entschema.Table, values []compositeForeignKey) (string, error) {
-	var ddl strings.Builder
-	for index, value := range values {
-		if value.symbol == "" || len(value.columns) < 2 || len(value.columns) != len(value.refColumns) {
-			return "", fmt.Errorf("invalid deferred composite foreign key specification %q", value.symbol)
-		}
-		table, err := exactTable(tables, value.table)
-		if err != nil {
-			return "", err
-		}
-		if _, err := exactColumns(table, value.columns); err != nil {
-			return "", err
-		}
-		refTable, err := exactTable(tables, value.refTable)
-		if err != nil {
-			return "", err
-		}
-		if _, err := exactColumns(refTable, value.refColumns); err != nil {
-			return "", err
-		}
-		if err := validateExactUniqueIndex(refTable, value.refColumns); err != nil {
-			return "", err
-		}
-		if index > 0 {
-			ddl.WriteString("\n")
-		}
-		fmt.Fprintf(
-			&ddl,
-			"ALTER TABLE %s ADD CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s (%s) ON UPDATE NO ACTION ON DELETE NO ACTION;\n",
-			quotePostgreSQLIdentifier(value.table),
-			quotePostgreSQLIdentifier(value.symbol),
-			quotePostgreSQLIdentifiers(value.columns),
-			quotePostgreSQLIdentifier(value.refTable),
-			quotePostgreSQLIdentifiers(value.refColumns),
-		)
-	}
-	return strings.TrimSpace(ddl.String()), nil
 }
 
 func quotePostgreSQLIdentifier(value string) string {

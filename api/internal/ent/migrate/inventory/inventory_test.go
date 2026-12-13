@@ -313,25 +313,34 @@ func TestReportValidateReturnsTypedError(t *testing.T) {
 	}
 }
 
-func TestCurrentMigrationBaselineMatchesEntSchemas(t *testing.T) {
+func TestCheckedInMigrationHistoryMatchesCurrentEntSchemas(t *testing.T) {
 	report, err := inventory.Inspect(
 		context.Background(),
-		os.DirFS("../migrations"),
+		os.DirFS("../../../../migration"),
 		inventory.CurrentSchemas(),
 	)
 	if err != nil {
 		t.Fatalf("Inspect() error = %v", err)
 	}
 
-	if len(report.MigrationFiles) != 1 ||
-		!strings.HasSuffix(report.MigrationFiles[0].Name, "_baseline.sql") {
-		t.Fatalf("MigrationFiles = %#v, want one clean baseline", report.MigrationFiles)
+	migrationNames := make([]string, 0, len(report.MigrationFiles))
+	for _, migration := range report.MigrationFiles {
+		migrationNames = append(migrationNames, migration.Name)
 	}
-	if !slices.Contains(report.DeclaredTables, "casbin_rules") {
-		t.Fatalf("DeclaredTables = %#v, want casbin_rules", report.DeclaredTables)
+	wantMigrations := []string{
+		"20261101132638_init.sql",
+		"20261101140000_create_i18n_translations.sql",
+		"20261102000000_seed_catalog.sql",
+		"20261114000100_seed_catalog_translations.sql",
+		"20261206000000_schema_closeout.sql",
 	}
-	if !slices.Contains(report.EntTables, "casbin_rules") {
-		t.Fatalf("EntTables = %#v, want Casbin adapter table owned by the schema", report.EntTables)
+	if !slices.Equal(migrationNames, wantMigrations) {
+		t.Fatalf("MigrationFiles = %#v, want the four tracked foundations and one closeout baseline %v", migrationNames, wantMigrations)
+	}
+	for _, table := range []string{"auth_challenges", "outbox_events", "submission_runs", "ranking_entries"} {
+		if !slices.Contains(report.DeclaredTables, table) || !slices.Contains(report.EntTables, table) {
+			t.Fatalf("migration/Ent table inventory does not include %s", table)
+		}
 	}
 	if len(report.Diagnostics) != 0 {
 		t.Fatalf("Diagnostics = %#v, want no unknown SQL", report.Diagnostics)
@@ -344,7 +353,7 @@ func TestCurrentMigrationBaselineMatchesEntSchemas(t *testing.T) {
 func TestCheckedInMigrationInventoryReceiptIsCurrent(t *testing.T) {
 	report, err := inventory.Inspect(
 		context.Background(),
-		os.DirFS("../migrations"),
+		os.DirFS("../../../../migration"),
 		inventory.CurrentSchemas(),
 	)
 	if err != nil {
@@ -359,7 +368,7 @@ func TestCheckedInMigrationInventoryReceiptIsCurrent(t *testing.T) {
 		t.Fatalf("WriteMarkdown() error = %v", err)
 	}
 
-	const receiptPath = "../../../../../docs/superpowers/baseline/2026-07-18-migration-inventory.md"
+	const receiptPath = "../../../../../docs/superpowers/baseline/2026-12-05-migration-inventory.md"
 	checkedIn, err := os.ReadFile(receiptPath)
 	if err != nil {
 		t.Fatalf("read migration inventory receipt %s: %v", receiptPath, err)
@@ -367,8 +376,8 @@ func TestCheckedInMigrationInventoryReceiptIsCurrent(t *testing.T) {
 	if !bytes.Equal(checkedIn, generated.Bytes()) {
 		t.Fatalf(
 			"migration inventory receipt is stale; regenerate it with:\n" +
-			"  cd api && go run ./cmd/migrate inventory --format markdown > " +
-				"../docs/superpowers/baseline/2026-07-18-migration-inventory.md",
+				"  cd api && go run ./cmd/migrate inventory --format markdown > " +
+				"../docs/superpowers/baseline/2026-12-05-migration-inventory.md",
 		)
 	}
 }

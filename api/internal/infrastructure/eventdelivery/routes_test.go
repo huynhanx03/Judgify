@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"testing"
 	"time"
 
@@ -13,9 +14,206 @@ import (
 	"go.uber.org/zap/zaptest/observer"
 
 	commonoutbox "github.com/huynhanx03/go-common/pkg/mq/outbox"
+	notificationcampaign "github.com/huynhanx03/judgify/internal/application/workflow/notificationcampaign"
+	"github.com/huynhanx03/judgify/internal/notification/contract"
+	"github.com/huynhanx03/judgify/internal/tenantctx"
 
-	materialentity "github.com/huynhanx03/judgify/internal/material/domain"
+	temporalclient "go.temporal.io/sdk/client"
 )
+
+func TestCampaignOutboxChangeSignalsOneStableTemporalWorkflow(t *testing.T) {
+	t.Parallel()
+
+	client := &recordingCampaignTemporalClient{}
+	route := campaignScheduleRoute(client)
+	campaignID := uuid.MustParse("00000000-0000-7000-8000-000000000021")
+	tenantID := uuid.MustParse("00000000-0000-7000-8000-000000000022")
+	event := contract.CampaignChanged{TenantID: tenantID, CampaignID: campaignID, Version: 4}
+	payload, err := json.Marshal(event)
+	if err != nil {
+		t.Fatalf("Marshal campaign change: %v", err)
+	}
+	message := campaignChangedMessage(t, event, payload)
+
+	if err := route.Handle(context.Background(), message); err != nil {
+		t.Fatalf("deliver campaign change: %v", err)
+	}
+	workflowID := "notification-campaign/" + campaignID.String()
+	if client.workflowID != workflowID || client.options.ID != workflowID ||
+		client.options.TaskQueue != notificationcampaign.TaskQueue ||
+		client.signalName != notificationcampaign.ScheduleChangedSignal ||
+		client.workflowName != notificationcampaign.WorkflowName {
+		t.Fatalf("workflow start identity = %+v", client)
+	}
+	if signal, ok := client.signalArg.(contract.CampaignChanged); !ok || signal != event {
+		t.Fatalf("signal = %#v", client.signalArg)
+	}
+	if len(client.workflowArgs) != 1 {
+		t.Fatalf("workflow arguments = %#v", client.workflowArgs)
+	}
+	schedule, ok := client.workflowArgs[0].(notificationcampaign.Schedule)
+	if !ok || schedule.TenantID != tenantID || schedule.CampaignID != campaignID || schedule.Version != event.Version {
+		t.Fatalf("workflow schedule = %#v", client.workflowArgs[0])
+	}
+}
+
+func TestCampaignInteractionOutboxSignalsStableStatsWorkflow(t *testing.T) {
+	t.Parallel()
+
+	client := &recordingCampaignTemporalClient{}
+	event := contract.CampaignInteractionRecorded{
+		TenantID:   uuid.MustParse("00000000-0000-7000-8000-000000000052"),
+		CampaignID: uuid.MustParse("00000000-0000-7000-8000-000000000053"),
+	}
+	payload, err := json.Marshal(event)
+	if err != nil {
+		t.Fatalf("Marshal campaign interaction: %v", err)
+	}
+	scope, err := tenantctx.Tenant(event.TenantID)
+	if err != nil {
+		t.Fatalf("Create tenant scope: %v", err)
+	}
+	if err := campaignInteractionStatsRoute(client).Handle(
+		tenantctx.WithContext(context.Background(), scope),
+		campaignInteractionMessage(t, event, payload),
+	); err != nil {
+		t.Fatalf("deliver interaction event: %v", err)
+	}
+	workflowID := "notification-campaign-stats/" + event.CampaignID.String()
+	if client.workflowID != workflowID || client.options.ID != workflowID ||
+		client.options.TaskQueue != notificationcampaign.TaskQueue ||
+		client.signalName != notificationcampaign.CampaignStatsSignal ||
+		client.workflowName != notificationcampaign.CampaignStatsWorkflowName {
+		t.Fatalf("stats workflow start identity = %+v", client)
+	}
+	expected := notificationcampaign.StatsRefresh{TenantID: event.TenantID, CampaignID: event.CampaignID}
+	if signal, ok := client.signalArg.(notificationcampaign.StatsRefresh); !ok || signal != expected {
+		t.Fatalf("stats signal = %#v", client.signalArg)
+	}
+	if len(client.workflowArgs) != 1 || client.workflowArgs[0] != expected {
+		t.Fatalf("workflow input = %#v", client.workflowArgs)
+	}
+}
+
+func TestCampaignInteractionOutboxRejectsWrongTenantScope(t *testing.T) {
+	t.Parallel()
+
+	client := &recordingCampaignTemporalClient{}
+	event := contract.CampaignInteractionRecorded{
+		TenantID:   uuid.MustParse("00000000-0000-7000-8000-000000000062"),
+		CampaignID: uuid.MustParse("00000000-0000-7000-8000-000000000063"),
+	}
+	payload, err := json.Marshal(event)
+	if err != nil {
+		t.Fatalf("Marshal campaign interaction: %v", err)
+	}
+	otherScope, err := tenantctx.Tenant(uuid.MustParse("00000000-0000-7000-8000-000000000064"))
+	if err != nil {
+		t.Fatalf("Create tenant scope: %v", err)
+	}
+	err = campaignInteractionStatsRoute(client).Handle(
+		tenantctx.WithContext(context.Background(), otherScope),
+		campaignInteractionMessage(t, event, payload),
+	)
+	if !errors.Is(err, ErrInvalidEventDelivery) || client.workflowID != "" {
+		t.Fatalf("wrong-scope delivery = %v; Temporal client = %+v", err, client)
+	}
+}
+
+func TestCampaignOutboxRejectsMismatchedAggregateBeforeTemporalCall(t *testing.T) {
+	t.Parallel()
+
+	client := &recordingCampaignTemporalClient{}
+	wrongCampaignID := uuid.MustParse("00000000-0000-7000-8000-000000000031")
+	event := contract.CampaignChanged{
+		TenantID:   uuid.MustParse("00000000-0000-7000-8000-000000000032"),
+		CampaignID: uuid.MustParse("00000000-0000-7000-8000-000000000033"),
+		Version:    1,
+	}
+	payload, err := json.Marshal(event)
+	if err != nil {
+		t.Fatalf("Marshal campaign change: %v", err)
+	}
+	message := campaignChangedMessage(t, event, payload)
+	message.Key = []byte(wrongCampaignID.String())
+
+	if err := campaignScheduleRoute(client).Handle(context.Background(), message); err == nil {
+		t.Fatal("mismatched outbox aggregate was accepted")
+	}
+	if client.workflowID != "" {
+		t.Fatalf("Temporal was called for an invalid event: %+v", client)
+	}
+}
+
+func campaignChangedMessage(
+	t *testing.T,
+	event contract.CampaignChanged,
+	payload []byte,
+) commonoutbox.Message {
+	t.Helper()
+	eventID := uuid.MustParse("00000000-0000-7000-8000-000000000041")
+	return commonoutbox.Message{
+		ID: eventID.String(), Destination: contract.EventCampaignChanged,
+		Key: []byte(event.CampaignID.String()), Payload: payload,
+		Metadata: commonoutbox.Metadata{
+			CorrelationID: "018f5fbe-3d77-7e10-8fd1-8b6f1ca32e17",
+			Attributes: []commonoutbox.Attribute{
+				{Key: "aggregate_type", Value: contract.CampaignAggregateType},
+				{Key: "aggregate_version", Value: strconv.FormatInt(event.Version, 10)},
+				{Key: "occurred_at", Value: "2026-12-06T00:00:00Z"},
+			},
+		},
+	}
+}
+
+func campaignInteractionMessage(
+	t *testing.T,
+	event contract.CampaignInteractionRecorded,
+	payload []byte,
+) commonoutbox.Message {
+	t.Helper()
+	eventID := uuid.MustParse("00000000-0000-7000-8000-000000000051")
+	return commonoutbox.Message{
+		ID: eventID.String(), Destination: contract.EventCampaignInteractionRecorded,
+		Key: []byte(eventID.String()), Payload: payload,
+		Metadata: commonoutbox.Metadata{
+			CorrelationID: "018f5fbe-3d77-7e10-8fd1-8b6f1ca32e17",
+			Attributes: []commonoutbox.Attribute{
+				{Key: "aggregate_type", Value: contract.CampaignInteractionAggregateType},
+				{Key: "aggregate_version", Value: "1"},
+				{Key: "occurred_at", Value: "2026-12-06T00:00:00Z"},
+			},
+		},
+	}
+}
+
+type recordingCampaignTemporalClient struct {
+	temporalclient.Client
+	workflowID   string
+	signalName   string
+	signalArg    any
+	options      temporalclient.StartWorkflowOptions
+	workflowName any
+	workflowArgs []any
+}
+
+func (client *recordingCampaignTemporalClient) SignalWithStartWorkflow(
+	_ context.Context,
+	workflowID string,
+	signalName string,
+	signalArg any,
+	options temporalclient.StartWorkflowOptions,
+	workflow any,
+	workflowArgs ...any,
+) (temporalclient.WorkflowRun, error) {
+	client.workflowID = workflowID
+	client.signalName = signalName
+	client.signalArg = signalArg
+	client.options = options
+	client.workflowName = workflow
+	client.workflowArgs = workflowArgs
+	return nil, nil
+}
 
 func TestStrictJSONRouteEnrichesConsumerLogsWithEventIdentity(t *testing.T) {
 	t.Parallel()
@@ -132,42 +330,6 @@ func TestStrictJSONRouteRejectsUnknownFieldsBeforeConsumer(t *testing.T) {
 	if !errors.As(err, &failure) || failure.Code != "invalid_event_payload" ||
 		failure.Retryable || consumed {
 		t.Fatalf("route failure = %#v, consumed=%t", err, consumed)
-	}
-}
-
-func TestMaterialViewEnvelopeUsesDeterministicReceiptIdentity(t *testing.T) {
-	t.Parallel()
-
-	receiptID := uuid.MustParse("00000000-0000-7000-8000-000000000001")
-	materialID := uuid.MustParse("00000000-0000-7000-8000-000000000002")
-	eventID := uuid.NewSHA1(
-		uuid.NameSpaceURL,
-		[]byte(materialentity.MaterialViewRecordedV1+"\x00"+receiptID.String()),
-	)
-	message := commonoutbox.Message{
-		ID:          eventID.String(),
-		Destination: materialentity.MaterialViewRecordedV1,
-		Key:         []byte(receiptID.String()),
-		Metadata: commonoutbox.Metadata{
-			CorrelationID: "018f5fbe-3d77-7e10-8fd1-8b6f1ca32e17",
-			Attributes: []commonoutbox.Attribute{
-				{Key: "aggregate_type", Value: "material_view"},
-				{Key: "aggregate_version", Value: "1"},
-				{Key: "occurred_at", Value: "2026-07-30T12:00:00Z"},
-			},
-		},
-	}
-	event := materialentity.DailyViewRecorded{
-		ReceiptID:  receiptID,
-		MaterialID: materialID,
-		ViewDay:    time.Date(2026, time.July, 30, 0, 0, 0, 0, time.UTC),
-	}
-	if err := validateMaterialViewEvent(message, event); err != nil {
-		t.Fatalf("validateMaterialViewEvent: %v", err)
-	}
-	message.ID = uuid.NewString()
-	if !errors.Is(validateMaterialViewEvent(message, event), ErrInvalidEventDelivery) {
-		t.Fatal("mismatched deterministic event ID was accepted")
 	}
 }
 

@@ -550,8 +550,9 @@ func (workflow *RatingReratingWorkflow) recalculateSequence(
 	for index, participant := range snapshot.Participants {
 		inputs[index] = RatingInput{
 			UserID:                participant.UserID,
-			SolvedCount:           participant.SolvedCount,
+			Score:                 participant.Score,
 			PenaltySeconds:        participant.PenaltySeconds,
+			LastAcceptedElapsedMS: participant.LastAcceptedElapsedMS,
 			PreviousRating:        participant.PreviousRating,
 			PreviousRatedContests: participant.PreviousRatedContests,
 		}

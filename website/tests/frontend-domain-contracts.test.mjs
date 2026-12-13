@@ -70,21 +70,21 @@ test("gender has one typed canonical mapping for every user form", async () => {
   assert.equal(gender.parseGender("invalid"), null);
   assert.equal(gender.parseGender(3), null);
 
-  const [registerFlow, adminCreate, profileAttributes, userTypes] = await Promise.all([
+  const [registerFlow, oauthCompletion, profileAttributes, userTypes] = await Promise.all([
     source("modules/auth/RegisterFlow.tsx"),
-    source("modules/admin/dialogs/create-user-dialog.tsx"),
+    source("modules/auth/oauth-completion-client.tsx"),
     source("constants/profile-attributes.ts"),
     source("types/user.ts"),
   ]);
 
-  for (const consumer of [registerFlow, adminCreate]) {
+  for (const consumer of [registerFlow, oauthCompletion]) {
     assert.match(consumer, /OnboardingProfileFields/);
     assert.match(consumer, /useOnboardingProfileForm/);
   }
   assert.match(profileAttributes, /import \{ GENDER_OPTIONS \}/);
   assert.match(profileAttributes, /GENDER_OPTIONS\.find/);
-  assert.doesNotMatch(adminCreate, /Number\(form\.gender\)/);
-  assert.doesNotMatch(adminCreate, /USERS_FORM_GENDER_(?:OTHER|MALE|FEMALE)/);
+  assert.doesNotMatch(`${registerFlow}\n${oauthCompletion}`, /Number\(form\.gender\)/);
+  assert.doesNotMatch(`${registerFlow}\n${oauthCompletion}`, /USERS_FORM_GENDER_(?:OTHER|MALE|FEMALE)/);
   assert.match(userTypes, /import type \{ Gender \}/);
   assert.match(userTypes, /gender:\s*Gender/);
   assert.doesNotMatch(userTypes, /gender:\s*number/);

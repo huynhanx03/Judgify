@@ -15,6 +15,8 @@ import { APP_ROUTES } from "@/constants/routes";
 import { OAUTH_PROVIDERS } from "@/constants/identity";
 import type { OAuthProvider } from "@/types/auth";
 import { OAuthProviderIcon } from "@/modules/auth/oauth-provider-icon";
+import { MFAChallengeForm } from "@/modules/auth/mfa-challenge-form";
+import type { MFAChallengeResponse } from "@/types/auth";
 
 export default function LoginForm() {
   const { login } = useAuth();
@@ -22,6 +24,7 @@ export default function LoginForm() {
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [oauthLoading, setOAuthLoading] = useState<OAuthProvider | null>(null);
+  const [challenge, setChallenge] = useState<MFAChallengeResponse | null>(null);
 
   const isBusy = isLoading || oauthLoading !== null;
 
@@ -30,8 +33,13 @@ export default function LoginForm() {
     setIsLoading(true);
 
     try {
-      await login({ username, password });
-      notify.success(TEXT.AUTH.LOGIN_SUCCESS);
+      const result = await login({ username, password });
+      if (result.status === "mfa_required") {
+        setPassword("");
+        setChallenge(result.challenge);
+      } else {
+        notify.success(TEXT.AUTH.LOGIN_SUCCESS);
+      }
     } catch (err) {
 			notify.error(
 				err instanceof ApiError && (err.status === 401 || err.status === 404)
@@ -41,6 +49,15 @@ export default function LoginForm() {
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (challenge) {
+    return (
+      <MFAChallengeForm
+        challenge={challenge}
+        onBack={() => setChallenge(null)}
+      />
+    );
   }
 
   async function handleOAuthLogin(provider: OAuthProvider) {

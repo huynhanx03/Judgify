@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/contest"
 	"github.com/huynhanx03/judgify/internal/ent/generate/contestcontentrevision"
 	"github.com/huynhanx03/judgify/internal/ent/generate/user"
 )
@@ -25,12 +26,6 @@ type ContestContentRevisionCreate struct {
 	conflict []sql.ConflictOption
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *ContestContentRevisionCreate) SetTenantID(v uuid.UUID) *ContestContentRevisionCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
 // SetOwnerType sets the "owner_type" field.
 func (_c *ContestContentRevisionCreate) SetOwnerType(v contestcontentrevision.OwnerType) *ContestContentRevisionCreate {
 	_c.mutation.SetOwnerType(v)
@@ -40,6 +35,12 @@ func (_c *ContestContentRevisionCreate) SetOwnerType(v contestcontentrevision.Ow
 // SetOwnerID sets the "owner_id" field.
 func (_c *ContestContentRevisionCreate) SetOwnerID(v uuid.UUID) *ContestContentRevisionCreate {
 	_c.mutation.SetOwnerID(v)
+	return _c
+}
+
+// SetContestID sets the "contest_id" field.
+func (_c *ContestContentRevisionCreate) SetContestID(v uuid.UUID) *ContestContentRevisionCreate {
+	_c.mutation.SetContestID(v)
 	return _c
 }
 
@@ -133,6 +134,11 @@ func (_c *ContestContentRevisionCreate) SetNillableID(v *uuid.UUID) *ContestCont
 	return _c
 }
 
+// SetContest sets the "contest" edge to the Contest entity.
+func (_c *ContestContentRevisionCreate) SetContest(v *Contest) *ContestContentRevisionCreate {
+	return _c.SetContestID(v.ID)
+}
+
 // SetAuthor sets the "author" edge to the User entity.
 func (_c *ContestContentRevisionCreate) SetAuthor(v *User) *ContestContentRevisionCreate {
 	return _c.SetAuthorID(v.ID)
@@ -194,9 +200,6 @@ func (_c *ContestContentRevisionCreate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *ContestContentRevisionCreate) check() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "ContestContentRevision.tenant_id"`)}
-	}
 	if _, ok := _c.mutation.OwnerType(); !ok {
 		return &ValidationError{Name: "owner_type", err: errors.New(`generate: missing required field "ContestContentRevision.owner_type"`)}
 	}
@@ -207,6 +210,9 @@ func (_c *ContestContentRevisionCreate) check() error {
 	}
 	if _, ok := _c.mutation.OwnerID(); !ok {
 		return &ValidationError{Name: "owner_id", err: errors.New(`generate: missing required field "ContestContentRevision.owner_id"`)}
+	}
+	if _, ok := _c.mutation.ContestID(); !ok {
+		return &ValidationError{Name: "contest_id", err: errors.New(`generate: missing required field "ContestContentRevision.contest_id"`)}
 	}
 	if _, ok := _c.mutation.ContentKind(); !ok {
 		return &ValidationError{Name: "content_kind", err: errors.New(`generate: missing required field "ContestContentRevision.content_kind"`)}
@@ -265,6 +271,9 @@ func (_c *ContestContentRevisionCreate) check() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`generate: missing required field "ContestContentRevision.created_at"`)}
 	}
+	if len(_c.mutation.ContestIDs()) == 0 {
+		return &ValidationError{Name: "contest", err: errors.New(`generate: missing required edge "ContestContentRevision.contest"`)}
+	}
 	if len(_c.mutation.AuthorIDs()) == 0 {
 		return &ValidationError{Name: "author", err: errors.New(`generate: missing required edge "ContestContentRevision.author"`)}
 	}
@@ -303,10 +312,6 @@ func (_c *ContestContentRevisionCreate) createSpec() (*ContestContentRevision, *
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = &id
-	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(contestcontentrevision.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
 	}
 	if value, ok := _c.mutation.OwnerType(); ok {
 		_spec.SetField(contestcontentrevision.FieldOwnerType, field.TypeEnum, value)
@@ -352,6 +357,23 @@ func (_c *ContestContentRevisionCreate) createSpec() (*ContestContentRevision, *
 		_spec.SetField(contestcontentrevision.FieldCreatedAt, field.TypeTime, value)
 		_node.CreatedAt = value
 	}
+	if nodes := _c.mutation.ContestIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.M2O,
+			Inverse: true,
+			Table:   contestcontentrevision.ContestTable,
+			Columns: []string{contestcontentrevision.ContestColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(contest.FieldID, field.TypeUUID),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_node.ContestID = nodes[0]
+		_spec.Edges = append(_spec.Edges, edge)
+	}
 	if nodes := _c.mutation.AuthorIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
@@ -376,7 +398,7 @@ func (_c *ContestContentRevisionCreate) createSpec() (*ContestContentRevision, *
 // of the `INSERT` statement. For example:
 //
 //	client.ContestContentRevision.Create().
-//		SetTenantID(v).
+//		SetOwnerType(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -385,7 +407,7 @@ func (_c *ContestContentRevisionCreate) createSpec() (*ContestContentRevision, *
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.ContestContentRevisionUpsert) {
-//			SetTenantID(v+v).
+//			SetOwnerType(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *ContestContentRevisionCreate) OnConflict(opts ...sql.ConflictOption) *ContestContentRevisionUpsertOne {
@@ -438,14 +460,14 @@ func (u *ContestContentRevisionUpsertOne) UpdateNewValues() *ContestContentRevis
 		if _, exists := u.create.mutation.ID(); exists {
 			s.SetIgnore(contestcontentrevision.FieldID)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(contestcontentrevision.FieldTenantID)
-		}
 		if _, exists := u.create.mutation.OwnerType(); exists {
 			s.SetIgnore(contestcontentrevision.FieldOwnerType)
 		}
 		if _, exists := u.create.mutation.OwnerID(); exists {
 			s.SetIgnore(contestcontentrevision.FieldOwnerID)
+		}
+		if _, exists := u.create.mutation.ContestID(); exists {
+			s.SetIgnore(contestcontentrevision.FieldContestID)
 		}
 		if _, exists := u.create.mutation.ContentKind(); exists {
 			s.SetIgnore(contestcontentrevision.FieldContentKind)
@@ -644,7 +666,7 @@ func (_c *ContestContentRevisionCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.ContestContentRevisionUpsert) {
-//			SetTenantID(v+v).
+//			SetOwnerType(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *ContestContentRevisionCreateBulk) OnConflict(opts ...sql.ConflictOption) *ContestContentRevisionUpsertBulk {
@@ -691,14 +713,14 @@ func (u *ContestContentRevisionUpsertBulk) UpdateNewValues() *ContestContentRevi
 			if _, exists := b.mutation.ID(); exists {
 				s.SetIgnore(contestcontentrevision.FieldID)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(contestcontentrevision.FieldTenantID)
-			}
 			if _, exists := b.mutation.OwnerType(); exists {
 				s.SetIgnore(contestcontentrevision.FieldOwnerType)
 			}
 			if _, exists := b.mutation.OwnerID(); exists {
 				s.SetIgnore(contestcontentrevision.FieldOwnerID)
+			}
+			if _, exists := b.mutation.ContestID(); exists {
+				s.SetIgnore(contestcontentrevision.FieldContestID)
 			}
 			if _, exists := b.mutation.ContentKind(); exists {
 				s.SetIgnore(contestcontentrevision.FieldContentKind)

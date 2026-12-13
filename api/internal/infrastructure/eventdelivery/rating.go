@@ -10,6 +10,7 @@ import (
 	"go.uber.org/zap"
 
 	commonoutbox "github.com/huynhanx03/go-common/pkg/mq/outbox"
+	contestentity "github.com/huynhanx03/judgify/internal/contest/domain"
 	"github.com/huynhanx03/judgify/internal/platform/logging"
 
 	contestcontract "github.com/huynhanx03/judgify/internal/contest/contract"
@@ -141,7 +142,7 @@ func validateRatingCalculatedEvent(
 		event.ContestID == uuid.Nil || event.RatingSequence < 1 ||
 		event.RunVersion < 1 ||
 		event.StandingsProjectionVersion < 1 ||
-		event.AlgorithmVersion != "expected-rank-v1" ||
+		!contestentity.IsRatingAlgorithmVersion(event.AlgorithmVersion) ||
 		event.ParticipantCount < 1 ||
 		event.ParticipantCount > maximumRatingEventParticipants ||
 		event.OccurredAt.IsZero() {
@@ -273,7 +274,7 @@ func validateRatingProjectionActivatedEvent(
 		event.ProjectionRevision < 2 ||
 		event.ProjectionGenerationID == uuid.Nil ||
 		event.RunChainID == uuid.Nil ||
-		event.AlgorithmVersion != "expected-rank-v1" ||
+		!contestentity.IsRatingAlgorithmVersion(event.AlgorithmVersion) ||
 		event.OccurredAt.IsZero() {
 		return ErrInvalidEventDelivery
 	}

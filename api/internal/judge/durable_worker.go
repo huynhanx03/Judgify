@@ -9,7 +9,6 @@ import (
 
 	"go.opentelemetry.io/otel"
 	"go.uber.org/zap"
-	"go.uber.org/zap/zapcore"
 
 	commonlogger "github.com/huynhanx03/judgify/internal/platform/logging"
 
@@ -36,7 +35,7 @@ type leaseHeartbeatResult struct {
 // scheduler. The lease capability remains valid only while its context is
 // alive and the worker's heartbeat loop continues to renew it.
 type DurableLeaseExecutor interface {
-	ExecuteLease(context.Context, submissionports.JobLease) error
+	ExecuteLease(context.Context, submissionports.RunLease) error
 }
 
 type DurableWorkerConfig struct {
@@ -55,6 +54,7 @@ type DurableWorker struct {
 	executor  DurableLeaseExecutor
 	config    DurableWorkerConfig
 	logger    *zap.Logger
+	dispatch  *runDispatchRuntime
 
 	lifecycleMu sync.Mutex
 	started     bool
@@ -125,23 +125,51 @@ func (worker *DurableWorker) Run(ctx context.Context) error {
 	)
 	defer log.Info("durable judge worker stopped")
 
+	var dispatchConsumer interface{ Shutdown(context.Context) error }
+	if worker.dispatch != nil {
+		instance, err := worker.startDispatchConsumer(runCtx)
+		if err != nil {
+			return err
+		}
+		dispatchConsumer = instance
+	}
+	shutdown := func() error {
+		var shutdownErr error
+		if dispatchConsumer != nil {
+			shutdownCtx, shutdownCancel := context.WithTimeout(
+				context.Background(), worker.jobs.LeaseDuration(),
+			)
+			shutdownErr = dispatchConsumer.Shutdown(shutdownCtx)
+			shutdownCancel()
+			worker.dispatch.cancel()
+		}
+		cancel()
+		return shutdownErr
+	}
+
 	var components sync.WaitGroup
-	components.Add(4)
+	componentCount := 3
+	if worker.dispatch == nil {
+		componentCount++
+	}
+	components.Add(componentCount)
 	go func() {
 		defer components.Done()
 		if err := worker.scheduler.Run(runCtx, func(
 			handlerCtx context.Context,
-			lease submissionports.JobLease,
+			lease submissionports.RunLease,
 		) {
 			worker.executeLease(handlerCtx, lease, fatal)
 		}); err != nil && runCtx.Err() == nil {
 			worker.signalFatal(fatal, errors.Join(ErrDurableWorkerInvalid, err))
 		}
 	}()
-	go func() {
-		defer components.Done()
-		worker.runClaimLoop(runCtx)
-	}()
+	if worker.dispatch == nil {
+		go func() {
+			defer components.Done()
+			worker.runClaimLoop(runCtx)
+		}()
+	}
 	go func() {
 		defer components.Done()
 		worker.runReapLoop(runCtx)
@@ -160,12 +188,12 @@ func (worker *DurableWorker) Run(ctx context.Context) error {
 	case <-ctx.Done():
 	case runErr = <-fatal:
 	}
-	cancel()
+	shutdownErr := shutdown()
 	components.Wait()
 	if ctx.Err() != nil {
-		return nil
+		return shutdownErr
 	}
-	return runErr
+	return errors.Join(runErr, shutdownErr)
 }
 
 // establishInitialWorkerHeartbeat keeps every admission path closed until the
@@ -327,7 +355,7 @@ func (worker *DurableWorker) logWorkerHeartbeatFailure(
 
 func (worker *DurableWorker) executeLease(
 	parent context.Context,
-	lease submissionports.JobLease,
+	lease submissionports.RunLease,
 	fatal chan<- error,
 ) {
 	scope, err := tenantctx.Tenant(lease.TenantID)
@@ -337,16 +365,16 @@ func (worker *DurableWorker) executeLease(
 	}
 	leaseCtx := tenantctx.WithContext(leaseLogContext(parent, lease), scope)
 	leaseCtx = commonlogger.WithContext(leaseCtx, worker.logger)
-	leaseCtx, attemptSpan := tracing.StartDurableWork(leaseCtx, "judge.attempt", lease.Job.OriginTraceparent)
+	leaseCtx, attemptSpan := tracing.StartDurableWork(leaseCtx, "judge.attempt", lease.Dispatch.OriginTraceparent)
 	defer attemptSpan.End()
 	started := time.Now()
 	defer func() {
-		durationMS := time.Since(started).Milliseconds()
-		commonlogger.Event(leaseCtx, zapcore.InfoLevel, "Judge attempt finished", &durationMS,
-			zap.String("job_id", lease.Job.ID.String()),
-			zap.String("submission_id", lease.Job.SubmissionID.String()),
+		commonlogger.FromContext(leaseCtx).Info("Judge attempt finished",
+			commonlogger.DurationMS(time.Since(started)),
+			zap.String("run_id", lease.Dispatch.RunID.String()),
+			zap.String("submission_id", lease.Dispatch.SubmissionID.String()),
 			zap.String("attempt_id", lease.Attempt.ID.String()),
-			zap.Int64("generation", lease.Job.Generation),
+			zap.Int64("run_number", lease.Dispatch.RunNumber),
 			zap.Uint32("attempt", lease.Attempt.AttemptNumber),
 		)
 	}()
@@ -416,7 +444,7 @@ func (worker *DurableWorker) executeLease(
 func (worker *DurableWorker) runLeaseHeartbeatLoop(
 	ctx context.Context,
 	cancelExecution context.CancelFunc,
-	lease submissionports.JobLease,
+	lease submissionports.RunLease,
 	leaseDeadlineUpdates chan time.Time,
 ) error {
 	ticker := time.NewTicker(worker.config.LeaseHeartbeatInterval)
@@ -464,7 +492,7 @@ func (worker *DurableWorker) runLeaseHeartbeatLoop(
 
 func (worker *DurableWorker) heartbeatLease(
 	ctx context.Context,
-	lease submissionports.JobLease,
+	lease submissionports.RunLease,
 ) (time.Time, error) {
 	timeout := worker.config.LeaseHeartbeatInterval / 2
 	if timeout <= 0 {
@@ -526,7 +554,7 @@ func publishLeaseDeadline(
 func (worker *DurableWorker) runLeaseExpiryWatchdog(
 	ctx context.Context,
 	cancelExecution context.CancelFunc,
-	lease submissionports.JobLease,
+	lease submissionports.RunLease,
 	leaseDeadlineUpdates <-chan time.Time,
 ) error {
 	deadline := lease.LeaseUntil.UTC()

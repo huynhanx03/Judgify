@@ -7,11 +7,14 @@ suffix="${RANDOM}${RANDOM}"
 net="judgify-envoy-e2e-${suffix}"
 api="judgify-envoy-api-${suffix}"
 web="judgify-envoy-web-${suffix}"
+bff="judgify-envoy-bff-${suffix}"
 envoy="judgify-envoy-${suffix}"
+local_envoy="judgify-local-envoy-${suffix}"
 port="$((20000 + RANDOM % 10000))"
+local_port="$((30000 + RANDOM % 10000))"
 
 cleanup() {
-  docker rm --force "$envoy" "$api" "$web" >/dev/null 2>&1 || true
+  docker rm --force "$envoy" "$local_envoy" "$api" "$web" "$bff" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
   rm -rf "$dir"
 }
@@ -26,6 +29,7 @@ cp "$dir/cert.pem" "$dir/authz_server_ca_certificate"
 docker network create "$net" >/dev/null
 docker run -d --rm --name "$api" --network "$net" --network-alias api hashicorp/http-echo@sha256:fcb75f691c8b0414d670ae570240cbf95502cc18a9ba57e982ecac589760a186 -listen :8000 -text api >/dev/null
 docker run -d --rm --name "$web" --network "$net" --network-alias website hashicorp/http-echo@sha256:fcb75f691c8b0414d670ae570240cbf95502cc18a9ba57e982ecac589760a186 -listen :3000 -text website >/dev/null
+docker run -d --rm --name "$bff" --network "$net" --network-alias edge-bff hashicorp/http-echo@sha256:fcb75f691c8b0414d670ae570240cbf95502cc18a9ba57e982ecac589760a186 -listen :8010 -text bff >/dev/null
 docker run -d --rm --name "$envoy" --network "$net" -p "${port}:8443" \
   -v "$dir/envoy.yaml:/etc/envoy/envoy.yaml:ro" -v "$dir/cert.pem:/run/secrets/tls_certificate:ro" -v "$dir/key.pem:/run/secrets/tls_private_key:ro" \
   -v "$dir/authz_client_certificate:/run/secrets/authz_client_certificate:ro" -v "$dir/authz_client_private_key:/run/secrets/authz_client_private_key:ro" -v "$dir/authz_server_ca_certificate:/run/secrets/authz_server_ca_certificate:ro" \
@@ -44,4 +48,16 @@ correlation_id="$(awk 'BEGIN{IGNORECASE=1} /^x-correlation-id:/ {print $2}' "$he
 [[ "$request_id" == "$correlation_id" && "$request_id" != "019f6abb-8dd5-7581-8449-2b9ad77873e5" ]]
 status="$(curl --silent --output /dev/null --write-out '%{http_code}' --insecure --resolve "example.test:${port}:127.0.0.1" -H 'Host: example.test' "https://example.test:${port}/api/private")"
 [[ "$status" == "503" ]]
+
+sed 's/host.docker.internal/edge-bff/g' "$root/docker/infrastructure/envoy.local.yaml" >"$dir/envoy-local.yaml"
+docker run -d --rm --name "$local_envoy" --network "$net" -p "${local_port}:8080" \
+  -v "$dir/envoy-local.yaml:/etc/envoy/envoy.yaml:ro" \
+  envoyproxy/envoy@sha256:6bf0d37dd5e8eac4b37effe89a1aec4760f7f2ce860d1fd6af22147eb87a5058 -c /etc/envoy/envoy.yaml --base-id 12 >/dev/null
+for _ in $(seq 1 20); do
+  curl --silent "http://127.0.0.1:${local_port}/" >/dev/null && break
+  sleep 0.2
+done
+[[ "$(curl --silent --show-error "http://127.0.0.1:${local_port}/api/probe")" == "bff" ]]
+[[ "$(curl --silent --show-error "http://127.0.0.1:${local_port}/ws")" == "bff" ]]
+[[ "$(curl --silent --show-error "http://127.0.0.1:${local_port}/")" == "website" ]]
 echo "Envoy gateway E2E passed"

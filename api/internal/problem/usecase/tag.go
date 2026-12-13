@@ -91,10 +91,6 @@ func (s *tagService) Update(ctx context.Context, id uuid.UUID, req *contract.Upd
 		return nil, err
 	}
 
-	if req.Name != nil {
-		tag.Name = *req.Name
-	}
-
 	if req.ElementIDs != nil {
 		elements := make([]entity.TagElement, len(*req.ElementIDs))
 		for i, eid := range *req.ElementIDs {

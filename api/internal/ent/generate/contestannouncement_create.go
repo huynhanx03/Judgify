@@ -53,9 +53,17 @@ func (_c *ContestAnnouncementCreate) SetNillableUpdatedAt(v *time.Time) *Contest
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *ContestAnnouncementCreate) SetTenantID(v uuid.UUID) *ContestAnnouncementCreate {
-	_c.mutation.SetTenantID(v)
+// SetVersion sets the "version" field.
+func (_c *ContestAnnouncementCreate) SetVersion(v int64) *ContestAnnouncementCreate {
+	_c.mutation.SetVersion(v)
+	return _c
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_c *ContestAnnouncementCreate) SetNillableVersion(v *int64) *ContestAnnouncementCreate {
+	if v != nil {
+		_c.SetVersion(*v)
+	}
 	return _c
 }
 
@@ -233,20 +241,6 @@ func (_c *ContestAnnouncementCreate) SetNillablePublishedRenderArtifactID(v *uui
 	return _c
 }
 
-// SetVersion sets the "version" field.
-func (_c *ContestAnnouncementCreate) SetVersion(v int64) *ContestAnnouncementCreate {
-	_c.mutation.SetVersion(v)
-	return _c
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_c *ContestAnnouncementCreate) SetNillableVersion(v *int64) *ContestAnnouncementCreate {
-	if v != nil {
-		_c.SetVersion(*v)
-	}
-	return _c
-}
-
 // SetScheduledFor sets the "scheduled_for" field.
 func (_c *ContestAnnouncementCreate) SetScheduledFor(v time.Time) *ContestAnnouncementCreate {
 	_c.mutation.SetScheduledFor(v)
@@ -315,7 +309,9 @@ func (_c *ContestAnnouncementCreate) Mutation() *ContestAnnouncementMutation {
 
 // Save creates the ContestAnnouncement in the database.
 func (_c *ContestAnnouncementCreate) Save(ctx context.Context) (*ContestAnnouncement, error) {
-	_c.defaults()
+	if err := _c.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -342,14 +338,24 @@ func (_c *ContestAnnouncementCreate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_c *ContestAnnouncementCreate) defaults() {
+func (_c *ContestAnnouncementCreate) defaults() error {
 	if _, ok := _c.mutation.CreatedAt(); !ok {
+		if contestannouncement.DefaultCreatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestannouncement.DefaultCreatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestannouncement.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
 	}
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
+		if contestannouncement.DefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestannouncement.DefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestannouncement.DefaultUpdatedAt()
 		_c.mutation.SetUpdatedAt(v)
+	}
+	if _, ok := _c.mutation.Version(); !ok {
+		v := contestannouncement.DefaultVersion
+		_c.mutation.SetVersion(v)
 	}
 	if _, ok := _c.mutation.Status(); !ok {
 		v := contestannouncement.DefaultStatus
@@ -363,14 +369,14 @@ func (_c *ContestAnnouncementCreate) defaults() {
 		v := contestannouncement.DefaultCurrentDraftContentKind
 		_c.mutation.SetCurrentDraftContentKind(v)
 	}
-	if _, ok := _c.mutation.Version(); !ok {
-		v := contestannouncement.DefaultVersion
-		_c.mutation.SetVersion(v)
-	}
 	if _, ok := _c.mutation.ID(); !ok {
+		if contestannouncement.DefaultID == nil {
+			return fmt.Errorf("generate: uninitialized contestannouncement.DefaultID (forgotten import generate/runtime?)")
+		}
 		v := contestannouncement.DefaultID()
 		_c.mutation.SetID(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -381,8 +387,13 @@ func (_c *ContestAnnouncementCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "ContestAnnouncement.updated_at"`)}
 	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "ContestAnnouncement.tenant_id"`)}
+	if _, ok := _c.mutation.Version(); !ok {
+		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "ContestAnnouncement.version"`)}
+	}
+	if v, ok := _c.mutation.Version(); ok {
+		if err := contestannouncement.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.version": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.ContestID(); !ok {
 		return &ValidationError{Name: "contest_id", err: errors.New(`generate: missing required field "ContestAnnouncement.contest_id"`)}
@@ -459,14 +470,6 @@ func (_c *ContestAnnouncementCreate) check() error {
 			return &ValidationError{Name: "published_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.published_render_source_kind": %w`, err)}
 		}
 	}
-	if _, ok := _c.mutation.Version(); !ok {
-		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "ContestAnnouncement.version"`)}
-	}
-	if v, ok := _c.mutation.Version(); ok {
-		if err := contestannouncement.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestAnnouncement.version": %w`, err)}
-		}
-	}
 	if len(_c.mutation.ContestIDs()) == 0 {
 		return &ValidationError{Name: "contest", err: errors.New(`generate: missing required edge "ContestAnnouncement.contest"`)}
 	}
@@ -514,9 +517,9 @@ func (_c *ContestAnnouncementCreate) createSpec() (*ContestAnnouncement, *sqlgra
 		_spec.SetField(contestannouncement.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(contestannouncement.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
+	if value, ok := _c.mutation.Version(); ok {
+		_spec.SetField(contestannouncement.FieldVersion, field.TypeInt64, value)
+		_node.Version = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		_spec.SetField(contestannouncement.FieldStatus, field.TypeEnum, value)
@@ -581,10 +584,6 @@ func (_c *ContestAnnouncementCreate) createSpec() (*ContestAnnouncement, *sqlgra
 	if value, ok := _c.mutation.PublishedRenderArtifactID(); ok {
 		_spec.SetField(contestannouncement.FieldPublishedRenderArtifactID, field.TypeUUID, value)
 		_node.PublishedRenderArtifactID = &value
-	}
-	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(contestannouncement.FieldVersion, field.TypeInt64, value)
-		_node.Version = value
 	}
 	if value, ok := _c.mutation.ScheduledFor(); ok {
 		_spec.SetField(contestannouncement.FieldScheduledFor, field.TypeTime, value)
@@ -676,6 +675,24 @@ func (u *ContestAnnouncementUpsert) SetUpdatedAt(v time.Time) *ContestAnnounceme
 // UpdateUpdatedAt sets the "updated_at" field to the value that was provided on create.
 func (u *ContestAnnouncementUpsert) UpdateUpdatedAt() *ContestAnnouncementUpsert {
 	u.SetExcluded(contestannouncement.FieldUpdatedAt)
+	return u
+}
+
+// SetVersion sets the "version" field.
+func (u *ContestAnnouncementUpsert) SetVersion(v int64) *ContestAnnouncementUpsert {
+	u.Set(contestannouncement.FieldVersion, v)
+	return u
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestAnnouncementUpsert) UpdateVersion() *ContestAnnouncementUpsert {
+	u.SetExcluded(contestannouncement.FieldVersion)
+	return u
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestAnnouncementUpsert) AddVersion(v int64) *ContestAnnouncementUpsert {
+	u.Add(contestannouncement.FieldVersion, v)
 	return u
 }
 
@@ -913,24 +930,6 @@ func (u *ContestAnnouncementUpsert) ClearPublishedRenderArtifactID() *ContestAnn
 	return u
 }
 
-// SetVersion sets the "version" field.
-func (u *ContestAnnouncementUpsert) SetVersion(v int64) *ContestAnnouncementUpsert {
-	u.Set(contestannouncement.FieldVersion, v)
-	return u
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestAnnouncementUpsert) UpdateVersion() *ContestAnnouncementUpsert {
-	u.SetExcluded(contestannouncement.FieldVersion)
-	return u
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestAnnouncementUpsert) AddVersion(v int64) *ContestAnnouncementUpsert {
-	u.Add(contestannouncement.FieldVersion, v)
-	return u
-}
-
 // SetScheduledFor sets the "scheduled_for" field.
 func (u *ContestAnnouncementUpsert) SetScheduledFor(v time.Time) *ContestAnnouncementUpsert {
 	u.Set(contestannouncement.FieldScheduledFor, v)
@@ -1005,9 +1004,6 @@ func (u *ContestAnnouncementUpsertOne) UpdateNewValues() *ContestAnnouncementUps
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(contestannouncement.FieldCreatedAt)
 		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(contestannouncement.FieldTenantID)
-		}
 		if _, exists := u.create.mutation.ContestID(); exists {
 			s.SetIgnore(contestannouncement.FieldContestID)
 		}
@@ -1053,6 +1049,27 @@ func (u *ContestAnnouncementUpsertOne) SetUpdatedAt(v time.Time) *ContestAnnounc
 func (u *ContestAnnouncementUpsertOne) UpdateUpdatedAt() *ContestAnnouncementUpsertOne {
 	return u.Update(func(s *ContestAnnouncementUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetVersion sets the "version" field.
+func (u *ContestAnnouncementUpsertOne) SetVersion(v int64) *ContestAnnouncementUpsertOne {
+	return u.Update(func(s *ContestAnnouncementUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestAnnouncementUpsertOne) AddVersion(v int64) *ContestAnnouncementUpsertOne {
+	return u.Update(func(s *ContestAnnouncementUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestAnnouncementUpsertOne) UpdateVersion() *ContestAnnouncementUpsertOne {
+	return u.Update(func(s *ContestAnnouncementUpsert) {
+		s.UpdateVersion()
 	})
 }
 
@@ -1329,27 +1346,6 @@ func (u *ContestAnnouncementUpsertOne) ClearPublishedRenderArtifactID() *Contest
 	})
 }
 
-// SetVersion sets the "version" field.
-func (u *ContestAnnouncementUpsertOne) SetVersion(v int64) *ContestAnnouncementUpsertOne {
-	return u.Update(func(s *ContestAnnouncementUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestAnnouncementUpsertOne) AddVersion(v int64) *ContestAnnouncementUpsertOne {
-	return u.Update(func(s *ContestAnnouncementUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestAnnouncementUpsertOne) UpdateVersion() *ContestAnnouncementUpsertOne {
-	return u.Update(func(s *ContestAnnouncementUpsert) {
-		s.UpdateVersion()
-	})
-}
-
 // SetScheduledFor sets the "scheduled_for" field.
 func (u *ContestAnnouncementUpsertOne) SetScheduledFor(v time.Time) *ContestAnnouncementUpsertOne {
 	return u.Update(func(s *ContestAnnouncementUpsert) {
@@ -1599,9 +1595,6 @@ func (u *ContestAnnouncementUpsertBulk) UpdateNewValues() *ContestAnnouncementUp
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(contestannouncement.FieldCreatedAt)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(contestannouncement.FieldTenantID)
-			}
 			if _, exists := b.mutation.ContestID(); exists {
 				s.SetIgnore(contestannouncement.FieldContestID)
 			}
@@ -1648,6 +1641,27 @@ func (u *ContestAnnouncementUpsertBulk) SetUpdatedAt(v time.Time) *ContestAnnoun
 func (u *ContestAnnouncementUpsertBulk) UpdateUpdatedAt() *ContestAnnouncementUpsertBulk {
 	return u.Update(func(s *ContestAnnouncementUpsert) {
 		s.UpdateUpdatedAt()
+	})
+}
+
+// SetVersion sets the "version" field.
+func (u *ContestAnnouncementUpsertBulk) SetVersion(v int64) *ContestAnnouncementUpsertBulk {
+	return u.Update(func(s *ContestAnnouncementUpsert) {
+		s.SetVersion(v)
+	})
+}
+
+// AddVersion adds v to the "version" field.
+func (u *ContestAnnouncementUpsertBulk) AddVersion(v int64) *ContestAnnouncementUpsertBulk {
+	return u.Update(func(s *ContestAnnouncementUpsert) {
+		s.AddVersion(v)
+	})
+}
+
+// UpdateVersion sets the "version" field to the value that was provided on create.
+func (u *ContestAnnouncementUpsertBulk) UpdateVersion() *ContestAnnouncementUpsertBulk {
+	return u.Update(func(s *ContestAnnouncementUpsert) {
+		s.UpdateVersion()
 	})
 }
 
@@ -1921,27 +1935,6 @@ func (u *ContestAnnouncementUpsertBulk) UpdatePublishedRenderArtifactID() *Conte
 func (u *ContestAnnouncementUpsertBulk) ClearPublishedRenderArtifactID() *ContestAnnouncementUpsertBulk {
 	return u.Update(func(s *ContestAnnouncementUpsert) {
 		s.ClearPublishedRenderArtifactID()
-	})
-}
-
-// SetVersion sets the "version" field.
-func (u *ContestAnnouncementUpsertBulk) SetVersion(v int64) *ContestAnnouncementUpsertBulk {
-	return u.Update(func(s *ContestAnnouncementUpsert) {
-		s.SetVersion(v)
-	})
-}
-
-// AddVersion adds v to the "version" field.
-func (u *ContestAnnouncementUpsertBulk) AddVersion(v int64) *ContestAnnouncementUpsertBulk {
-	return u.Update(func(s *ContestAnnouncementUpsert) {
-		s.AddVersion(v)
-	})
-}
-
-// UpdateVersion sets the "version" field to the value that was provided on create.
-func (u *ContestAnnouncementUpsertBulk) UpdateVersion() *ContestAnnouncementUpsertBulk {
-	return u.Update(func(s *ContestAnnouncementUpsert) {
-		s.UpdateVersion()
 	})
 }
 

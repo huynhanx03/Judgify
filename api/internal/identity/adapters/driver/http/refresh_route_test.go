@@ -30,6 +30,10 @@ func (authenticationHandlerStub) Register(context.Context, *dto.RegisterRequest)
 	return nil, nil
 }
 
+func (authenticationHandlerStub) CompleteOnboarding(context.Context, *dto.CompleteOnboardingRequest) error {
+	return nil
+}
+
 func (stub authenticationHandlerStub) Login(ctx context.Context, request *dto.LoginRequest) (*dto.LoginResponse, error) {
 	if stub.login != nil {
 		return stub.login(ctx, request)
@@ -207,6 +211,48 @@ func TestLoginTransportDerivesBoundedMetadataAndHidesRefreshSecret(t *testing.T)
 	require.NotContains(t, response.Body.String(), "new-refresh-token")
 	cookies := responseCookieMap(response)
 	require.Equal(t, "new-access-token", cookies[identity.BrowserSession.Access.Name].Value)
+}
+
+func TestLoginMFAChallengeDoesNotIssueSessionCookies(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	now := time.Now().UTC()
+	challengeID := uuid.New()
+	identity := &IdentityHandler{
+		AuthenticationHandler: authenticationHandlerStub{login: func(
+			context.Context,
+			*dto.LoginRequest,
+		) (*dto.LoginResponse, error) {
+			return &dto.LoginResponse{
+				MFARequired: true, ChallengeID: challengeID, ExpiresAt: now.Add(5 * time.Minute),
+			}, nil
+		}},
+		BrowserSession: testBrowserSessionConfig(now),
+	}
+	router := gin.New()
+	identity.RegisterPublic(router.Group(""))
+	preSession, csrfToken, err := identity.BrowserSession.issuePreSession(uuid.New())
+	require.NoError(t, err)
+
+	request := httptest.NewRequest(http.MethodPost, "/auth/login", strings.NewReader(
+		`{"username":"session-user","password":"first-factor"}`,
+	))
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Idempotency-Key", uuid.NewString())
+	request.Header.Set("Origin", "https://app.example")
+	request.Header.Set("Sec-Fetch-Site", "same-site")
+	request.Header.Set(CSRFHeaderName, csrfToken)
+	request.AddCookie(&http.Cookie{Name: identity.BrowserSession.PreSession.Name, Value: preSession})
+	request.AddCookie(&http.Cookie{Name: identity.BrowserSession.CSRF.Name, Value: csrfToken})
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+	require.Contains(t, recorder.Body.String(), `"status":"mfa_required"`)
+	require.Contains(t, recorder.Body.String(), challengeID.String())
+	require.Equal(t, "no-store", recorder.Header().Get("Cache-Control"))
+	cookies := responseCookieMap(recorder)
+	require.Nil(t, cookies[identity.BrowserSession.Access.Name])
+	require.Nil(t, cookies[identity.BrowserSession.Refresh.Name])
 }
 
 func TestRefreshRouteFailsClosedOnAmbiguousBrowserAuthority(t *testing.T) {

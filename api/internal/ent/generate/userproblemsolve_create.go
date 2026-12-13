@@ -4,7 +4,6 @@ package generate
 
 import (
 	"context"
-	"encoding/json/jsontext"
 	"errors"
 	"fmt"
 	"time"
@@ -53,12 +52,6 @@ func (_c *UserProblemSolveCreate) SetNillableUpdatedAt(v *time.Time) *UserProble
 	return _c
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *UserProblemSolveCreate) SetTenantID(v uuid.UUID) *UserProblemSolveCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
 // SetUserID sets the "user_id" field.
 func (_c *UserProblemSolveCreate) SetUserID(v uuid.UUID) *UserProblemSolveCreate {
 	_c.mutation.SetUserID(v)
@@ -99,70 +92,30 @@ func (_c *UserProblemSolveCreate) SetNillableActiveSubmissionID(v *uuid.UUID) *U
 	return _c
 }
 
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (_c *UserProblemSolveCreate) SetActiveJudgementID(v uuid.UUID) *UserProblemSolveCreate {
-	_c.mutation.SetActiveJudgementID(v)
+// SetActiveRunID sets the "active_run_id" field.
+func (_c *UserProblemSolveCreate) SetActiveRunID(v uuid.UUID) *UserProblemSolveCreate {
+	_c.mutation.SetActiveRunID(v)
 	return _c
 }
 
-// SetNillableActiveJudgementID sets the "active_judgement_id" field if the given value is not nil.
-func (_c *UserProblemSolveCreate) SetNillableActiveJudgementID(v *uuid.UUID) *UserProblemSolveCreate {
+// SetNillableActiveRunID sets the "active_run_id" field if the given value is not nil.
+func (_c *UserProblemSolveCreate) SetNillableActiveRunID(v *uuid.UUID) *UserProblemSolveCreate {
 	if v != nil {
-		_c.SetActiveJudgementID(*v)
+		_c.SetActiveRunID(*v)
 	}
 	return _c
 }
 
-// SetActiveGeneration sets the "active_generation" field.
-func (_c *UserProblemSolveCreate) SetActiveGeneration(v int64) *UserProblemSolveCreate {
-	_c.mutation.SetActiveGeneration(v)
+// SetRewardGrantSourceID sets the "reward_grant_source_id" field.
+func (_c *UserProblemSolveCreate) SetRewardGrantSourceID(v uuid.UUID) *UserProblemSolveCreate {
+	_c.mutation.SetRewardGrantSourceID(v)
 	return _c
 }
 
-// SetNillableActiveGeneration sets the "active_generation" field if the given value is not nil.
-func (_c *UserProblemSolveCreate) SetNillableActiveGeneration(v *int64) *UserProblemSolveCreate {
+// SetNillableRewardGrantSourceID sets the "reward_grant_source_id" field if the given value is not nil.
+func (_c *UserProblemSolveCreate) SetNillableRewardGrantSourceID(v *uuid.UUID) *UserProblemSolveCreate {
 	if v != nil {
-		_c.SetActiveGeneration(*v)
-	}
-	return _c
-}
-
-// SetActiveProblemRevisionID sets the "active_problem_revision_id" field.
-func (_c *UserProblemSolveCreate) SetActiveProblemRevisionID(v uuid.UUID) *UserProblemSolveCreate {
-	_c.mutation.SetActiveProblemRevisionID(v)
-	return _c
-}
-
-// SetNillableActiveProblemRevisionID sets the "active_problem_revision_id" field if the given value is not nil.
-func (_c *UserProblemSolveCreate) SetNillableActiveProblemRevisionID(v *uuid.UUID) *UserProblemSolveCreate {
-	if v != nil {
-		_c.SetActiveProblemRevisionID(*v)
-	}
-	return _c
-}
-
-// SetRewardFacts sets the "reward_facts" field.
-func (_c *UserProblemSolveCreate) SetRewardFacts(v jsontext.Value) *UserProblemSolveCreate {
-	_c.mutation.SetRewardFacts(v)
-	return _c
-}
-
-// SetRewardFactsChecksum sets the "reward_facts_checksum" field.
-func (_c *UserProblemSolveCreate) SetRewardFactsChecksum(v []byte) *UserProblemSolveCreate {
-	_c.mutation.SetRewardFactsChecksum(v)
-	return _c
-}
-
-// SetActiveRewardTransitionID sets the "active_reward_transition_id" field.
-func (_c *UserProblemSolveCreate) SetActiveRewardTransitionID(v uuid.UUID) *UserProblemSolveCreate {
-	_c.mutation.SetActiveRewardTransitionID(v)
-	return _c
-}
-
-// SetNillableActiveRewardTransitionID sets the "active_reward_transition_id" field if the given value is not nil.
-func (_c *UserProblemSolveCreate) SetNillableActiveRewardTransitionID(v *uuid.UUID) *UserProblemSolveCreate {
-	if v != nil {
-		_c.SetActiveRewardTransitionID(*v)
+		_c.SetRewardGrantSourceID(*v)
 	}
 	return _c
 }
@@ -288,9 +241,6 @@ func (_c *UserProblemSolveCreate) check() error {
 	if _, ok := _c.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`generate: missing required field "UserProblemSolve.updated_at"`)}
 	}
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "UserProblemSolve.tenant_id"`)}
-	}
 	if _, ok := _c.mutation.UserID(); !ok {
 		return &ValidationError{Name: "user_id", err: errors.New(`generate: missing required field "UserProblemSolve.user_id"`)}
 	}
@@ -303,11 +253,6 @@ func (_c *UserProblemSolveCreate) check() error {
 	if v, ok := _c.mutation.Status(); ok {
 		if err := userproblemsolve.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "UserProblemSolve.status": %w`, err)}
-		}
-	}
-	if v, ok := _c.mutation.ActiveGeneration(); ok {
-		if err := userproblemsolve.ActiveGenerationValidator(v); err != nil {
-			return &ValidationError{Name: "active_generation", err: fmt.Errorf(`generate: validator failed for field "UserProblemSolve.active_generation": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.RewardProvenance(); ok {
@@ -367,10 +312,6 @@ func (_c *UserProblemSolveCreate) createSpec() (*UserProblemSolve, *sqlgraph.Cre
 		_spec.SetField(userproblemsolve.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(userproblemsolve.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
-	}
 	if value, ok := _c.mutation.UserID(); ok {
 		_spec.SetField(userproblemsolve.FieldUserID, field.TypeUUID, value)
 		_node.UserID = value
@@ -387,29 +328,13 @@ func (_c *UserProblemSolveCreate) createSpec() (*UserProblemSolve, *sqlgraph.Cre
 		_spec.SetField(userproblemsolve.FieldActiveSubmissionID, field.TypeUUID, value)
 		_node.ActiveSubmissionID = &value
 	}
-	if value, ok := _c.mutation.ActiveJudgementID(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveJudgementID, field.TypeUUID, value)
-		_node.ActiveJudgementID = &value
+	if value, ok := _c.mutation.ActiveRunID(); ok {
+		_spec.SetField(userproblemsolve.FieldActiveRunID, field.TypeUUID, value)
+		_node.ActiveRunID = &value
 	}
-	if value, ok := _c.mutation.ActiveGeneration(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveGeneration, field.TypeInt64, value)
-		_node.ActiveGeneration = &value
-	}
-	if value, ok := _c.mutation.ActiveProblemRevisionID(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveProblemRevisionID, field.TypeUUID, value)
-		_node.ActiveProblemRevisionID = &value
-	}
-	if value, ok := _c.mutation.RewardFacts(); ok {
-		_spec.SetField(userproblemsolve.FieldRewardFacts, field.TypeJSON, value)
-		_node.RewardFacts = value
-	}
-	if value, ok := _c.mutation.RewardFactsChecksum(); ok {
-		_spec.SetField(userproblemsolve.FieldRewardFactsChecksum, field.TypeBytes, value)
-		_node.RewardFactsChecksum = &value
-	}
-	if value, ok := _c.mutation.ActiveRewardTransitionID(); ok {
-		_spec.SetField(userproblemsolve.FieldActiveRewardTransitionID, field.TypeUUID, value)
-		_node.ActiveRewardTransitionID = &value
+	if value, ok := _c.mutation.RewardGrantSourceID(); ok {
+		_spec.SetField(userproblemsolve.FieldRewardGrantSourceID, field.TypeUUID, value)
+		_node.RewardGrantSourceID = &value
 	}
 	if value, ok := _c.mutation.RewardProvenance(); ok {
 		_spec.SetField(userproblemsolve.FieldRewardProvenance, field.TypeEnum, value)
@@ -517,117 +442,39 @@ func (u *UserProblemSolveUpsert) ClearActiveSubmissionID() *UserProblemSolveUpse
 	return u
 }
 
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (u *UserProblemSolveUpsert) SetActiveJudgementID(v uuid.UUID) *UserProblemSolveUpsert {
-	u.Set(userproblemsolve.FieldActiveJudgementID, v)
+// SetActiveRunID sets the "active_run_id" field.
+func (u *UserProblemSolveUpsert) SetActiveRunID(v uuid.UUID) *UserProblemSolveUpsert {
+	u.Set(userproblemsolve.FieldActiveRunID, v)
 	return u
 }
 
-// UpdateActiveJudgementID sets the "active_judgement_id" field to the value that was provided on create.
-func (u *UserProblemSolveUpsert) UpdateActiveJudgementID() *UserProblemSolveUpsert {
-	u.SetExcluded(userproblemsolve.FieldActiveJudgementID)
+// UpdateActiveRunID sets the "active_run_id" field to the value that was provided on create.
+func (u *UserProblemSolveUpsert) UpdateActiveRunID() *UserProblemSolveUpsert {
+	u.SetExcluded(userproblemsolve.FieldActiveRunID)
 	return u
 }
 
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (u *UserProblemSolveUpsert) ClearActiveJudgementID() *UserProblemSolveUpsert {
-	u.SetNull(userproblemsolve.FieldActiveJudgementID)
+// ClearActiveRunID clears the value of the "active_run_id" field.
+func (u *UserProblemSolveUpsert) ClearActiveRunID() *UserProblemSolveUpsert {
+	u.SetNull(userproblemsolve.FieldActiveRunID)
 	return u
 }
 
-// SetActiveGeneration sets the "active_generation" field.
-func (u *UserProblemSolveUpsert) SetActiveGeneration(v int64) *UserProblemSolveUpsert {
-	u.Set(userproblemsolve.FieldActiveGeneration, v)
+// SetRewardGrantSourceID sets the "reward_grant_source_id" field.
+func (u *UserProblemSolveUpsert) SetRewardGrantSourceID(v uuid.UUID) *UserProblemSolveUpsert {
+	u.Set(userproblemsolve.FieldRewardGrantSourceID, v)
 	return u
 }
 
-// UpdateActiveGeneration sets the "active_generation" field to the value that was provided on create.
-func (u *UserProblemSolveUpsert) UpdateActiveGeneration() *UserProblemSolveUpsert {
-	u.SetExcluded(userproblemsolve.FieldActiveGeneration)
+// UpdateRewardGrantSourceID sets the "reward_grant_source_id" field to the value that was provided on create.
+func (u *UserProblemSolveUpsert) UpdateRewardGrantSourceID() *UserProblemSolveUpsert {
+	u.SetExcluded(userproblemsolve.FieldRewardGrantSourceID)
 	return u
 }
 
-// AddActiveGeneration adds v to the "active_generation" field.
-func (u *UserProblemSolveUpsert) AddActiveGeneration(v int64) *UserProblemSolveUpsert {
-	u.Add(userproblemsolve.FieldActiveGeneration, v)
-	return u
-}
-
-// ClearActiveGeneration clears the value of the "active_generation" field.
-func (u *UserProblemSolveUpsert) ClearActiveGeneration() *UserProblemSolveUpsert {
-	u.SetNull(userproblemsolve.FieldActiveGeneration)
-	return u
-}
-
-// SetActiveProblemRevisionID sets the "active_problem_revision_id" field.
-func (u *UserProblemSolveUpsert) SetActiveProblemRevisionID(v uuid.UUID) *UserProblemSolveUpsert {
-	u.Set(userproblemsolve.FieldActiveProblemRevisionID, v)
-	return u
-}
-
-// UpdateActiveProblemRevisionID sets the "active_problem_revision_id" field to the value that was provided on create.
-func (u *UserProblemSolveUpsert) UpdateActiveProblemRevisionID() *UserProblemSolveUpsert {
-	u.SetExcluded(userproblemsolve.FieldActiveProblemRevisionID)
-	return u
-}
-
-// ClearActiveProblemRevisionID clears the value of the "active_problem_revision_id" field.
-func (u *UserProblemSolveUpsert) ClearActiveProblemRevisionID() *UserProblemSolveUpsert {
-	u.SetNull(userproblemsolve.FieldActiveProblemRevisionID)
-	return u
-}
-
-// SetRewardFacts sets the "reward_facts" field.
-func (u *UserProblemSolveUpsert) SetRewardFacts(v jsontext.Value) *UserProblemSolveUpsert {
-	u.Set(userproblemsolve.FieldRewardFacts, v)
-	return u
-}
-
-// UpdateRewardFacts sets the "reward_facts" field to the value that was provided on create.
-func (u *UserProblemSolveUpsert) UpdateRewardFacts() *UserProblemSolveUpsert {
-	u.SetExcluded(userproblemsolve.FieldRewardFacts)
-	return u
-}
-
-// ClearRewardFacts clears the value of the "reward_facts" field.
-func (u *UserProblemSolveUpsert) ClearRewardFacts() *UserProblemSolveUpsert {
-	u.SetNull(userproblemsolve.FieldRewardFacts)
-	return u
-}
-
-// SetRewardFactsChecksum sets the "reward_facts_checksum" field.
-func (u *UserProblemSolveUpsert) SetRewardFactsChecksum(v []byte) *UserProblemSolveUpsert {
-	u.Set(userproblemsolve.FieldRewardFactsChecksum, v)
-	return u
-}
-
-// UpdateRewardFactsChecksum sets the "reward_facts_checksum" field to the value that was provided on create.
-func (u *UserProblemSolveUpsert) UpdateRewardFactsChecksum() *UserProblemSolveUpsert {
-	u.SetExcluded(userproblemsolve.FieldRewardFactsChecksum)
-	return u
-}
-
-// ClearRewardFactsChecksum clears the value of the "reward_facts_checksum" field.
-func (u *UserProblemSolveUpsert) ClearRewardFactsChecksum() *UserProblemSolveUpsert {
-	u.SetNull(userproblemsolve.FieldRewardFactsChecksum)
-	return u
-}
-
-// SetActiveRewardTransitionID sets the "active_reward_transition_id" field.
-func (u *UserProblemSolveUpsert) SetActiveRewardTransitionID(v uuid.UUID) *UserProblemSolveUpsert {
-	u.Set(userproblemsolve.FieldActiveRewardTransitionID, v)
-	return u
-}
-
-// UpdateActiveRewardTransitionID sets the "active_reward_transition_id" field to the value that was provided on create.
-func (u *UserProblemSolveUpsert) UpdateActiveRewardTransitionID() *UserProblemSolveUpsert {
-	u.SetExcluded(userproblemsolve.FieldActiveRewardTransitionID)
-	return u
-}
-
-// ClearActiveRewardTransitionID clears the value of the "active_reward_transition_id" field.
-func (u *UserProblemSolveUpsert) ClearActiveRewardTransitionID() *UserProblemSolveUpsert {
-	u.SetNull(userproblemsolve.FieldActiveRewardTransitionID)
+// ClearRewardGrantSourceID clears the value of the "reward_grant_source_id" field.
+func (u *UserProblemSolveUpsert) ClearRewardGrantSourceID() *UserProblemSolveUpsert {
+	u.SetNull(userproblemsolve.FieldRewardGrantSourceID)
 	return u
 }
 
@@ -704,9 +551,6 @@ func (u *UserProblemSolveUpsertOne) UpdateNewValues() *UserProblemSolveUpsertOne
 		}
 		if _, exists := u.create.mutation.CreatedAt(); exists {
 			s.SetIgnore(userproblemsolve.FieldCreatedAt)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(userproblemsolve.FieldTenantID)
 		}
 		if _, exists := u.create.mutation.UserID(); exists {
 			s.SetIgnore(userproblemsolve.FieldUserID)
@@ -794,136 +638,45 @@ func (u *UserProblemSolveUpsertOne) ClearActiveSubmissionID() *UserProblemSolveU
 	})
 }
 
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (u *UserProblemSolveUpsertOne) SetActiveJudgementID(v uuid.UUID) *UserProblemSolveUpsertOne {
+// SetActiveRunID sets the "active_run_id" field.
+func (u *UserProblemSolveUpsertOne) SetActiveRunID(v uuid.UUID) *UserProblemSolveUpsertOne {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetActiveJudgementID(v)
+		s.SetActiveRunID(v)
 	})
 }
 
-// UpdateActiveJudgementID sets the "active_judgement_id" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertOne) UpdateActiveJudgementID() *UserProblemSolveUpsertOne {
+// UpdateActiveRunID sets the "active_run_id" field to the value that was provided on create.
+func (u *UserProblemSolveUpsertOne) UpdateActiveRunID() *UserProblemSolveUpsertOne {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateActiveJudgementID()
+		s.UpdateActiveRunID()
 	})
 }
 
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (u *UserProblemSolveUpsertOne) ClearActiveJudgementID() *UserProblemSolveUpsertOne {
+// ClearActiveRunID clears the value of the "active_run_id" field.
+func (u *UserProblemSolveUpsertOne) ClearActiveRunID() *UserProblemSolveUpsertOne {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearActiveJudgementID()
+		s.ClearActiveRunID()
 	})
 }
 
-// SetActiveGeneration sets the "active_generation" field.
-func (u *UserProblemSolveUpsertOne) SetActiveGeneration(v int64) *UserProblemSolveUpsertOne {
+// SetRewardGrantSourceID sets the "reward_grant_source_id" field.
+func (u *UserProblemSolveUpsertOne) SetRewardGrantSourceID(v uuid.UUID) *UserProblemSolveUpsertOne {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetActiveGeneration(v)
+		s.SetRewardGrantSourceID(v)
 	})
 }
 
-// AddActiveGeneration adds v to the "active_generation" field.
-func (u *UserProblemSolveUpsertOne) AddActiveGeneration(v int64) *UserProblemSolveUpsertOne {
+// UpdateRewardGrantSourceID sets the "reward_grant_source_id" field to the value that was provided on create.
+func (u *UserProblemSolveUpsertOne) UpdateRewardGrantSourceID() *UserProblemSolveUpsertOne {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.AddActiveGeneration(v)
+		s.UpdateRewardGrantSourceID()
 	})
 }
 
-// UpdateActiveGeneration sets the "active_generation" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertOne) UpdateActiveGeneration() *UserProblemSolveUpsertOne {
+// ClearRewardGrantSourceID clears the value of the "reward_grant_source_id" field.
+func (u *UserProblemSolveUpsertOne) ClearRewardGrantSourceID() *UserProblemSolveUpsertOne {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateActiveGeneration()
-	})
-}
-
-// ClearActiveGeneration clears the value of the "active_generation" field.
-func (u *UserProblemSolveUpsertOne) ClearActiveGeneration() *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearActiveGeneration()
-	})
-}
-
-// SetActiveProblemRevisionID sets the "active_problem_revision_id" field.
-func (u *UserProblemSolveUpsertOne) SetActiveProblemRevisionID(v uuid.UUID) *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetActiveProblemRevisionID(v)
-	})
-}
-
-// UpdateActiveProblemRevisionID sets the "active_problem_revision_id" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertOne) UpdateActiveProblemRevisionID() *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateActiveProblemRevisionID()
-	})
-}
-
-// ClearActiveProblemRevisionID clears the value of the "active_problem_revision_id" field.
-func (u *UserProblemSolveUpsertOne) ClearActiveProblemRevisionID() *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearActiveProblemRevisionID()
-	})
-}
-
-// SetRewardFacts sets the "reward_facts" field.
-func (u *UserProblemSolveUpsertOne) SetRewardFacts(v jsontext.Value) *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetRewardFacts(v)
-	})
-}
-
-// UpdateRewardFacts sets the "reward_facts" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertOne) UpdateRewardFacts() *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateRewardFacts()
-	})
-}
-
-// ClearRewardFacts clears the value of the "reward_facts" field.
-func (u *UserProblemSolveUpsertOne) ClearRewardFacts() *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearRewardFacts()
-	})
-}
-
-// SetRewardFactsChecksum sets the "reward_facts_checksum" field.
-func (u *UserProblemSolveUpsertOne) SetRewardFactsChecksum(v []byte) *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetRewardFactsChecksum(v)
-	})
-}
-
-// UpdateRewardFactsChecksum sets the "reward_facts_checksum" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertOne) UpdateRewardFactsChecksum() *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateRewardFactsChecksum()
-	})
-}
-
-// ClearRewardFactsChecksum clears the value of the "reward_facts_checksum" field.
-func (u *UserProblemSolveUpsertOne) ClearRewardFactsChecksum() *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearRewardFactsChecksum()
-	})
-}
-
-// SetActiveRewardTransitionID sets the "active_reward_transition_id" field.
-func (u *UserProblemSolveUpsertOne) SetActiveRewardTransitionID(v uuid.UUID) *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetActiveRewardTransitionID(v)
-	})
-}
-
-// UpdateActiveRewardTransitionID sets the "active_reward_transition_id" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertOne) UpdateActiveRewardTransitionID() *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateActiveRewardTransitionID()
-	})
-}
-
-// ClearActiveRewardTransitionID clears the value of the "active_reward_transition_id" field.
-func (u *UserProblemSolveUpsertOne) ClearActiveRewardTransitionID() *UserProblemSolveUpsertOne {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearActiveRewardTransitionID()
+		s.ClearRewardGrantSourceID()
 	})
 }
 
@@ -1176,9 +929,6 @@ func (u *UserProblemSolveUpsertBulk) UpdateNewValues() *UserProblemSolveUpsertBu
 			if _, exists := b.mutation.CreatedAt(); exists {
 				s.SetIgnore(userproblemsolve.FieldCreatedAt)
 			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(userproblemsolve.FieldTenantID)
-			}
 			if _, exists := b.mutation.UserID(); exists {
 				s.SetIgnore(userproblemsolve.FieldUserID)
 			}
@@ -1266,136 +1016,45 @@ func (u *UserProblemSolveUpsertBulk) ClearActiveSubmissionID() *UserProblemSolve
 	})
 }
 
-// SetActiveJudgementID sets the "active_judgement_id" field.
-func (u *UserProblemSolveUpsertBulk) SetActiveJudgementID(v uuid.UUID) *UserProblemSolveUpsertBulk {
+// SetActiveRunID sets the "active_run_id" field.
+func (u *UserProblemSolveUpsertBulk) SetActiveRunID(v uuid.UUID) *UserProblemSolveUpsertBulk {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetActiveJudgementID(v)
+		s.SetActiveRunID(v)
 	})
 }
 
-// UpdateActiveJudgementID sets the "active_judgement_id" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertBulk) UpdateActiveJudgementID() *UserProblemSolveUpsertBulk {
+// UpdateActiveRunID sets the "active_run_id" field to the value that was provided on create.
+func (u *UserProblemSolveUpsertBulk) UpdateActiveRunID() *UserProblemSolveUpsertBulk {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateActiveJudgementID()
+		s.UpdateActiveRunID()
 	})
 }
 
-// ClearActiveJudgementID clears the value of the "active_judgement_id" field.
-func (u *UserProblemSolveUpsertBulk) ClearActiveJudgementID() *UserProblemSolveUpsertBulk {
+// ClearActiveRunID clears the value of the "active_run_id" field.
+func (u *UserProblemSolveUpsertBulk) ClearActiveRunID() *UserProblemSolveUpsertBulk {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearActiveJudgementID()
+		s.ClearActiveRunID()
 	})
 }
 
-// SetActiveGeneration sets the "active_generation" field.
-func (u *UserProblemSolveUpsertBulk) SetActiveGeneration(v int64) *UserProblemSolveUpsertBulk {
+// SetRewardGrantSourceID sets the "reward_grant_source_id" field.
+func (u *UserProblemSolveUpsertBulk) SetRewardGrantSourceID(v uuid.UUID) *UserProblemSolveUpsertBulk {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetActiveGeneration(v)
+		s.SetRewardGrantSourceID(v)
 	})
 }
 
-// AddActiveGeneration adds v to the "active_generation" field.
-func (u *UserProblemSolveUpsertBulk) AddActiveGeneration(v int64) *UserProblemSolveUpsertBulk {
+// UpdateRewardGrantSourceID sets the "reward_grant_source_id" field to the value that was provided on create.
+func (u *UserProblemSolveUpsertBulk) UpdateRewardGrantSourceID() *UserProblemSolveUpsertBulk {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.AddActiveGeneration(v)
+		s.UpdateRewardGrantSourceID()
 	})
 }
 
-// UpdateActiveGeneration sets the "active_generation" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertBulk) UpdateActiveGeneration() *UserProblemSolveUpsertBulk {
+// ClearRewardGrantSourceID clears the value of the "reward_grant_source_id" field.
+func (u *UserProblemSolveUpsertBulk) ClearRewardGrantSourceID() *UserProblemSolveUpsertBulk {
 	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateActiveGeneration()
-	})
-}
-
-// ClearActiveGeneration clears the value of the "active_generation" field.
-func (u *UserProblemSolveUpsertBulk) ClearActiveGeneration() *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearActiveGeneration()
-	})
-}
-
-// SetActiveProblemRevisionID sets the "active_problem_revision_id" field.
-func (u *UserProblemSolveUpsertBulk) SetActiveProblemRevisionID(v uuid.UUID) *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetActiveProblemRevisionID(v)
-	})
-}
-
-// UpdateActiveProblemRevisionID sets the "active_problem_revision_id" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertBulk) UpdateActiveProblemRevisionID() *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateActiveProblemRevisionID()
-	})
-}
-
-// ClearActiveProblemRevisionID clears the value of the "active_problem_revision_id" field.
-func (u *UserProblemSolveUpsertBulk) ClearActiveProblemRevisionID() *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearActiveProblemRevisionID()
-	})
-}
-
-// SetRewardFacts sets the "reward_facts" field.
-func (u *UserProblemSolveUpsertBulk) SetRewardFacts(v jsontext.Value) *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetRewardFacts(v)
-	})
-}
-
-// UpdateRewardFacts sets the "reward_facts" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertBulk) UpdateRewardFacts() *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateRewardFacts()
-	})
-}
-
-// ClearRewardFacts clears the value of the "reward_facts" field.
-func (u *UserProblemSolveUpsertBulk) ClearRewardFacts() *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearRewardFacts()
-	})
-}
-
-// SetRewardFactsChecksum sets the "reward_facts_checksum" field.
-func (u *UserProblemSolveUpsertBulk) SetRewardFactsChecksum(v []byte) *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetRewardFactsChecksum(v)
-	})
-}
-
-// UpdateRewardFactsChecksum sets the "reward_facts_checksum" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertBulk) UpdateRewardFactsChecksum() *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateRewardFactsChecksum()
-	})
-}
-
-// ClearRewardFactsChecksum clears the value of the "reward_facts_checksum" field.
-func (u *UserProblemSolveUpsertBulk) ClearRewardFactsChecksum() *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearRewardFactsChecksum()
-	})
-}
-
-// SetActiveRewardTransitionID sets the "active_reward_transition_id" field.
-func (u *UserProblemSolveUpsertBulk) SetActiveRewardTransitionID(v uuid.UUID) *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.SetActiveRewardTransitionID(v)
-	})
-}
-
-// UpdateActiveRewardTransitionID sets the "active_reward_transition_id" field to the value that was provided on create.
-func (u *UserProblemSolveUpsertBulk) UpdateActiveRewardTransitionID() *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.UpdateActiveRewardTransitionID()
-	})
-}
-
-// ClearActiveRewardTransitionID clears the value of the "active_reward_transition_id" field.
-func (u *UserProblemSolveUpsertBulk) ClearActiveRewardTransitionID() *UserProblemSolveUpsertBulk {
-	return u.Update(func(s *UserProblemSolveUpsert) {
-		s.ClearActiveRewardTransitionID()
+		s.ClearRewardGrantSourceID()
 	})
 }
 

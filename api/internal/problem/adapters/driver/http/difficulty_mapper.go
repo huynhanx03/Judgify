@@ -10,7 +10,7 @@ import (
 
 func toCreateDifficultyCommand(request *CreateDifficultyRequest) contract.CreateDifficultyCommand {
 	return contract.CreateDifficultyCommand{
-		Name: request.Name, Level: request.Level, ExpReward: request.ExpReward, Description: request.Description,
+		Name: request.NameKey, Level: request.Level, ExpReward: request.ExpReward, Description: request.DescriptionKey,
 	}
 }
 
@@ -20,7 +20,7 @@ func toUpdateDifficultyCommand(request *UpdateDifficultyRequest) (uuid.UUID, con
 		return uuid.Nil, contract.UpdateDifficultyCommand{}, fmt.Errorf("parse difficulty id: %w", err)
 	}
 	return id, contract.UpdateDifficultyCommand{
-		Name: request.Name, Level: request.Level, ExpReward: request.ExpReward, Description: request.Description,
+		Level: request.Level, ExpReward: request.ExpReward,
 	}, nil
 }
 
@@ -36,5 +36,10 @@ func toDifficultyResponse(result *contract.DifficultyResult) *DifficultyResponse
 	if result == nil {
 		return nil
 	}
-	return &DifficultyResponse{ID: result.ID.String(), Name: result.Name, Level: result.Level, ExpReward: result.ExpReward, Description: result.Description, Version: result.Version}
+	return &DifficultyResponse{
+		ID: result.ID.String(), Name: result.Name, NameKey: result.Name,
+		Level: result.Level, ExpReward: result.ExpReward,
+		Description: result.Description, DescriptionKey: result.Description,
+		Version: result.Version,
+	}
 }

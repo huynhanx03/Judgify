@@ -3,8 +3,6 @@
 package generate
 
 import (
-	"encoding/json"
-	"encoding/json/jsontext"
 	"fmt"
 	"strings"
 	"time"
@@ -24,8 +22,6 @@ type UserProblemSolve struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
-	// TenantID holds the value of the "tenant_id" field.
-	TenantID uuid.UUID `json:"tenant_id,omitempty"`
 	// UserID holds the value of the "user_id" field.
 	UserID uuid.UUID `json:"user_id,omitempty"`
 	// ProblemID holds the value of the "problem_id" field.
@@ -34,18 +30,10 @@ type UserProblemSolve struct {
 	Status userproblemsolve.Status `json:"status,omitempty"`
 	// ActiveSubmissionID holds the value of the "active_submission_id" field.
 	ActiveSubmissionID *uuid.UUID `json:"active_submission_id,omitempty"`
-	// ActiveJudgementID holds the value of the "active_judgement_id" field.
-	ActiveJudgementID *uuid.UUID `json:"active_judgement_id,omitempty"`
-	// ActiveGeneration holds the value of the "active_generation" field.
-	ActiveGeneration *int64 `json:"active_generation,omitempty"`
-	// ActiveProblemRevisionID holds the value of the "active_problem_revision_id" field.
-	ActiveProblemRevisionID *uuid.UUID `json:"active_problem_revision_id,omitempty"`
-	// RewardFacts holds the value of the "reward_facts" field.
-	RewardFacts jsontext.Value `json:"reward_facts,omitempty"`
-	// RewardFactsChecksum holds the value of the "reward_facts_checksum" field.
-	RewardFactsChecksum *[]byte `json:"reward_facts_checksum,omitempty"`
-	// ActiveRewardTransitionID holds the value of the "active_reward_transition_id" field.
-	ActiveRewardTransitionID *uuid.UUID `json:"active_reward_transition_id,omitempty"`
+	// ActiveRunID holds the value of the "active_run_id" field.
+	ActiveRunID *uuid.UUID `json:"active_run_id,omitempty"`
+	// RewardGrantSourceID holds the value of the "reward_grant_source_id" field.
+	RewardGrantSourceID *uuid.UUID `json:"reward_grant_source_id,omitempty"`
 	// RewardProvenance holds the value of the "reward_provenance" field.
 	RewardProvenance *userproblemsolve.RewardProvenance `json:"reward_provenance,omitempty"`
 	// SolvedAt holds the value of the "solved_at" field.
@@ -60,17 +48,15 @@ func (*UserProblemSolve) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case userproblemsolve.FieldActiveSubmissionID, userproblemsolve.FieldActiveJudgementID, userproblemsolve.FieldActiveProblemRevisionID, userproblemsolve.FieldActiveRewardTransitionID:
+		case userproblemsolve.FieldActiveSubmissionID, userproblemsolve.FieldActiveRunID, userproblemsolve.FieldRewardGrantSourceID:
 			values[i] = &sql.NullScanner{S: new(uuid.UUID)}
-		case userproblemsolve.FieldRewardFacts, userproblemsolve.FieldRewardFactsChecksum:
-			values[i] = new([]byte)
-		case userproblemsolve.FieldActiveGeneration, userproblemsolve.FieldVersion:
+		case userproblemsolve.FieldVersion:
 			values[i] = new(sql.NullInt64)
 		case userproblemsolve.FieldStatus, userproblemsolve.FieldRewardProvenance:
 			values[i] = new(sql.NullString)
 		case userproblemsolve.FieldCreatedAt, userproblemsolve.FieldUpdatedAt, userproblemsolve.FieldSolvedAt:
 			values[i] = new(sql.NullTime)
-		case userproblemsolve.FieldID, userproblemsolve.FieldTenantID, userproblemsolve.FieldUserID, userproblemsolve.FieldProblemID:
+		case userproblemsolve.FieldID, userproblemsolve.FieldUserID, userproblemsolve.FieldProblemID:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -105,12 +91,6 @@ func (_m *UserProblemSolve) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
-		case userproblemsolve.FieldTenantID:
-			if value, ok := values[i].(*uuid.UUID); !ok {
-				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
-			} else if value != nil {
-				_m.TenantID = *value
-			}
 		case userproblemsolve.FieldUserID:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field user_id", values[i])
@@ -136,47 +116,19 @@ func (_m *UserProblemSolve) assignValues(columns []string, values []any) error {
 				_m.ActiveSubmissionID = new(uuid.UUID)
 				*_m.ActiveSubmissionID = *value.S.(*uuid.UUID)
 			}
-		case userproblemsolve.FieldActiveJudgementID:
+		case userproblemsolve.FieldActiveRunID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field active_judgement_id", values[i])
+				return fmt.Errorf("unexpected type %T for field active_run_id", values[i])
 			} else if value.Valid {
-				_m.ActiveJudgementID = new(uuid.UUID)
-				*_m.ActiveJudgementID = *value.S.(*uuid.UUID)
+				_m.ActiveRunID = new(uuid.UUID)
+				*_m.ActiveRunID = *value.S.(*uuid.UUID)
 			}
-		case userproblemsolve.FieldActiveGeneration:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field active_generation", values[i])
-			} else if value.Valid {
-				_m.ActiveGeneration = new(int64)
-				*_m.ActiveGeneration = value.Int64
-			}
-		case userproblemsolve.FieldActiveProblemRevisionID:
+		case userproblemsolve.FieldRewardGrantSourceID:
 			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field active_problem_revision_id", values[i])
+				return fmt.Errorf("unexpected type %T for field reward_grant_source_id", values[i])
 			} else if value.Valid {
-				_m.ActiveProblemRevisionID = new(uuid.UUID)
-				*_m.ActiveProblemRevisionID = *value.S.(*uuid.UUID)
-			}
-		case userproblemsolve.FieldRewardFacts:
-			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field reward_facts", values[i])
-			} else if value != nil && len(*value) > 0 {
-				if err := json.Unmarshal(*value, &_m.RewardFacts); err != nil {
-					return fmt.Errorf("unmarshal field reward_facts: %w", err)
-				}
-			}
-		case userproblemsolve.FieldRewardFactsChecksum:
-			if value, ok := values[i].(*[]byte); !ok {
-				return fmt.Errorf("unexpected type %T for field reward_facts_checksum", values[i])
-			} else if value != nil {
-				_m.RewardFactsChecksum = value
-			}
-		case userproblemsolve.FieldActiveRewardTransitionID:
-			if value, ok := values[i].(*sql.NullScanner); !ok {
-				return fmt.Errorf("unexpected type %T for field active_reward_transition_id", values[i])
-			} else if value.Valid {
-				_m.ActiveRewardTransitionID = new(uuid.UUID)
-				*_m.ActiveRewardTransitionID = *value.S.(*uuid.UUID)
+				_m.RewardGrantSourceID = new(uuid.UUID)
+				*_m.RewardGrantSourceID = *value.S.(*uuid.UUID)
 			}
 		case userproblemsolve.FieldRewardProvenance:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -240,9 +192,6 @@ func (_m *UserProblemSolve) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("tenant_id=")
-	builder.WriteString(fmt.Sprintf("%v", _m.TenantID))
-	builder.WriteString(", ")
 	builder.WriteString("user_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserID))
 	builder.WriteString(", ")
@@ -257,31 +206,13 @@ func (_m *UserProblemSolve) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.ActiveJudgementID; v != nil {
-		builder.WriteString("active_judgement_id=")
+	if v := _m.ActiveRunID; v != nil {
+		builder.WriteString("active_run_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.ActiveGeneration; v != nil {
-		builder.WriteString("active_generation=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.ActiveProblemRevisionID; v != nil {
-		builder.WriteString("active_problem_revision_id=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	builder.WriteString("reward_facts=")
-	builder.WriteString(fmt.Sprintf("%v", _m.RewardFacts))
-	builder.WriteString(", ")
-	if v := _m.RewardFactsChecksum; v != nil {
-		builder.WriteString("reward_facts_checksum=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
-	builder.WriteString(", ")
-	if v := _m.ActiveRewardTransitionID; v != nil {
-		builder.WriteString("active_reward_transition_id=")
+	if v := _m.RewardGrantSourceID; v != nil {
+		builder.WriteString("reward_grant_source_id=")
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")

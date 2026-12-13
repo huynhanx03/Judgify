@@ -46,9 +46,9 @@ const (
 	Table = "audit_logs"
 	// TenantTable is the table that holds the tenant relation/edge.
 	TenantTable = "audit_logs"
-	// TenantInverseTable is the table name for the Tenant entity.
-	// It exists in this package in order to avoid circular dependency with the "tenant" package.
-	TenantInverseTable = "tenants"
+	// TenantInverseTable is the table name for the Organization entity.
+	// It exists in this package in order to avoid circular dependency with the "organization" package.
+	TenantInverseTable = "organizations"
 	// TenantColumn is the table column denoting the tenant relation/edge.
 	TenantColumn = "tenant_id"
 )

@@ -4,9 +4,9 @@
 package contract
 
 const (
-	LifecycleDraft     = "draft"
-	LifecyclePublished = "published"
-	LifecycleArchived  = "archived"
+	// Keep the storage IDs local so Ent's schema loader can resolve them.
+	StatusPublished = 1
+	StatusArchived  = 2
 
 	RenderSourceKindProblemStatement = "problem_statement"
 
@@ -16,9 +16,6 @@ const (
 	TestKindSample = "sample"
 	TestKindHidden = "hidden"
 
-	ProblemSlugUniqueConstraintName = "problems_slug_key"
-
-	MaximumSlugBytes                 = 128
 	MaximumTitleBytes                = 300
 	MaximumStatementMarkdownBytes    = 1 << 20
 	MaximumCheckerKeyBytes           = 64
@@ -50,21 +47,16 @@ const (
 	MaximumBaseExperience            = int64(1_000_000_000)
 	MaximumRewardWeightBasisPoints   = 10_000
 	MaximumPublicationReasonBytes    = 1024
-	MaximumProblemRevisionNumber     = int64(1_000_000_000)
+	MaximumProblemVersionNumber      = int64(1_000_000_000)
 	MaximumTestsetRevisionNumber     = int64(1_000_000_000)
-	MaximumDifficultyRevision        = int64(1_000_000_000)
-	MaximumRewardMappingRevision     = int64(1_000_000_000)
+	MaximumDifficultyVersion         = int64(1_000_000_000)
+	MaximumTaxonomyVersion           = int64(1_000_000_000)
 )
 
 var (
-	lifecycles     = [...]string{LifecycleDraft, LifecyclePublished, LifecycleArchived}
 	assetEncodings = [...]string{AssetEncodingIdentity, AssetEncodingZstd}
 	testKinds      = [...]string{TestKindSample, TestKindHidden}
 )
-
-func Lifecycles() []string {
-	return append([]string(nil), lifecycles[:]...)
-}
 
 func AssetEncodings() []string {
 	return append([]string(nil), assetEncodings[:]...)
@@ -72,10 +64,6 @@ func AssetEncodings() []string {
 
 func TestKinds() []string {
 	return append([]string(nil), testKinds[:]...)
-}
-
-func IsLifecycle(value string) bool {
-	return contains(lifecycles[:], value)
 }
 
 func IsAssetEncoding(value string) bool {

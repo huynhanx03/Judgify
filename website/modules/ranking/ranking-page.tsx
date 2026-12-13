@@ -1,82 +1,87 @@
 "use client";
 
-import { useCallback } from "react";
-import { TEXT } from "@/constants/text";
+import { useCallback, useEffect, useState } from "react";
 import { PublicPageLead } from "@/components/public-page-lead";
-import { useCursorFeed } from "@/hooks/use-cursor-feed";
-import { RankingTopList } from "@/modules/ranking/ranking-top-list";
+import { Button } from "@/components/ui/button";
+import { useLocale } from "@/contexts/locale-context";
+import { DailyRankingList } from "@/modules/ranking/daily-ranking-list";
 import { rankingService } from "@/services/ranking.service";
-import type { Cultivator, RankingPage } from "@/types/ranking";
+import type { DailyRanking, RankingBoard } from "@/types/ranking";
 
-const RANKING_PAGE_SIZE = 20;
-
-function fetchRankingPage(
-  kind: "rating" | "experience",
-  cursor: string | undefined,
-  signal: AbortSignal,
-): Promise<RankingPage> {
-  return kind === "rating"
-    ? rankingService.findByRating(RANKING_PAGE_SIZE, cursor, signal)
-    : rankingService.findByExperience(RANKING_PAGE_SIZE, cursor, signal);
-}
-
-const rankingEntryKey = (entry: Cultivator) => entry.id;
-
-function useRankingPage(kind: "rating" | "experience") {
-  const load = useCallback(
-    async (cursor: string | undefined, signal: AbortSignal) => {
-      const page = await fetchRankingPage(kind, cursor, signal);
-      return { items: page.entries, next_cursor: page.nextCursor };
-    },
-    [kind],
-  );
-
-  return useCursorFeed({
-    resetKey: kind,
-    load,
-    keyOf: rankingEntryKey,
-  });
-}
+const BOARDS = [
+  { id: 1, label: "RANKING.BOARD_TOTAL_EXPERIENCE", unit: "RANKING.UNIT_EXPERIENCE" },
+  { id: 2, label: "RANKING.BOARD_RATING", unit: "RANKING.UNIT_RATING" },
+  { id: 3, label: "RANKING.BOARD_METAL", unit: "RANKING.UNIT_EXPERIENCE" },
+  { id: 4, label: "RANKING.BOARD_WOOD", unit: "RANKING.UNIT_EXPERIENCE" },
+  { id: 5, label: "RANKING.BOARD_WATER", unit: "RANKING.UNIT_EXPERIENCE" },
+  { id: 6, label: "RANKING.BOARD_FIRE", unit: "RANKING.UNIT_EXPERIENCE" },
+  { id: 7, label: "RANKING.BOARD_EARTH", unit: "RANKING.UNIT_EXPERIENCE" },
+] as const satisfies readonly {
+  id: RankingBoard;
+  label: `RANKING.${string}`;
+  unit: `RANKING.${string}`;
+}[];
 
 export default function RankingPage() {
-  const rating = useRankingPage("rating");
-  const cultivation = useRankingPage("experience");
+  const { t } = useLocale();
+  const [board, setBoard] = useState<RankingBoard>(1);
+  const [ranking, setRanking] = useState<DailyRanking>();
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const selected = BOARDS.find((candidate) => candidate.id === board) ?? BOARDS[0];
+  const visibleRanking = ranking?.board === board ? ranking : undefined;
+
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      setRanking(await rankingService.find(board, signal));
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        setFailed(true);
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [board]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
   return (
-    <div className="space-y-10 pb-16 sm:space-y-12 sm:pb-20">
+    <div className="space-y-8 pb-16 sm:space-y-10 sm:pb-20">
       <PublicPageLead
         art="ranking"
-        eyebrow={TEXT.RANKING.HERO_BADGE}
-        title={TEXT.NAV.RANKING}
-        description={TEXT.RANKING.HERO_DESC}
+        eyebrow={t("RANKING.HERO_BADGE")}
+        title={t("NAV.RANKING")}
+        description={t("RANKING.HERO_DESC")}
       />
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-        <RankingTopList
-          title={TEXT.RANKING.RATING_SECTION}
-          subtitle={TEXT.RANKING.RATING_SECTION_SUBTITLE}
-          icon="crown"
-          accentColor="amber"
-          data={rating.items}
-          mode="rating"
-          status={rating.status}
-          hasMore={rating.hasMore}
-          onLoadMore={rating.loadMore}
-          onRetry={rating.reload}
-        />
-        <RankingTopList
-          title={TEXT.RANKING.CULTIVATION_SECTION}
-          subtitle={TEXT.RANKING.CULTIVATION_SECTION_SUBTITLE}
-          icon="flame"
-          accentColor="emerald"
-          data={cultivation.items}
-          mode="level"
-          status={cultivation.status}
-          hasMore={cultivation.hasMore}
-          onLoadMore={cultivation.loadMore}
-          onRetry={cultivation.reload}
-        />
-      </div>
+      <nav aria-label={t("RANKING.BOARD_SELECTOR")} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
+        {BOARDS.map((option) => (
+          <Button
+            key={option.id}
+            type="button"
+            variant={board === option.id ? "default" : "outline"}
+            aria-pressed={board === option.id}
+            onClick={() => setBoard(option.id)}
+          >
+            {t(option.label)}
+          </Button>
+        ))}
+      </nav>
+
+      <DailyRankingList
+        title={t(selected.label)}
+        unit={t(selected.unit)}
+        items={visibleRanking?.items ?? []}
+        loading={loading}
+        failed={failed}
+        onRetry={() => void load()}
+      />
     </div>
   );
 }

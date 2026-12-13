@@ -11,9 +11,7 @@ type CreateRankCommand struct {
 
 // UpdateRankCommand contains mutable rank data.
 type UpdateRankCommand struct {
-	Name        *string
-	MinRating   *int
-	Description *string
+	MinRating *int
 }
 
 // RankResponse represents a rank result.

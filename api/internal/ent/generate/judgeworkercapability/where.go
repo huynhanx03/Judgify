@@ -66,9 +66,9 @@ func BootID(v uuid.UUID) predicate.JudgeWorkerCapability {
 	return predicate.JudgeWorkerCapability(sql.FieldEQ(FieldBootID, v))
 }
 
-// JudgeSpecProtocol applies equality check predicate on the "judge_spec_protocol" field. It's identical to JudgeSpecProtocolEQ.
-func JudgeSpecProtocol(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldEQ(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocol applies equality check predicate on the "run_execution_protocol" field. It's identical to RunExecutionProtocolEQ.
+func RunExecutionProtocol(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldEQ(FieldRunExecutionProtocol, v))
 }
 
 // RuntimeKey applies equality check predicate on the "runtime_key" field. It's identical to RuntimeKeyEQ.
@@ -156,11 +156,6 @@ func ProbedAt(v time.Time) predicate.JudgeWorkerCapability {
 	return predicate.JudgeWorkerCapability(sql.FieldEQ(FieldProbedAt, v))
 }
 
-// Passing applies equality check predicate on the "passing" field. It's identical to PassingEQ.
-func Passing(v bool) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldEQ(FieldPassing, v))
-}
-
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.JudgeWorkerCapability {
 	return predicate.JudgeWorkerCapability(sql.FieldEQ(FieldCreatedAt, v))
@@ -226,69 +221,69 @@ func BootIDLTE(v uuid.UUID) predicate.JudgeWorkerCapability {
 	return predicate.JudgeWorkerCapability(sql.FieldLTE(FieldBootID, v))
 }
 
-// JudgeSpecProtocolEQ applies the EQ predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolEQ(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldEQ(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolEQ applies the EQ predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolEQ(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldEQ(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolNEQ applies the NEQ predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolNEQ(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldNEQ(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolNEQ applies the NEQ predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolNEQ(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldNEQ(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolIn applies the In predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolIn(vs ...string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldIn(FieldJudgeSpecProtocol, vs...))
+// RunExecutionProtocolIn applies the In predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolIn(vs ...string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldIn(FieldRunExecutionProtocol, vs...))
 }
 
-// JudgeSpecProtocolNotIn applies the NotIn predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolNotIn(vs ...string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldNotIn(FieldJudgeSpecProtocol, vs...))
+// RunExecutionProtocolNotIn applies the NotIn predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolNotIn(vs ...string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldNotIn(FieldRunExecutionProtocol, vs...))
 }
 
-// JudgeSpecProtocolGT applies the GT predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolGT(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldGT(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolGT applies the GT predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolGT(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldGT(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolGTE applies the GTE predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolGTE(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldGTE(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolGTE applies the GTE predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolGTE(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldGTE(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolLT applies the LT predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolLT(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldLT(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolLT applies the LT predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolLT(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldLT(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolLTE applies the LTE predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolLTE(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldLTE(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolLTE applies the LTE predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolLTE(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldLTE(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolContains applies the Contains predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolContains(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldContains(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolContains applies the Contains predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolContains(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldContains(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolHasPrefix applies the HasPrefix predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolHasPrefix(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldHasPrefix(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolHasPrefix applies the HasPrefix predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolHasPrefix(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldHasPrefix(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolHasSuffix applies the HasSuffix predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolHasSuffix(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldHasSuffix(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolHasSuffix applies the HasSuffix predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolHasSuffix(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldHasSuffix(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolEqualFold applies the EqualFold predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolEqualFold(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldEqualFold(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolEqualFold applies the EqualFold predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolEqualFold(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldEqualFold(FieldRunExecutionProtocol, v))
 }
 
-// JudgeSpecProtocolContainsFold applies the ContainsFold predicate on the "judge_spec_protocol" field.
-func JudgeSpecProtocolContainsFold(v string) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldContainsFold(FieldJudgeSpecProtocol, v))
+// RunExecutionProtocolContainsFold applies the ContainsFold predicate on the "run_execution_protocol" field.
+func RunExecutionProtocolContainsFold(v string) predicate.JudgeWorkerCapability {
+	return predicate.JudgeWorkerCapability(sql.FieldContainsFold(FieldRunExecutionProtocol, v))
 }
 
 // RuntimeKeyEQ applies the EQ predicate on the "runtime_key" field.
@@ -1369,16 +1364,6 @@ func ProbedAtLT(v time.Time) predicate.JudgeWorkerCapability {
 // ProbedAtLTE applies the LTE predicate on the "probed_at" field.
 func ProbedAtLTE(v time.Time) predicate.JudgeWorkerCapability {
 	return predicate.JudgeWorkerCapability(sql.FieldLTE(FieldProbedAt, v))
-}
-
-// PassingEQ applies the EQ predicate on the "passing" field.
-func PassingEQ(v bool) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldEQ(FieldPassing, v))
-}
-
-// PassingNEQ applies the NEQ predicate on the "passing" field.
-func PassingNEQ(v bool) predicate.JudgeWorkerCapability {
-	return predicate.JudgeWorkerCapability(sql.FieldNEQ(FieldPassing, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

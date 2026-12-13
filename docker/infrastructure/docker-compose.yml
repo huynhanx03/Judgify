@@ -1,4 +1,26 @@
 services:
+  nats:
+    image: nats:2.15.3-alpine
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${NATS_PORT:-4222}:4222"
+      - "127.0.0.1:${NATS_MONITOR_PORT:-8222}:8222"
+    volumes:
+      - nats_data:/data
+
+  nats-init:
+    image: natsio/nats-box:0.20.2
+    entrypoint: ["/bin/sh", "/scripts/init.sh"]
+    environment:
+      NATS_URL: nats://nats:4222
+    volumes:
+      - ./nats/init.sh:/scripts/init.sh:ro
+    depends_on:
+      nats:
+        condition: service_started
+    profiles: [setup]
+
   postgres:
     extends:
       file: ./postgres.local.yml
@@ -13,13 +35,32 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql
 
+  temporal:
+    image: temporalio/temporal:1.10.1
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/var/lib/temporal/temporal.db"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${TEMPORAL_PORT:-7233}:7233"
+      - "127.0.0.1:${TEMPORAL_UI_PORT:-8233}:8233"
+    volumes:
+      - temporal_data:/var/lib/temporal
+
   envoy:
     extends:
       file: ./envoy.local.yml
       service: envoy
     extra_hosts:
-      - "api:host-gateway"
       - "website:host-gateway"
+    networks:
+      - default
+      - observability
 
 volumes:
+  nats_data:
   postgres_data:
+  temporal_data:
+
+networks:
+  observability:
+    external: true
+    name: observability_telemetry

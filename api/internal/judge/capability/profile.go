@@ -20,8 +20,8 @@ var (
 )
 
 const (
-	CurrentJudgeSpecProtocol  = "judge-spec.v1"
-	CurrentSupervisorProtocol = "sandbox-supervisor.v1"
+	CurrentRunExecutionProtocol = "run-execution.v1"
+	CurrentSupervisorProtocol   = "sandbox-supervisor.v1"
 )
 
 var (
@@ -30,7 +30,7 @@ var (
 )
 
 type CapabilityTuple struct {
-	JudgeSpecProtocol             string
+	RunExecutionProtocol          string
 	RuntimeKey                    string
 	RuntimeProfileVersion         string
 	CompilerVersion               string
@@ -123,7 +123,7 @@ func ComputeCapabilityProfileHash(tuple CapabilityTuple) (string, error) {
 	}
 	digest := sha256.New()
 	writeHashPart(digest, "judgify.capability-profile.v3")
-	writeHashPart(digest, tuple.JudgeSpecProtocol)
+	writeHashPart(digest, tuple.RunExecutionProtocol)
 	writeHashPart(digest, tuple.RuntimeKey)
 	writeHashPart(digest, tuple.RuntimeProfileVersion)
 	writeHashPart(digest, tuple.CompilerVersion)
@@ -153,7 +153,7 @@ func validateCapabilityTuple(tuple CapabilityTuple) error {
 
 func validateTupleComponents(tuple CapabilityTuple, requireHash bool) error {
 	identifiers := [...]string{
-		tuple.JudgeSpecProtocol,
+		tuple.RunExecutionProtocol,
 		tuple.RuntimeKey,
 		tuple.RuntimeProfileVersion,
 		tuple.CompilerVersion,

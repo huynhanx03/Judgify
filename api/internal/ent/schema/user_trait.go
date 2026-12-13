@@ -13,8 +13,7 @@ import (
 	"github.com/huynhanx03/judgify/internal/ent/mixin"
 )
 
-// UserTrait holds one root-bone or talent assignment selected from a durable
-// onboarding offer or changed through an audited administration command.
+// UserTrait holds one account-wide trait assignment selected during onboarding.
 type UserTrait struct {
 	ent.Schema
 }
@@ -25,8 +24,7 @@ func (UserTrait) Mixin() []ent.Mixin {
 		e.UUIDMixin{},
 		e.TimeMixin{},
 		mixin.SoftDeleteMixin{},
-
-		mixin.TenantOwnedMixin{}}
+	}
 }
 
 // Fields of the UserTrait.

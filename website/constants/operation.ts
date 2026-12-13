@@ -28,7 +28,6 @@ export const OPERATION_KIND_PATTERN = /^[a-z][a-z0-9_.-]*$/;
 
 export const OPERATION_KIND = {
   NOTIFICATION_CAMPAIGN: "notification.campaign.delivery",
-	CULTIVATION_RANKING_RECONCILIATION: "cultivation.ranking.reconciliation.v1",
   IDENTITY_ATTRIBUTE_VALUE_MIGRATION: "identity.attribute_value_migration.v1",
 } as const;
 

@@ -11,7 +11,7 @@ import (
 	commonent "github.com/huynhanx03/go-common/pkg/database/ent"
 )
 
-// AuthorizationAction is a code-owned action scoped to one resource.
+// AuthorizationAction is one persisted action scoped to an authorization resource.
 type AuthorizationAction struct{ ent.Schema }
 
 func (AuthorizationAction) Mixin() []ent.Mixin {
@@ -26,6 +26,7 @@ func (AuthorizationAction) Fields() []ent.Field {
 		field.String("description").MaxLen(1024).Optional(),
 		field.Int("display_order").Min(0).Default(0),
 		field.Int64("catalog_revision").Min(1).Default(1),
+		field.Bool("active").Default(true),
 	}
 }
 

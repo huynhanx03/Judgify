@@ -77,20 +77,6 @@ func (_u *RarityUpdate) ClearDeletedBy() *RarityUpdate {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *RarityUpdate) SetName(v string) *RarityUpdate {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *RarityUpdate) SetNillableName(v *string) *RarityUpdate {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetCode sets the "code" field.
 func (_u *RarityUpdate) SetCode(v string) *RarityUpdate {
 	_u.mutation.SetCode(v)
@@ -123,26 +109,6 @@ func (_u *RarityUpdate) SetNillableWeight(v *int) *RarityUpdate {
 // AddWeight adds value to the "weight" field.
 func (_u *RarityUpdate) AddWeight(v int) *RarityUpdate {
 	_u.mutation.AddWeight(v)
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *RarityUpdate) SetDescription(v string) *RarityUpdate {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *RarityUpdate) SetNillableDescription(v *string) *RarityUpdate {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *RarityUpdate) ClearDescription() *RarityUpdate {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -231,11 +197,6 @@ func (_u *RarityUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *RarityUpdate) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := rarity.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Rarity.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Code(); ok {
 		if err := rarity.CodeValidator(v); err != nil {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`generate: validator failed for field "Rarity.code": %w`, err)}
@@ -244,11 +205,6 @@ func (_u *RarityUpdate) check() error {
 	if v, ok := _u.mutation.Weight(); ok {
 		if err := rarity.WeightValidator(v); err != nil {
 			return &ValidationError{Name: "weight", err: fmt.Errorf(`generate: validator failed for field "Rarity.weight": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := rarity.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Rarity.description": %w`, err)}
 		}
 	}
 	return nil
@@ -287,9 +243,6 @@ func (_u *RarityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(rarity.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(rarity.FieldName, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(rarity.FieldCode, field.TypeString, value)
 	}
@@ -298,9 +251,6 @@ func (_u *RarityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedWeight(); ok {
 		_spec.AddField(rarity.FieldWeight, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(rarity.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(rarity.FieldDescription, field.TypeString)
@@ -418,20 +368,6 @@ func (_u *RarityUpdateOne) ClearDeletedBy() *RarityUpdateOne {
 	return _u
 }
 
-// SetName sets the "name" field.
-func (_u *RarityUpdateOne) SetName(v string) *RarityUpdateOne {
-	_u.mutation.SetName(v)
-	return _u
-}
-
-// SetNillableName sets the "name" field if the given value is not nil.
-func (_u *RarityUpdateOne) SetNillableName(v *string) *RarityUpdateOne {
-	if v != nil {
-		_u.SetName(*v)
-	}
-	return _u
-}
-
 // SetCode sets the "code" field.
 func (_u *RarityUpdateOne) SetCode(v string) *RarityUpdateOne {
 	_u.mutation.SetCode(v)
@@ -464,26 +400,6 @@ func (_u *RarityUpdateOne) SetNillableWeight(v *int) *RarityUpdateOne {
 // AddWeight adds value to the "weight" field.
 func (_u *RarityUpdateOne) AddWeight(v int) *RarityUpdateOne {
 	_u.mutation.AddWeight(v)
-	return _u
-}
-
-// SetDescription sets the "description" field.
-func (_u *RarityUpdateOne) SetDescription(v string) *RarityUpdateOne {
-	_u.mutation.SetDescription(v)
-	return _u
-}
-
-// SetNillableDescription sets the "description" field if the given value is not nil.
-func (_u *RarityUpdateOne) SetNillableDescription(v *string) *RarityUpdateOne {
-	if v != nil {
-		_u.SetDescription(*v)
-	}
-	return _u
-}
-
-// ClearDescription clears the value of the "description" field.
-func (_u *RarityUpdateOne) ClearDescription() *RarityUpdateOne {
-	_u.mutation.ClearDescription()
 	return _u
 }
 
@@ -585,11 +501,6 @@ func (_u *RarityUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *RarityUpdateOne) check() error {
-	if v, ok := _u.mutation.Name(); ok {
-		if err := rarity.NameValidator(v); err != nil {
-			return &ValidationError{Name: "name", err: fmt.Errorf(`generate: validator failed for field "Rarity.name": %w`, err)}
-		}
-	}
 	if v, ok := _u.mutation.Code(); ok {
 		if err := rarity.CodeValidator(v); err != nil {
 			return &ValidationError{Name: "code", err: fmt.Errorf(`generate: validator failed for field "Rarity.code": %w`, err)}
@@ -598,11 +509,6 @@ func (_u *RarityUpdateOne) check() error {
 	if v, ok := _u.mutation.Weight(); ok {
 		if err := rarity.WeightValidator(v); err != nil {
 			return &ValidationError{Name: "weight", err: fmt.Errorf(`generate: validator failed for field "Rarity.weight": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Description(); ok {
-		if err := rarity.DescriptionValidator(v); err != nil {
-			return &ValidationError{Name: "description", err: fmt.Errorf(`generate: validator failed for field "Rarity.description": %w`, err)}
 		}
 	}
 	return nil
@@ -658,9 +564,6 @@ func (_u *RarityUpdateOne) sqlSave(ctx context.Context) (_node *Rarity, err erro
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(rarity.FieldDeletedBy, field.TypeString)
 	}
-	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(rarity.FieldName, field.TypeString, value)
-	}
 	if value, ok := _u.mutation.Code(); ok {
 		_spec.SetField(rarity.FieldCode, field.TypeString, value)
 	}
@@ -669,9 +572,6 @@ func (_u *RarityUpdateOne) sqlSave(ctx context.Context) (_node *Rarity, err erro
 	}
 	if value, ok := _u.mutation.AddedWeight(); ok {
 		_spec.AddField(rarity.FieldWeight, field.TypeInt, value)
-	}
-	if value, ok := _u.mutation.Description(); ok {
-		_spec.SetField(rarity.FieldDescription, field.TypeString, value)
 	}
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(rarity.FieldDescription, field.TypeString)

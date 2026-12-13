@@ -24,12 +24,6 @@ type NotificationInboxStateCreate struct {
 	conflict []sql.ConflictOption
 }
 
-// SetTenantID sets the "tenant_id" field.
-func (_c *NotificationInboxStateCreate) SetTenantID(v uuid.UUID) *NotificationInboxStateCreate {
-	_c.mutation.SetTenantID(v)
-	return _c
-}
-
 // SetVersion sets the "version" field.
 func (_c *NotificationInboxStateCreate) SetVersion(v int64) *NotificationInboxStateCreate {
 	_c.mutation.SetVersion(v)
@@ -54,6 +48,20 @@ func (_c *NotificationInboxStateCreate) SetUnreadCount(v int64) *NotificationInb
 func (_c *NotificationInboxStateCreate) SetNillableUnreadCount(v *int64) *NotificationInboxStateCreate {
 	if v != nil {
 		_c.SetUnreadCount(*v)
+	}
+	return _c
+}
+
+// SetCampaignReadThroughAt sets the "campaign_read_through_at" field.
+func (_c *NotificationInboxStateCreate) SetCampaignReadThroughAt(v time.Time) *NotificationInboxStateCreate {
+	_c.mutation.SetCampaignReadThroughAt(v)
+	return _c
+}
+
+// SetNillableCampaignReadThroughAt sets the "campaign_read_through_at" field if the given value is not nil.
+func (_c *NotificationInboxStateCreate) SetNillableCampaignReadThroughAt(v *time.Time) *NotificationInboxStateCreate {
+	if v != nil {
+		_c.SetCampaignReadThroughAt(*v)
 	}
 	return _c
 }
@@ -117,9 +125,6 @@ func (_c *NotificationInboxStateCreate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_c *NotificationInboxStateCreate) check() error {
-	if _, ok := _c.mutation.TenantID(); !ok {
-		return &ValidationError{Name: "tenant_id", err: errors.New(`generate: missing required field "NotificationInboxState.tenant_id"`)}
-	}
 	if _, ok := _c.mutation.Version(); !ok {
 		return &ValidationError{Name: "version", err: errors.New(`generate: missing required field "NotificationInboxState.version"`)}
 	}
@@ -175,10 +180,6 @@ func (_c *NotificationInboxStateCreate) createSpec() (*NotificationInboxState, *
 		_node.ID = id
 		_spec.ID.Value = &id
 	}
-	if value, ok := _c.mutation.TenantID(); ok {
-		_spec.SetField(notificationinboxstate.FieldTenantID, field.TypeUUID, value)
-		_node.TenantID = value
-	}
 	if value, ok := _c.mutation.Version(); ok {
 		_spec.SetField(notificationinboxstate.FieldVersion, field.TypeInt64, value)
 		_node.Version = value
@@ -186,6 +187,10 @@ func (_c *NotificationInboxStateCreate) createSpec() (*NotificationInboxState, *
 	if value, ok := _c.mutation.UnreadCount(); ok {
 		_spec.SetField(notificationinboxstate.FieldUnreadCount, field.TypeInt64, value)
 		_node.UnreadCount = value
+	}
+	if value, ok := _c.mutation.CampaignReadThroughAt(); ok {
+		_spec.SetField(notificationinboxstate.FieldCampaignReadThroughAt, field.TypeTime, value)
+		_node.CampaignReadThroughAt = &value
 	}
 	if value, ok := _c.mutation.UpdatedAt(); ok {
 		_spec.SetField(notificationinboxstate.FieldUpdatedAt, field.TypeTime, value)
@@ -198,7 +203,7 @@ func (_c *NotificationInboxStateCreate) createSpec() (*NotificationInboxState, *
 // of the `INSERT` statement. For example:
 //
 //	client.NotificationInboxState.Create().
-//		SetTenantID(v).
+//		SetVersion(v).
 //		OnConflict(
 //			// Update the row with the new values
 //			// the was proposed for insertion.
@@ -207,7 +212,7 @@ func (_c *NotificationInboxStateCreate) createSpec() (*NotificationInboxState, *
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.NotificationInboxStateUpsert) {
-//			SetTenantID(v+v).
+//			SetVersion(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *NotificationInboxStateCreate) OnConflict(opts ...sql.ConflictOption) *NotificationInboxStateUpsertOne {
@@ -279,6 +284,24 @@ func (u *NotificationInboxStateUpsert) AddUnreadCount(v int64) *NotificationInbo
 	return u
 }
 
+// SetCampaignReadThroughAt sets the "campaign_read_through_at" field.
+func (u *NotificationInboxStateUpsert) SetCampaignReadThroughAt(v time.Time) *NotificationInboxStateUpsert {
+	u.Set(notificationinboxstate.FieldCampaignReadThroughAt, v)
+	return u
+}
+
+// UpdateCampaignReadThroughAt sets the "campaign_read_through_at" field to the value that was provided on create.
+func (u *NotificationInboxStateUpsert) UpdateCampaignReadThroughAt() *NotificationInboxStateUpsert {
+	u.SetExcluded(notificationinboxstate.FieldCampaignReadThroughAt)
+	return u
+}
+
+// ClearCampaignReadThroughAt clears the value of the "campaign_read_through_at" field.
+func (u *NotificationInboxStateUpsert) ClearCampaignReadThroughAt() *NotificationInboxStateUpsert {
+	u.SetNull(notificationinboxstate.FieldCampaignReadThroughAt)
+	return u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (u *NotificationInboxStateUpsert) SetUpdatedAt(v time.Time) *NotificationInboxStateUpsert {
 	u.Set(notificationinboxstate.FieldUpdatedAt, v)
@@ -307,9 +330,6 @@ func (u *NotificationInboxStateUpsertOne) UpdateNewValues() *NotificationInboxSt
 	u.create.conflict = append(u.create.conflict, sql.ResolveWith(func(s *sql.UpdateSet) {
 		if _, exists := u.create.mutation.ID(); exists {
 			s.SetIgnore(notificationinboxstate.FieldID)
-		}
-		if _, exists := u.create.mutation.TenantID(); exists {
-			s.SetIgnore(notificationinboxstate.FieldTenantID)
 		}
 	}))
 	return u
@@ -381,6 +401,27 @@ func (u *NotificationInboxStateUpsertOne) AddUnreadCount(v int64) *NotificationI
 func (u *NotificationInboxStateUpsertOne) UpdateUnreadCount() *NotificationInboxStateUpsertOne {
 	return u.Update(func(s *NotificationInboxStateUpsert) {
 		s.UpdateUnreadCount()
+	})
+}
+
+// SetCampaignReadThroughAt sets the "campaign_read_through_at" field.
+func (u *NotificationInboxStateUpsertOne) SetCampaignReadThroughAt(v time.Time) *NotificationInboxStateUpsertOne {
+	return u.Update(func(s *NotificationInboxStateUpsert) {
+		s.SetCampaignReadThroughAt(v)
+	})
+}
+
+// UpdateCampaignReadThroughAt sets the "campaign_read_through_at" field to the value that was provided on create.
+func (u *NotificationInboxStateUpsertOne) UpdateCampaignReadThroughAt() *NotificationInboxStateUpsertOne {
+	return u.Update(func(s *NotificationInboxStateUpsert) {
+		s.UpdateCampaignReadThroughAt()
+	})
+}
+
+// ClearCampaignReadThroughAt clears the value of the "campaign_read_through_at" field.
+func (u *NotificationInboxStateUpsertOne) ClearCampaignReadThroughAt() *NotificationInboxStateUpsertOne {
+	return u.Update(func(s *NotificationInboxStateUpsert) {
+		s.ClearCampaignReadThroughAt()
 	})
 }
 
@@ -534,7 +575,7 @@ func (_c *NotificationInboxStateCreateBulk) ExecX(ctx context.Context) {
 //		// Override some of the fields with custom
 //		// update values.
 //		Update(func(u *ent.NotificationInboxStateUpsert) {
-//			SetTenantID(v+v).
+//			SetVersion(v+v).
 //		}).
 //		Exec(ctx)
 func (_c *NotificationInboxStateCreateBulk) OnConflict(opts ...sql.ConflictOption) *NotificationInboxStateUpsertBulk {
@@ -580,9 +621,6 @@ func (u *NotificationInboxStateUpsertBulk) UpdateNewValues() *NotificationInboxS
 		for _, b := range u.create.builders {
 			if _, exists := b.mutation.ID(); exists {
 				s.SetIgnore(notificationinboxstate.FieldID)
-			}
-			if _, exists := b.mutation.TenantID(); exists {
-				s.SetIgnore(notificationinboxstate.FieldTenantID)
 			}
 		}
 	}))
@@ -655,6 +693,27 @@ func (u *NotificationInboxStateUpsertBulk) AddUnreadCount(v int64) *Notification
 func (u *NotificationInboxStateUpsertBulk) UpdateUnreadCount() *NotificationInboxStateUpsertBulk {
 	return u.Update(func(s *NotificationInboxStateUpsert) {
 		s.UpdateUnreadCount()
+	})
+}
+
+// SetCampaignReadThroughAt sets the "campaign_read_through_at" field.
+func (u *NotificationInboxStateUpsertBulk) SetCampaignReadThroughAt(v time.Time) *NotificationInboxStateUpsertBulk {
+	return u.Update(func(s *NotificationInboxStateUpsert) {
+		s.SetCampaignReadThroughAt(v)
+	})
+}
+
+// UpdateCampaignReadThroughAt sets the "campaign_read_through_at" field to the value that was provided on create.
+func (u *NotificationInboxStateUpsertBulk) UpdateCampaignReadThroughAt() *NotificationInboxStateUpsertBulk {
+	return u.Update(func(s *NotificationInboxStateUpsert) {
+		s.UpdateCampaignReadThroughAt()
+	})
+}
+
+// ClearCampaignReadThroughAt clears the value of the "campaign_read_through_at" field.
+func (u *NotificationInboxStateUpsertBulk) ClearCampaignReadThroughAt() *NotificationInboxStateUpsertBulk {
+	return u.Update(func(s *NotificationInboxStateUpsert) {
+		s.ClearCampaignReadThroughAt()
 	})
 }
 

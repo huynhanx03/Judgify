@@ -36,6 +36,27 @@ func (_u *ContestClarificationUpdate) SetUpdatedAt(v time.Time) *ContestClarific
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *ContestClarificationUpdate) SetVersion(v int64) *ContestClarificationUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ContestClarificationUpdate) SetNillableVersion(v *int64) *ContestClarificationUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ContestClarificationUpdate) AddVersion(v int64) *ContestClarificationUpdate {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetStatus sets the "status" field.
 func (_u *ContestClarificationUpdate) SetStatus(v contestclarification.Status) *ContestClarificationUpdate {
 	_u.mutation.SetStatus(v)
@@ -328,27 +349,6 @@ func (_u *ContestClarificationUpdate) ClearCurrentAnswerRenderArtifactID() *Cont
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *ContestClarificationUpdate) SetVersion(v int64) *ContestClarificationUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ContestClarificationUpdate) SetNillableVersion(v *int64) *ContestClarificationUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ContestClarificationUpdate) AddVersion(v int64) *ContestClarificationUpdate {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
 // SetAnsweredAt sets the "answered_at" field.
 func (_u *ContestClarificationUpdate) SetAnsweredAt(v time.Time) *ContestClarificationUpdate {
 	_u.mutation.SetAnsweredAt(v)
@@ -416,7 +416,9 @@ func (_u *ContestClarificationUpdate) Mutation() *ContestClarificationMutation {
 
 // Save executes the query and returns the number of nodes affected by the update operation.
 func (_u *ContestClarificationUpdate) Save(ctx context.Context) (int, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return 0, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -443,15 +445,24 @@ func (_u *ContestClarificationUpdate) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ContestClarificationUpdate) defaults() {
+func (_u *ContestClarificationUpdate) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if contestclarification.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestclarification.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestclarification.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestClarificationUpdate) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := contestclarification.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestClarification.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := contestclarification.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "ContestClarification.status": %w`, err)}
@@ -492,11 +503,6 @@ func (_u *ContestClarificationUpdate) check() error {
 			return &ValidationError{Name: "current_answer_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "ContestClarification.current_answer_render_source_kind": %w`, err)}
 		}
 	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := contestclarification.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestClarification.version": %w`, err)}
-		}
-	}
 	if _u.mutation.ContestCleared() && len(_u.mutation.ContestIDs()) > 0 {
 		return errors.New(`generate: clearing a required unique edge "ContestClarification.contest"`)
 	}
@@ -526,6 +532,12 @@ func (_u *ContestClarificationUpdate) sqlSave(ctx context.Context) (_node int, e
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(contestclarification.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(contestclarification.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(contestclarification.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(contestclarification.FieldStatus, field.TypeEnum, value)
@@ -617,12 +629,6 @@ func (_u *ContestClarificationUpdate) sqlSave(ctx context.Context) (_node int, e
 	if _u.mutation.CurrentAnswerRenderArtifactIDCleared() {
 		_spec.ClearField(contestclarification.FieldCurrentAnswerRenderArtifactID, field.TypeUUID)
 	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(contestclarification.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(contestclarification.FieldVersion, field.TypeInt64, value)
-	}
 	if value, ok := _u.mutation.AnsweredAt(); ok {
 		_spec.SetField(contestclarification.FieldAnsweredAt, field.TypeTime, value)
 	}
@@ -666,6 +672,27 @@ type ContestClarificationUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ContestClarificationUpdateOne) SetUpdatedAt(v time.Time) *ContestClarificationUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *ContestClarificationUpdateOne) SetVersion(v int64) *ContestClarificationUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *ContestClarificationUpdateOne) SetNillableVersion(v *int64) *ContestClarificationUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *ContestClarificationUpdateOne) AddVersion(v int64) *ContestClarificationUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -961,27 +988,6 @@ func (_u *ContestClarificationUpdateOne) ClearCurrentAnswerRenderArtifactID() *C
 	return _u
 }
 
-// SetVersion sets the "version" field.
-func (_u *ContestClarificationUpdateOne) SetVersion(v int64) *ContestClarificationUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *ContestClarificationUpdateOne) SetNillableVersion(v *int64) *ContestClarificationUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *ContestClarificationUpdateOne) AddVersion(v int64) *ContestClarificationUpdateOne {
-	_u.mutation.AddVersion(v)
-	return _u
-}
-
 // SetAnsweredAt sets the "answered_at" field.
 func (_u *ContestClarificationUpdateOne) SetAnsweredAt(v time.Time) *ContestClarificationUpdateOne {
 	_u.mutation.SetAnsweredAt(v)
@@ -1062,7 +1068,9 @@ func (_u *ContestClarificationUpdateOne) Select(field string, fields ...string) 
 
 // Save executes the query and returns the updated ContestClarification entity.
 func (_u *ContestClarificationUpdateOne) Save(ctx context.Context) (*ContestClarification, error) {
-	_u.defaults()
+	if err := _u.defaults(); err != nil {
+		return nil, err
+	}
 	return withHooks(ctx, _u.sqlSave, _u.mutation, _u.hooks)
 }
 
@@ -1089,15 +1097,24 @@ func (_u *ContestClarificationUpdateOne) ExecX(ctx context.Context) {
 }
 
 // defaults sets the default values of the builder before save.
-func (_u *ContestClarificationUpdateOne) defaults() {
+func (_u *ContestClarificationUpdateOne) defaults() error {
 	if _, ok := _u.mutation.UpdatedAt(); !ok {
+		if contestclarification.UpdateDefaultUpdatedAt == nil {
+			return fmt.Errorf("generate: uninitialized contestclarification.UpdateDefaultUpdatedAt (forgotten import generate/runtime?)")
+		}
 		v := contestclarification.UpdateDefaultUpdatedAt()
 		_u.mutation.SetUpdatedAt(v)
 	}
+	return nil
 }
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *ContestClarificationUpdateOne) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := contestclarification.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestClarification.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Status(); ok {
 		if err := contestclarification.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "ContestClarification.status": %w`, err)}
@@ -1136,11 +1153,6 @@ func (_u *ContestClarificationUpdateOne) check() error {
 	if v, ok := _u.mutation.CurrentAnswerRenderSourceKind(); ok {
 		if err := contestclarification.CurrentAnswerRenderSourceKindValidator(v); err != nil {
 			return &ValidationError{Name: "current_answer_render_source_kind", err: fmt.Errorf(`generate: validator failed for field "ContestClarification.current_answer_render_source_kind": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := contestclarification.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "ContestClarification.version": %w`, err)}
 		}
 	}
 	if _u.mutation.ContestCleared() && len(_u.mutation.ContestIDs()) > 0 {
@@ -1189,6 +1201,12 @@ func (_u *ContestClarificationUpdateOne) sqlSave(ctx context.Context) (_node *Co
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(contestclarification.FieldUpdatedAt, field.TypeTime, value)
+	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(contestclarification.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(contestclarification.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(contestclarification.FieldStatus, field.TypeEnum, value)
@@ -1279,12 +1297,6 @@ func (_u *ContestClarificationUpdateOne) sqlSave(ctx context.Context) (_node *Co
 	}
 	if _u.mutation.CurrentAnswerRenderArtifactIDCleared() {
 		_spec.ClearField(contestclarification.FieldCurrentAnswerRenderArtifactID, field.TypeUUID)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(contestclarification.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(contestclarification.FieldVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AnsweredAt(); ok {
 		_spec.SetField(contestclarification.FieldAnsweredAt, field.TypeTime, value)

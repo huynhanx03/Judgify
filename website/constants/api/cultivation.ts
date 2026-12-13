@@ -64,9 +64,7 @@ export const RANK_API = {
 
 /** Ranking endpoints (Cultivation module). */
 export const RANKING_API = {
-	RATING: (query: string) => `/rankings/rating${query ? `?${query}` : ""}`,
-	EXP: (query: string) => `/rankings/exp${query ? `?${query}` : ""}`,
-	PRIVACY: "/ranking/privacy",
+	FIND: "/rankings/find",
 } as const;
 
 export const PROGRESSION_API = {
@@ -82,10 +80,4 @@ export const ADMIN_CULTIVATION_API = {
 	REWARD_RULES: (query = "") => `/admin/cultivation/reward-rules${query ? `?${query}` : ""}`,
 	REWARD_RULE_PREVIEW: "/admin/cultivation/reward-rules/preview",
 	REWARD_RULE_PUBLISH: "/admin/cultivation/reward-rules",
-	REWARD_PROFILE: (userID: EntityID) =>
-		entityPath("/admin/cultivation/reward-profiles", userID),
-	REWARD_PROFILE_PREVIEW: (userID: EntityID) =>
-		`${entityPath("/admin/cultivation/reward-profiles", userID)}/preview`,
-	RANKING_RECONCILIATION: "/admin/cultivation/ranking/reconciliation",
-	RANKING_RECONCILIATION_PREVIEW: "/admin/cultivation/ranking/reconciliation/preview",
 } as const;

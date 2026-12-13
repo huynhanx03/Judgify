@@ -17,23 +17,49 @@ import { Label } from "@/components/ui/label";
 import { TEXT } from "@/constants/text";
 import { ADMIN_TEXT } from "@/constants/admin-text";
 import type { ElementResponse } from "@/types/cultivation";
+import {
+  CatalogLocalizationFields,
+  useCatalogLocalization,
+} from "@/modules/admin/dialogs/catalog-localization-fields";
+import type { CatalogTranslations } from "@/services/catalog-i18n.service";
+
+type ElementCreateInput = {
+  name_key: string;
+  description_key?: string;
+  translations: CatalogTranslations;
+  code: string;
+};
+
+type ElementUpdateInput = {
+  translations: CatalogTranslations;
+  code: string;
+};
 
 interface ElementDialogProps {
   open: boolean;
   editing: ElementResponse | null;
-  onSave: (input: { name: string; code: string; description?: string }) => Promise<void>;
+  onSave: (input: ElementCreateInput | ElementUpdateInput) => Promise<void>;
   onClose: () => void;
   isSaving: boolean;
 }
 
 export function ElementDialog({ open, editing, onSave, onClose, isSaving }: ElementDialogProps) {
-  const [name, setName] = useState(editing?.name ?? "");
   const [code, setCode] = useState(editing?.code ?? "");
-  const [description, setDescription] = useState(editing?.description ?? "");
+  const localization = useCatalogLocalization("cultivation", "element", editing);
 
   function handleSubmit() {
-    if (!name.trim() || !code.trim()) return;
-    onSave({ name: name.trim(), code: code.trim().toUpperCase(), description: description.trim() || undefined });
+    if (!localization.valid || !code.trim()) return;
+    const business = { code: code.trim().toUpperCase() };
+    const translations = localization.draft.translations;
+    if (editing) void onSave({ ...business, translations });
+    else void onSave({
+      ...business,
+      name_key: localization.draft.nameKey,
+      ...(localization.draft.descriptionKey
+        ? { description_key: localization.draft.descriptionKey }
+        : {}),
+      translations,
+    });
   }
 
   return (
@@ -49,15 +75,7 @@ export function ElementDialog({ open, editing, onSave, onClose, isSaving }: Elem
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label htmlFor="element-name">{ADMIN_TEXT.FIELDS.NAME}</Label>
-            <Input
-              id="element-name"
-              placeholder={ADMIN_TEXT.EXAMPLES.ELEMENT}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </div>
+          <CatalogLocalizationFields localization={localization} editing={Boolean(editing)} disabled={isSaving} />
           <div className="space-y-2">
             <Label htmlFor="element-code">{ADMIN_TEXT.FIELDS.CODE}</Label>
             <Input
@@ -65,15 +83,6 @@ export function ElementDialog({ open, editing, onSave, onClose, isSaving }: Elem
               placeholder={ADMIN_TEXT.FIELDS.CODE_PLACEHOLDER}
               value={code}
               onChange={(e) => setCode(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="element-description">{ADMIN_TEXT.FIELDS.DESCRIPTION}</Label>
-            <Input
-              id="element-description"
-              placeholder={ADMIN_TEXT.FIELDS.DESCRIPTION_PLACEHOLDER}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
             />
           </div>
         </div>
@@ -85,7 +94,7 @@ export function ElementDialog({ open, editing, onSave, onClose, isSaving }: Elem
           <Button
             type="button"
             className="cursor-pointer"
-            disabled={!name.trim() || !code.trim() || isSaving}
+            disabled={!localization.valid || !code.trim() || isSaving}
             onClick={handleSubmit}
           >
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}

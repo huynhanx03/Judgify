@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	maximumInitialJudgeAttempts = 100
+	maximumInitialRunAttempts = 100
 
 	contestRegistrationAggregateType = contestcontract.AggregateRegistration
 	contestRegistrationChangedV1     = contestcontract.EventRegistrationChangedV1
@@ -48,7 +48,7 @@ func NewDurableIntakeWriter(
 	maxAttempts uint32,
 ) (*DurableIntakeWriter, error) {
 	if client == nil || outbox == nil || auditAppender == nil ||
-		maxAttempts < 1 || maxAttempts > maximumInitialJudgeAttempts {
+		maxAttempts < 1 || maxAttempts > maximumInitialRunAttempts {
 		return nil, intake.ErrPersistence
 	}
 	return &DurableIntakeWriter{
@@ -80,16 +80,9 @@ func (writer *DurableIntakeWriter) Persist(
 			err,
 		)
 	}
-	judgeSpecID, err := writer.newID()
+	runID, err := writer.newID()
 	if err != nil {
-		return intake.Result{}, fmt.Errorf(
-			"create judge specification identity: %w",
-			err,
-		)
-	}
-	jobID, err := writer.newID()
-	if err != nil {
-		return intake.Result{}, fmt.Errorf("create judge job identity: %w", err)
+		return intake.Result{}, fmt.Errorf("create submission run identity: %w", err)
 	}
 	queuedEventID, err := writer.newID()
 	if err != nil {
@@ -98,23 +91,36 @@ func (writer *DurableIntakeWriter) Persist(
 			err,
 		)
 	}
-	if submissionID == uuid.Nil || judgeSpecID == uuid.Nil ||
-		jobID == uuid.Nil || queuedEventID == uuid.Nil {
+	dispatchEventID, err := writer.newID()
+	if err != nil {
+		return intake.Result{}, fmt.Errorf("create judge dispatch event identity: %w", err)
+	}
+	if submissionID == uuid.Nil || runID == uuid.Nil || queuedEventID == uuid.Nil || dispatchEventID == uuid.Nil {
 		return intake.Result{}, intake.ErrPersistence
 	}
 
-	specChecksum, err := submissioncontract.ComputeJudgeSpecChecksum(
-		judgeSpecChecksumInput(submissionID, accepted),
+	specChecksum, err := submissioncontract.ComputeRunExecutionChecksum(
+		runExecutionChecksumInput(submissionID, accepted),
 	)
 	if err != nil {
 		return intake.Result{}, errors.Join(intake.ErrPersistence, err)
 	}
 	client := writer.client.DB(ctx)
+	lane := "regular"
+	if accepted.Contest != nil {
+		lane = accepted.Contest.Lane
+	}
 	if err := insertDurableSubmission(
 		ctx,
 		client,
 		submissionID,
 		accepted,
+	); err != nil {
+		return intake.Result{}, err
+	}
+	if err := insertInitialSubmissionRun(
+		ctx, client, runID, submissionID, accepted, specChecksum, lane,
+		writer.maxAttempts, accepted.SubmittedAt,
 	); err != nil {
 		return intake.Result{}, err
 	}
@@ -127,38 +133,10 @@ func (writer *DurableIntakeWriter) Persist(
 	); err != nil {
 		return intake.Result{}, err
 	}
-	if err := insertImmutableJudgeSpec(
-		ctx,
-		client,
-		judgeSpecID,
-		submissionID,
-		specChecksum,
-		accepted,
-	); err != nil {
-		return intake.Result{}, err
-	}
-	lane := "regular"
-	if accepted.Contest != nil {
-		lane = accepted.Contest.Lane
-	}
-	if err := insertReadyJudgeJob(
-		ctx,
-		client,
-		jobID,
-		judgeSpecID,
-		submissionID,
-		lane,
-		writer.maxAttempts,
-		accepted,
-	); err != nil {
-		return intake.Result{}, err
-	}
-
 	queuedPayload, err := json.Marshal(submissioncontract.SubmissionQueuedV1{
 		SubmissionID: submissionID,
-		Generation:   1,
-		JudgeSpecID:  judgeSpecID,
-		JobID:        jobID,
+		RunNumber:    1,
+		RunID:        runID,
 		Lane:         lane,
 		QueuedAt:     accepted.SubmittedAt.UTC().Format(time.RFC3339Nano),
 		CID:          accepted.Command.CorrelationID,
@@ -176,6 +154,16 @@ func (writer *DurableIntakeWriter) Persist(
 		AggregateID:      submissionID,
 		AggregateVersion: 1,
 		CorrelationID:    accepted.Command.CorrelationID,
+		Payload:          queuedPayload,
+		OccurredAt:       accepted.SubmittedAt,
+	}, {
+		ID:               dispatchEventID,
+		Type:             submissioncontract.EventRunDispatchRequestedV1,
+		AggregateType:    submissioncontract.AggregateSubmission,
+		AggregateID:      submissionID,
+		AggregateVersion: 1,
+		CorrelationID:    accepted.Command.CorrelationID,
+		Traceparent:      tracing.CaptureTraceparent(ctx),
 		Payload:          queuedPayload,
 		OccurredAt:       accepted.SubmittedAt,
 	}}
@@ -198,7 +186,7 @@ func (writer *DurableIntakeWriter) Persist(
 
 	result := intake.Result{
 		SubmissionID:     submissionID,
-		Generation:       1,
+		RunNumber:        1,
 		Phase:            entity.PhaseQueued,
 		AggregateVersion: 1,
 		SubmittedAt:      accepted.SubmittedAt,
@@ -216,23 +204,19 @@ func (writer *DurableIntakeWriter) registrationEffect(
 	accepted intake.AcceptedSubmission,
 ) (eventing.Event, bool, error) {
 	if accepted.Contest == nil ||
-		accepted.Contest.ImplicitRegistrationTransition == nil {
+		accepted.Contest.ImplicitRegistrationChange == nil {
 		return eventing.Event{}, false, nil
 	}
-	transition := accepted.Contest.ImplicitRegistrationTransition
-	if transition.ID == uuid.Nil ||
-		transition.ContestID != accepted.Contest.ContestID ||
-		transition.RegistrationID == uuid.Nil ||
-		transition.UserID != accepted.Command.UserID ||
-		transition.CommandID == uuid.Nil ||
-		transition.CommandHash == ([32]byte{}) ||
-		transition.RegistrationVersion < 1 ||
-		transition.Mutation != "register" ||
-		transition.ToStatus != "registered" ||
-		transition.Source != "implicit_open" ||
-		transition.ActorUserID == nil ||
-		*transition.ActorUserID != accepted.Command.UserID ||
-		transition.OccurredAt.IsZero() {
+	change := accepted.Contest.ImplicitRegistrationChange
+	if change.ContestID != accepted.Contest.ContestID ||
+		change.RegistrationID == uuid.Nil ||
+		change.UserID != accepted.Command.UserID ||
+		change.RegistrationVersion < 1 ||
+		change.ToStatus != "registered" ||
+		change.Source != "implicit_open" ||
+		change.ActorUserID == nil ||
+		*change.ActorUserID != accepted.Command.UserID ||
+		change.OccurredAt.IsZero() {
 		return eventing.Event{}, false, intake.ErrPersistence
 	}
 	eventID, err := writer.newID()
@@ -254,13 +238,13 @@ func (writer *DurableIntakeWriter) registrationEffect(
 		Version        int64     `json:"version"`
 		OccurredAt     string    `json:"occurred_at"`
 	}{
-		ContestID:      transition.ContestID,
-		RegistrationID: transition.RegistrationID,
-		UserID:         transition.UserID,
-		Status:         string(transition.ToStatus),
-		Source:         string(transition.Source),
-		Version:        transition.RegistrationVersion,
-		OccurredAt:     transition.OccurredAt.UTC().Format(time.RFC3339Nano),
+		ContestID:      change.ContestID,
+		RegistrationID: change.RegistrationID,
+		UserID:         change.UserID,
+		Status:         string(change.ToStatus),
+		Source:         string(change.Source),
+		Version:        change.RegistrationVersion,
+		OccurredAt:     change.OccurredAt.UTC().Format(time.RFC3339Nano),
 	})
 	if err != nil {
 		return eventing.Event{}, false, fmt.Errorf(
@@ -268,26 +252,26 @@ func (writer *DurableIntakeWriter) registrationEffect(
 			err,
 		)
 	}
-	actorID := *transition.ActorUserID
+	actorID := *change.ActorUserID
 	if _, err := writer.audit.Append(ctx, audit.Entry{
 		ID:             eventID,
 		ActorUserID:    &actorID,
-		ActorSessionID: transition.ActorSessionID,
+		ActorSessionID: change.ActorSessionID,
 		Action:         contestRegistrationChangedV1,
 		Resource:       contestRegistrationAggregateType,
-		ResourceID:     transition.RegistrationID.String(),
+		ResourceID:     change.RegistrationID.String(),
 		Reason:         implicitRegistrationAuditReason,
 		Before: map[string]any{
-			"status":  transition.FromStatus,
-			"version": transition.RegistrationVersion - 1,
+			"status":  change.FromStatus,
+			"version": change.RegistrationVersion - 1,
 		},
 		After: map[string]any{
-			"status":  transition.ToStatus,
-			"source":  transition.Source,
-			"version": transition.RegistrationVersion,
+			"status":  change.ToStatus,
+			"source":  change.Source,
+			"version": change.RegistrationVersion,
 		},
 		CorrelationID: accepted.Command.CorrelationID,
-		OccurredAt:    transition.OccurredAt,
+		OccurredAt:    change.OccurredAt,
 	}); err != nil {
 		return eventing.Event{}, false, fmt.Errorf(
 			"append implicit registration audit: %w",
@@ -298,11 +282,11 @@ func (writer *DurableIntakeWriter) registrationEffect(
 		ID:               eventID,
 		Type:             contestRegistrationChangedV1,
 		AggregateType:    contestRegistrationAggregateType,
-		AggregateID:      transition.RegistrationID,
-		AggregateVersion: transition.RegistrationVersion,
+		AggregateID:      change.RegistrationID,
+		AggregateVersion: change.RegistrationVersion,
 		CorrelationID:    accepted.Command.CorrelationID,
 		Payload:          payload,
-		OccurredAt:       transition.OccurredAt,
+		OccurredAt:       change.OccurredAt,
 	}, true, nil
 }
 
@@ -328,8 +312,9 @@ func validAcceptedSubmission(accepted intake.AcceptedSubmission) bool {
 		correlation.Validate(accepted.Command.CorrelationID) != nil ||
 		judging.ValidateSourceCode(string(accepted.Command.Source)) != nil ||
 		accepted.Problem.ProblemID != accepted.Command.ProblemID ||
-		accepted.Problem.ProblemRevisionID == uuid.Nil ||
+		accepted.Problem.ProblemVersionID == uuid.Nil ||
 		accepted.Problem.TestsetRevisionID == uuid.Nil ||
+		accepted.Problem.TestPackageSHA256 == ([32]byte{}) ||
 		accepted.Problem.RewardSnapshotChecksum == ([32]byte{}) ||
 		!supportedLanguage ||
 		string(language) != accepted.Capability.Language ||
@@ -353,7 +338,7 @@ func validAcceptedSubmission(accepted intake.AcceptedSubmission) bool {
 		accepted.Contest.ContestID == *accepted.Command.ContestID &&
 		accepted.Contest.ContestProblemID == *accepted.Command.ContestProblemID &&
 		accepted.Contest.ProblemID == accepted.Command.ProblemID &&
-		accepted.Contest.ProblemRevisionID == accepted.Problem.ProblemRevisionID &&
+		accepted.Contest.ProblemVersionID == accepted.Problem.ProblemVersionID &&
 		accepted.Contest.TestsetRevisionID == accepted.Problem.TestsetRevisionID &&
 		accepted.Contest.ScoringPolicy.Valid() &&
 		accepted.Contest.ScoringPolicyVersion >= 1 &&
@@ -364,17 +349,19 @@ func validAcceptedSubmission(accepted intake.AcceptedSubmission) bool {
 		accepted.Contest.ProblemSnapshotChecksum != ([32]byte{})
 }
 
-func judgeSpecChecksumInput(
+func runExecutionChecksumInput(
 	submissionID uuid.UUID,
 	accepted intake.AcceptedSubmission,
-) submissioncontract.JudgeSpecChecksumInput {
-	return submissioncontract.JudgeSpecChecksumInput{
+) submissioncontract.RunExecutionChecksumInput {
+	return submissioncontract.RunExecutionChecksumInput{
 		SubmissionID:                    submissionID,
 		UserID:                          accepted.Command.UserID,
 		ProblemID:                       accepted.Command.ProblemID,
-		Generation:                      1,
-		ProblemRevisionID:               accepted.Problem.ProblemRevisionID,
+		RunNumber:                       1,
+		ProblemVersionID:                accepted.Problem.ProblemVersionID,
 		TestsetRevisionID:               accepted.Problem.TestsetRevisionID,
+		TestPackageSHA256:               accepted.Problem.TestPackageSHA256,
+		TestCount:                       accepted.Problem.TestCount,
 		Language:                        accepted.Capability.Language,
 		RuntimeKey:                      accepted.Command.RuntimeKey,
 		RuntimeProfileVersion:           accepted.Capability.RuntimeProfileVersion,
@@ -405,7 +392,7 @@ func judgeSpecChecksumInput(
 		CompileWallMilliseconds:         accepted.Capability.CompileWallTimeMilliseconds,
 		TotalWallMilliseconds:           accepted.Capability.TotalAttemptWallMilliseconds,
 		SourceSHA256:                    accepted.SourceSHA256,
-		JudgeSpecProtocol:               accepted.Capability.JudgeSpecProtocol,
+		RunExecutionProtocol:            accepted.Capability.RunExecutionProtocol,
 	}
 }
 
@@ -430,31 +417,26 @@ func insertDurableSubmission(
 	result, err := client.Submission.ExecContext(ctx, `
 INSERT INTO submissions
     (id, problem_id, user_id, contest_id, contest_problem_id,
-     contest_scoring_policy_version, submitted_at, contest_elapsed_ms,
+     contest_scoring_policy_version, contest_elapsed_ms,
      contest_submission_sequence, language, runtime_key, source_code,
-     source_sha256, version, latest_generation, latest_generation_phase,
-     idempotency_key, request_hash, origin_cid, latest_generation_queued_at,
-     status, created_at, updated_at)
+     idempotency_key, request_hash, origin_cid, created_at, updated_at)
 VALUES
-    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-     1, 1, 'queued', $14, $15, $16, $17, 'pending', $18, $18)`,
+    ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+     1, $12, $13, $14, $15, $15)`,
 		submissionID,
 		accepted.Command.ProblemID,
 		accepted.Command.UserID,
 		contestID,
 		contestProblemID,
 		scoringPolicyVersion,
-		accepted.SubmittedAt,
 		contestElapsed,
 		contestSequence,
 		accepted.Capability.Language,
 		accepted.Command.RuntimeKey,
 		string(accepted.Command.Source),
-		accepted.SourceSHA256[:],
 		accepted.Command.IdempotencyKey,
 		accepted.RequestHash[:],
 		accepted.Command.CorrelationID,
-		accepted.SubmittedAt,
 		accepted.SubmittedAt,
 	)
 	if err != nil {
@@ -467,7 +449,7 @@ VALUES
 }
 
 // incrementDurableSubmissionCounters counts immutable submission aggregates,
-// not judge generations. It runs in the same intake transaction as the
+// not judge run_numbers. It runs in the same intake transaction as the
 // idempotency-protected insert, so retries and administrative rejudges cannot
 // inflate either projection.
 func incrementDurableSubmissionCounters(
@@ -500,13 +482,12 @@ WHERE user_id = $1
 		)
 	}
 	problemResult, err := client.Submission.ExecContext(ctx, `
-UPDATE problems
-SET submission_count = submission_count + 1,
-    updated_at = $2
-WHERE id = $1
-  AND deleted_at IS NULL`,
+INSERT INTO problem_stats (id, problem_id, submission_count, accepted_count)
+VALUES ($1, $2, 1, 0)
+ON CONFLICT (problem_id) DO UPDATE
+SET submission_count = problem_stats.submission_count + 1`,
 		problemID,
-		submittedAt.UTC(),
+		problemID,
 	)
 	if err != nil {
 		return fmt.Errorf(
@@ -519,120 +500,6 @@ WHERE id = $1
 			"increment durable problem submission count: %w",
 			err,
 		)
-	}
-	return nil
-}
-
-func insertImmutableJudgeSpec(
-	ctx context.Context,
-	client *generate.Client,
-	judgeSpecID uuid.UUID,
-	submissionID uuid.UUID,
-	specChecksum [32]byte,
-	accepted intake.AcceptedSubmission,
-) error {
-	result, err := client.Submission.ExecContext(ctx, `
-INSERT INTO judge_specs
-    (id, submission_id, user_id, problem_id, generation,
-     problem_revision_id, testset_revision_id, language, runtime_key,
-     runtime_profile_version, compiler_version, runtime_bootstrap_version,
-     sandbox_image_digest, compile_command_id, run_command_id,
-     artifact_manifest_version, artifact_manifest_checksum, artifact_manifest,
-     supervisor_protocol_version, checker_key, checker_version, checker_config,
-     release_id, approved_release_manifest_checksum, checker_implementation_checksum,
-     capability_profile_hash, reward_snapshot, reward_snapshot_checksum,
-     cpu_time_limit_ms, wall_time_limit_ms, memory_limit_kb,
-     output_limit_bytes, process_limit, compile_cpu_time_limit_ms,
-     compile_wall_time_limit_ms, total_attempt_wall_time_limit_ms,
-     source_sha256, judge_spec_protocol, spec_checksum, created_at)
-VALUES
-    ($1, $2, $3, $4, 1, $5, $6, $7, $8, $9, $10, $11, $12,
-     $13, $14, $15, $16, $17::jsonb, $18, $19, $20, $21::jsonb,
-     $22, $23, $24, $25, $26::jsonb, $27, $28, $29, $30, $31, $32,
-     $33, $34, $35, $36, $37, $38, $39)`,
-		judgeSpecID,
-		submissionID,
-		accepted.Command.UserID,
-		accepted.Command.ProblemID,
-		accepted.Problem.ProblemRevisionID,
-		accepted.Problem.TestsetRevisionID,
-		accepted.Capability.Language,
-		accepted.Command.RuntimeKey,
-		accepted.Capability.RuntimeProfileVersion,
-		accepted.Capability.CompilerVersion,
-		accepted.Capability.RuntimeBootstrapVersion,
-		accepted.Capability.SandboxImageDigest,
-		accepted.Capability.CompileCommandID,
-		accepted.Capability.RunCommandID,
-		accepted.Capability.ArtifactManifestVersion,
-		accepted.Capability.ArtifactManifestChecksum,
-		accepted.Capability.ArtifactManifest,
-		accepted.Capability.SupervisorProtocolVersion,
-		accepted.Problem.CheckerKey,
-		accepted.Problem.CheckerVersion,
-		accepted.Problem.CheckerConfig,
-		accepted.Capability.ReleaseID,
-		accepted.Capability.ApprovedReleaseManifestChecksum,
-		accepted.Capability.CheckerImplementationChecksum,
-		accepted.Capability.CapabilityProfileHash,
-		accepted.Problem.RewardSnapshot,
-		accepted.Problem.RewardSnapshotChecksum[:],
-		accepted.Problem.CPUTimeMilliseconds,
-		accepted.Problem.WallTimeMilliseconds,
-		accepted.Problem.MemoryKilobytes,
-		accepted.Problem.OutputBytes,
-		accepted.Problem.ProcessCount,
-		accepted.Capability.CompileCPUTimeMilliseconds,
-		accepted.Capability.CompileWallTimeMilliseconds,
-		accepted.Capability.TotalAttemptWallMilliseconds,
-		accepted.SourceSHA256[:],
-		accepted.Capability.JudgeSpecProtocol,
-		specChecksum[:],
-		accepted.SubmittedAt,
-	)
-	if err != nil {
-		return fmt.Errorf("insert immutable judge specification: %w", err)
-	}
-	if err := requireOneRow(result); err != nil {
-		return fmt.Errorf("insert immutable judge specification: %w", err)
-	}
-	return nil
-}
-
-func insertReadyJudgeJob(
-	ctx context.Context,
-	client *generate.Client,
-	jobID uuid.UUID,
-	judgeSpecID uuid.UUID,
-	submissionID uuid.UUID,
-	lane string,
-	maxAttempts uint32,
-	accepted intake.AcceptedSubmission,
-) error {
-	if lane != "regular" && lane != "contest" && lane != "maintenance" {
-		return intake.ErrPersistence
-	}
-	result, err := client.Submission.ExecContext(ctx, `
-INSERT INTO judge_jobs
-    (id, submission_id, generation, judge_spec_id, lane, base_priority,
-     state, available_at, attempts, max_attempts, origin_cid, origin_traceparent,
-     created_at, updated_at)
-VALUES
-    ($1, $2, 1, $3, $4, 0, 'ready', $5, 0, $6, $7, NULLIF($8, ''), $5, $5)`,
-		jobID,
-		submissionID,
-		judgeSpecID,
-		lane,
-		accepted.SubmittedAt,
-		int64(maxAttempts),
-		accepted.Command.CorrelationID,
-		tracing.CaptureTraceparent(ctx),
-	)
-	if err != nil {
-		return fmt.Errorf("insert ready judge job: %w", err)
-	}
-	if err := requireOneRow(result); err != nil {
-		return fmt.Errorf("insert ready judge job: %w", err)
 	}
 	return nil
 }

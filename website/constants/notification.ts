@@ -14,8 +14,6 @@ export const REQUIRED_NOTIFICATION_CATEGORIES = [
   "security",
 ] as const;
 
-export const NOTIFICATION_CONTENT_KINDS = ["catalog", "campaign"] as const;
-
 export const NOTIFICATION_POLICY = {
   DEFAULT_PAGE_SIZE: 30,
   DROPDOWN_PREVIEW_SIZE: 6,
@@ -30,5 +28,3 @@ export const NOTIFICATION_POLICY = {
 
 export type NotificationCategory =
   (typeof NOTIFICATION_CATEGORIES)[number];
-export type NotificationContentKind =
-  (typeof NOTIFICATION_CONTENT_KINDS)[number];

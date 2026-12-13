@@ -11,10 +11,30 @@ static_resources:
               typed_config:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: local_http
+                early_header_mutation_extensions:
+                  - name: envoy.http.early_header_mutation.header_mutation
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.http.early_header_mutation.header_mutation.v3.HeaderMutation
+                      mutations:
+                        - remove: forwarded
+                        - remove: x-forwarded-for
+                        - remove: x-forwarded-host
+                        - remove: x-forwarded-port
+                        - remove: x-forwarded-proto
+                        - remove: x-real-ip
+                        - remove: x-correlation-id
+                        - remove: x-judgify-admission
+                        - remove: traceparent
+                        - remove: tracestate
+                        - remove: baggage
+                        - remove: x-client-trace-id
+                        - remove: x-envoy-force-trace
                 generate_request_id: true
                 preserve_external_request_id: false
                 normalize_path: true
                 merge_slashes: true
+                use_remote_address: true
+                xff_num_trusted_hops: 0
                 route_config:
                   name: local_routes
                   virtual_hosts:
@@ -45,14 +65,21 @@ static_resources:
                             path_redirect: /api/
                         - match:
                             prefix: /api/
+                          name: api
                           route:
-                            cluster: api
-                            prefix_rewrite: /
-                            timeout: 30s
+                            cluster: bff
+                            timeout: 0s
                         - match:
                             path: /ws
+                          name: websocket
                           route:
-                            cluster: api
+                            cluster: bff
+                            timeout: 0s
+                        - match:
+                            prefix: /ws/
+                          name: websocket_stream
+                          route:
+                            cluster: bff
                             timeout: 0s
                         - match:
                             prefix: /_next/static/
@@ -67,19 +94,19 @@ static_resources:
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
   clusters:
-    - name: api
+    - name: bff
       connect_timeout: 3s
       type: STRICT_DNS
       lb_policy: ROUND_ROBIN
       load_assignment:
-        cluster_name: api
+        cluster_name: bff
         endpoints:
           - lb_endpoints:
               - endpoint:
                   address:
                     socket_address:
-                      address: api
-                      port_value: 8000
+                      address: host.docker.internal
+                      port_value: 8010
     - name: website
       connect_timeout: 3s
       type: STRICT_DNS

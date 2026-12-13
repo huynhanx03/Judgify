@@ -66,9 +66,9 @@ func UpdatedAt(v time.Time) predicate.ContestAnnouncement {
 	return predicate.ContestAnnouncement(sql.FieldEQ(FieldUpdatedAt, v))
 }
 
-// TenantID applies equality check predicate on the "tenant_id" field. It's identical to TenantIDEQ.
-func TenantID(v uuid.UUID) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldEQ(FieldTenantID, v))
+// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
+func Version(v int64) predicate.ContestAnnouncement {
+	return predicate.ContestAnnouncement(sql.FieldEQ(FieldVersion, v))
 }
 
 // ContestID applies equality check predicate on the "contest_id" field. It's identical to ContestIDEQ.
@@ -114,11 +114,6 @@ func PublishedNormalizedSourceChecksum(v []byte) predicate.ContestAnnouncement {
 // PublishedRenderArtifactID applies equality check predicate on the "published_render_artifact_id" field. It's identical to PublishedRenderArtifactIDEQ.
 func PublishedRenderArtifactID(v uuid.UUID) predicate.ContestAnnouncement {
 	return predicate.ContestAnnouncement(sql.FieldEQ(FieldPublishedRenderArtifactID, v))
-}
-
-// Version applies equality check predicate on the "version" field. It's identical to VersionEQ.
-func Version(v int64) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldEQ(FieldVersion, v))
 }
 
 // ScheduledFor applies equality check predicate on the "scheduled_for" field. It's identical to ScheduledForEQ.
@@ -216,44 +211,44 @@ func UpdatedAtLTE(v time.Time) predicate.ContestAnnouncement {
 	return predicate.ContestAnnouncement(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
-// TenantIDEQ applies the EQ predicate on the "tenant_id" field.
-func TenantIDEQ(v uuid.UUID) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldEQ(FieldTenantID, v))
+// VersionEQ applies the EQ predicate on the "version" field.
+func VersionEQ(v int64) predicate.ContestAnnouncement {
+	return predicate.ContestAnnouncement(sql.FieldEQ(FieldVersion, v))
 }
 
-// TenantIDNEQ applies the NEQ predicate on the "tenant_id" field.
-func TenantIDNEQ(v uuid.UUID) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldNEQ(FieldTenantID, v))
+// VersionNEQ applies the NEQ predicate on the "version" field.
+func VersionNEQ(v int64) predicate.ContestAnnouncement {
+	return predicate.ContestAnnouncement(sql.FieldNEQ(FieldVersion, v))
 }
 
-// TenantIDIn applies the In predicate on the "tenant_id" field.
-func TenantIDIn(vs ...uuid.UUID) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldIn(FieldTenantID, vs...))
+// VersionIn applies the In predicate on the "version" field.
+func VersionIn(vs ...int64) predicate.ContestAnnouncement {
+	return predicate.ContestAnnouncement(sql.FieldIn(FieldVersion, vs...))
 }
 
-// TenantIDNotIn applies the NotIn predicate on the "tenant_id" field.
-func TenantIDNotIn(vs ...uuid.UUID) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldNotIn(FieldTenantID, vs...))
+// VersionNotIn applies the NotIn predicate on the "version" field.
+func VersionNotIn(vs ...int64) predicate.ContestAnnouncement {
+	return predicate.ContestAnnouncement(sql.FieldNotIn(FieldVersion, vs...))
 }
 
-// TenantIDGT applies the GT predicate on the "tenant_id" field.
-func TenantIDGT(v uuid.UUID) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldGT(FieldTenantID, v))
+// VersionGT applies the GT predicate on the "version" field.
+func VersionGT(v int64) predicate.ContestAnnouncement {
+	return predicate.ContestAnnouncement(sql.FieldGT(FieldVersion, v))
 }
 
-// TenantIDGTE applies the GTE predicate on the "tenant_id" field.
-func TenantIDGTE(v uuid.UUID) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldGTE(FieldTenantID, v))
+// VersionGTE applies the GTE predicate on the "version" field.
+func VersionGTE(v int64) predicate.ContestAnnouncement {
+	return predicate.ContestAnnouncement(sql.FieldGTE(FieldVersion, v))
 }
 
-// TenantIDLT applies the LT predicate on the "tenant_id" field.
-func TenantIDLT(v uuid.UUID) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldLT(FieldTenantID, v))
+// VersionLT applies the LT predicate on the "version" field.
+func VersionLT(v int64) predicate.ContestAnnouncement {
+	return predicate.ContestAnnouncement(sql.FieldLT(FieldVersion, v))
 }
 
-// TenantIDLTE applies the LTE predicate on the "tenant_id" field.
-func TenantIDLTE(v uuid.UUID) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldLTE(FieldTenantID, v))
+// VersionLTE applies the LTE predicate on the "version" field.
+func VersionLTE(v int64) predicate.ContestAnnouncement {
+	return predicate.ContestAnnouncement(sql.FieldLTE(FieldVersion, v))
 }
 
 // ContestIDEQ applies the EQ predicate on the "contest_id" field.
@@ -824,46 +819,6 @@ func PublishedRenderArtifactIDIsNil() predicate.ContestAnnouncement {
 // PublishedRenderArtifactIDNotNil applies the NotNil predicate on the "published_render_artifact_id" field.
 func PublishedRenderArtifactIDNotNil() predicate.ContestAnnouncement {
 	return predicate.ContestAnnouncement(sql.FieldNotNull(FieldPublishedRenderArtifactID))
-}
-
-// VersionEQ applies the EQ predicate on the "version" field.
-func VersionEQ(v int64) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldEQ(FieldVersion, v))
-}
-
-// VersionNEQ applies the NEQ predicate on the "version" field.
-func VersionNEQ(v int64) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldNEQ(FieldVersion, v))
-}
-
-// VersionIn applies the In predicate on the "version" field.
-func VersionIn(vs ...int64) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldIn(FieldVersion, vs...))
-}
-
-// VersionNotIn applies the NotIn predicate on the "version" field.
-func VersionNotIn(vs ...int64) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldNotIn(FieldVersion, vs...))
-}
-
-// VersionGT applies the GT predicate on the "version" field.
-func VersionGT(v int64) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldGT(FieldVersion, v))
-}
-
-// VersionGTE applies the GTE predicate on the "version" field.
-func VersionGTE(v int64) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldGTE(FieldVersion, v))
-}
-
-// VersionLT applies the LT predicate on the "version" field.
-func VersionLT(v int64) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldLT(FieldVersion, v))
-}
-
-// VersionLTE applies the LTE predicate on the "version" field.
-func VersionLTE(v int64) predicate.ContestAnnouncement {
-	return predicate.ContestAnnouncement(sql.FieldLTE(FieldVersion, v))
 }
 
 // ScheduledForEQ applies the EQ predicate on the "scheduled_for" field.

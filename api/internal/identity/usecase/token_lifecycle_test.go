@@ -15,8 +15,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/huynhanx03/go-common/pkg/common/apperr"
-	"github.com/huynhanx03/judgify/internal/platform/correlation"
 	"github.com/huynhanx03/go-common/pkg/security/authentication"
+	"github.com/huynhanx03/judgify/internal/platform/correlation"
 
 	entity "github.com/huynhanx03/judgify/internal/identity/domain"
 	"github.com/huynhanx03/judgify/internal/ports"
@@ -507,6 +507,10 @@ func TestTokenLifecycleEstablishmentIsHashedAtomicAndRecoverable(t *testing.T) {
 	recovered, err := fixture.service.Establish(fixture.ctx, command)
 	require.NoError(t, err)
 	require.Equal(t, credentials, recovered)
+	recovered, found, err := fixture.service.RecoverEstablishment(fixture.ctx, command)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, credentials, recovered)
 	fixture.store.mu.Lock()
 	require.Len(t, fixture.store.sessions, 1)
 	require.Len(t, fixture.store.refresh, 1)
@@ -516,6 +520,22 @@ func TestTokenLifecycleEstablishmentIsHashedAtomicAndRecoverable(t *testing.T) {
 	conflict.RequestFingerprint = []byte("different authenticated command")
 	_, err = fixture.service.Establish(fixture.ctx, conflict)
 	require.ErrorIs(t, err, ErrIdempotencyConflict)
+}
+
+func TestRecoverEstablishmentDoesNotCreateWhenReceiptIsMissing(t *testing.T) {
+	fixture := newTokenLifecycleFixture(t)
+	credentials, found, err := fixture.service.RecoverEstablishment(
+		fixture.ctx,
+		fixture.establishment(),
+	)
+	require.NoError(t, err)
+	require.False(t, found)
+	require.Equal(t, entity.SessionCredentials{}, credentials)
+	fixture.store.mu.Lock()
+	defer fixture.store.mu.Unlock()
+	require.Empty(t, fixture.store.sessions)
+	require.Empty(t, fixture.store.refresh)
+	require.Empty(t, fixture.store.issuance)
 }
 
 func TestRegistrationReceiptRequiresAccountProofBeforeCredentialRecovery(t *testing.T) {

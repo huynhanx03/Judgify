@@ -16,7 +16,7 @@ type reconciliationProjector struct {
 	calls   int
 }
 
-func (*reconciliationProjector) ApplySolveTransition(
+func (*reconciliationProjector) ApplySolveChange(
 	context.Context,
 	submissioncontract.ProblemSolveStatusChangedV1,
 ) (cultivationports.SolveRewardResult, error) {

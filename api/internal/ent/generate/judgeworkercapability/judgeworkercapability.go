@@ -20,8 +20,8 @@ const (
 	FieldWorkerInstanceID = "worker_instance_id"
 	// FieldBootID holds the string denoting the boot_id field in the database.
 	FieldBootID = "boot_id"
-	// FieldJudgeSpecProtocol holds the string denoting the judge_spec_protocol field in the database.
-	FieldJudgeSpecProtocol = "judge_spec_protocol"
+	// FieldRunExecutionProtocol holds the string denoting the run_execution_protocol field in the database.
+	FieldRunExecutionProtocol = "run_execution_protocol"
 	// FieldRuntimeKey holds the string denoting the runtime_key field in the database.
 	FieldRuntimeKey = "runtime_key"
 	// FieldRuntimeProfileVersion holds the string denoting the runtime_profile_version field in the database.
@@ -56,8 +56,6 @@ const (
 	FieldGoldenChecksum = "golden_checksum"
 	// FieldProbedAt holds the string denoting the probed_at field in the database.
 	FieldProbedAt = "probed_at"
-	// FieldPassing holds the string denoting the passing field in the database.
-	FieldPassing = "passing"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// EdgeWorkerInstance holds the string denoting the worker_instance edge name in mutations.
@@ -87,7 +85,7 @@ var Columns = []string{
 	FieldID,
 	FieldWorkerInstanceID,
 	FieldBootID,
-	FieldJudgeSpecProtocol,
+	FieldRunExecutionProtocol,
 	FieldRuntimeKey,
 	FieldRuntimeProfileVersion,
 	FieldCompilerVersion,
@@ -105,7 +103,6 @@ var Columns = []string{
 	FieldCheckerImplementationChecksum,
 	FieldGoldenChecksum,
 	FieldProbedAt,
-	FieldPassing,
 	FieldCreatedAt,
 }
 
@@ -126,8 +123,8 @@ func ValidColumn(column string) bool {
 //	import _ "github.com/huynhanx03/judgify/internal/ent/generate/runtime"
 var (
 	Hooks [1]ent.Hook
-	// JudgeSpecProtocolValidator is a validator for the "judge_spec_protocol" field. It is called by the builders before save.
-	JudgeSpecProtocolValidator func(string) error
+	// RunExecutionProtocolValidator is a validator for the "run_execution_protocol" field. It is called by the builders before save.
+	RunExecutionProtocolValidator func(string) error
 	// RuntimeKeyValidator is a validator for the "runtime_key" field. It is called by the builders before save.
 	RuntimeKeyValidator func(string) error
 	// RuntimeProfileVersionValidator is a validator for the "runtime_profile_version" field. It is called by the builders before save.
@@ -184,9 +181,9 @@ func ByBootID(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBootID, opts...).ToFunc()
 }
 
-// ByJudgeSpecProtocol orders the results by the judge_spec_protocol field.
-func ByJudgeSpecProtocol(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldJudgeSpecProtocol, opts...).ToFunc()
+// ByRunExecutionProtocol orders the results by the run_execution_protocol field.
+func ByRunExecutionProtocol(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRunExecutionProtocol, opts...).ToFunc()
 }
 
 // ByRuntimeKey orders the results by the runtime_key field.
@@ -272,11 +269,6 @@ func ByGoldenChecksum(opts ...sql.OrderTermOption) OrderOption {
 // ByProbedAt orders the results by the probed_at field.
 func ByProbedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProbedAt, opts...).ToFunc()
-}
-
-// ByPassing orders the results by the passing field.
-func ByPassing(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPassing, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

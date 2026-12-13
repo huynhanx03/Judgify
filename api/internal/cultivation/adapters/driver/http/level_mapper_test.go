@@ -9,11 +9,11 @@ import (
 
 func TestToUpdateLevelCommandParsesHTTPID(t *testing.T) {
 	id := uuid.New()
-	name := "Novice"
+	minExp := int64(120)
 
-	actualID, command, err := toUpdateLevelCommand(&updateLevelRequest{ID: id.String(), Name: &name})
+	actualID, command, err := toUpdateLevelCommand(&updateLevelRequest{ID: id.String(), MinExp: &minExp})
 
 	require.NoError(t, err)
 	require.Equal(t, id, actualID)
-	require.Equal(t, &name, command.Name)
+	require.Equal(t, &minExp, command.MinExp)
 }

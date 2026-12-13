@@ -1,7 +1,6 @@
 package domain
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -218,9 +217,12 @@ func TestTestsetValidateStructureRejectsInvalidIdentityOrderingCountsAndVisibili
 	}{
 		{"nil id", func(value *TestsetRevision) { value.ID = uuid.Nil }, ErrInvalidTestsetRevision},
 		{"nil problem", func(value *TestsetRevision) { value.ProblemID = uuid.Nil }, ErrInvalidTestsetRevision},
-		{"zero revision", func(value *TestsetRevision) { value.RevisionNumber = 0 }, ErrInvalidTestsetRevision},
-		{"revision above maximum", func(value *TestsetRevision) {
-			value.RevisionNumber = problemcontract.MaximumTestsetRevisionNumber + 1
+		{"zero version", func(value *TestsetRevision) { value.Version = 0 }, ErrInvalidTestsetRevision},
+		{"version above maximum", func(value *TestsetRevision) {
+			value.Version = problemcontract.MaximumTestsetRevisionNumber + 1
+		}, ErrInvalidTestsetRevision},
+		{"missing object package checksum", func(value *TestsetRevision) {
+			value.PackageChecksum = [32]byte{}
 		}, ErrInvalidTestsetRevision},
 		{"zero declared test count", func(value *TestsetRevision) { value.TestCount = 0 }, ErrInvalidTestsetRevision},
 		{"declared test count above maximum", func(value *TestsetRevision) {
@@ -255,7 +257,7 @@ func TestTestsetValidateStructureRejectsInvalidIdentityOrderingCountsAndVisibili
 		{"empty group", func(value *TestsetRevision) {
 			value.Groups[0].Cases = nil
 		}, ErrNonContiguousTests},
-		{"nil testcase revision id", func(value *TestsetRevision) {
+		{"nil testcase version id", func(value *TestsetRevision) {
 			value.Groups[0].Cases[0].ID = uuid.Nil
 		}, ErrNonContiguousTests},
 		{"nil testcase lineage id", func(value *TestsetRevision) {
@@ -288,7 +290,7 @@ func TestTestsetValidateStructureRejectsInvalidIdentityOrderingCountsAndVisibili
 		{"zero testcase creation time", func(value *TestsetRevision) {
 			value.Groups[0].Cases[0].CreatedAt = time.Time{}
 		}, ErrNonContiguousTests},
-		{"duplicate testcase revision id", func(value *TestsetRevision) {
+		{"duplicate testcase version id", func(value *TestsetRevision) {
 			value.Groups[1].Cases[0].ID = value.Groups[0].Cases[0].ID
 		}, ErrInvalidTestsetRevision},
 		{"duplicate testcase lineage id", func(value *TestsetRevision) {
@@ -306,12 +308,6 @@ func TestTestsetValidateStructureRejectsInvalidIdentityOrderingCountsAndVisibili
 		{"declared byte count mismatch", func(value *TestsetRevision) {
 			value.TotalUncompressedBytes++
 		}, ErrInvalidTestsetRevision},
-		{"zero checksum", func(value *TestsetRevision) {
-			value.Checksum = [32]byte{}
-		}, ErrTestsetChecksum},
-		{"checksum mismatch", func(value *TestsetRevision) {
-			value.Checksum[0] ^= 0xff
-		}, ErrTestsetChecksum},
 	}
 	for _, test := range tests {
 		test := test
@@ -323,145 +319,6 @@ func TestTestsetValidateStructureRejectsInvalidIdentityOrderingCountsAndVisibili
 				t.Fatalf("ValidateStructure() error = %v, want errors.Is(%v)", err, test.target)
 			}
 		})
-	}
-}
-
-func TestTestsetChecksumIsDeterministicAndExcludesGeneratedRowMetadata(t *testing.T) {
-	t.Parallel()
-
-	testset := validTask2Testset(t)
-	first, err := testset.ComputeChecksum()
-	if err != nil {
-		t.Fatalf("ComputeChecksum() error = %v", err)
-	}
-	second, err := testset.ComputeChecksum()
-	if err != nil || first != second {
-		t.Fatalf("testset checksum is not deterministic: first=%x second=%x err=%v", first, second, err)
-	}
-
-	metadataOnly := cloneTask2Testset(testset)
-	metadataOnly.ID = task2UUID(9100)
-	metadataOnly.RevisionNumber = problemcontract.MaximumTestsetRevisionNumber
-	metadataOnly.CreatedBy = task2UUID(9101)
-	metadataOnly.CreatedAt = metadataOnly.CreatedAt.Add(48 * time.Hour)
-	for groupIndex := range metadataOnly.Groups {
-		group := &metadataOnly.Groups[groupIndex]
-		group.ID = task2UUID(uint64(9200 + groupIndex))
-		group.TestsetRevisionID = metadataOnly.ID
-		group.CreatedAt = group.CreatedAt.Add(time.Hour)
-		for caseIndex := range group.Cases {
-			testcase := &group.Cases[caseIndex]
-			testcase.ID = task2UUID(uint64(9300 + groupIndex*10 + caseIndex))
-			testcase.TestsetRevisionID = metadataOnly.ID
-			testcase.CreatedAt = testcase.CreatedAt.Add(time.Hour)
-			testcase.InputAsset.ID = task2UUID(uint64(9400 + groupIndex*10 + caseIndex*2))
-			testcase.ExpectedAsset.ID = task2UUID(uint64(9401 + groupIndex*10 + caseIndex*2))
-			testcase.InputAsset.CreatedAt = testcase.InputAsset.CreatedAt.Add(time.Hour)
-			testcase.ExpectedAsset.CreatedAt = testcase.ExpectedAsset.CreatedAt.Add(time.Hour)
-		}
-	}
-	checksum, err := metadataOnly.ComputeChecksum()
-	if err != nil {
-		t.Fatalf("metadata-only ComputeChecksum() error = %v", err)
-	}
-	if checksum != testset.Checksum {
-		t.Fatalf("generated row metadata changed checksum: got %x want %x", checksum, testset.Checksum)
-	}
-	metadataOnly.Checksum = testset.Checksum
-	if err := metadataOnly.ValidateStructure(); err != nil {
-		t.Fatalf("metadata-only ValidateStructure() error = %v", err)
-	}
-}
-
-func TestTestsetChecksumBindsEverySemanticFact(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		mutate func(*TestsetRevision)
-	}{
-		{"problem", func(value *TestsetRevision) {
-			value.ProblemID = task2UUID(9500)
-			for groupIndex := range value.Groups {
-				for caseIndex := range value.Groups[groupIndex].Cases {
-					value.Groups[groupIndex].Cases[caseIndex].ProblemID = value.ProblemID
-				}
-			}
-		}},
-		{"testcase lineage", func(value *TestsetRevision) {
-			value.Groups[0].Cases[0].TestCaseID = task2UUID(9501)
-		}},
-		{"kind", func(value *TestsetRevision) {
-			value.Groups[0].Cases[0].Kind = problemcontract.TestKindHidden
-		}},
-		{"group policy", func(value *TestsetRevision) {
-			value.Groups[0].StopOnFailure = true
-			value.Groups[0].Cases[0].StopOnFailure = true
-		}},
-		{"input content digest", func(value *TestsetRevision) {
-			asset := &value.Groups[0].Cases[0].InputAsset
-			asset.Content = []byte("9 9\n")
-			asset.UncompressedSize = int64(len(asset.Content))
-			asset.SHA256 = sha256.Sum256(asset.Content)
-		}},
-		{"expected content digest", func(value *TestsetRevision) {
-			asset := &value.Groups[0].Cases[0].ExpectedAsset
-			asset.Content = []byte("4\n")
-			asset.UncompressedSize = int64(len(asset.Content))
-			asset.SHA256 = sha256.Sum256(asset.Content)
-		}},
-		{"group and case order", func(value *TestsetRevision) {
-			value.Groups[0], value.Groups[1] = value.Groups[1], value.Groups[0]
-			for groupIndex := range value.Groups {
-				value.Groups[groupIndex].GroupIndex = groupIndex
-				for caseIndex := range value.Groups[groupIndex].Cases {
-					value.Groups[groupIndex].Cases[caseIndex].GroupIndex = groupIndex
-					value.Groups[groupIndex].Cases[caseIndex].OrderIndex = caseIndex
-				}
-			}
-		}},
-	}
-	for _, test := range tests {
-		test := test
-		t.Run(test.name, func(t *testing.T) {
-			t.Parallel()
-			testset := validTask2Testset(t)
-			test.mutate(&testset)
-			checksum, err := testset.ComputeChecksum()
-			if err != nil {
-				t.Fatalf("tampered ComputeChecksum() error = %v", err)
-			}
-			if checksum == testset.Checksum {
-				t.Fatal("semantic mutation did not change testset checksum")
-			}
-			if err := testset.ValidateStructure(); !errors.Is(err, ErrTestsetChecksum) {
-				t.Fatalf("tampered ValidateStructure() error = %v, want ErrTestsetChecksum", err)
-			}
-		})
-	}
-}
-
-func TestTestsetChecksumUsesUncompressedContentIdentityNotStorageEncoding(t *testing.T) {
-	t.Parallel()
-
-	testset := validTask2Testset(t)
-	storageChanged := cloneTask2Testset(testset)
-	for groupIndex := range storageChanged.Groups {
-		for caseIndex := range storageChanged.Groups[groupIndex].Cases {
-			testcase := &storageChanged.Groups[groupIndex].Cases[caseIndex]
-			for _, asset := range []*TestAsset{&testcase.InputAsset, &testcase.ExpectedAsset} {
-				asset.ID = task2UUID(uint64(9700 + groupIndex*100 + caseIndex*10))
-				asset.Encoding = problemcontract.AssetEncodingZstd
-				asset.Content = []byte{0x28, 0xb5, 0x2f, 0xfd}
-			}
-		}
-	}
-	checksum, err := storageChanged.ComputeChecksum()
-	if err != nil {
-		t.Fatalf("storage-changed ComputeChecksum() error = %v", err)
-	}
-	if checksum != testset.Checksum {
-		t.Fatalf("storage encoding changed content identity: got %x want %x", checksum, testset.Checksum)
 	}
 }
 
@@ -639,11 +496,11 @@ func validTask2Testset(t *testing.T) TestsetRevision {
 
 	createdAt := time.Unix(1_700_000_000, 0).UTC()
 	testset := TestsetRevision{
-		ID:             task2UUID(10000),
-		ProblemID:      task2UUID(10001),
-		RevisionNumber: 1,
-		CreatedBy:      task2UUID(10002),
-		CreatedAt:      createdAt,
+		ID:        task2UUID(10000),
+		ProblemID: task2UUID(10001),
+		Version:   1,
+		CreatedBy: task2UUID(10002),
+		CreatedAt: createdAt,
 		Groups: []TestcaseGroup{
 			{
 				ID:                task2UUID(10003),
@@ -700,11 +557,7 @@ func validTask2Testset(t *testing.T) TestsetRevision {
 				testcase.InputAsset.UncompressedSize + testcase.ExpectedAsset.UncompressedSize
 		}
 	}
-	checksum, err := testset.ComputeChecksum()
-	if err != nil {
-		t.Fatalf("ComputeChecksum() error = %v", err)
-	}
-	testset.Checksum = checksum
+	testset.PackageChecksum = sha256.Sum256([]byte("testset fixture package"))
 	return testset
 }
 
@@ -713,10 +566,10 @@ func task2MaximumTestset(t *testing.T) TestsetRevision {
 
 	createdAt := time.Unix(1_700_000_000, 0).UTC()
 	testset := TestsetRevision{
-		ID:             task2UUID(11000),
-		ProblemID:      task2UUID(11001),
-		RevisionNumber: problemcontract.MaximumTestsetRevisionNumber,
-		TestCount:      problemcontract.MaximumTestCases,
+		ID:        task2UUID(11000),
+		ProblemID: task2UUID(11001),
+		Version:   problemcontract.MaximumTestsetRevisionNumber,
+		TestCount: problemcontract.MaximumTestCases,
 		TotalUncompressedBytes: int64(problemcontract.MaximumTestCases) *
 			2 * int64(problemcontract.MaximumTestAssetBytes),
 		CreatedBy: task2UUID(11002),
@@ -754,11 +607,7 @@ func task2MaximumTestset(t *testing.T) TestsetRevision {
 			CreatedAt:     createdAt,
 		}
 	}
-	checksum, err := testset.ComputeChecksum()
-	if err != nil {
-		t.Fatalf("maximum testset ComputeChecksum() error = %v", err)
-	}
-	testset.Checksum = checksum
+	testset.PackageChecksum = sha256.Sum256([]byte("maximum testset fixture package"))
 	return testset
 }
 
@@ -767,13 +616,13 @@ func task2TestsetWithGroupCount(t *testing.T, count int) TestsetRevision {
 
 	createdAt := time.Unix(1_700_000_000, 0).UTC()
 	testset := TestsetRevision{
-		ID:             task2UUID(15000),
-		ProblemID:      task2UUID(15001),
-		RevisionNumber: 1,
-		TestCount:      count,
-		CreatedBy:      task2UUID(15002),
-		CreatedAt:      createdAt,
-		Groups:         make([]TestcaseGroup, count),
+		ID:        task2UUID(15000),
+		ProblemID: task2UUID(15001),
+		Version:   1,
+		TestCount: count,
+		CreatedBy: task2UUID(15002),
+		CreatedAt: createdAt,
+		Groups:    make([]TestcaseGroup, count),
 	}
 	for index := range testset.Groups {
 		input := task2IdentityAsset(uint64(16000+index*2), nil)
@@ -800,11 +649,7 @@ func task2TestsetWithGroupCount(t *testing.T, count int) TestsetRevision {
 			}},
 		}
 	}
-	checksum, err := testset.ComputeChecksum()
-	if err != nil {
-		t.Fatalf("group-boundary testset ComputeChecksum() error = %v", err)
-	}
-	testset.Checksum = checksum
+	testset.PackageChecksum = sha256.Sum256([]byte("group testset fixture package"))
 	return testset
 }
 
@@ -920,7 +765,7 @@ func TestMaximumTestsetFixtureDoesNotMaterializeUncompressedPayloads(t *testing.
 	if encodedBytes > problemcontract.MaximumTestCases*4 {
 		t.Fatalf("encoded fixture unexpectedly materialized large payloads: %d bytes", encodedBytes)
 	}
-	if bytes.Equal(testset.Checksum[:], make([]byte, sha256.Size)) {
-		t.Fatal("maximum testset checksum is zero")
+	if testset.PackageChecksum == ([32]byte{}) {
+		t.Fatal("maximum testset package checksum is zero")
 	}
 }

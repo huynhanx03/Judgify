@@ -11,8 +11,18 @@ func ToRegistrationEntity(m *generate.ContestRegistration) *entity.ContestRegist
 		return nil
 	}
 	return &entity.ContestRegistration{
-		ID:        m.ID,
-		ContestID: m.ContestID,
-		UserID:    m.UserID,
+		ID:                      m.ID,
+		ContestID:               m.ContestID,
+		UserID:                  m.UserID,
+		Status:                  registrationStatusFromID(m.StatusID),
+		Source:                  entity.RegistrationSource(m.Source),
+		Version:                 m.Version,
+		OfficialSubmissionCount: m.OfficialSubmissionCount,
+		RegisteredAt:            utcTimePointer(m.RegisteredAt),
+		WithdrawnAt:             utcTimePointer(m.WithdrawnAt),
+		BannedAt:                utcTimePointer(m.BannedAt),
+		Reason:                  m.Reason,
+		CreatedAt:               m.CreatedAt.UTC(),
+		UpdatedAt:               m.UpdatedAt.UTC(),
 	}
 }

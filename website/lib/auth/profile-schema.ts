@@ -16,7 +16,6 @@ import type {
   ElementExp,
   LevelInfo,
   ProblemStats,
-  ProfileRewardInfo,
   ProfileAttrs,
   RankInfo,
   TagStat,
@@ -82,14 +81,6 @@ const traitSchema: Schema<TraitInfo> = strictObjectSchema({
   effect_checksum: checksumSchema,
   effect_effective_at: isoDateTimeSchema,
   effect: traitEffectSchema,
-});
-
-const profileRewardSchema: Schema<ProfileRewardInfo> = strictObjectSchema({
-  id: entityIDSchema,
-  revision: integerSchema({ minimum: 1, maximum: MAX_SAFE }),
-  checksum: checksumSchema,
-  source: enumSchema(["onboarding", "administrative"] as const),
-  effective_at: isoDateTimeSchema,
 });
 
 const elementExpSchema: Schema<ElementExp> = strictObjectSchema({
@@ -164,7 +155,6 @@ const tagStatSchema: Schema<TagStat> = strictObjectSchema({
 const cultivationSchema: Schema<CultivationInfo> = strictObjectSchema({
   total_exp: nonNegativeInteger("total experience"),
   rating: signedInteger("rating"),
-  reward_profile: profileRewardSchema,
   level: levelInfoSchema,
   rank: rankInfoSchema,
   root_bone: traitSchema,

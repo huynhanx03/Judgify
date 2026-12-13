@@ -10,7 +10,7 @@ import (
 	"github.com/huynhanx03/judgify/pkg/judging"
 )
 
-func TestJudgeContentSchemasUseCanonicalByteChecks(t *testing.T) {
+func TestSubmissionSourceCodeUsesCanonicalByteChecks(t *testing.T) {
 	t.Parallel()
 
 	submissionChecks := sqlChecks(t, Submission{}.Annotations())
@@ -20,12 +20,6 @@ func TestJudgeContentSchemasUseCanonicalByteChecks(t *testing.T) {
 		t.Fatalf("submission source check = %q, want %q", got, want)
 	}
 
-	assetChecks := sqlChecks(t, TestAsset{}.Annotations())
-	if got, want := assetChecks["test_asset_content_bound"], fmt.Sprintf(
-		"octet_length(content) BETWEEN 0 AND %d", judging.MaximumTestInputBytes,
-	); got != want {
-		t.Errorf("test asset content check = %q, want %q", got, want)
-	}
 }
 
 func sqlChecks(t *testing.T, annotations []entschema.Annotation) map[string]string {

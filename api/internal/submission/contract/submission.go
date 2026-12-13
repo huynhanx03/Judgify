@@ -62,29 +62,44 @@ type AdminSubmissionFindRequest struct {
 // lease capabilities and immutable hidden-test material.
 type JudgeOperationResponse struct {
 	SubmissionID     uuid.UUID
-	Generation       int64
+	RunNumber        int64
 	AggregateVersion int64
 	Phase            string
 	Outcome          string
-	JobID            *uuid.UUID
+	RunID            *uuid.UUID
 	IdempotentReplay bool
 }
 
 // SubmissionResponse represents submission data in API response.
 type SubmissionResponse struct {
-	ID           uuid.UUID
-	ProblemID    uuid.UUID
-	UserID       uuid.UUID
-	ContestID    *uuid.UUID
-	Language     string
-	SourceCode   string
-	Status       string
-	PassedCount  int
-	TotalCount   int
-	TimeMs       *int
-	MemoryKb     *int
-	ErrorMessage *string
-	CreatedAt    time.Time
+	ID                   uuid.UUID
+	ProblemID            uuid.UUID
+	UserID               uuid.UUID
+	ContestID            *uuid.UUID
+	Language             string
+	SourceCode           string
+	Status               string
+	StatusID             int
+	StatusNameKey        string
+	StatusDescriptionKey string
+	LatestRunNumber      int
+	TestResults          []SubmissionTestResultResponse
+	PassedCount          int
+	TotalCount           int
+	TimeMs               *int
+	MemoryKb             *int
+	ErrorMessage         *string
+	CreatedAt            time.Time
+}
+
+type SubmissionTestResultResponse struct {
+	TestNumber           int
+	Status               string
+	StatusID             int
+	StatusNameKey        string
+	StatusDescriptionKey string
+	TimeMs               int
+	MemoryKb             int
 }
 
 // SubmissionAcceptedResponse is the committed resource snapshot returned by
@@ -92,11 +107,14 @@ type SubmissionResponse struct {
 type SubmissionAcceptedResponse struct {
 	ID                        uuid.UUID
 	AggregateVersion          int64
-	LatestGeneration          int64
-	LatestGenerationPhase     string
-	LatestGenerationOutcome   *string
-	ActiveJudgementID         *uuid.UUID
-	ActiveJudgementGeneration *int64
+	LatestRunNumber           int64
+	LatestRunPhase            string
+	LatestRunOutcome          *string
+	StatusID                  int
+	StatusNameKey             string
+	StatusDescriptionKey      string
+	ActiveRunID               *uuid.UUID
+	ActiveRunNumber           *int64
 	ActiveVerdict             *string
 	SubmittedAt               time.Time
 	ContestSubmissionSequence *int64
@@ -107,17 +125,20 @@ type SubmissionAcceptedResponse struct {
 // SubmissionSummaryResponse is the list projection. Source code and internal
 // judge errors are deliberately available only from the owner detail route.
 type SubmissionSummaryResponse struct {
-	ID          uuid.UUID
-	ProblemID   uuid.UUID
-	UserID      uuid.UUID
-	ContestID   *uuid.UUID
-	Language    string
-	Status      string
-	PassedCount int
-	TotalCount  int
-	TimeMs      *int
-	MemoryKb    *int
-	CreatedAt   time.Time
+	ID                   uuid.UUID
+	ProblemID            uuid.UUID
+	UserID               uuid.UUID
+	ContestID            *uuid.UUID
+	Language             string
+	Status               string
+	StatusID             int
+	StatusNameKey        string
+	StatusDescriptionKey string
+	PassedCount          int
+	TotalCount           int
+	TimeMs               *int
+	MemoryKb             *int
+	CreatedAt            time.Time
 }
 
 // MySubmissionsPageResponse is the stable owner-history contract. An absent
@@ -131,21 +152,24 @@ type MySubmissionsPageResponse struct {
 // AdminSubmissionSummaryResponse is the monitoring list projection. Source,
 // diagnostics, bundle identifiers, lease tokens, and test data cannot appear.
 type AdminSubmissionSummaryResponse struct {
-	ID                        uuid.UUID
-	ProblemID                 uuid.UUID
-	UserID                    uuid.UUID
-	ContestID                 *uuid.UUID
-	Language                  string
-	Status                    string
-	PassedCount               int
-	TotalCount                int
-	TimeMs                    *int
-	MemoryKb                  *int
-	LatestGenerationStartedAt *time.Time
-	JudgedAt                  *time.Time
-	VerdictVersion            int64
-	CreatedAt                 time.Time
-	UpdatedAt                 time.Time
+	ID                   uuid.UUID
+	ProblemID            uuid.UUID
+	UserID               uuid.UUID
+	ContestID            *uuid.UUID
+	Language             string
+	Status               string
+	StatusID             int
+	StatusNameKey        string
+	StatusDescriptionKey string
+	PassedCount          int
+	TotalCount           int
+	TimeMs               *int
+	MemoryKb             *int
+	LatestRunStartedAt   *time.Time
+	CompletedAt          *time.Time
+	VerdictVersion       int64
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 }
 
 // AdminSubmissionDetailResponse is fetched only after an explicit detail
@@ -155,11 +179,11 @@ type AdminSubmissionDetailResponse struct {
 	AdminSubmissionSummaryResponse
 	SourceCode   string
 	ErrorMessage *string
-	// Fencing state is deliberately the only generation metadata on the
+	// Fencing state is deliberately the only run_number metadata on the
 	// administrative detail projection. No lease, worker, test, bundle, or
 	// reward data crosses this boundary.
-	AggregateVersion        int64
-	LatestGeneration        int64
-	LatestGenerationPhase   string
-	LatestGenerationOutcome *string
+	AggregateVersion int64
+	LatestRunNumber  int64
+	LatestRunPhase   string
+	LatestRunOutcome *string
 }

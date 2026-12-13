@@ -14,8 +14,8 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
 	"github.com/google/uuid"
+	"github.com/huynhanx03/judgify/internal/ent/generate/organization"
 	"github.com/huynhanx03/judgify/internal/ent/generate/outboxevent"
-	"github.com/huynhanx03/judgify/internal/ent/generate/tenant"
 )
 
 // OutboxEventCreate is the builder for creating a OutboxEvent entity.
@@ -101,6 +101,34 @@ func (_c *OutboxEventCreate) SetNillableCausationID(v *uuid.UUID) *OutboxEventCr
 // SetPayload sets the "payload" field.
 func (_c *OutboxEventCreate) SetPayload(v jsontext.Value) *OutboxEventCreate {
 	_c.mutation.SetPayload(v)
+	return _c
+}
+
+// SetPayloadExpiresAt sets the "payload_expires_at" field.
+func (_c *OutboxEventCreate) SetPayloadExpiresAt(v time.Time) *OutboxEventCreate {
+	_c.mutation.SetPayloadExpiresAt(v)
+	return _c
+}
+
+// SetNillablePayloadExpiresAt sets the "payload_expires_at" field if the given value is not nil.
+func (_c *OutboxEventCreate) SetNillablePayloadExpiresAt(v *time.Time) *OutboxEventCreate {
+	if v != nil {
+		_c.SetPayloadExpiresAt(*v)
+	}
+	return _c
+}
+
+// SetPayloadErasedAt sets the "payload_erased_at" field.
+func (_c *OutboxEventCreate) SetPayloadErasedAt(v time.Time) *OutboxEventCreate {
+	_c.mutation.SetPayloadErasedAt(v)
+	return _c
+}
+
+// SetNillablePayloadErasedAt sets the "payload_erased_at" field if the given value is not nil.
+func (_c *OutboxEventCreate) SetNillablePayloadErasedAt(v *time.Time) *OutboxEventCreate {
+	if v != nil {
+		_c.SetPayloadErasedAt(*v)
+	}
 	return _c
 }
 
@@ -242,6 +270,20 @@ func (_c *OutboxEventCreate) SetNillableDeadAt(v *time.Time) *OutboxEventCreate 
 	return _c
 }
 
+// SetCancelledAt sets the "cancelled_at" field.
+func (_c *OutboxEventCreate) SetCancelledAt(v time.Time) *OutboxEventCreate {
+	_c.mutation.SetCancelledAt(v)
+	return _c
+}
+
+// SetNillableCancelledAt sets the "cancelled_at" field if the given value is not nil.
+func (_c *OutboxEventCreate) SetNillableCancelledAt(v *time.Time) *OutboxEventCreate {
+	if v != nil {
+		_c.SetCancelledAt(*v)
+	}
+	return _c
+}
+
 // SetPublishReference sets the "publish_reference" field.
 func (_c *OutboxEventCreate) SetPublishReference(v string) *OutboxEventCreate {
 	_c.mutation.SetPublishReference(v)
@@ -298,8 +340,8 @@ func (_c *OutboxEventCreate) SetNillableID(v *uuid.UUID) *OutboxEventCreate {
 	return _c
 }
 
-// SetTenant sets the "tenant" edge to the Tenant entity.
-func (_c *OutboxEventCreate) SetTenant(v *Tenant) *OutboxEventCreate {
+// SetTenant sets the "tenant" edge to the Organization entity.
+func (_c *OutboxEventCreate) SetTenant(v *Organization) *OutboxEventCreate {
 	return _c.SetTenantID(v.ID)
 }
 
@@ -401,9 +443,6 @@ func (_c *OutboxEventCreate) check() error {
 		if err := outboxevent.TraceparentValidator(v); err != nil {
 			return &ValidationError{Name: "traceparent", err: fmt.Errorf(`generate: validator failed for field "OutboxEvent.traceparent": %w`, err)}
 		}
-	}
-	if _, ok := _c.mutation.Payload(); !ok {
-		return &ValidationError{Name: "payload", err: errors.New(`generate: missing required field "OutboxEvent.payload"`)}
 	}
 	if _, ok := _c.mutation.OccurredAt(); !ok {
 		return &ValidationError{Name: "occurred_at", err: errors.New(`generate: missing required field "OutboxEvent.occurred_at"`)}
@@ -516,6 +555,14 @@ func (_c *OutboxEventCreate) createSpec() (*OutboxEvent, *sqlgraph.CreateSpec) {
 		_spec.SetField(outboxevent.FieldPayload, field.TypeJSON, value)
 		_node.Payload = value
 	}
+	if value, ok := _c.mutation.PayloadExpiresAt(); ok {
+		_spec.SetField(outboxevent.FieldPayloadExpiresAt, field.TypeTime, value)
+		_node.PayloadExpiresAt = &value
+	}
+	if value, ok := _c.mutation.PayloadErasedAt(); ok {
+		_spec.SetField(outboxevent.FieldPayloadErasedAt, field.TypeTime, value)
+		_node.PayloadErasedAt = &value
+	}
 	if value, ok := _c.mutation.OccurredAt(); ok {
 		_spec.SetField(outboxevent.FieldOccurredAt, field.TypeTime, value)
 		_node.OccurredAt = value
@@ -560,6 +607,10 @@ func (_c *OutboxEventCreate) createSpec() (*OutboxEvent, *sqlgraph.CreateSpec) {
 		_spec.SetField(outboxevent.FieldDeadAt, field.TypeTime, value)
 		_node.DeadAt = &value
 	}
+	if value, ok := _c.mutation.CancelledAt(); ok {
+		_spec.SetField(outboxevent.FieldCancelledAt, field.TypeTime, value)
+		_node.CancelledAt = &value
+	}
 	if value, ok := _c.mutation.PublishReference(); ok {
 		_spec.SetField(outboxevent.FieldPublishReference, field.TypeString, value)
 		_node.PublishReference = &value
@@ -580,7 +631,7 @@ func (_c *OutboxEventCreate) createSpec() (*OutboxEvent, *sqlgraph.CreateSpec) {
 			Columns: []string{outboxevent.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(tenant.FieldID, field.TypeUUID),
+				IDSpec: sqlgraph.NewFieldSpec(organization.FieldID, field.TypeUUID),
 			},
 		}
 		for _, k := range nodes {
@@ -791,6 +842,24 @@ func (u *OutboxEventUpsert) ClearDeadAt() *OutboxEventUpsert {
 	return u
 }
 
+// SetCancelledAt sets the "cancelled_at" field.
+func (u *OutboxEventUpsert) SetCancelledAt(v time.Time) *OutboxEventUpsert {
+	u.Set(outboxevent.FieldCancelledAt, v)
+	return u
+}
+
+// UpdateCancelledAt sets the "cancelled_at" field to the value that was provided on create.
+func (u *OutboxEventUpsert) UpdateCancelledAt() *OutboxEventUpsert {
+	u.SetExcluded(outboxevent.FieldCancelledAt)
+	return u
+}
+
+// ClearCancelledAt clears the value of the "cancelled_at" field.
+func (u *OutboxEventUpsert) ClearCancelledAt() *OutboxEventUpsert {
+	u.SetNull(outboxevent.FieldCancelledAt)
+	return u
+}
+
 // SetPublishReference sets the "publish_reference" field.
 func (u *OutboxEventUpsert) SetPublishReference(v string) *OutboxEventUpsert {
 	u.Set(outboxevent.FieldPublishReference, v)
@@ -882,6 +951,12 @@ func (u *OutboxEventUpsertOne) UpdateNewValues() *OutboxEventUpsertOne {
 		}
 		if _, exists := u.create.mutation.Payload(); exists {
 			s.SetIgnore(outboxevent.FieldPayload)
+		}
+		if _, exists := u.create.mutation.PayloadExpiresAt(); exists {
+			s.SetIgnore(outboxevent.FieldPayloadExpiresAt)
+		}
+		if _, exists := u.create.mutation.PayloadErasedAt(); exists {
+			s.SetIgnore(outboxevent.FieldPayloadErasedAt)
 		}
 		if _, exists := u.create.mutation.OccurredAt(); exists {
 			s.SetIgnore(outboxevent.FieldOccurredAt)
@@ -1092,6 +1167,27 @@ func (u *OutboxEventUpsertOne) UpdateDeadAt() *OutboxEventUpsertOne {
 func (u *OutboxEventUpsertOne) ClearDeadAt() *OutboxEventUpsertOne {
 	return u.Update(func(s *OutboxEventUpsert) {
 		s.ClearDeadAt()
+	})
+}
+
+// SetCancelledAt sets the "cancelled_at" field.
+func (u *OutboxEventUpsertOne) SetCancelledAt(v time.Time) *OutboxEventUpsertOne {
+	return u.Update(func(s *OutboxEventUpsert) {
+		s.SetCancelledAt(v)
+	})
+}
+
+// UpdateCancelledAt sets the "cancelled_at" field to the value that was provided on create.
+func (u *OutboxEventUpsertOne) UpdateCancelledAt() *OutboxEventUpsertOne {
+	return u.Update(func(s *OutboxEventUpsert) {
+		s.UpdateCancelledAt()
+	})
+}
+
+// ClearCancelledAt clears the value of the "cancelled_at" field.
+func (u *OutboxEventUpsertOne) ClearCancelledAt() *OutboxEventUpsertOne {
+	return u.Update(func(s *OutboxEventUpsert) {
+		s.ClearCancelledAt()
 	})
 }
 
@@ -1361,6 +1457,12 @@ func (u *OutboxEventUpsertBulk) UpdateNewValues() *OutboxEventUpsertBulk {
 			if _, exists := b.mutation.Payload(); exists {
 				s.SetIgnore(outboxevent.FieldPayload)
 			}
+			if _, exists := b.mutation.PayloadExpiresAt(); exists {
+				s.SetIgnore(outboxevent.FieldPayloadExpiresAt)
+			}
+			if _, exists := b.mutation.PayloadErasedAt(); exists {
+				s.SetIgnore(outboxevent.FieldPayloadErasedAt)
+			}
 			if _, exists := b.mutation.OccurredAt(); exists {
 				s.SetIgnore(outboxevent.FieldOccurredAt)
 			}
@@ -1571,6 +1673,27 @@ func (u *OutboxEventUpsertBulk) UpdateDeadAt() *OutboxEventUpsertBulk {
 func (u *OutboxEventUpsertBulk) ClearDeadAt() *OutboxEventUpsertBulk {
 	return u.Update(func(s *OutboxEventUpsert) {
 		s.ClearDeadAt()
+	})
+}
+
+// SetCancelledAt sets the "cancelled_at" field.
+func (u *OutboxEventUpsertBulk) SetCancelledAt(v time.Time) *OutboxEventUpsertBulk {
+	return u.Update(func(s *OutboxEventUpsert) {
+		s.SetCancelledAt(v)
+	})
+}
+
+// UpdateCancelledAt sets the "cancelled_at" field to the value that was provided on create.
+func (u *OutboxEventUpsertBulk) UpdateCancelledAt() *OutboxEventUpsertBulk {
+	return u.Update(func(s *OutboxEventUpsert) {
+		s.UpdateCancelledAt()
+	})
+}
+
+// ClearCancelledAt clears the value of the "cancelled_at" field.
+func (u *OutboxEventUpsertBulk) ClearCancelledAt() *OutboxEventUpsertBulk {
+	return u.Update(func(s *OutboxEventUpsert) {
+		s.ClearCancelledAt()
 	})
 }
 

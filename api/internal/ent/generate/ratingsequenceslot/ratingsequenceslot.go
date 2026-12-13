@@ -19,8 +19,6 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// FieldTenantID holds the string denoting the tenant_id field in the database.
-	FieldTenantID = "tenant_id"
 	// FieldRatingSequence holds the string denoting the rating_sequence field in the database.
 	FieldRatingSequence = "rating_sequence"
 	// FieldContestID holds the string denoting the contest_id field in the database.
@@ -56,17 +54,27 @@ var Columns = []string{
 	FieldID,
 	FieldCreatedAt,
 	FieldUpdatedAt,
-	FieldTenantID,
 	FieldRatingSequence,
 	FieldContestID,
 	FieldEffectiveEndAt,
 	FieldAssignedAt,
 }
 
+// ForeignKeys holds the SQL foreign-keys that are owned by the "rating_sequence_slots"
+// table and are not defined as standalone fields in the schema.
+var ForeignKeys = []string{
+	"organization_rating_sequence_slots",
+}
+
 // ValidColumn reports if the column name is valid (part of the table columns).
 func ValidColumn(column string) bool {
 	for i := range Columns {
 		if column == Columns[i] {
+			return true
+		}
+	}
+	for i := range ForeignKeys {
+		if column == ForeignKeys[i] {
 			return true
 		}
 	}
@@ -102,11 +110,6 @@ func ByCreatedAt(opts ...sql.OrderTermOption) OrderOption {
 // ByUpdatedAt orders the results by the updated_at field.
 func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
-}
-
-// ByTenantID orders the results by the tenant_id field.
-func ByTenantID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTenantID, opts...).ToFunc()
 }
 
 // ByRatingSequence orders the results by the rating_sequence field.

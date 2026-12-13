@@ -56,6 +56,8 @@ export interface TraitPresentation {
 
 /** Full administrative/public catalog response from /traits. */
 export interface TraitResponse extends TraitPresentation {
+  name_key?: string;
+  description_key?: string;
   code: string;
   display_order: number;
   active: boolean;
@@ -96,7 +98,6 @@ export interface RewardProfileSelection {
 }
 
 export type RewardProfileSlot = "root_bone" | "talent";
-export type RewardProfileSource = "onboarding" | "administrative";
 
 export interface RewardProfileTrait {
   trait_id: EntityID;
@@ -112,48 +113,28 @@ export interface RewardProfileTrait {
 }
 
 export interface RewardProfileResponse {
-  id: EntityID;
-  user_id: EntityID;
-  revision: number;
-  assignment_checksum: string;
-  source: RewardProfileSource;
-  source_offer_id?: EntityID;
-  command_id?: EntityID;
-  effective_at: ISODateTime;
   traits: RewardProfileTrait[];
-  replayed?: boolean;
-}
-
-export interface RewardProfileAssignmentPreview {
-  user_id: EntityID;
-  current_revision: number;
-  next_revision: number;
-  traits: RewardProfileTrait[];
-  preview_checksum: string;
-}
-
-export interface ApplyRewardProfileInput extends RewardProfileSelection {
-  user_id: EntityID;
-  expected_revision: number;
-  preview_checksum: string;
-  reason: string;
 }
 
 /** Rarity response from BE CRUD endpoints. */
 export interface RarityResponse {
   id: EntityID;
   name: string;
+  name_key?: string;
   code: string;
   weight: number;
   description?: string;
+  description_key?: string;
 }
 
 /** Element response from BE. */
 export interface ElementResponse {
   id: EntityID;
   name: string;
+  name_key?: string;
   code: string;
   description?: string;
+  description_key?: string;
   version: number;
 }
 
@@ -161,14 +142,18 @@ export interface ElementResponse {
 export interface LevelResponse {
   id: EntityID;
   name: string;
+  name_key?: string;
   min_exp: number;
   description?: string;
+  description_key?: string;
 }
 
 /** Rank response from BE. */
 export interface RankResponse {
   id: EntityID;
   name: string;
+  name_key?: string;
   min_rating: number;
   description?: string;
+  description_key?: string;
 }

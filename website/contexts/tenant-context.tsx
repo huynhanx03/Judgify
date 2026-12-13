@@ -33,59 +33,62 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const [tenants, setTenants] = useState<readonly Tenant[]>([]);
   const [selectedTenantId, setSelectedTenantId] = useState<string | null>(null);
   const [isAllTenants, setIsAllTenants] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loadedUserID, setLoadedUserID] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const loading = userID
+    ? loadedUserID !== userID || refreshing
+    : sessionState.status === "loading";
 
   const refresh = useCallback(async () => {
     if (!userID) {
       setTenants([]);
       setSelectedTenantId(null);
       setIsAllTenants(false);
-      setLoading(false);
+      setLoadedUserID(null);
+      setRefreshing(false);
       apiTransport.setActiveTenantId(null);
       return;
     }
-    setLoading(true);
+    setRefreshing(true);
     apiTransport.setActiveTenantId(null);
-    const result = await tenantService.findForUser();
-    setTenants(result.tenants);
-    const stored = window.localStorage.getItem(`judgify.activeTenant.${userID}`);
-    if (stored === "all" && result.tenants.length > 0) {
-      setSelectedTenantId(null);
-      setIsAllTenants(true);
-      apiTransport.setActiveTenantId(null);
-      setLoading(false);
-      return;
+    try {
+      const result = await tenantService.findForUser();
+      setTenants(result.tenants);
+      const stored = window.localStorage.getItem(`judgify.activeTenant.${userID}`);
+      if (stored === "all" && result.tenants.length > 0) {
+        setSelectedTenantId(null);
+        setIsAllTenants(true);
+        apiTransport.setActiveTenantId(null);
+        return;
+      }
+      const selected = result.tenants.find((tenant) => tenant.id === stored);
+      if (selected) {
+        setSelectedTenantId(selected.id);
+        setIsAllTenants(false);
+        apiTransport.setActiveTenantId(selected.id);
+      } else if (result.tenants.length > 0) {
+        setSelectedTenantId(result.tenants[0].id);
+        setIsAllTenants(false);
+        window.localStorage.setItem(`judgify.activeTenant.${userID}`, result.tenants[0].id);
+        apiTransport.setActiveTenantId(result.tenants[0].id);
+      } else {
+        setSelectedTenantId(null);
+        setIsAllTenants(false);
+        apiTransport.setActiveTenantId(null);
+      }
+    } finally {
+      setLoadedUserID(userID);
+      setRefreshing(false);
     }
-    const selected = result.tenants.find((tenant) => tenant.id === stored);
-    if (selected) {
-      setSelectedTenantId(selected.id);
-      setIsAllTenants(false);
-      apiTransport.setActiveTenantId(selected.id);
-    } else if (result.tenants.length > 0) {
-      setSelectedTenantId(result.tenants[0].id);
-      setIsAllTenants(false);
-      window.localStorage.setItem(`judgify.activeTenant.${userID}`, result.tenants[0].id);
-      apiTransport.setActiveTenantId(result.tenants[0].id);
-    } else {
-      setSelectedTenantId(null);
-      setIsAllTenants(false);
-      apiTransport.setActiveTenantId(null);
-    }
-    setLoading(false);
   }, [userID]);
 
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
     if (!userID) {
-      setTenants([]);
-      setSelectedTenantId(null);
-      setIsAllTenants(false);
       apiTransport.setActiveTenantId(null);
-      setLoading(sessionState.status === "loading");
       return () => controller.abort();
     }
-    setLoading(true);
     tenantService.findForUser(controller.signal).then((result) => {
       if (!active) return;
       setTenants(result.tenants);
@@ -94,7 +97,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         setSelectedTenantId(null);
         setIsAllTenants(true);
         apiTransport.setActiveTenantId(null);
-        setLoading(false);
+        setLoadedUserID(userID);
         return;
       }
       const selected = result.tenants.find((tenant) => tenant.id === stored);
@@ -103,9 +106,9 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       setIsAllTenants(false);
       if (nextID) window.localStorage.setItem(`judgify.activeTenant.${userID}`, nextID);
       apiTransport.setActiveTenantId(nextID);
-      setLoading(false);
+      setLoadedUserID(userID);
     }).catch(() => {
-      if (active) setLoading(false);
+      if (active) setLoadedUserID(userID);
     });
     return () => {
       active = false;
@@ -149,15 +152,15 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<TenantContextValue>(() => ({
-    tenants,
-    selectedTenantId,
-    isAllTenants,
+    tenants: userID ? tenants : [],
+    selectedTenantId: userID ? selectedTenantId : null,
+    isAllTenants: userID ? isAllTenants : false,
     loading,
     selectTenant,
     createTenant,
     renameTenant,
     refresh,
-  }), [tenants, selectedTenantId, isAllTenants, loading, selectTenant, createTenant, renameTenant, refresh]);
+  }), [userID, tenants, selectedTenantId, isAllTenants, loading, selectTenant, createTenant, renameTenant, refresh]);
 
   return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>;
 }

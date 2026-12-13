@@ -11,8 +11,10 @@ import (
 func BuildCreateRank(client *generate.Client, e *entity.Rank) *generate.RankCreate {
 	b := client.Rank.Create().
 		SetName(e.Name).
-		SetMinRating(e.MinRating).
-		SetDescription(e.Description)
+		SetMinRating(e.MinRating)
+	if e.Description != "" {
+		b.SetDescription(e.Description)
+	}
 
 	if e.ID != uuid.Nil {
 		b.SetID(e.ID)
@@ -23,7 +25,5 @@ func BuildCreateRank(client *generate.Client, e *entity.Rank) *generate.RankCrea
 // BuildUpdateRank builds the update mutation for Rank.
 func BuildUpdateRank(client *generate.Client, e *entity.Rank) *generate.RankUpdateOne {
 	return client.Rank.UpdateOneID(e.ID).
-		SetName(e.Name).
-		SetMinRating(e.MinRating).
-		SetDescription(e.Description)
+		SetMinRating(e.MinRating)
 }

@@ -10,10 +10,8 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/google/uuid"
 	"github.com/huynhanx03/judgify/internal/ent/generate/predicate"
 	"github.com/huynhanx03/judgify/internal/ent/generate/traiteffectrevision"
-	"github.com/huynhanx03/judgify/internal/ent/generate/userrewardprofiletrait"
 )
 
 // TraitEffectRevisionUpdate is the builder for updating TraitEffectRevision entities.
@@ -30,45 +28,9 @@ func (_u *TraitEffectRevisionUpdate) Where(ps ...predicate.TraitEffectRevision) 
 	return _u
 }
 
-// AddProfileTraitIDs adds the "profile_traits" edge to the UserRewardProfileTrait entity by IDs.
-func (_u *TraitEffectRevisionUpdate) AddProfileTraitIDs(ids ...uuid.UUID) *TraitEffectRevisionUpdate {
-	_u.mutation.AddProfileTraitIDs(ids...)
-	return _u
-}
-
-// AddProfileTraits adds the "profile_traits" edges to the UserRewardProfileTrait entity.
-func (_u *TraitEffectRevisionUpdate) AddProfileTraits(v ...*UserRewardProfileTrait) *TraitEffectRevisionUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddProfileTraitIDs(ids...)
-}
-
 // Mutation returns the TraitEffectRevisionMutation object of the builder.
 func (_u *TraitEffectRevisionUpdate) Mutation() *TraitEffectRevisionMutation {
 	return _u.mutation
-}
-
-// ClearProfileTraits clears all "profile_traits" edges to the UserRewardProfileTrait entity.
-func (_u *TraitEffectRevisionUpdate) ClearProfileTraits() *TraitEffectRevisionUpdate {
-	_u.mutation.ClearProfileTraits()
-	return _u
-}
-
-// RemoveProfileTraitIDs removes the "profile_traits" edge to UserRewardProfileTrait entities by IDs.
-func (_u *TraitEffectRevisionUpdate) RemoveProfileTraitIDs(ids ...uuid.UUID) *TraitEffectRevisionUpdate {
-	_u.mutation.RemoveProfileTraitIDs(ids...)
-	return _u
-}
-
-// RemoveProfileTraits removes "profile_traits" edges to UserRewardProfileTrait entities.
-func (_u *TraitEffectRevisionUpdate) RemoveProfileTraits(v ...*UserRewardProfileTrait) *TraitEffectRevisionUpdate {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveProfileTraitIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -124,51 +86,6 @@ func (_u *TraitEffectRevisionUpdate) sqlSave(ctx context.Context) (_node int, er
 			}
 		}
 	}
-	if _u.mutation.ProfileTraitsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   traiteffectrevision.ProfileTraitsTable,
-			Columns: []string{traiteffectrevision.ProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedProfileTraitsIDs(); len(nodes) > 0 && !_u.mutation.ProfileTraitsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   traiteffectrevision.ProfileTraitsTable,
-			Columns: []string{traiteffectrevision.ProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ProfileTraitsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   traiteffectrevision.ProfileTraitsTable,
-			Columns: []string{traiteffectrevision.ProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -191,45 +108,9 @@ type TraitEffectRevisionUpdateOne struct {
 	modifiers []func(*sql.UpdateBuilder)
 }
 
-// AddProfileTraitIDs adds the "profile_traits" edge to the UserRewardProfileTrait entity by IDs.
-func (_u *TraitEffectRevisionUpdateOne) AddProfileTraitIDs(ids ...uuid.UUID) *TraitEffectRevisionUpdateOne {
-	_u.mutation.AddProfileTraitIDs(ids...)
-	return _u
-}
-
-// AddProfileTraits adds the "profile_traits" edges to the UserRewardProfileTrait entity.
-func (_u *TraitEffectRevisionUpdateOne) AddProfileTraits(v ...*UserRewardProfileTrait) *TraitEffectRevisionUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddProfileTraitIDs(ids...)
-}
-
 // Mutation returns the TraitEffectRevisionMutation object of the builder.
 func (_u *TraitEffectRevisionUpdateOne) Mutation() *TraitEffectRevisionMutation {
 	return _u.mutation
-}
-
-// ClearProfileTraits clears all "profile_traits" edges to the UserRewardProfileTrait entity.
-func (_u *TraitEffectRevisionUpdateOne) ClearProfileTraits() *TraitEffectRevisionUpdateOne {
-	_u.mutation.ClearProfileTraits()
-	return _u
-}
-
-// RemoveProfileTraitIDs removes the "profile_traits" edge to UserRewardProfileTrait entities by IDs.
-func (_u *TraitEffectRevisionUpdateOne) RemoveProfileTraitIDs(ids ...uuid.UUID) *TraitEffectRevisionUpdateOne {
-	_u.mutation.RemoveProfileTraitIDs(ids...)
-	return _u
-}
-
-// RemoveProfileTraits removes "profile_traits" edges to UserRewardProfileTrait entities.
-func (_u *TraitEffectRevisionUpdateOne) RemoveProfileTraits(v ...*UserRewardProfileTrait) *TraitEffectRevisionUpdateOne {
-	ids := make([]uuid.UUID, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveProfileTraitIDs(ids...)
 }
 
 // Where appends a list predicates to the TraitEffectRevisionUpdate builder.
@@ -314,51 +195,6 @@ func (_u *TraitEffectRevisionUpdateOne) sqlSave(ctx context.Context) (_node *Tra
 				ps[i](selector)
 			}
 		}
-	}
-	if _u.mutation.ProfileTraitsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   traiteffectrevision.ProfileTraitsTable,
-			Columns: []string{traiteffectrevision.ProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedProfileTraitsIDs(); len(nodes) > 0 && !_u.mutation.ProfileTraitsCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   traiteffectrevision.ProfileTraitsTable,
-			Columns: []string{traiteffectrevision.ProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.ProfileTraitsIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   traiteffectrevision.ProfileTraitsTable,
-			Columns: []string{traiteffectrevision.ProfileTraitsColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(userrewardprofiletrait.FieldID, field.TypeUUID),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &TraitEffectRevision{config: _u.config}

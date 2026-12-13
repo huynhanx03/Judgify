@@ -168,9 +168,9 @@ export default function PublicProfilePage() {
             </div>
           ) : (
             <dl className="grid gap-3 sm:grid-cols-2">
-              {profile.attributes.map((attribute) => (
+              {profile.attributes.map((attribute, index) => (
                 <div
-                  key={attribute.key}
+                  key={`${attribute.data_type}:${attribute.label}:${index}`}
                   className="rounded-2xl border border-border/70 bg-background/70 p-4 transition-colors duration-200 hover:border-primary/30 hover:bg-muted/20 motion-reduce:transition-none"
                 >
                   <dt className="font-semibold text-foreground">

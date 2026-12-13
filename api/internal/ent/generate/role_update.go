@@ -35,6 +35,27 @@ func (_u *RoleUpdate) SetUpdatedAt(v time.Time) *RoleUpdate {
 	return _u
 }
 
+// SetVersion sets the "version" field.
+func (_u *RoleUpdate) SetVersion(v int64) *RoleUpdate {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableVersion(v *int64) *RoleUpdate {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *RoleUpdate) AddVersion(v int64) *RoleUpdate {
+	_u.mutation.AddVersion(v)
+	return _u
+}
+
 // SetDeletedAt sets the "deleted_at" field.
 func (_u *RoleUpdate) SetDeletedAt(v time.Time) *RoleUpdate {
 	_u.mutation.SetDeletedAt(v)
@@ -72,6 +93,27 @@ func (_u *RoleUpdate) SetNillableDeletedBy(v *string) *RoleUpdate {
 // ClearDeletedBy clears the value of the "deleted_by" field.
 func (_u *RoleUpdate) ClearDeletedBy() *RoleUpdate {
 	_u.mutation.ClearDeletedBy()
+	return _u
+}
+
+// SetType sets the "type" field.
+func (_u *RoleUpdate) SetType(v int8) *RoleUpdate {
+	_u.mutation.ResetType()
+	_u.mutation.SetType(v)
+	return _u
+}
+
+// SetNillableType sets the "type" field if the given value is not nil.
+func (_u *RoleUpdate) SetNillableType(v *int8) *RoleUpdate {
+	if v != nil {
+		_u.SetType(*v)
+	}
+	return _u
+}
+
+// AddType adds value to the "type" field.
+func (_u *RoleUpdate) AddType(v int8) *RoleUpdate {
+	_u.mutation.AddType(v)
 	return _u
 }
 
@@ -123,20 +165,6 @@ func (_u *RoleUpdate) ClearDescription() *RoleUpdate {
 	return _u
 }
 
-// SetIsSystem sets the "is_system" field.
-func (_u *RoleUpdate) SetIsSystem(v bool) *RoleUpdate {
-	_u.mutation.SetIsSystem(v)
-	return _u
-}
-
-// SetNillableIsSystem sets the "is_system" field if the given value is not nil.
-func (_u *RoleUpdate) SetNillableIsSystem(v *bool) *RoleUpdate {
-	if v != nil {
-		_u.SetIsSystem(*v)
-	}
-	return _u
-}
-
 // SetStatus sets the "status" field.
 func (_u *RoleUpdate) SetStatus(v role.Status) *RoleUpdate {
 	_u.mutation.SetStatus(v)
@@ -148,27 +176,6 @@ func (_u *RoleUpdate) SetNillableStatus(v *role.Status) *RoleUpdate {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *RoleUpdate) SetVersion(v int64) *RoleUpdate {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *RoleUpdate) SetNillableVersion(v *int64) *RoleUpdate {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *RoleUpdate) AddVersion(v int64) *RoleUpdate {
-	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -221,6 +228,11 @@ func (_u *RoleUpdate) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *RoleUpdate) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := role.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Role.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Key(); ok {
 		if err := role.KeyValidator(v); err != nil {
 			return &ValidationError{Name: "key", err: fmt.Errorf(`generate: validator failed for field "Role.key": %w`, err)}
@@ -234,11 +246,6 @@ func (_u *RoleUpdate) check() error {
 	if v, ok := _u.mutation.Status(); ok {
 		if err := role.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Role.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := role.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Role.version": %w`, err)}
 		}
 	}
 	return nil
@@ -265,6 +272,12 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(role.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(role.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(role.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -276,6 +289,12 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(role.FieldDeletedBy, field.TypeString)
+	}
+	if value, ok := _u.mutation.GetType(); ok {
+		_spec.SetField(role.FieldType, field.TypeInt8, value)
+	}
+	if value, ok := _u.mutation.AddedType(); ok {
+		_spec.AddField(role.FieldType, field.TypeInt8, value)
 	}
 	if value, ok := _u.mutation.Key(); ok {
 		_spec.SetField(role.FieldKey, field.TypeString, value)
@@ -289,17 +308,8 @@ func (_u *RoleUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(role.FieldDescription, field.TypeString)
 	}
-	if value, ok := _u.mutation.IsSystem(); ok {
-		_spec.SetField(role.FieldIsSystem, field.TypeBool, value)
-	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(role.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(role.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(role.FieldVersion, field.TypeInt64, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -326,6 +336,27 @@ type RoleUpdateOne struct {
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *RoleUpdateOne) SetUpdatedAt(v time.Time) *RoleUpdateOne {
 	_u.mutation.SetUpdatedAt(v)
+	return _u
+}
+
+// SetVersion sets the "version" field.
+func (_u *RoleUpdateOne) SetVersion(v int64) *RoleUpdateOne {
+	_u.mutation.ResetVersion()
+	_u.mutation.SetVersion(v)
+	return _u
+}
+
+// SetNillableVersion sets the "version" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableVersion(v *int64) *RoleUpdateOne {
+	if v != nil {
+		_u.SetVersion(*v)
+	}
+	return _u
+}
+
+// AddVersion adds value to the "version" field.
+func (_u *RoleUpdateOne) AddVersion(v int64) *RoleUpdateOne {
+	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -366,6 +397,27 @@ func (_u *RoleUpdateOne) SetNillableDeletedBy(v *string) *RoleUpdateOne {
 // ClearDeletedBy clears the value of the "deleted_by" field.
 func (_u *RoleUpdateOne) ClearDeletedBy() *RoleUpdateOne {
 	_u.mutation.ClearDeletedBy()
+	return _u
+}
+
+// SetType sets the "type" field.
+func (_u *RoleUpdateOne) SetType(v int8) *RoleUpdateOne {
+	_u.mutation.ResetType()
+	_u.mutation.SetType(v)
+	return _u
+}
+
+// SetNillableType sets the "type" field if the given value is not nil.
+func (_u *RoleUpdateOne) SetNillableType(v *int8) *RoleUpdateOne {
+	if v != nil {
+		_u.SetType(*v)
+	}
+	return _u
+}
+
+// AddType adds value to the "type" field.
+func (_u *RoleUpdateOne) AddType(v int8) *RoleUpdateOne {
+	_u.mutation.AddType(v)
 	return _u
 }
 
@@ -417,20 +469,6 @@ func (_u *RoleUpdateOne) ClearDescription() *RoleUpdateOne {
 	return _u
 }
 
-// SetIsSystem sets the "is_system" field.
-func (_u *RoleUpdateOne) SetIsSystem(v bool) *RoleUpdateOne {
-	_u.mutation.SetIsSystem(v)
-	return _u
-}
-
-// SetNillableIsSystem sets the "is_system" field if the given value is not nil.
-func (_u *RoleUpdateOne) SetNillableIsSystem(v *bool) *RoleUpdateOne {
-	if v != nil {
-		_u.SetIsSystem(*v)
-	}
-	return _u
-}
-
 // SetStatus sets the "status" field.
 func (_u *RoleUpdateOne) SetStatus(v role.Status) *RoleUpdateOne {
 	_u.mutation.SetStatus(v)
@@ -442,27 +480,6 @@ func (_u *RoleUpdateOne) SetNillableStatus(v *role.Status) *RoleUpdateOne {
 	if v != nil {
 		_u.SetStatus(*v)
 	}
-	return _u
-}
-
-// SetVersion sets the "version" field.
-func (_u *RoleUpdateOne) SetVersion(v int64) *RoleUpdateOne {
-	_u.mutation.ResetVersion()
-	_u.mutation.SetVersion(v)
-	return _u
-}
-
-// SetNillableVersion sets the "version" field if the given value is not nil.
-func (_u *RoleUpdateOne) SetNillableVersion(v *int64) *RoleUpdateOne {
-	if v != nil {
-		_u.SetVersion(*v)
-	}
-	return _u
-}
-
-// AddVersion adds value to the "version" field.
-func (_u *RoleUpdateOne) AddVersion(v int64) *RoleUpdateOne {
-	_u.mutation.AddVersion(v)
 	return _u
 }
 
@@ -528,6 +545,11 @@ func (_u *RoleUpdateOne) defaults() error {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *RoleUpdateOne) check() error {
+	if v, ok := _u.mutation.Version(); ok {
+		if err := role.VersionValidator(v); err != nil {
+			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Role.version": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Key(); ok {
 		if err := role.KeyValidator(v); err != nil {
 			return &ValidationError{Name: "key", err: fmt.Errorf(`generate: validator failed for field "Role.key": %w`, err)}
@@ -541,11 +563,6 @@ func (_u *RoleUpdateOne) check() error {
 	if v, ok := _u.mutation.Status(); ok {
 		if err := role.StatusValidator(v); err != nil {
 			return &ValidationError{Name: "status", err: fmt.Errorf(`generate: validator failed for field "Role.status": %w`, err)}
-		}
-	}
-	if v, ok := _u.mutation.Version(); ok {
-		if err := role.VersionValidator(v); err != nil {
-			return &ValidationError{Name: "version", err: fmt.Errorf(`generate: validator failed for field "Role.version": %w`, err)}
 		}
 	}
 	return nil
@@ -589,6 +606,12 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(role.FieldUpdatedAt, field.TypeTime, value)
 	}
+	if value, ok := _u.mutation.Version(); ok {
+		_spec.SetField(role.FieldVersion, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedVersion(); ok {
+		_spec.AddField(role.FieldVersion, field.TypeInt64, value)
+	}
 	if value, ok := _u.mutation.DeletedAt(); ok {
 		_spec.SetField(role.FieldDeletedAt, field.TypeTime, value)
 	}
@@ -600,6 +623,12 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 	}
 	if _u.mutation.DeletedByCleared() {
 		_spec.ClearField(role.FieldDeletedBy, field.TypeString)
+	}
+	if value, ok := _u.mutation.GetType(); ok {
+		_spec.SetField(role.FieldType, field.TypeInt8, value)
+	}
+	if value, ok := _u.mutation.AddedType(); ok {
+		_spec.AddField(role.FieldType, field.TypeInt8, value)
 	}
 	if value, ok := _u.mutation.Key(); ok {
 		_spec.SetField(role.FieldKey, field.TypeString, value)
@@ -613,17 +642,8 @@ func (_u *RoleUpdateOne) sqlSave(ctx context.Context) (_node *Role, err error) {
 	if _u.mutation.DescriptionCleared() {
 		_spec.ClearField(role.FieldDescription, field.TypeString)
 	}
-	if value, ok := _u.mutation.IsSystem(); ok {
-		_spec.SetField(role.FieldIsSystem, field.TypeBool, value)
-	}
 	if value, ok := _u.mutation.Status(); ok {
 		_spec.SetField(role.FieldStatus, field.TypeEnum, value)
-	}
-	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(role.FieldVersion, field.TypeInt64, value)
-	}
-	if value, ok := _u.mutation.AddedVersion(); ok {
-		_spec.AddField(role.FieldVersion, field.TypeInt64, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Role{config: _u.config}

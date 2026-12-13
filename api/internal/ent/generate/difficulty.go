@@ -22,6 +22,8 @@ type Difficulty struct {
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
+	// Version holds the value of the "version" field.
+	Version int64 `json:"version,omitempty"`
 	// DeletedAt holds the value of the "deleted_at" field.
 	DeletedAt *time.Time `json:"deleted_at,omitempty"`
 	// DeletedBy holds the value of the "deleted_by" field.
@@ -34,8 +36,6 @@ type Difficulty struct {
 	ExpReward int64 `json:"exp_reward,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
-	// Version holds the value of the "version" field.
-	Version int64 `json:"version,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the DifficultyQuery when eager-loading is set.
 	Edges        DifficultyEdges `json:"edges"`
@@ -44,34 +44,21 @@ type Difficulty struct {
 
 // DifficultyEdges holds the relations/edges for other nodes in the graph.
 type DifficultyEdges struct {
-	// Revisions holds the value of the revisions edge.
-	Revisions []*DifficultyRevision `json:"revisions,omitempty"`
 	// Problems holds the value of the problems edge.
 	Problems []*Problem `json:"problems,omitempty"`
 	// UserDifficultyStats holds the value of the user_difficulty_stats edge.
 	UserDifficultyStats []*UserDifficultyStats `json:"user_difficulty_stats,omitempty"`
 	// Materials holds the value of the materials edge.
 	Materials []*Material `json:"materials,omitempty"`
-	// MaterialRevisions holds the value of the material_revisions edge.
-	MaterialRevisions []*MaterialRevision `json:"material_revisions,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [5]bool
-}
-
-// RevisionsOrErr returns the Revisions value or an error if the edge
-// was not loaded in eager-loading.
-func (e DifficultyEdges) RevisionsOrErr() ([]*DifficultyRevision, error) {
-	if e.loadedTypes[0] {
-		return e.Revisions, nil
-	}
-	return nil, &NotLoadedError{edge: "revisions"}
+	loadedTypes [3]bool
 }
 
 // ProblemsOrErr returns the Problems value or an error if the edge
 // was not loaded in eager-loading.
 func (e DifficultyEdges) ProblemsOrErr() ([]*Problem, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[0] {
 		return e.Problems, nil
 	}
 	return nil, &NotLoadedError{edge: "problems"}
@@ -80,7 +67,7 @@ func (e DifficultyEdges) ProblemsOrErr() ([]*Problem, error) {
 // UserDifficultyStatsOrErr returns the UserDifficultyStats value or an error if the edge
 // was not loaded in eager-loading.
 func (e DifficultyEdges) UserDifficultyStatsOrErr() ([]*UserDifficultyStats, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[1] {
 		return e.UserDifficultyStats, nil
 	}
 	return nil, &NotLoadedError{edge: "user_difficulty_stats"}
@@ -89,19 +76,10 @@ func (e DifficultyEdges) UserDifficultyStatsOrErr() ([]*UserDifficultyStats, err
 // MaterialsOrErr returns the Materials value or an error if the edge
 // was not loaded in eager-loading.
 func (e DifficultyEdges) MaterialsOrErr() ([]*Material, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[2] {
 		return e.Materials, nil
 	}
 	return nil, &NotLoadedError{edge: "materials"}
-}
-
-// MaterialRevisionsOrErr returns the MaterialRevisions value or an error if the edge
-// was not loaded in eager-loading.
-func (e DifficultyEdges) MaterialRevisionsOrErr() ([]*MaterialRevision, error) {
-	if e.loadedTypes[4] {
-		return e.MaterialRevisions, nil
-	}
-	return nil, &NotLoadedError{edge: "material_revisions"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -109,7 +87,7 @@ func (*Difficulty) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case difficulty.FieldLevel, difficulty.FieldExpReward, difficulty.FieldVersion:
+		case difficulty.FieldVersion, difficulty.FieldLevel, difficulty.FieldExpReward:
 			values[i] = new(sql.NullInt64)
 		case difficulty.FieldDeletedBy, difficulty.FieldName, difficulty.FieldDescription:
 			values[i] = new(sql.NullString)
@@ -150,6 +128,12 @@ func (_m *Difficulty) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.UpdatedAt = value.Time
 			}
+		case difficulty.FieldVersion:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field version", values[i])
+			} else if value.Valid {
+				_m.Version = value.Int64
+			}
 		case difficulty.FieldDeletedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field deleted_at", values[i])
@@ -188,12 +172,6 @@ func (_m *Difficulty) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.Description = value.String
 			}
-		case difficulty.FieldVersion:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field version", values[i])
-			} else if value.Valid {
-				_m.Version = value.Int64
-			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -205,11 +183,6 @@ func (_m *Difficulty) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *Difficulty) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
-}
-
-// QueryRevisions queries the "revisions" edge of the Difficulty entity.
-func (_m *Difficulty) QueryRevisions() *DifficultyRevisionQuery {
-	return NewDifficultyClient(_m.config).QueryRevisions(_m)
 }
 
 // QueryProblems queries the "problems" edge of the Difficulty entity.
@@ -225,11 +198,6 @@ func (_m *Difficulty) QueryUserDifficultyStats() *UserDifficultyStatsQuery {
 // QueryMaterials queries the "materials" edge of the Difficulty entity.
 func (_m *Difficulty) QueryMaterials() *MaterialQuery {
 	return NewDifficultyClient(_m.config).QueryMaterials(_m)
-}
-
-// QueryMaterialRevisions queries the "material_revisions" edge of the Difficulty entity.
-func (_m *Difficulty) QueryMaterialRevisions() *MaterialRevisionQuery {
-	return NewDifficultyClient(_m.config).QueryMaterialRevisions(_m)
 }
 
 // Update returns a builder for updating this Difficulty.
@@ -261,6 +229,9 @@ func (_m *Difficulty) String() string {
 	builder.WriteString("updated_at=")
 	builder.WriteString(_m.UpdatedAt.Format(time.ANSIC))
 	builder.WriteString(", ")
+	builder.WriteString("version=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Version))
+	builder.WriteString(", ")
 	if v := _m.DeletedAt; v != nil {
 		builder.WriteString("deleted_at=")
 		builder.WriteString(v.Format(time.ANSIC))
@@ -282,9 +253,6 @@ func (_m *Difficulty) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)
-	builder.WriteString(", ")
-	builder.WriteString("version=")
-	builder.WriteString(fmt.Sprintf("%v", _m.Version))
 	builder.WriteByte(')')
 	return builder.String()
 }

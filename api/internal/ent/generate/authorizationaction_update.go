@@ -111,6 +111,20 @@ func (_u *AuthorizationActionUpdate) AddCatalogRevision(v int64) *AuthorizationA
 	return _u
 }
 
+// SetActive sets the "active" field.
+func (_u *AuthorizationActionUpdate) SetActive(v bool) *AuthorizationActionUpdate {
+	_u.mutation.SetActive(v)
+	return _u
+}
+
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *AuthorizationActionUpdate) SetNillableActive(v *bool) *AuthorizationActionUpdate {
+	if v != nil {
+		_u.SetActive(*v)
+	}
+	return _u
+}
+
 // Mutation returns the AuthorizationActionMutation object of the builder.
 func (_u *AuthorizationActionUpdate) Mutation() *AuthorizationActionMutation {
 	return _u.mutation
@@ -222,6 +236,9 @@ func (_u *AuthorizationActionUpdate) sqlSave(ctx context.Context) (_node int, er
 	if value, ok := _u.mutation.AddedCatalogRevision(); ok {
 		_spec.AddField(authorizationaction.FieldCatalogRevision, field.TypeInt64, value)
 	}
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(authorizationaction.FieldActive, field.TypeBool, value)
+	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -323,6 +340,20 @@ func (_u *AuthorizationActionUpdateOne) SetNillableCatalogRevision(v *int64) *Au
 // AddCatalogRevision adds value to the "catalog_revision" field.
 func (_u *AuthorizationActionUpdateOne) AddCatalogRevision(v int64) *AuthorizationActionUpdateOne {
 	_u.mutation.AddCatalogRevision(v)
+	return _u
+}
+
+// SetActive sets the "active" field.
+func (_u *AuthorizationActionUpdateOne) SetActive(v bool) *AuthorizationActionUpdateOne {
+	_u.mutation.SetActive(v)
+	return _u
+}
+
+// SetNillableActive sets the "active" field if the given value is not nil.
+func (_u *AuthorizationActionUpdateOne) SetNillableActive(v *bool) *AuthorizationActionUpdateOne {
+	if v != nil {
+		_u.SetActive(*v)
+	}
 	return _u
 }
 
@@ -466,6 +497,9 @@ func (_u *AuthorizationActionUpdateOne) sqlSave(ctx context.Context) (_node *Aut
 	}
 	if value, ok := _u.mutation.AddedCatalogRevision(); ok {
 		_spec.AddField(authorizationaction.FieldCatalogRevision, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.Active(); ok {
+		_spec.SetField(authorizationaction.FieldActive, field.TypeBool, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &AuthorizationAction{config: _u.config}

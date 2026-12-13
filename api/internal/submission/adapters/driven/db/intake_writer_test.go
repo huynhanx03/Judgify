@@ -19,7 +19,7 @@ import (
 	submissioncontract "github.com/huynhanx03/judgify/internal/submission/contract"
 )
 
-func TestDurableIntakeWriterPersistsAggregateSpecJobAndSafeOutboxTogether(t *testing.T) {
+func TestDurableIntakeWriterPersistsSubmissionRunAndDispatchOutboxTogether(t *testing.T) {
 	generated, mock := newIntakeMockClient(t)
 	client := wrapSubmissionClient(generated)
 	outbox := &recordingDurableIntakeOutbox{}
@@ -32,15 +32,15 @@ func TestDurableIntakeWriterPersistsAggregateSpecJobAndSafeOutboxTogether(t *tes
 	if err != nil {
 		t.Fatalf("NewDurableIntakeWriter() error = %v", err)
 	}
-	writer.newID = deterministicIntakeIDs(t, 4)
+	writer.newID = deterministicIntakeIDs(t, 5)
 	accepted := validAcceptedSubmissionForWriter(t)
 
 	mock.ExpectBegin()
-	expectDurableIntakeRows(mock)
+	expectDurableIntakeRows(mock, accepted)
 	mock.ExpectCommit()
 
 	var result intake.Result
-	err = platformtx.NewEntUnitOfWork(generated).Within(
+	err = client.UnitOfWork().Within(
 		context.Background(),
 		func(txCtx context.Context) error {
 			var persistErr error
@@ -51,19 +51,20 @@ func TestDurableIntakeWriterPersistsAggregateSpecJobAndSafeOutboxTogether(t *tes
 	if err != nil {
 		t.Fatalf("Persist() error = %v", err)
 	}
-	if result.Generation != 1 ||
+	if result.RunNumber != 1 ||
 		result.AggregateVersion != 1 ||
 		result.CorrelationID != accepted.Command.CorrelationID ||
-		len(outbox.events) != 1 ||
-		outbox.events[0].Type != submissioncontract.EventSubmissionQueuedV1 {
+		len(outbox.events) != 2 ||
+		outbox.events[0].Type != submissioncontract.EventSubmissionQueuedV1 ||
+		outbox.events[1].Type != submissioncontract.EventRunDispatchRequestedV1 ||
+		outbox.events[1].AggregateID != result.SubmissionID {
 		t.Fatalf("result=%+v events=%+v", result, outbox.events)
 	}
-	if bytes.Contains(outbox.events[0].Payload, accepted.Command.Source) ||
-		bytes.Contains(
-			outbox.events[0].Payload,
-			[]byte("checker-secret-marker"),
-		) {
-		t.Fatal("browser-safe queued event leaked source or checker configuration")
+	for _, event := range outbox.events {
+		if bytes.Contains(event.Payload, accepted.Command.Source) ||
+			bytes.Contains(event.Payload, []byte("checker-secret-marker")) {
+			t.Fatalf("outbox event %q leaked source or checker configuration", event.Type)
+		}
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("database expectations: %v", err)
@@ -83,18 +84,19 @@ func TestDurableIntakeWriterOutboxFailureRollsBackAllRows(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewDurableIntakeWriter() error = %v", err)
 	}
-	writer.newID = deterministicIntakeIDs(t, 4)
+	writer.newID = deterministicIntakeIDs(t, 5)
 
 	mock.ExpectBegin()
-	expectDurableIntakeRows(mock)
+	accepted := validAcceptedSubmissionForWriter(t)
+	expectDurableIntakeRows(mock, accepted)
 	mock.ExpectRollback()
 
-	err = platformtx.NewEntUnitOfWork(generated).Within(
+	err = client.UnitOfWork().Within(
 		context.Background(),
 		func(txCtx context.Context) error {
 			_, persistErr := writer.Persist(
 				txCtx,
-				validAcceptedSubmissionForWriter(t),
+				accepted,
 			)
 			return persistErr
 		},
@@ -107,16 +109,20 @@ func TestDurableIntakeWriterOutboxFailureRollsBackAllRows(t *testing.T) {
 	}
 }
 
-func expectDurableIntakeRows(mock sqlmock.Sqlmock) {
+func expectDurableIntakeRows(
+	mock sqlmock.Sqlmock,
+	accepted intake.AcceptedSubmission,
+) {
 	mock.ExpectExec(`INSERT INTO submissions`).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery(`SELECT id FROM runtime_profiles`).
+		WithArgs(accepted.Command.RuntimeKey, accepted.Capability.RuntimeProfileVersion).
+		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(uuid.New()))
+	mock.ExpectExec(`INSERT INTO submission_runs`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec(`UPDATE user_stats`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`UPDATE problems`).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`INSERT INTO judge_specs`).
-		WillReturnResult(sqlmock.NewResult(0, 1))
-	mock.ExpectExec(`INSERT INTO judge_jobs`).
+	mock.ExpectExec(`INSERT INTO problem_stats`).
 		WillReturnResult(sqlmock.NewResult(0, 1))
 }
 
@@ -153,8 +159,9 @@ func validAcceptedSubmissionForWriter(
 		),
 		Problem: intake.ProblemSnapshot{
 			ProblemID:         command.ProblemID,
-			ProblemRevisionID: uuid.New(),
+			ProblemVersionID:  uuid.New(),
 			TestsetRevisionID: uuid.New(),
+			TestPackageSHA256: [32]byte{1},
 			CheckerKey:        "exact",
 			CheckerVersion:    "v1",
 			CheckerConfig: json.RawMessage(
@@ -171,10 +178,11 @@ func validAcceptedSubmissionForWriter(
 			TestCount:              10,
 		},
 		Capability: intake.CapabilitySnapshot{
+			ActivatedCapabilityID:           uuid.New(),
 			ReleaseID:                       "judge-release.2026.07.28.1",
 			ApprovedReleaseManifestChecksum: "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
 			Language:                        "go",
-			JudgeSpecProtocol:               "judge-spec.v1",
+			RunExecutionProtocol:            "run-execution.v1",
 			RuntimeProfileVersion:           "2026.07.1",
 			CompilerVersion:                 "go1.25.10",
 			RuntimeBootstrapVersion:         "go-module-workspace.v1",
